@@ -484,7 +484,7 @@ export default function AdminSubmissionsPage() {
 
       setSubmissions(mapped);
       const requested=new URLSearchParams(window.location.search).get("submission");
-      if(requested&&mapped.some(s=>s.id===requested)){setFilter("All");setSubmissionSearch("");setReviewTab("submissions");}
+      if(requested&&mapped.some(s=>s.id===requested)){setSubmissionSearch("");setReviewTab("submissions");}
 
       setSelectedId((currentId) => {
         if(requested&&mapped.some(s=>s.id===requested))return requested;
@@ -1167,6 +1167,8 @@ export default function AdminSubmissionsPage() {
       getMissingInformation(submission).length > 0
   ).length;
 
+  const needsAttentionPriority=(submission:Submission)=>submission.status==="Pending Review"?0:submission.status==="Approved"&&getMissingInformation(submission).length>0?1:2;
+
   const filteredSubmissions = (
     filter === "All"
       ? submissions
@@ -1174,7 +1176,8 @@ export default function AdminSubmissionsPage() {
         ? submissions.filter(
             (submission) =>
               submission.status === "Pending Review" ||
-              submission.status === "Needs More Information"
+              submission.status === "Needs More Information" ||
+              (submission.status === "Approved" && getMissingInformation(submission).length > 0)
           )
         : filter === "Approved with missing information"
           ? submissions.filter(
@@ -1186,7 +1189,7 @@ export default function AdminSubmissionsPage() {
               (submission) => submission.status === filter
             )
   ).filter(submission=>[submission.title,submission.developer].some(value=>value.toLocaleLowerCase().includes(submissionSearch.trim().toLocaleLowerCase())))
-   .sort((a,b)=>compareAdminReview(a,b,filter));
+   .sort((a,b)=>filter==="Needs attention"?needsAttentionPriority(a)-needsAttentionPriority(b)||compareAdminReview(a,b,"Approved with missing information"):compareAdminReview(a,b,filter));
 
   const filteredClaims = (
     claimFilter === "All"
@@ -1233,7 +1236,7 @@ export default function AdminSubmissionsPage() {
   ).length;
 
   const submissionNeedsAttentionCount =
-    pendingCount + needsInfoCount;
+    pendingCount + needsInfoCount + approvedMissingInfoCount;
 
   const claimNeedsAttentionCount =
     pendingClaimCount + claimNeedsInfoCount;
