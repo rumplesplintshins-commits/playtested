@@ -839,7 +839,7 @@ function ResultsDashboard({
   usefulnessByTest,
   usefulnessPrefetched,
   onUsefulnessChange,
-  feedbackTab,onFeedbackTabChange,actionFilter,onActionFilterChange,
+  feedbackTab,onFeedbackTabChange,actionFilter,onActionFilterChange,individualResponsesRequest,individualResponsesId,
 }: {
   gameTitle: string;
   developerName: string;
@@ -856,6 +856,7 @@ function ResultsDashboard({
   testerGenres?: Record<string, string[]>;
   privateEvidence?: Record<string, PrivateEvidenceLink>;
   feedbackTab?:FeedbackTab;onFeedbackTabChange?:(tab:FeedbackTab)=>void;actionFilter?:string;onActionFilterChange?:(filter:string)=>void;
+  individualResponsesRequest?:number;individualResponsesId:string;
 }) {
   const [snapshotExpanded,setSnapshotExpanded]=useState(true);
   const [localTab,setLocalTab]=useState<FeedbackTab>('said');
@@ -870,10 +871,11 @@ function ResultsDashboard({
   const issueResponsesRef=useRef<HTMLDivElement>(null);
   const feedbackId=useId();
   const issueResponsesId=useId();
-  const individualResponsesId=feedbackId+'-panel-individual';
   const [navigation,setNavigation]=useState<{target:'issues'|'individual'}|null>(null);
   const handledNavigation=useRef<typeof navigation>(null);
   function revealFeedback(target:'issues'|'individual'){changeTab(target==='issues'?'said':'individual');setNavigation({target});}
+  const handledIndividualRequest=useRef(0);
+  useEffect(()=>{if(!individualResponsesRequest||handledIndividualRequest.current===individualResponsesRequest)return;handledIndividualRequest.current=individualResponsesRequest;revealFeedback('individual');},[individualResponsesRequest]);
   useEffect(()=>{if(!navigation||navigation===handledNavigation.current)return;const target=navigation.target==='issues'?issueResponsesRef.current:feedbackPanelRef.current;if(!target)return;handledNavigation.current=navigation;target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});},[navigation,activeTab,playtest.id]);
 
   const isFeedbackStressTest =
@@ -1165,13 +1167,13 @@ function ResultsDashboard({
         </div>
       </section>
       {includesPlaytestedTesters(playtest.audience)&&<section aria-label="Tester Hub feedback progress" className="space-y-2 border-y border-white/10 py-3 text-sm">
-        <CampaignPlaces id={playtest.id} compact/>
-        <div className="flex flex-wrap items-center justify-between gap-3"><p>{acceptedForTarget} quality-accepted reports{independentProgress&&independentProgress.total_testers!==acceptedForTarget?` | ${independentProgress.total_testers} participating testers`:""}</p><button type="button" aria-controls={individualResponsesId} onClick={()=>revealFeedback('individual')} className="rounded-lg border border-white/20 px-3 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-emerald-300">View individual responses</button></div>
+        <CampaignPlaces id={playtest.id} compact showRefreshButton={false}/>
+        <div className="flex flex-wrap items-center gap-3"><p>{acceptedForTarget} quality-accepted reports{independentProgress&&independentProgress.total_testers!==acceptedForTarget?` | ${independentProgress.total_testers} participating testers`:""}</p></div>
         <details className="text-sm text-zinc-400"><summary className="w-fit cursor-pointer py-2 font-semibold">How places and review work</summary><PlacesRules inline/><p className="mt-2">Quality review measures feedback usefulness. Pending feedback and valid reservations occupy places. Provisional rejection and an active dispute keep the original place. Only final rejection releases it, followed by a 24-hour same-game cooldown. Accepted feedback counts toward the target. Community responses are separate.</p>{independentProgress&&<p className="mt-2">Tester Hub statuses: {independentProgress.submitted_count} awaiting review/dispute | {independentProgress.accepted_count} accepted | {independentProgress.rejected_count} not accepted.</p>}<p className="mt-2">Campaigns complete when their accepted-feedback target is reached. Rejection does not reopen a paused or closed round. {playtest.status==='closed'?'This round is closed.':'You can also pause or close recruitment deliberately.'}</p></details>
       </section>}
 
-      <div role="tablist" aria-label="Build feedback" className="grid grid-cols-3 gap-1 border-b border-white/10">{feedbackTabs.map(([tab,label],index)=><button key={tab} ref={node=>{feedbackTabRefs.current[index]=node;}} type="button" role="tab" id={feedbackId+'-tab-'+tab} aria-selected={activeTab===tab} aria-controls={feedbackId+'-panel-'+tab} tabIndex={activeTab===tab?0:-1} onClick={()=>changeTab(tab)} onKeyDown={event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?2:(index+(event.key==='ArrowRight'?1:2))%3;changeTab(feedbackTabs[next][0]);feedbackTabRefs.current[next]?.focus();}} className={`min-w-0 whitespace-normal border-b-2 px-2 py-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-emerald-300 sm:text-sm ${activeTab===tab?'border-emerald-300 text-emerald-200':'border-transparent text-zinc-400 hover:text-white'}`}>{label}</button>)}</div>
-      <section key={playtest.id+activeTab} ref={feedbackPanelRef} role="tabpanel" id={feedbackId+'-panel-'+activeTab} aria-labelledby={feedbackId+'-tab-'+activeTab} tabIndex={0} className="min-w-0 w-full scroll-mt-6 py-4 focus-visible:outline-2 focus-visible:outline-emerald-300 sm:py-5">
+      <div role="tablist" aria-label="Build feedback" className="grid grid-cols-3 gap-1 border-b border-white/10">{feedbackTabs.map(([tab,label],index)=><button key={tab} ref={node=>{feedbackTabRefs.current[index]=node;}} type="button" role="tab" id={feedbackId+'-tab-'+tab} aria-selected={activeTab===tab} aria-controls={tab==='individual'?individualResponsesId:feedbackId+'-panel-'+tab} tabIndex={activeTab===tab?0:-1} onClick={()=>changeTab(tab)} onKeyDown={event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?2:(index+(event.key==='ArrowRight'?1:2))%3;changeTab(feedbackTabs[next][0]);feedbackTabRefs.current[next]?.focus();}} className={`min-w-0 whitespace-normal border-b-2 px-2 py-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-emerald-300 sm:text-sm ${activeTab===tab?'border-emerald-300 text-emerald-200':'border-transparent text-zinc-400 hover:text-white'}`}>{label}</button>)}</div>
+      <section key={playtest.id+activeTab} ref={feedbackPanelRef} role="tabpanel" id={activeTab==='individual'?individualResponsesId:feedbackId+'-panel-'+activeTab} aria-labelledby={feedbackId+'-tab-'+activeTab} tabIndex={0} className="min-w-0 w-full scroll-mt-6 py-4 focus-visible:outline-2 focus-visible:outline-emerald-300 sm:py-5">
        {activeTab==='said'&&<><p className="text-xs leading-5 text-zinc-400">Verbatim feedback for this build, grouped without rewriting tester responses.</p><div className="mt-4 grid gap-4">
           <div className="rounded-xl border border-[#77f29b]/20 bg-[#77f29b]/[0.035] p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.13em] text-[#77f29b]">
@@ -1559,6 +1561,8 @@ function BuildResultsPanel({
 
   const [selectedId, setSelectedId] = useState(currentPlaytest.id);
   const [feedbackTab,setFeedbackTab]=useState<FeedbackTab>("said");
+  const [individualResponsesRequest,setIndividualResponsesRequest]=useState(0);
+  const individualResponsesId=useId()+'-panel-individual';
   const [actionFilters,setActionFilters]=useState<Record<string,string>>({});
   const resultsRoot=useRef<HTMLElement>(null);
   useEffect(()=>{const item=resultsRoot.current?.closest("[data-workspace-item]");if(!item)return;const observer=new MutationObserver(()=>{if(!item.hasAttribute("hidden"))setFeedbackTab("said");});observer.observe(item,{attributes:true,attributeFilter:["hidden"]});return()=>observer.disconnect();},[]);
@@ -1676,14 +1680,24 @@ function BuildResultsPanel({
             </p>
           </div>
 
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => void loadResults(selectedPlaytest.id)}
-            className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-zinc-300 transition hover:border-white/30 hover:text-white disabled:opacity-50"
-          >
-            {loading ? "Refreshing..." : "Refresh results"}
-          </button>
+          <div className="flex w-full flex-wrap justify-end gap-2 sm:w-auto">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void loadResults(selectedPlaytest.id)}
+              className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-zinc-300 transition hover:border-white/30 hover:text-white disabled:opacity-50"
+            >
+              {loading ? "Refreshing..." : "Refresh results"}
+            </button>
+            <button
+              type="button"
+              aria-controls={individualResponsesId}
+              onClick={() => setIndividualResponsesRequest(request=>request+1)}
+              className="rounded-lg border border-white/20 px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-emerald-300 sm:text-sm"
+            >
+              View individual responses
+            </button>
+          </div>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2" data-build-selection-row>
@@ -1740,6 +1754,7 @@ function BuildResultsPanel({
         ) : !error ? (
           <ResultsDashboard
             gameTitle={gameTitle} developerName={developerName}
+            individualResponsesRequest={individualResponsesRequest} individualResponsesId={individualResponsesId}
             feedbackTab={feedbackTab} onFeedbackTabChange={setFeedbackTab} actionFilter={actionFilters[selectedPlaytest.id]??"All reports"} onActionFilterChange={filter=>setActionFilters(previous=>({...previous,[selectedPlaytest.id]:filter}))}
             playtest={selectedPlaytest}
             printTarget={canPrint?printTarget:null} readOnly={readOnly} sharedMember={sharedMember}
