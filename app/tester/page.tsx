@@ -2039,8 +2039,6 @@ function TesterPage() {
                 const latestReopen=Math.max(0,...reportEvents.filter(event=>event.kind==="tester_feedback_reopened").map(event=>event.id));
                 const latestEdit=Math.max(0,...reportEvents.filter(event=>event.kind==="tester_feedback_edited").map(event=>event.id));
                 const reopenedForEdit=claim.status==="reviewed"&&accepted&&latestReopen>latestEdit;
-                const canEditFeedback=(pending&&claim.review_outcome==="pending")||reopenedForEdit;
-
                 const isExpanded = expandedHistoryClaims[claim.id] ?? false;
                 const toggleCard = () => setExpandedHistoryClaims(prev => ({ ...prev, [claim.id]: !prev[claim.id] }));
 
@@ -2053,7 +2051,7 @@ function TesterPage() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <TestingActivityHeader title={media?.title??game?.title??claim.game_title??'Previously tested game'} developer={media?.developer_name??game?.developer_name} image={media?.image_url??game?.image_url} usefulness={(feedbackUsefulness[claim.id]??claim.feedback_usefulness)==='useful'?'useful':undefined} usefulOnly status={getStatusLabel(claim)}/>
-                      <div className="flex flex-wrap items-center justify-end gap-2"><TesterTipHistory testId={claim.id} variant="badge"/><button type="button" aria-expanded={isExpanded} aria-label={`${isExpanded?"Collapse":"Expand"} testing history`} onClick={toggleCard}><DisclosureControl expanded={isExpanded}/></button></div>
+                      <div className="flex flex-wrap items-center justify-end gap-2"><TesterTipHistory testId={claim.id} variant="badge"/>{reopenedForEdit&&(claim.feedback_edit_count??0)<5&&<button type="button" disabled={editingHistoryId===claim.id||submittingId!==null} onClick={event=>{event.stopPropagation();setExpandedHistoryClaims(previous=>({...previous,[claim.id]:true}));void openHistoryEditor(claim);}} className="rounded-lg border border-[#77f29b]/40 px-3 py-2 text-sm font-semibold text-[#b9f9ca] disabled:opacity-50">Edit feedback</button>}<button type="button" aria-expanded={isExpanded} aria-label={`${isExpanded?"Collapse":"Expand"} testing history`} onClick={toggleCard}><DisclosureControl expanded={isExpanded}/></button></div>
                     </div>
                     <div className="mt-3 min-w-0">
                       {/* Submission details remain visible in either state. */}
@@ -2074,12 +2072,12 @@ function TesterPage() {
                           <div className="mt-3" onClick={(event) => event.stopPropagation()}>
                             <ActivityStorefrontLink testId={claim.id} url={media?.store_url} />
                           </div>
-                          {canEditFeedback && <div className="mt-3 flex flex-wrap items-center gap-3" onClick={event=>event.stopPropagation()}>
+                          {pending&&claim.review_outcome==="pending"&&<div className="mt-3 flex flex-wrap items-center gap-3" onClick={event=>event.stopPropagation()}>
                             <span className="text-xs text-zinc-400">{Math.max(0,5-(claim.feedback_edit_count??0))} edits remaining</span>
                             <button type="button" disabled={editingHistoryId===claim.id || (claim.feedback_edit_count??0)>=5 || submittingId!==null}
                               onClick={()=>void openHistoryEditor(claim)}
                               className="rounded-lg border border-[#77f29b]/40 px-3 py-2 text-sm font-semibold text-[#b9f9ca] disabled:opacity-50">
-                              {editingHistoryId===claim.id ? "Editing feedback" : reopenedForEdit ? "Edit accepted feedback" : "Edit feedback"}
+                              {editingHistoryId===claim.id ? "Editing feedback" : "Edit feedback"}
                             </button>
                           </div>}
                           {reopenedForEdit&&<p className="mt-2 text-xs text-emerald-200">An admin reopened this accepted feedback for editing. Your existing decision and XP remain unchanged.</p>}
