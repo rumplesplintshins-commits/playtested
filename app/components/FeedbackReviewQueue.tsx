@@ -55,6 +55,9 @@ function ReviewCard({ item, reload, privateReason }: { item: FeedbackReviewItem;
   const waitingForDispute=t.appeal?.state==="provisional_rejection";
   const activeDispute=t.appeal?.state==="disputed";
   const finalDecision = t.status === "reviewed" && ["accepted","rejected"].includes(t.review_outcome);
+  const latestReopen=Math.max(0,...(item.events??[]).filter(event=>event.kind==="tester_feedback_reopened").map(event=>event.id));
+  const latestTesterEdit=Math.max(0,...(item.events??[]).filter(event=>event.kind==="tester_feedback_edited").map(event=>event.id));
+  const testerEditOpen=latestReopen>latestTesterEdit;
   const [correctionOpen,setCorrectionOpen] = useState(false);
   const [correctionReason,setCorrectionReason] = useState("");
   const [privateEvidence,setPrivateEvidence] = useState<{document_url:string|null;recording_url:string|null}|null>(null);
@@ -64,6 +67,7 @@ function ReviewCard({ item, reload, privateReason }: { item: FeedbackReviewItem;
   const [repairPublicFeedback,setRepairPublicFeedback] = useState("Detailed supporting report provided privately.");
   const [repairReason,setRepairReason] = useState("");
   const [repairing,setRepairing] = useState(false);
+  const [reopening,setReopening] = useState(false);
   const publicTextRisk = [t.feedback,t.enjoyed_most,t.frustrations,t.bugs_found,t.biggest_improvement,JSON.stringify(t.focus_responses??{})]
     .some(value=>/https?:\/\/|www\.|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(value||""));
   useEffect(()=>{
@@ -91,6 +95,15 @@ function ReviewCard({ item, reload, privateReason }: { item: FeedbackReviewItem;
     }catch{setEvidenceError("Private evidence correction failed. Please retry.");}
     finally{setRepairing(false);}
   }
+  async function reopenForTesterEdit() {
+    setReopening(true);setError("");
+    try {
+      const {error}=await createClient().rpc("admin_reopen_accepted_feedback_for_tester_edit",{p_test_id:t.id});
+      if(error){setError(error.message);return;}
+      await reload();
+    } catch { setError("The report could not be reopened for tester editing. Refresh before trying again."); }
+    finally { setReopening(false); }
+  }
   const moderationTime=t.reviewed_at||item.events?.filter(e=>["accepted","rejected","replacement","replacement_granted"].includes(e.kind)&&e.created_at).sort((a,b)=>Date.parse(b.created_at!)-Date.parse(a.created_at!))[0]?.created_at;
   const devQa=[t.feedback,t.enjoyed_most,t.frustrations,t.bugs_found,t.biggest_improvement].some(value=>typeof value==="string"&&/^\s*\[DEV QA\](?:\s|$)/im.test(value));
 
@@ -115,6 +128,10 @@ function ReviewCard({ item, reload, privateReason }: { item: FeedbackReviewItem;
       <div className="min-w-0 max-w-full"><p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">Independent Tester Hub report</p>{devQa&&<span className="mt-2 inline-flex rounded border border-amber-200/30 bg-amber-200/10 px-2 py-0.5 text-xs font-semibold text-amber-200">DEV QA</span>}<h3 className="mt-2 break-words [overflow-wrap:anywhere] text-xl font-bold">{item.context?.title || "Legacy report"}</h3><p className="mt-1 text-sm text-zinc-400">{item.context?.build || "Unlabelled build"}</p></div>
       <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-amber-400/20 px-3 py-1 text-xs">{waitingForDispute ? "Provisional rejection ? place retained" : activeDispute ? "Dispute awaiting review" : needsFeedbackReview(item) ? "Awaiting review" : t.review_outcome}</span>{t.status==="reviewed"&&<DeveloperUsefulnessBadge value={t.feedback_usefulness}/>}</div>
     </div>
+    {t.status==="reviewed"&&t.review_outcome==="accepted"&&(t.feedback_edit_count??0)<5&&<div className="rounded-lg border border-emerald-300/20 bg-emerald-300/[0.04] p-3">
+      <p className="text-sm text-zinc-300">Allow this tester one edit to their accepted report. The existing review decision and XP stay unchanged.</p>
+      {testerEditOpen?<p role="status" className="mt-2 text-sm text-emerald-200">Awaiting tester edit</p>:<button type="button" disabled={reopening} onClick={()=>void reopenForTesterEdit()} className="mt-2 rounded-lg border border-emerald-300/30 px-3 py-2 text-sm font-semibold text-emerald-200 disabled:opacity-50">{reopening?"Reopening…":"Reopen for tester edit"}</button>}
+    </div>}
     {t.appeal&&<section aria-label="Feedback dispute" className="space-y-2 rounded-lg border border-amber-200/30 p-3 text-sm"><p>Initial rejection: {t.appeal.rejection_reason}</p>{t.appeal.dispute_deadline&&<p>One-dispute deadline: {ukDateTime(t.appeal.dispute_deadline)}</p>}{activeDispute&&<><p className="font-semibold">Additional tester clarification</p><p className="whitespace-pre-wrap break-words">{t.appeal.dispute_text}</p><p>The original campaign place stays occupied until you decide this dispute.</p></>}{waitingForDispute&&<p>Wait for a dispute within 24 hours. Without a dispute, the server finalises rejection automatically. Do not release the place early.</p>}</section>}
     {t.feedback_usefulness === "not_useful" && privateReason && (
       <section aria-label="Developer explanation (admin only)" className="min-w-0 space-y-2 rounded-lg border border-amber-300/30 bg-amber-300/[0.045] p-3 sm:p-4">

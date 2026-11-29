@@ -1370,7 +1370,12 @@ function TesterPage() {
 
 
   async function openHistoryEditor(claim: TestClaim) {
-    if (claim.status !== "submitted" || claim.review_outcome !== "pending" || (claim.feedback_edit_count ?? 0) >= 5) return;
+    const events=reviewHistory.filter(event=>event.test_id===claim.id);
+    const latestReopen=Math.max(0,...events.filter(event=>event.kind==="tester_feedback_reopened").map(event=>event.id));
+    const latestEdit=Math.max(0,...events.filter(event=>event.kind==="tester_feedback_edited").map(event=>event.id));
+    const reopened=claim.status==="reviewed"&&claim.review_outcome==="accepted"&&latestReopen>latestEdit;
+    const pending=claim.status==="submitted"&&claim.review_outcome==="pending";
+    if ((!pending&&!reopened) || (claim.feedback_edit_count ?? 0) >= 5) return;
     const client = createClient();
     const { data, error } = await client.rpc("get_my_private_playtest_evidence", { p_test_id: claim.id });
     if (error) { showMessage("Could not load private evidence for editing: " + error.message, "error"); return; }
@@ -1418,7 +1423,9 @@ function TesterPage() {
         hours_played:Number(values.hoursPlayed), feedback_edit_count:Number(data ?? ((row.feedback_edit_count ?? 0)+1))
       } : row));
       setEditingHistoryId(null); setHistoryEditDraft(null);
-      showMessage("Your feedback has been updated. It remains awaiting admin review.", "success");
+      showMessage(claim.status==="reviewed"&&claim.review_outcome==="accepted"
+        ? "Your feedback edit has been saved. Your existing accepted decision and XP remain unchanged."
+        : "Your feedback has been updated. It remains awaiting admin review.", "success");
       void refreshFeedbackState();
       return true;
     } catch { showMessage("Your feedback could not be updated. Please try again.", "error"); return false; }
@@ -2028,6 +2035,11 @@ function TesterPage() {
                 const rejected =
                   claim.review_outcome === "rejected";
                 const pending = claim.status === "submitted" && !claim.appeal;
+                const reportEvents=reviewHistory.filter(event=>event.test_id===claim.id);
+                const latestReopen=Math.max(0,...reportEvents.filter(event=>event.kind==="tester_feedback_reopened").map(event=>event.id));
+                const latestEdit=Math.max(0,...reportEvents.filter(event=>event.kind==="tester_feedback_edited").map(event=>event.id));
+                const reopenedForEdit=claim.status==="reviewed"&&accepted&&latestReopen>latestEdit;
+                const canEditFeedback=(pending&&claim.review_outcome==="pending")||reopenedForEdit;
 
                 const isExpanded = expandedHistoryClaims[claim.id] ?? false;
                 const toggleCard = () => setExpandedHistoryClaims(prev => ({ ...prev, [claim.id]: !prev[claim.id] }));
@@ -2062,14 +2074,15 @@ function TesterPage() {
                           <div className="mt-3" onClick={(event) => event.stopPropagation()}>
                             <ActivityStorefrontLink testId={claim.id} url={media?.store_url} />
                           </div>
-                          {pending && <div className="mt-3 flex flex-wrap items-center gap-3" onClick={event=>event.stopPropagation()}>
+                          {canEditFeedback && <div className="mt-3 flex flex-wrap items-center gap-3" onClick={event=>event.stopPropagation()}>
                             <span className="text-xs text-zinc-400">{Math.max(0,5-(claim.feedback_edit_count??0))} edits remaining</span>
                             <button type="button" disabled={editingHistoryId===claim.id || (claim.feedback_edit_count??0)>=5 || submittingId!==null}
                               onClick={()=>void openHistoryEditor(claim)}
                               className="rounded-lg border border-[#77f29b]/40 px-3 py-2 text-sm font-semibold text-[#b9f9ca] disabled:opacity-50">
-                              {editingHistoryId===claim.id ? "Editing feedback" : "Edit feedback"}
+                              {editingHistoryId===claim.id ? "Editing feedback" : reopenedForEdit ? "Edit accepted feedback" : "Edit feedback"}
                             </button>
                           </div>}
+                          {reopenedForEdit&&<p className="mt-2 text-xs text-emerald-200">An admin reopened this accepted feedback for editing. Your existing decision and XP remain unchanged.</p>}
                           {editingHistoryId===claim.id && historyEditDraft && draftOwnerId && <div className="mt-4" onClick={event=>event.stopPropagation()}>
                             <FeedbackForm key={`history-edit:${claim.id}`} accountId={draftOwnerId}
                               game={game ?? {submission_id:claim.playtest_id??claim.submission_id??"",title:media?.title??claim.game_title??"Your playtest",developer_name:media?.developer_name??"Developer",genre:"",description:"Editing submitted feedback",game_link:null,access_type:"other",image_url:null,ai_type:null,focus_areas:[]} as TestGame}
@@ -2108,7 +2121,7 @@ function TesterPage() {
                                     <div className="rounded-lg bg-black/30 p-3"><p className="text-xs text-zinc-400">Feedback quality</p><p className="mt-1 text-lg font-semibold text-white">{event.quality_score??"—"}%</p></div>
                                     <div className="rounded-lg bg-black/30 p-3"><p className="text-xs text-zinc-400">XP awarded</p><p className="mt-1 text-lg font-semibold text-emerald-300">{event.actual_xp_award==null?"Not recorded":`${event.actual_xp_award} XP`}</p></div>
                                     <div className="col-span-2 rounded-lg bg-black/30 p-3 sm:col-span-1"><p className="text-xs text-zinc-400">Rubric</p><p className="mt-1 text-lg font-semibold text-white">Version {event.rubric_version}</p></div>
-                                  </div>:<p className="mt-3 text-xs text-zinc-400">{event.kind === "tester_feedback_useful" ? "One-time Useful feedback bonus" : event.kind === "review_bonus_correction" ? "Previous review bonus correction" : event.kind === "developer_feedback_reviewed" ? "Previous review bonus" : event.kind === "reconsideration" ? "Written dispute submitted" : event.kind === "provisional_rejection" ? "Provisional rejection ? place retained" : "Legacy review · score not recorded"}</p>}
+                                  </div>:<p className="mt-3 text-xs text-zinc-400">{event.kind === "tester_feedback_reopened" ? "Admin reopened this report for one tester edit" : event.kind === "tester_feedback_edited" ? "Prior report values are preserved in the edit audit" : event.kind === "tester_feedback_useful" ? "One-time Useful feedback bonus" : event.kind === "review_bonus_correction" ? "Previous review bonus correction" : event.kind === "developer_feedback_reviewed" ? "Previous review bonus" : event.kind === "reconsideration" ? "Written dispute submitted" : event.kind === "provisional_rejection" ? "Provisional rejection · place retained" : "Legacy review · score not recorded"}</p>}
                                   {event.reason&&<div className="mt-3 border-t border-white/10 pt-3"><p className="text-xs font-medium uppercase tracking-wider text-zinc-500">Review reason</p><p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-zinc-200">{event.reason}</p></div>}
                                 </li>)}
                               </ol>
