@@ -434,6 +434,9 @@ function FeedbackForm({
                                   <p className="mt-2 text-xs leading-5 text-zinc-400">
                                     Developers may choose to tip feedback they find particularly useful. Clear, specific and constructive feedback gives them more to act on. Tips are optional and never guaranteed.
                                   </p>
+                                  <p className="mt-2 text-xs leading-5 text-zinc-400">
+                                    Please consider the developer&apos;s testing objectives and, where relevant, focus your feedback on the areas they&apos;ve asked testers to explore.
+                                  </p>
                                 </div>
 
                                 <div className="space-y-4">
