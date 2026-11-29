@@ -251,7 +251,7 @@ function feedbackRequiredAnswers(draft: FeedbackDraft) {
 }
 
 function FeedbackForm({
-  accountId, game, claim, busy, serverError, onClearError, onClose, onSubmit, controllerRef,
+  accountId, game, claim, busy, serverError, onClearError, onClose, onSubmit, controllerRef, initialDraft,
 }: {
   accountId: string;
   game: TestGame;
@@ -262,6 +262,7 @@ function FeedbackForm({
   onClose: () => void;
   onSubmit: (draft: FeedbackDraft) => Promise<boolean>;
   controllerRef: { current: FeedbackDraftController | null };
+  initialDraft?: FeedbackDraft;
 }) {
   const [draft, setDraft] = useState<FeedbackDraft>(emptyFeedbackDraft);
   const [ready, setReady] = useState(false);
@@ -280,6 +281,12 @@ function FeedbackForm({
   const errorMessage = validationError || serverError;
 
   useEffect(() => {
+    if (initialDraft) {
+      draftRef.current = initialDraft; setDraft(initialDraft); setDraftStatus("saved");
+      readyRef.current = true; setReady(true);
+      const controller = { canClose: () => true }; controllerRef.current = controller;
+      return () => { if (controllerRef.current === controller) controllerRef.current = null; };
+    }
     let restored = emptyFeedbackDraft();
     try {
       const raw = window.localStorage.getItem(feedbackDraftKey(accountId, claim.id));
@@ -315,7 +322,7 @@ function FeedbackForm({
       window.removeEventListener("beforeunload", warnBeforeUnload);
       if (controllerRef.current === controller) controllerRef.current = null;
     };
-  }, [accountId, claim.id, controllerRef]);
+  }, [accountId, claim.id, controllerRef, initialDraft]);
 
   useEffect(() => {
     if (errorMessage) errorRef.current?.focus();
@@ -791,6 +798,8 @@ function TesterPage() {
   const [startingId, setStartingId] = useState<string | null>(null);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [activeTestId, setActiveTestId] = useState<string | null>(null);
+  const [editingHistoryId, setEditingHistoryId] = useState<string | null>(null);
+  const [historyEditDraft, setHistoryEditDraft] = useState<FeedbackDraft | null>(null);
   useEffect(() => {
     if (!activeTestId) return;
     let frame = 0;
@@ -1357,6 +1366,61 @@ function TesterPage() {
   }
 
 
+
+  async function openHistoryEditor(claim: TestClaim) {
+    if (claim.status !== "submitted" || claim.review_outcome !== "pending" || (claim.feedback_edit_count ?? 0) >= 5) return;
+    const client = createClient();
+    const { data, error } = await client.rpc("get_my_private_playtest_evidence", { p_test_id: claim.id });
+    if (error) { showMessage("Could not load private evidence for editing: " + error.message, "error"); return; }
+    setHistoryEditDraft({
+      overallScore: String(claim.overall_score ?? ""),
+      gameplayScore: String(claim.gameplay_score ?? ""),
+      performanceScore: String(claim.performance_score ?? ""),
+      continuePlaying: claim.continue_playing ?? "",
+      recommendGame: claim.recommend_game ?? "",
+      enjoyedMost: claim.enjoyed_most ?? "",
+      frustrations: claim.frustrations ?? "",
+      bugsFound: claim.bugs_found ?? "",
+      biggestImprovement: claim.biggest_improvement ?? "",
+      feedback: claim.feedback ?? "",
+      additionalDocumentUrl: data?.document_url ?? "",
+      gameplayRecordingUrl: data?.recording_url ?? "",
+      hoursPlayed: String(claim.hours_played ?? "")
+    });
+    setEditingHistoryId(claim.id);
+  }
+
+  async function editSubmittedTest(claim: TestClaim, values: FeedbackDraft): Promise<boolean> {
+    if (submittingId !== null || !draftOwnerId || feedbackRequiredAnswers(values).some(v => !v)) return false;
+    setSubmittingId(claim.id);
+    try {
+      const client = createClient();
+      const { data, error } = await client.rpc("edit_submitted_community_game_test_with_evidence", {
+        p_test_id: claim.id, p_gameplay_score: Number(values.gameplayScore),
+        p_performance_score: Number(values.performanceScore), p_bugs_found: values.bugsFound,
+        p_feedback: values.feedback, p_hours_played: Number(values.hoursPlayed),
+        p_overall_score: Number(values.overallScore), p_continue_playing: values.continuePlaying,
+        p_recommend_game: values.recommendGame, p_enjoyed_most: values.enjoyedMost,
+        p_frustrations: values.frustrations, p_biggest_improvement: values.biggestImprovement,
+        p_focus_responses: {}, p_document_url: values.additionalDocumentUrl.trim() || null,
+        p_recording_url: values.gameplayRecordingUrl.trim() || null
+      });
+      if (error) { showMessage(error.message, "error"); return false; }
+      setClaims(prev => prev.map(row => row.id === claim.id ? {...row,
+        overall_score:Number(values.overallScore), gameplay_score:Number(values.gameplayScore),
+        performance_score:Number(values.performanceScore), continue_playing:values.continuePlaying,
+        recommend_game:values.recommendGame, enjoyed_most:values.enjoyedMost,
+        frustrations:values.frustrations, bugs_found:values.bugsFound,
+        biggest_improvement:values.biggestImprovement, feedback:values.feedback,
+        hours_played:Number(values.hoursPlayed), feedback_edit_count:Number(data ?? ((row.feedback_edit_count ?? 0)+1))
+      } : row));
+      setEditingHistoryId(null); setHistoryEditDraft(null);
+      showMessage("Your feedback has been updated. It remains awaiting admin review.", "success");
+      void refreshFeedbackState();
+      return true;
+    } catch { showMessage("Your feedback could not be updated. Please try again.", "error"); return false; }
+    finally { setSubmittingId(null); }
+  }
 
   const { activeGames, availableGames: eligibleGames, unavailableActiveClaims } =
     getTesterGameGroups(games, claims);
@@ -1995,6 +2059,22 @@ function TesterPage() {
                           <div className="mt-3" onClick={(event) => event.stopPropagation()}>
                             <ActivityStorefrontLink testId={claim.id} url={media?.store_url} />
                           </div>
+                          {pending && <div className="mt-3 flex flex-wrap items-center gap-3" onClick={event=>event.stopPropagation()}>
+                            <span className="text-xs text-zinc-400">{Math.max(0,5-(claim.feedback_edit_count??0))} edits remaining</span>
+                            <button type="button" disabled={editingHistoryId===claim.id || (claim.feedback_edit_count??0)>=5 || submittingId!==null}
+                              onClick={()=>void openHistoryEditor(claim)}
+                              className="rounded-lg border border-[#77f29b]/40 px-3 py-2 text-sm font-semibold text-[#b9f9ca] disabled:opacity-50">
+                              {editingHistoryId===claim.id ? "Editing feedback" : "Edit feedback"}
+                            </button>
+                          </div>}
+                          {editingHistoryId===claim.id && historyEditDraft && draftOwnerId && <div className="mt-4" onClick={event=>event.stopPropagation()}>
+                            <FeedbackForm key={`history-edit:${claim.id}`} accountId={draftOwnerId}
+                              game={game ?? {submission_id:claim.playtest_id??claim.submission_id??"",title:media?.title??claim.game_title??"Your playtest",developer_name:media?.developer_name??"Developer",genre:"",description:"Editing submitted feedback",game_link:null,access_type:"other",image_url:null,ai_type:null,focus_areas:[]} as TestGame}
+                              claim={claim} busy={submittingId===claim.id} serverError="" onClearError={()=>{}}
+                              onClose={()=>{setEditingHistoryId(null);setHistoryEditDraft(null);}}
+                              onSubmit={values=>editSubmittedTest(claim,values)} controllerRef={feedbackDraftControllerRef}
+                              initialDraft={historyEditDraft}/>
+                          </div>}
                           <div className="mt-3 rounded-lg border border-white/10 bg-black/10 p-3 text-sm space-y-3">
                             {(claim.continue_playing || claim.recommend_game) && <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-zinc-300">
                               {claim.continue_playing && <p>Continue playing: {claim.continue_playing.replaceAll("_", " ")}</p>}
