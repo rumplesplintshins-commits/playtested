@@ -1374,6 +1374,7 @@ function TesterPage() {
     const client = createClient();
     const { data, error } = await client.rpc("get_my_private_playtest_evidence", { p_test_id: claim.id });
     if (error) { showMessage("Could not load private evidence for editing: " + error.message, "error"); return; }
+    const evidence = Array.isArray(data) ? data[0] : data;
     setHistoryEditDraft({
       overallScore: String(claim.overall_score ?? ""),
       gameplayScore: String(claim.gameplay_score ?? ""),
@@ -1385,8 +1386,8 @@ function TesterPage() {
       bugsFound: claim.bugs_found ?? "",
       biggestImprovement: claim.biggest_improvement ?? "",
       feedback: claim.feedback ?? "",
-      additionalDocumentUrl: data?.document_url ?? "",
-      gameplayRecordingUrl: data?.recording_url ?? "",
+      additionalDocumentUrl: evidence?.document_url ?? "",
+      gameplayRecordingUrl: evidence?.recording_url ?? "",
       hoursPlayed: String(claim.hours_played ?? "")
     });
     setEditingHistoryId(claim.id);
