@@ -640,7 +640,7 @@ function FeedbackForm({
                 </label>
                 <label className="text-sm font-semibold">Gameplay recording <span className="font-normal text-zinc-400">(optional)</span>
                   <input type="url" maxLength={2048} value={gameplayRecordingUrl} onChange={event=>updateField("gameplayRecordingUrl",event.target.value)} placeholder="https://drive.google.com/file/d/..." className={inputClass} />
-                  <span className="mt-1 block text-xs font-normal text-zinc-400">A short clip can help developers understand bugs, confusing moments or unexpected behaviour. Sharing is optional. Check access settings and personal information before sharing.</span>
+                  <span className="mt-1 block text-xs font-normal text-zinc-400">A recording of a fresh playthrough helps developers see how someone experiences their game, including what feels clear, confusing or unexpected. It can also help them spot bugs and put your feedback into context. Sharing is optional. Check access settings and personal information before sharing.</span>
                 </label>
               </div>
               <p className="text-xs text-amber-200">Before sharing, check the document owner, filename, access permissions and any personal details visible in the recording. Only link files you have permission to share.</p>
