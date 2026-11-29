@@ -6,7 +6,7 @@ const origin=process.env.TEST_APP_URL||'http://localhost:3000';
 const backend=new URL(process.env.NEXT_PUBLIC_SUPABASE_URL);
 const uid='10000000-0000-0000-0000-000000000001';
 const campaign='20000000-0000-0000-0000-000000000001';
-const test='30000000-0000-0000-0000-000000000001';
+const test='cf92325c-2378-4c41-a0fc-8f09794b0806';
 const user={id:uid,aud:'authenticated',role:'authenticated',email:'fixture@example.test',app_metadata:{provider:'email'},user_metadata:{},created_at:'2026-01-01T00:00:00Z'};
 const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
 const token=`${encode({alg:'HS256',typ:'JWT'})}.${encode({sub:uid,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})}.fixture-signature`;
@@ -14,7 +14,7 @@ const session={access_token:token,refresh_token:'fixture-refresh',expires_in:360
 let evidenceRank=0;
 let restrictionReason='Requires Strategy interest';
 let claim={id:test,submission_id:null,playtest_id:campaign,status:'in_progress',review_outcome:'pending',review_reason:null,xp_awarded:false};
-let failSubmit=true,failRelease=true,failReclaim=true,reclaims=0;let reviewEvents=[],submittedPayloads=[],editedPayload=null;
+let failSubmit=true,failRelease=true,failReclaim=true,reclaims=0;let reviewEvents=[],submittedPayloads=[],editedPayload=null,editSaveCalls=0;
 let discoveryGames=[{submission_id:campaign,title:'Browser fixture',developer_name:'Fixture developer',genre:'Action',description:'Test movement',game_link:'https://example.test/build.zip',access_type:'download_build',image_url:null,focus_areas:[],platform:'browser'},{submission_id:'20000000-0000-0000-0000-000000000002',title:'Adventure fixture',developer_name:'Fixture developer',genre:'Adventure',description:'Explore',game_link:'https://example.test/adventure',access_type:'browser_game',image_url:null,focus_areas:[],platform:'browser'},{submission_id:'20000000-0000-0000-0000-000000000003',title:'Strategy restricted fixture',developer_name:'Fixture developer',genre:'Strategy',description:'Plan your station',game_link:null,access_type:'browser_game',image_url:null,focus_areas:[],platform:'browser',can_claim:false,restriction_reason:restrictionReason}];
 const browser=await chromium.launch({headless:true});
 try{
@@ -53,8 +53,10 @@ try{
        if(failSubmit){status=400;data={message:'Simulated submission failure',code:'P0001'};failSubmit=false;}
        else claim={...claim,status:'submitted'};
      } else if(url.pathname.endsWith('/edit_submitted_community_game_test_with_evidence')){
-       editedPayload=req.postDataJSON();assert.equal(editedPayload.p_test_id,test);assert.equal(claim.status,'reviewed');assert.equal(claim.review_outcome,'accepted');
-       claim={...claim,feedback_edit_count:(claim.feedback_edit_count||0)+1};reviewEvents.push({id:2,test_id:test,kind:'tester_feedback_edited',reason:'Tester edited feedback after administrator reopening.',xp_delta:0});data=claim.feedback_edit_count;
+       editedPayload=req.postDataJSON();assert.equal(editedPayload.p_test_id,claim.id);editSaveCalls++;
+       if(claim.status==='submitted'){assert.equal(claim.review_outcome,'pending');claim={...claim,feedback_edit_count:(claim.feedback_edit_count||0)+1};}
+       else{assert.equal(claim.status,'reviewed');assert.equal(claim.review_outcome,'accepted');claim={...claim,feedback_edit_count:(claim.feedback_edit_count||0)+1};reviewEvents.push({id:2,test_id:test,kind:'tester_feedback_edited',reason:'Tester edited feedback after administrator reopening.',xp_delta:0});}
+       data=claim.feedback_edit_count;
      } else if(url.pathname.endsWith('/release_community_game_test')){
        if(failRelease){status=400;data={message:'Simulated release failure',code:'P0001'};failRelease=false;}
        else claim=null;
@@ -192,6 +194,14 @@ try{
  await history.locator('summary').click();await expect(history.getByText('60 XP change',{exact:false})).toBeVisible();await expect(history.getByRole('button',{name:'Collapse testing history'})).toBeVisible();
  await history.getByRole('button',{name:'Collapse testing history'}).click();await expect(history.getByRole('button',{name:'Expand testing history'})).toBeVisible();
  await expect(history.getByRole('button',{name:'Edit feedback'})).toHaveCount(0);reviewEvents.push({id:2,test_id:test,kind:'tester_feedback_reopened',reason:'Admin reopened accepted feedback for tester editing.',xp_delta:0});await page.reload();await expect(history.getByRole('button',{name:'Expand testing history'})).toHaveAttribute('aria-expanded','false');const editButton=history.getByRole('button',{name:'Edit feedback'});await expect(editButton).toBeVisible();await editButton.click();await expect(history.getByText('Edit submitted feedback',{exact:true})).toBeVisible();const editForm=history.locator('form[data-playtested-feedback-form]');const evidenceAcknowledgement=editForm.getByRole('checkbox');assert.equal(await evidenceAcknowledgement.getAttribute('required'),'');await evidenceAcknowledgement.check();await editForm.getByRole('button',{name:'Submit review'}).click();await expect.poll(()=>editedPayload).not.toBeNull();await expect(page.getByText(/Your feedback edit has been saved/)).toBeVisible();assert.equal(claim.status,'reviewed');assert.equal(claim.review_outcome,'accepted');assert.equal(claim.base_xp_amount,60);
+ claim={...claim,status:'submitted',review_outcome:'pending',feedback_edit_count:0,feedback_usefulness:null};reviewEvents=[];await page.reload();await history.locator('h3').click();
+ for(let cycle=1;cycle<=5;cycle++){
+   await expect(history.getByText(`${5-cycle+1} edits remaining`,{exact:true})).toBeVisible();await history.getByRole('button',{name:'Edit feedback'}).click();
+   const pendingEditForm=history.locator('form[data-playtested-feedback-form]');await expect(pendingEditForm).toBeVisible();await pendingEditForm.getByRole('checkbox').check();await pendingEditForm.getByRole('button',{name:'Submit review'}).click();
+   await expect.poll(()=>claim.feedback_edit_count).toBe(cycle);assert.equal(claim.status,'submitted');assert.equal(claim.review_outcome,'pending');
+   if(cycle<5)await expect(history.getByRole('button',{name:'Edit feedback'})).toBeEnabled();
+ }
+ await expect(history.getByText('0 edits remaining',{exact:true})).toBeVisible();await expect(history.getByRole('button',{name:'Edit feedback'})).toBeDisabled();assert.equal(editSaveCalls,6);
  claim=null;
  discoveryGames=Array.from({length:19},(_,index)=>{const gameNumber=19-index;return {submission_id:`40000000-0000-4000-8000-${String(gameNumber).padStart(12,'0')}`,title:`Pagination Game ${String(gameNumber).padStart(2,'0')}`,developer_name:'Pagination Studio',genre:(gameNumber-1)%3===0?'Adventure':'Action',description:`Searchable description ${gameNumber}`,game_link:'https://example.test/game',access_type:'browser_game',image_url:null,focus_areas:[],platform:'browser',published_at:`2026-11-${String(gameNumber).padStart(2,'0')}T00:00:00Z`};});
  await page.reload();

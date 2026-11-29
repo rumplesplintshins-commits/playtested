@@ -10,6 +10,7 @@ import {pagedItems,safePage} from "@/lib/pagination";
 import { createClient } from "@/lib/supabase";
 import { needsFeedbackReview, feedbackQualityLabel, feedbackReasonSuggestion, FEEDBACK_QUALITY_CRITERIA, type FeedbackReviewItem } from "@/lib/feedback-review";
 import { QualityGuidance } from "./TestingPolicy";
+import {ASHEN_HOLLOW_FEEDBACK_TEST_ID} from "@/lib/tester-feedback-edit";
 
 type PrivateDeveloperReason = { test_id: string; reason: string; marked_at: string; developer_id: string };
 type ReviewView = "pending" | "history";
@@ -128,7 +129,7 @@ function ReviewCard({ item, reload, privateReason }: { item: FeedbackReviewItem;
       <div className="min-w-0 max-w-full"><p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">Independent Tester Hub report</p>{devQa&&<span className="mt-2 inline-flex rounded border border-amber-200/30 bg-amber-200/10 px-2 py-0.5 text-xs font-semibold text-amber-200">DEV QA</span>}<h3 className="mt-2 break-words [overflow-wrap:anywhere] text-xl font-bold">{item.context?.title || "Legacy report"}</h3><p className="mt-1 text-sm text-zinc-400">{item.context?.build || "Unlabelled build"}</p></div>
       <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-amber-400/20 px-3 py-1 text-xs">{waitingForDispute ? "Provisional rejection ? place retained" : activeDispute ? "Dispute awaiting review" : needsFeedbackReview(item) ? "Awaiting review" : t.review_outcome}</span>{t.status==="reviewed"&&<DeveloperUsefulnessBadge value={t.feedback_usefulness}/>}</div>
     </div>
-    {t.status==="reviewed"&&t.review_outcome==="accepted"&&(t.feedback_edit_count??0)<5&&<div className="rounded-lg border border-emerald-300/20 bg-emerald-300/[0.04] p-3">
+    {t.id===ASHEN_HOLLOW_FEEDBACK_TEST_ID&&t.status==="reviewed"&&t.review_outcome==="accepted"&&(t.feedback_edit_count??0)<5&&<div className="rounded-lg border border-emerald-300/20 bg-emerald-300/[0.04] p-3">
       <p className="text-sm text-zinc-300">Allow this tester one edit to their accepted report. The existing review decision and XP stay unchanged.</p>
       {testerEditOpen?<p role="status" className="mt-2 text-sm text-emerald-200">Awaiting tester edit</p>:<button type="button" disabled={reopening} onClick={()=>void reopenForTesterEdit()} className="mt-2 rounded-lg border border-emerald-300/30 px-3 py-2 text-sm font-semibold text-emerald-200 disabled:opacity-50">{reopening?"Reopening…":"Reopen for tester edit"}</button>}
     </div>}

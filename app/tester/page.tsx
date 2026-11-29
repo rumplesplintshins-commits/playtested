@@ -22,6 +22,7 @@ import SiteHeader from "../components/SiteHeader";
 import PaginationControls from "../components/PaginationControls";
 import {pageCount,pagedItems,safePage} from "@/lib/pagination";
 import {sortTesterGamesOldestFirst} from "@/lib/tester-game-order";
+import {ASHEN_HOLLOW_FEEDBACK_TEST_ID} from "@/lib/tester-feedback-edit";
 
 import { TesterRankPanel, QualityGuidance, Reconsideration, CampaignPlaces, PlacesRules, ReservationNotice, useTestingCapacityPolicy } from "../components/TestingPolicy";
 
@@ -1373,7 +1374,7 @@ function TesterPage() {
     const events=reviewHistory.filter(event=>event.test_id===claim.id);
     const latestReopen=Math.max(0,...events.filter(event=>event.kind==="tester_feedback_reopened").map(event=>event.id));
     const latestEdit=Math.max(0,...events.filter(event=>event.kind==="tester_feedback_edited").map(event=>event.id));
-    const reopened=claim.status==="reviewed"&&claim.review_outcome==="accepted"&&latestReopen>latestEdit;
+    const reopened=claim.id===ASHEN_HOLLOW_FEEDBACK_TEST_ID&&claim.status==="reviewed"&&claim.review_outcome==="accepted"&&latestReopen>latestEdit;
     const pending=claim.status==="submitted"&&claim.review_outcome==="pending";
     if ((!pending&&!reopened) || (claim.feedback_edit_count ?? 0) >= 5) return;
     const client = createClient();
@@ -2038,7 +2039,7 @@ function TesterPage() {
                 const reportEvents=reviewHistory.filter(event=>event.test_id===claim.id);
                 const latestReopen=Math.max(0,...reportEvents.filter(event=>event.kind==="tester_feedback_reopened").map(event=>event.id));
                 const latestEdit=Math.max(0,...reportEvents.filter(event=>event.kind==="tester_feedback_edited").map(event=>event.id));
-                const reopenedForEdit=claim.status==="reviewed"&&accepted&&latestReopen>latestEdit;
+                const reopenedForEdit=claim.id===ASHEN_HOLLOW_FEEDBACK_TEST_ID&&claim.status==="reviewed"&&accepted&&latestReopen>latestEdit;
                 const isExpanded = expandedHistoryClaims[claim.id] ?? false;
                 const toggleCard = () => setExpandedHistoryClaims(prev => ({ ...prev, [claim.id]: !prev[claim.id] }));
 
