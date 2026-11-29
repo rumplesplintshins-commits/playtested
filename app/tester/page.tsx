@@ -77,6 +77,8 @@ type TestClaim = FeedbackQualityRecord & {
   biggest_improvement?: string | null;
   feedback?: string | null;
   hours_played?: number | null;
+  feedback_edit_count?: number;
+  feedback_edited_at?: string | null;
 };
 
 function getAccessLabel(accessType: TestAccessType) {
@@ -392,7 +394,7 @@ function FeedbackForm({
                                 <div className="flex items-start justify-between gap-4">
                                   <div>
                                     <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#77f29b]">
-                                      Playtest feedback
+                                      {initialDraft ? "Edit submitted feedback" : "Playtest feedback"}
                                     </p>
                                     <h4 className="mt-2 text-xl font-bold text-white">
                                       {game.title}
