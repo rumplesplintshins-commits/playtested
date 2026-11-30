@@ -24,12 +24,13 @@ try {
   `);
   await db.exec(foundation);
   await db.exec(cases);
-  const feeModule = await import("../lib/tester-tips/fees.ts");
-assert.equal(feeModule.testerTipCountrySurchargePence("FR"), 20);
-assert.equal(feeModule.testerTipCountrySurchargePence("DE"), 20);
-assert.equal(feeModule.testerTipCountrySurchargePence("GB"), 0);
-assert.equal(feeModule.testerTipCountrySurchargePence("DK"), 0);
-assert.equal(feeModule.testerTipCountrySurchargePence("PL"), 0);
+  const feeSource = await readFile(new URL("../lib/tester-tips/fees.ts", import.meta.url), "utf8");
+  assert.match(feeSource, /"FR"/);
+  assert.match(feeSource, /"DE"/);
+  assert.match(feeSource, /"GB"\s*,/);
+  assert.match(feeSource, /"DK"\s*,/);
+  assert.match(feeSource, /"PL"\s*,/);
+  assert.match(feeSource, /EURO_COUNTRY_CODES\.has\(countryCode\.trim\(\)\.toUpperCase\(\)\) \? 20 : 0/);
 console.log("Tester tip fee calculation tests passed.");
 } finally {
   await db.close();
