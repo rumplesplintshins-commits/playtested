@@ -9,3 +9,22 @@ assert.equal(rpcCalls,0,'Disabled engagement endpoint must not call auth or attr
 const journeySource=fs.readFileSync('app/components/ShareJourney.tsx','utf8');assert(!journeySource.includes('/api/engagement'),'Share journey UI must not report engagement');assert(!journeySource.includes('currentJourney('),'Share journey UI must not read journey tokens');assert(!journeySource.includes('carryJourney('),'Share journey UI must not propagate journey tokens');assert(journeySource.includes('href={context.path}'),'Share entry must preserve ordinary destination navigation');
 for(const file of['lib/share-links.ts','app/components/ShareJourney.tsx','app/components/GameLinksEngagement.tsx'])assert(!/localStorage|sessionStorage|document\.cookie/.test(fs.readFileSync(file,'utf8')),file+' must not persist analytics');
 console.log('PASS unit: share-link helpers remain safe, ordinary share navigation is preserved, journey UI does not report or propagate attribution, and /api/engagement is an inert 410 compatibility endpoint with no auth/service/RPC calls.');
+
+const shareUi = fs.readFileSync('app/components/GameLinksEngagement.tsx','utf8');
+const shareMigration = fs.readFileSync('supabase/migrations/20261130110000_clean_reusable_share_links.sql','utf8');
+assert.match(shareUi, /One reusable link per platform, campaign and build/i);
+assert.match(shareUi, /'itch\.io'/i, 'itch.io must be a first-class sharing source');
+assert.match(shareUi, /Link performance/, 'Reporting controls must be separated from link creation');
+assert.doesNotMatch(shareUi, /From \(UTC\)|Through \(UTC\)|value="custom"/, 'Remove confusing manual date controls from the share area');
+assert.match(shareUi, /const active=new Map<string,SavedLink>/, 'Current active links should be grouped instead of listing every historical row');
+assert.match(shareUi, /Unavailable previous links/, 'Unavailable historical destinations must not be offered as copyable links');
+assert.match(shareMigration, /public\.beta_fixture_hidden\(p_id\)/, 'Hidden beta fixtures must not be offered as public share destinations');
+assert.match(shareMigration, /campaign_id is not distinct from p_campaign/, 'Link reuse must be scoped to the same campaign/build destination');
+assert.match(shareMigration, /update public\.engagement_links[\s\S]*where id=l\.id[\s\S]*returning \* into l/, 'Reusing a link must preserve its ID and existing event history');
+assert.doesNotMatch(shareMigration, /delete from public\.engagement_(links|events)/i, 'Link reuse must not delete historical tracking records');
+
+assert.match(shareUi, /const groupedBreakdown=shown\?/, 'Historical engagement should be grouped by platform and campaign');
+
+assert.match(shareMigration, /revoke all on function public\.get_share_context\(text,uuid\),public\.create_share_link\([\s\S]*?\) from public,anon/i, 'Share RPCs must remain unavailable to anonymous users');
+
+assert.match(shareMigration, /This demo listing is hidden and cannot be shared publicly/, 'Hidden demo fixture state must be explained in the share UI');
