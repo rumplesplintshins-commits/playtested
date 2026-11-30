@@ -13,6 +13,7 @@ try {
     CREATE ROLE anon;
     CREATE ROLE authenticated;
     CREATE ROLE service_role;
+    CREATE SCHEMA playtested_studios;
     CREATE TABLE public.profiles(id uuid PRIMARY KEY, role text);
     CREATE TABLE public.community_playtests(
       id uuid PRIMARY KEY, developer_id uuid NOT NULL, title text
@@ -39,6 +40,11 @@ try {
       recipient_id uuid NOT NULL,
       dedupe_key text NOT NULL,
       PRIMARY KEY(recipient_id,dedupe_key)
+    );
+    CREATE TABLE playtested_studios.tester_tip_payout_setup_waitlist(
+      test_id uuid NOT NULL, developer_id uuid NOT NULL, tester_id uuid NOT NULL,
+      tip_amount_pence integer NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
+      notified_ready_at timestamptz, PRIMARY KEY(test_id,developer_id)
     );
   `);
   await db.exec(migration);
@@ -85,6 +91,13 @@ try {
 
   assert.equal((await db.query("SELECT has_function_privilege('authenticated', 'public.notify_tester_tip_payout_setup_required(uuid,uuid,integer)', 'EXECUTE') AS allowed")).rows[0].allowed,false);
   assert.equal((await db.query("SELECT has_function_privilege('service_role', 'public.notify_tester_tip_payout_setup_required(uuid,uuid,integer)', 'EXECUTE') AS allowed")).rows[0].allowed,true);
+  await db.query("SELECT public.notify_developers_tester_tip_payout_ready($1)", [tester]);
+  const readyNotice = (await db.query("SELECT * FROM notifications WHERE recipient_id=$1", [developer])).rows[0];
+  assert.equal(readyNotice.kind,"developer_tester_tip_payout_ready");
+  assert.match(readyNotice.message,/tester has now set up Stripe payouts\\. Please try to send the tip again/);
+  assert.equal((await db.query("SELECT notified_ready_at IS NOT NULL AS sent FROM playtested_studios.tester_tip_payout_setup_waitlist")).rows[0].sent,true);
+  assert.equal((await db.query("SELECT public.notify_developers_tester_tip_payout_ready($1) AS n", [tester])).rows[0].n,0,
+    "developer readiness notification is sent only once");
 
   console.log("PASS tester tip payout setup notifications: tester/admin delivery, account deep link, amount/game copy, deduplication, owner validation and service-role-only access.");
 } finally {
