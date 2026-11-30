@@ -61,6 +61,26 @@ begin
 end $$;
 
 -- Server-only, audited provisioning. No public/browser role can create trial access.
+create or replace function public.get_studio_developer_plan(p_studio uuid) returns jsonb
+language plpgsql security definer set search_path='' as $
+declare s playtested_studios.studios%rowtype; p public.developer_plan_policy; w record; checked timestamptz:=clock_timestamp(); role text; enabled boolean; expiry timestamptz;
+begin
+ role:=playtested_studios.my_role(p_studio);
+ if role is null then raise exception 'Studio membership required.' using errcode='42501';end if;
+ select * into strict s from playtested_studios.studios where id=p_studio;
+ p:=playtested_studios.studio_policy(p_studio);
+ enabled:=playtested_studios.studio_enabled(p_studio);
+ select e.expires_at into expiry from playtested_studios.entitlements e where e.studio_id=p_studio;
+ select * into w from playtested_studios.usage_at('studio:'||s.id,p,checked);
+ return to_jsonb(p)||to_jsonb(w)||jsonb_build_object('studio_name',s.name,'studio_role',role,'studio_enabled',enabled,
+  'available_launches',case when enabled and w.next_at is null then greatest(p.launch_limit-w.rounds_used,0) else 0 end,
+  'free_campaigns_used',case when p.plan='free' then w.rounds_used end,
+  'free_campaigns_remaining',case when p.plan='free' then case when enabled then greatest(1-w.rounds_used,0) else 0 end end,
+  'free_campaigns_limit',1,'free_place_cap',1,'free_next_at',w.next_at,'free_window_hours',720,
+  'server_now',checked,'can_assign',false,'window_hours',extract(epoch from p.launch_window)/3600,'gap_hours',extract(epoch from p.launch_gap)/3600,
+  'trial_expires_at',expiry);
+end $;
+
 create or replace function public.admin_create_studio_trial(
  p_actor_id uuid,
  p_owner_id uuid,
