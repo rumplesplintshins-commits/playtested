@@ -1,6 +1,7 @@
 "use client";
 import TestingActivityHeader from '../components/TestingActivityHeader';
 import TesterTipHistory from '../components/TesterTipHistory';
+import TesterTipsPrompt from '../components/TesterTipsPrompt';
 import ActivityStorefrontLink from '../components/ActivityStorefrontLink';
 import {type ActivityMedia} from '@/lib/testing-activity';
 import GamePcRequirements from "../components/GamePcRequirements";
@@ -1443,15 +1444,16 @@ function TesterPage() {
     claim.status==="submitted"||claim.status==="reviewed"||claim.status==="expired"
   ).sort((a,b)=>(Date.parse(b.submitted_at??b.reservation_started_at??"")||0)
     -(Date.parse(a.submitted_at??a.reservation_started_at??"")||0)||b.id.localeCompare(a.id)),[claims]);
-  const displayedHistoryClaims=pagedItems(historyClaims,historyPage,10);
-  useEffect(()=>{if(!loading)setHistoryPage(p=>Math.min(p,pageCount(historyClaims.length,10)));},[historyClaims.length,loading]);
+  const effectiveHistoryPage=Math.min(historyPage,pageCount(historyClaims.length,10));
+  const displayedHistoryClaims=pagedItems(historyClaims,effectiveHistoryPage,10);
   useEffect(()=>{
     if(loading)return;
     const match=window.location.hash.match(/^#testing-activity-([0-9a-f-]{36})$/i);
     if(!match||!displayedHistoryClaims.some(claim=>claim.id===match[1]))return;
     const timer=window.setTimeout(()=>document.getElementById("testing-activity-"+match[1])?.scrollIntoView({block:"start"}),125);
     return()=>window.clearTimeout(timer);
-  },[historyPage,historyClaims,loading]);
+  },[effectiveHistoryPage,historyClaims,loading]);
+
 
   const availableGames=sortTesterGamesOldestFirst(eligibleGames.filter(g=>(platformFilter==="all" || (platformFilter==="mobile" ? ["android","ios"].includes(g.platform??"") : g.platform===platformFilter)) && (genreFilter==="all" || (genreFilter==="preferred" ? g.can_claim !== false && (preferredGenres.length===0 || matchesGenrePreferences(g.genre, preferredGenres)) : matchesGenrePreferences(g.genre, [genreFilter]))) && (!availableSearch.trim() || [g.title,g.developer_name,g.genre,g.description].some(value=>value.toLowerCase().includes(availableSearch.trim().toLowerCase())))));
   const currentAvailablePage=safePage(availablePage,availableGames.length,9);
@@ -1845,17 +1847,7 @@ function TesterPage() {
           Discover a game, share useful feedback, and build your tester experience.
         </p>
 
-        <section className="mt-6 flex flex-col gap-4 rounded-xl border border-[#77f29b]/25 bg-[#77f29b]/[0.05] p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="max-w-2xl">
-            <p className="text-sm font-semibold text-[#aef8c2]">Developers can now tip useful feedback</p>
-            <p className="mt-1 text-sm leading-6 text-zinc-300">
-              Connect your Stripe account to receive tips when developers find your accepted feedback particularly useful. Tips are optional and never guaranteed.
-            </p>
-          </div>
-          <a href="/account#tester-payouts" className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#77f29b] px-5 py-3 text-sm font-bold text-[#071009] transition hover:bg-[#8af6a8]">
-            Set up tip payouts
-          </a>
-        </section>
+        <TesterTipsPrompt />
 
         <TesterRankPanel onProgress={onTestingProgress} revision={reviewRevision} />
         <QualityGuidance collapsible />
