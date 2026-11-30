@@ -79,7 +79,7 @@ export async function POST(request: Request) {
       return reply(409, { error: "Tester has not setup Stripe payouts yet but they have been notified." });
     }
     const stripeAccount = await stripeV2Get(`core/accounts/${encodeURIComponent(connectedAccountId)}`, [
-      "configuration.merchant", "requirements",
+      "configuration.merchant", "requirements", "identity",
     ]);
     if (stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status !== "active") {
       return reply(409, { error: "This tester's Stripe account is not ready to receive tips yet." });
@@ -88,12 +88,15 @@ export async function POST(request: Request) {
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError) throw rulesError;
     const activeRules = (rules ?? []) as TesterTipFeeRule[];
-    const platformFeePence = calculateTesterTipFeePence(tipAmountPence, activeRules);
+    const payoutCountry = typeof stripeAccount.identity?.country === "string" ? stripeAccount.identity.country.toUpperCase() : "";
+    if (!payoutCountry) return reply(409, { error: "The tester payout country could not be confirmed. Please ask them to complete payout setup again." });
+    const countrySurchargePence = payoutCountry === "GB" ? 0 : 20;
+    const platformFeePence = calculateTesterTipFeePence(tipAmountPence, activeRules, countrySurchargePence);
     const totalAmountPence = tipAmountPence + platformFeePence;
-    const feeSnapshot = activeRules.map(rule => ({
+    const feeSnapshot = [{ country_surcharge_pence: countrySurchargePence, payout_country: payoutCountry }, ...activeRules.map(rule => ({
       rule_order: rule.rule_order, from_pence: rule.from_pence, to_pence: rule.to_pence,
       fee_type: rule.fee_type, fee_value: rule.fee_value, description: rule.description,
-    }));
+    }))];
 
     const origin = request.headers.get("origin")!;
     let successUrl = new URL("/account", origin);
