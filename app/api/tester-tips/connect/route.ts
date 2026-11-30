@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
-import { createAdminClient, stripeV2Post } from "@/lib/tester-tips/server";
+import { createAdminClient, stripeV2Get, stripeV2Post } from "@/lib/tester-tips/server";
 import { hasTrustedOrigin } from "@/lib/request-origin";
+
+const ALLOWED_PAYOUT_COUNTRIES = new Set(["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GI","GR","HU","IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","CH","GB"]);
 
 const reply = (status: number, body: Record<string, unknown>) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -20,7 +22,7 @@ export async function POST(request: Request) {
   } catch {
     return reply(400, { error: "Invalid request." });
   }
-  if (country !== "GB") return reply(400, { error: "Tester payouts are currently available for UK-based accounts only." });
+  if (!ALLOWED_PAYOUT_COUNTRIES.has(country)) return reply(400, { error: "Payout setup is not enabled for this country." });
 
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -45,6 +47,13 @@ export async function POST(request: Request) {
 
   try {
     let accountId = existing?.merchant_stripe_account_id as string | undefined;
+    if (accountId) {
+      const existingAccount = await stripeV2Get("core/accounts/" + encodeURIComponent(accountId), ["identity"]);
+      const existingCountry = typeof existingAccount.identity?.country === "string" ? existingAccount.identity.country.toUpperCase() : "";
+      if (existingCountry && existingCountry !== country) {
+        return reply(409, { error: "Your Stripe payout account is already registered in " + existingCountry + ". Stripe does not allow changing its country." });
+      }
+    }
     if (!accountId) {
       const account = await stripeV2Post("core/accounts", {
         contact_email: user.email,
@@ -62,7 +71,7 @@ export async function POST(request: Request) {
         dashboard: "express",
         metadata: { playtested_user_id: user.id, playtested_account_purpose: "tester_tips" },
         include: ["configuration.merchant", "identity", "defaults", "requirements"],
-      }, `playtested-tester-merchant-gb-v2-${user.id}`);
+      }, `playtested-tester-merchant-v2-${country}-${user.id}`);
       if (typeof account.id !== "string" || !account.id) throw new Error("Stripe did not return an account ID.");
       accountId = account.id;
       const { error: saveError } = await admin.rpc("tester_tip_save_merchant_account", {
