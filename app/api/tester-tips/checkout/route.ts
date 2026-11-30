@@ -76,7 +76,7 @@ export async function POST(request: Request) {
         p_tip_amount_pence: tipAmountPence,
       });
       if (notificationError) throw notificationError;
-      return reply(409, { error: "This tester has not set up Stripe payouts yet. They have been notified." });
+      return reply(409, { error: "Tester has not setup Stripe payouts yet but they have been notified." });
     }
     const stripeAccount = await stripeV2Get(`core/accounts/${encodeURIComponent(connectedAccountId)}`, [
       "configuration.merchant", "requirements",
