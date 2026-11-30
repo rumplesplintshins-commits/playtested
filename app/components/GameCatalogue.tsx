@@ -325,8 +325,8 @@ function GameCardContent({
             className="block w-full rounded-md bg-emerald-400 px-3 py-2 text-center text-sm font-semibold text-black hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
           >
             {game.isImportedSteam && !game.hasPlaytestedProfile
-              ? "View Steam page ↗"
-              : "View game details"}
+              ? `View ${game.title} on Steam ↗`
+              : `View ${game.title} game details`}
           </a>
         </div>
       </div>
