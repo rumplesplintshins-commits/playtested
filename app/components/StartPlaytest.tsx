@@ -1564,7 +1564,7 @@ function BuildResultsPanel({
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const [selectedId, setSelectedId] = useState(currentPlaytest.id);
-  const [feedbackTab,setFeedbackTab]=useState<FeedbackTab>("said");
+  const [feedbackTab,setFeedbackTab]=useState<FeedbackTab>("individual");
   const [individualResponsesRequest,setIndividualResponsesRequest]=useState(0);
   const individualResponsesId=useId()+'-panel-individual';
   const [actionFilters,setActionFilters]=useState<Record<string,string>>({});
