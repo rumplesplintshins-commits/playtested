@@ -1,7 +1,7 @@
 name: Tester tips Stripe managed pricing
 on:
   push:
-    branches: [feature/tester-tips-stripe-managed-pricing, feature/admin-tester-tip-emergency-pause]
+    branches: [feature/tester-tips-stripe-managed-pricing, feature/admin-tester-tip-emergency-pause, feature/tip-payout-setup-notifications]
   pull_request:
     branches: [feature/tester-tips-stripe, feature/tester-tips-stripe-managed-pricing, v11, main]
 permissions:
@@ -23,6 +23,8 @@ jobs:
       - run: npm ci
       - name: Tester tipping database and payment regressions
         run: npm run test:tipping-pause
+      - name: Tester payout setup notification regressions
+        run: node tests/test-tester-tip-payout-setup-notifications.mjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Production build

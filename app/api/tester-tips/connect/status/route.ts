@@ -36,6 +36,15 @@ export async function GET() {
     });
     if (updateError) throw updateError;
 
+    // Notify developers who previously tried to tip this tester, but only
+    // on the first observed transition into an active payout-ready state.
+    if (status === "active" && saved.merchant_status !== "active") {
+      const { error: notifyError } = await admin.rpc("notify_developers_tester_tip_payout_ready", {
+        p_tester_id: user.id,
+      });
+      if (notifyError) throw notifyError;
+    }
+
     return NextResponse.json({
       connected: true,
       cardPaymentsActive: status === "active",
