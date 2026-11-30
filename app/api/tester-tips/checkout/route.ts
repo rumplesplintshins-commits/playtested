@@ -93,10 +93,11 @@ export async function POST(request: Request) {
     const countrySurchargePence = payoutCountry === "GB" ? 0 : 20;
     const platformFeePence = calculateTesterTipFeePence(tipAmountPence, activeRules, countrySurchargePence);
     const totalAmountPence = tipAmountPence + platformFeePence;
-    const feeSnapshot = [{ country_surcharge_pence: countrySurchargePence, payout_country: payoutCountry }, ...activeRules.map(rule => ({
+    const feeSnapshot = activeRules.map((rule, index) => ({
       rule_order: rule.rule_order, from_pence: rule.from_pence, to_pence: rule.to_pence,
       fee_type: rule.fee_type, fee_value: rule.fee_value, description: rule.description,
-    }))];
+      ...(index === 0 ? { country_surcharge_pence: countrySurchargePence, payout_country: payoutCountry } : {}),
+    }));
 
     const origin = request.headers.get("origin")!;
     let successUrl = new URL("/account", origin);
