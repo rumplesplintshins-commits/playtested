@@ -1443,16 +1443,22 @@ function TesterPage() {
   const historyClaims=useMemo(()=>claims.filter(claim=>
     claim.status==="submitted"||claim.status==="reviewed"||claim.status==="expired"
   ).sort((a,b)=>(Date.parse(b.submitted_at??b.reservation_started_at??"")||0)
+  const historyClaims=useMemo(()=>claims.filter(claim=>
+    claim.status==="submitted"||claim.status==="reviewed"||claim.status==="expired"
+  ).sort((a,b)=>(Date.parse(b.submitted_at??b.reservation_started_at??"")||0)
     -(Date.parse(a.submitted_at??a.reservation_started_at??"")||0)||b.id.localeCompare(a.id)),[claims]);
-  const displayedHistoryClaims=pagedItems(historyClaims,historyPage,10);
-  useEffect(()=>{if(!loading)setHistoryPage(p=>Math.min(p,pageCount(historyClaims.length,10)));},[historyClaims.length,loading]);
+  const effectiveHistoryPage=Math.min(historyPage,pageCount(historyClaims.length,10));
+  const displayedHistoryClaims=pagedItems(historyClaims,effectiveHistoryPage,10);
   useEffect(()=>{
     if(loading)return;
     const match=window.location.hash.match(/^#testing-activity-([0-9a-f-]{36})$/i);
     if(!match||!displayedHistoryClaims.some(claim=>claim.id===match[1]))return;
     const timer=window.setTimeout(()=>document.getElementById("testing-activity-"+match[1])?.scrollIntoView({block:"start"}),125);
     return()=>window.clearTimeout(timer);
-  },[historyPage,historyClaims,loading]);
+  },[effectiveHistoryPage,historyClaims,loading]);
+
+  const availableGames=sortTesterGamesOldestFirst(eligibleGames.filter(g=>(platformFilter==="all" || (platformFilter==="mobile" ? ["android","ios"].includes(g.platform??"") : g.platform===platformFilter)) && (genreFilter==="all" || (genreFilter==="preferred" ? g.can_claim !== false && (preferredGenres.length===0 || matchesGenrePreferences(g.genre, preferredGenres)) : matchesGenrePreferences(g.genre, [genreFilter]))) && (!availableSearch.trim() || [g.title,g.developer_name,g.genre,g.description].some(value=>value.toLowerCase().includes(availableSearch.trim().toLowerCase())))));
+  const currentAvailablePage=safePage(availablePage,availableGames.length,9);
 
   const availableGames=sortTesterGamesOldestFirst(eligibleGames.filter(g=>(platformFilter==="all" || (platformFilter==="mobile" ? ["android","ios"].includes(g.platform??"") : g.platform===platformFilter)) && (genreFilter==="all" || (genreFilter==="preferred" ? g.can_claim !== false && (preferredGenres.length===0 || matchesGenrePreferences(g.genre, preferredGenres)) : matchesGenrePreferences(g.genre, [genreFilter]))) && (!availableSearch.trim() || [g.title,g.developer_name,g.genre,g.description].some(value=>value.toLowerCase().includes(availableSearch.trim().toLowerCase())))));
   const currentAvailablePage=safePage(availablePage,availableGames.length,9);
