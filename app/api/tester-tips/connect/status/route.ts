@@ -47,6 +47,7 @@ export async function GET() {
 
     return NextResponse.json({
       connected: true,
+      country: typeof account.identity?.country === "string" ? account.identity.country.toUpperCase() : null,
       cardPaymentsActive: status === "active",
       status,
       requirementsDue: due.length,
