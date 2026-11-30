@@ -24,7 +24,13 @@ try {
   `);
   await db.exec(foundation);
   await db.exec(cases);
-  console.log("Tester tip fee calculation tests passed.");
+  const feeModule = await import("../lib/tester-tips/fees.ts");
+assert.equal(feeModule.testerTipCountrySurchargePence("FR"), 20);
+assert.equal(feeModule.testerTipCountrySurchargePence("DE"), 20);
+assert.equal(feeModule.testerTipCountrySurchargePence("GB"), 0);
+assert.equal(feeModule.testerTipCountrySurchargePence("DK"), 0);
+assert.equal(feeModule.testerTipCountrySurchargePence("PL"), 0);
+console.log("Tester tip fee calculation tests passed.");
 } finally {
   await db.close();
 }
