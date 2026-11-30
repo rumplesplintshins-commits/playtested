@@ -95,7 +95,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
     }
     setTipQuoteBusy(true); setTipError(""); setTipQuote(null);
     try {
-      const response = await fetch("/api/tester-tips/quote?tipAmountPence=" + pence, { cache: "no-store" });
+      const response = await fetch("/api/tester-tips/quote?tipAmountPence=" + pence + "&testId=" + encodeURIComponent(testId), { cache: "no-store" });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Unable to calculate the fee.");
       setTipQuote(data);
