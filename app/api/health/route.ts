@@ -1,7 +1,5 @@
 import { connection } from "next/server";
 
-export const runtime = "nodejs";
-
 const headers = {
   "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
   "CDN-Cache-Control": "no-store",
