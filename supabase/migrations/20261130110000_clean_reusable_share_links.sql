@@ -86,8 +86,8 @@ begin
  else
   insert into public.engagement_links(game_id,owner_id,kind,source_id,campaign_id,source,medium,campaign,label,destination,snapshot)
   values(gid,auth.uid(),p_kind,p_id,p_campaign,v_src,v_medium,v_campaign,v_label,p_destination,jsonb_build_object(
-   'source',src,'medium',medium,'campaign',campaign,'label',label,'destination',p_destination,
-   'build',build,'campaign_id',p_campaign,
+   'source',v_src,'medium',v_medium,'campaign',v_campaign,'label',v_label,'destination',p_destination,
+   'build',v_build,'campaign_id',p_campaign,
    'audience',(select audience from public.community_playtests where id=p_campaign),
    'build_key',(select md5(jsonb_build_array(access_link,release_label,published_at)::text) from public.community_playtests where id=p_campaign)
   )) returning * into l;
