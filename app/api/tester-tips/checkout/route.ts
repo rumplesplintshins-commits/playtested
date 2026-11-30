@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV1Get, stripeV2Get, stripePostForm } from "@/lib/tester-tips/server";
-import { calculateTesterTipFeePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
+import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { hasTrustedOrigin } from "@/lib/request-origin";
 
 const reply = (status: number, body: Record<string, unknown>) =>
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
       return reply(409, { error: "Tester has not setup Stripe payouts yet but they have been notified." });
     }
     const stripeAccount = await stripeV2Get(`core/accounts/${encodeURIComponent(connectedAccountId)}`, [
-      "configuration.merchant", "requirements",
+      "configuration.merchant", "requirements", "identity",
     ]);
     if (stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status !== "active") {
       return reply(409, { error: "This tester's Stripe account is not ready to receive tips yet." });
@@ -88,11 +88,15 @@ export async function POST(request: Request) {
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError) throw rulesError;
     const activeRules = (rules ?? []) as TesterTipFeeRule[];
-    const platformFeePence = calculateTesterTipFeePence(tipAmountPence, activeRules);
+    const payoutCountry = typeof stripeAccount.identity?.country === "string" ? stripeAccount.identity.country.toUpperCase() : "";
+    if (!payoutCountry) return reply(409, { error: "The tester payout country could not be confirmed. Please ask them to complete payout setup again." });
+    const countrySurchargePence = testerTipCountrySurchargePence(payoutCountry);
+    const platformFeePence = calculateTesterTipFeePence(tipAmountPence, activeRules, countrySurchargePence);
     const totalAmountPence = tipAmountPence + platformFeePence;
-    const feeSnapshot = activeRules.map(rule => ({
+    const feeSnapshot = activeRules.map((rule, index) => ({
       rule_order: rule.rule_order, from_pence: rule.from_pence, to_pence: rule.to_pence,
       fee_type: rule.fee_type, fee_value: rule.fee_value, description: rule.description,
+      ...(index === 0 ? { country_surcharge_pence: countrySurchargePence, payout_country: payoutCountry } : {}),
     }));
 
     const origin = request.headers.get("origin")!;
