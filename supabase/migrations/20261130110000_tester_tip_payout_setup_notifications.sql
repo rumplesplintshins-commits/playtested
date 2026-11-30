@@ -30,7 +30,7 @@ CREATE OR REPLACE FUNCTION public._create_notification(
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $fn$
 DECLARE
   v_id bigint;
   v_reserved uuid;
@@ -76,7 +76,7 @@ BEGIN
   RETURNING id INTO v_id;
   RETURN v_id;
 END;
-$;
+$fn$;
 
 CREATE TABLE IF NOT EXISTS playtested_studios.tester_tip_payout_setup_waitlist (
   test_id uuid NOT NULL REFERENCES public.community_game_tests(id) ON DELETE CASCADE,
