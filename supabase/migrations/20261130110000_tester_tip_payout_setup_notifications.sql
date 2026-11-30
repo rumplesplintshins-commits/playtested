@@ -6,11 +6,16 @@ ALTER TABLE public.notifications
 ALTER TABLE public.notifications
   ADD CONSTRAINT notifications_kind_check CHECK (kind IN (
     'admin_new_submission',
+    'admin_feedback_moderation',
+    'campaign_completed',
+    'studio_invitation',
     'submission_needs_info',
     'submission_approved',
     'submission_rejected',
     'tester_playtest_available',
+    'tester_feedback_accepted',
     'tester_feedback_useful',
+    'tester_tips_available',
     'developer_feedback_received',
     'tester_tip_setup_required',
     'admin_tester_tip_setup_required',
