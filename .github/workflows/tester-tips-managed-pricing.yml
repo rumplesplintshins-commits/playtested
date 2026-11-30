@@ -23,6 +23,8 @@ jobs:
       - run: npm ci
       - name: Tester tipping database and payment regressions
         run: npm run test:tipping-pause
+      - name: Tester payout setup notification regressions
+        run: node tests/test-tester-tip-payout-setup-notifications.mjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Production build
