@@ -24,7 +24,14 @@ try {
   `);
   await db.exec(foundation);
   await db.exec(cases);
-  console.log("Tester tip fee calculation tests passed.");
+  const feeSource = await readFile(new URL("../lib/tester-tips/fees.ts", import.meta.url), "utf8");
+  assert.match(feeSource, /"FR"/);
+  assert.match(feeSource, /"DE"/);
+  assert.doesNotMatch(feeSource, /"GB"\s*,/);
+  assert.doesNotMatch(feeSource, /"DK"\s*,/);
+  assert.doesNotMatch(feeSource, /"PL"\s*,/);
+  assert.match(feeSource, /EURO_COUNTRY_CODES\.has\(countryCode\.trim\(\)\.toUpperCase\(\)\) \? 20 : 0/);
+console.log("Tester tip fee calculation tests passed.");
 } finally {
   await db.close();
 }
