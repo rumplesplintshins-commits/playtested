@@ -17,6 +17,67 @@ ALTER TABLE public.notifications
     'developer_tester_tip_payout_ready'
   ));
 
+CREATE OR REPLACE FUNCTION public._create_notification(
+  p_recipient uuid,
+  p_kind text,
+  p_title text,
+  p_message text,
+  p_href text DEFAULT NULL,
+  p_entity_type text DEFAULT NULL,
+  p_entity_id uuid DEFAULT NULL,
+  p_dedupe_key text DEFAULT NULL
+) RETURNS bigint
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE
+  v_id bigint;
+  v_reserved uuid;
+BEGIN
+  IF p_recipient IS NULL OR NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = p_recipient) THEN
+    RAISE EXCEPTION 'Notification recipient is unavailable.';
+  END IF;
+  IF p_kind IS NULL OR p_kind NOT IN (
+    'admin_new_submission','submission_needs_info','submission_approved','submission_rejected',
+    'tester_playtest_available','tester_feedback_useful','developer_feedback_received',
+    'tester_tip_setup_required','admin_tester_tip_setup_required','developer_tester_tip_payout_ready'
+  ) THEN
+    RAISE EXCEPTION 'Unsupported notification type.';
+  END IF;
+  IF nullif(btrim(p_title), '') IS NULL OR char_length(btrim(p_title)) > 120
+     OR nullif(btrim(p_message), '') IS NULL OR char_length(btrim(p_message)) > 500 THEN
+    RAISE EXCEPTION 'Notification content is invalid.';
+  END IF;
+  IF p_href IS NOT NULL AND (left(p_href,1) <> '/' OR left(p_href,2) = '//') THEN
+    RAISE EXCEPTION 'Notification destination must be an internal path.';
+  END IF;
+  IF (p_entity_type IS NULL) <> (p_entity_id IS NULL)
+     OR (p_entity_type IS NOT NULL AND p_entity_type NOT IN ('submission','playtest','game')) THEN
+    RAISE EXCEPTION 'Notification entity reference is invalid.';
+  END IF;
+
+  IF p_dedupe_key IS NOT NULL THEN
+    INSERT INTO public.notification_delivery_keys(recipient_id,dedupe_key)
+    VALUES (p_recipient,p_dedupe_key)
+    ON CONFLICT DO NOTHING
+    RETURNING recipient_id INTO v_reserved;
+    IF v_reserved IS NULL THEN
+      RETURN (SELECT id FROM public.notifications WHERE recipient_id=p_recipient AND dedupe_key=p_dedupe_key);
+    END IF;
+  END IF;
+
+  INSERT INTO public.notifications(
+    recipient_id,kind,title,message,href,entity_type,entity_id,dedupe_key
+  ) VALUES (
+    p_recipient,p_kind,btrim(p_title),btrim(p_message),p_href,p_entity_type,p_entity_id,p_dedupe_key
+  )
+  ON CONFLICT (recipient_id,dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING
+  RETURNING id INTO v_id;
+  RETURN v_id;
+END;
+$;
+
 CREATE TABLE IF NOT EXISTS playtested_studios.tester_tip_payout_setup_waitlist (
   test_id uuid NOT NULL REFERENCES public.community_game_tests(id) ON DELETE CASCADE,
   developer_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
