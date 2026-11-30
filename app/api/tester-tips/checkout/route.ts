@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV1Get, stripeV2Get, stripePostForm } from "@/lib/tester-tips/server";
-import { calculateTesterTipFeePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
+import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { hasTrustedOrigin } from "@/lib/request-origin";
 
 const reply = (status: number, body: Record<string, unknown>) =>
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
     const activeRules = (rules ?? []) as TesterTipFeeRule[];
     const payoutCountry = typeof stripeAccount.identity?.country === "string" ? stripeAccount.identity.country.toUpperCase() : "";
     if (!payoutCountry) return reply(409, { error: "The tester payout country could not be confirmed. Please ask them to complete payout setup again." });
-    const countrySurchargePence = payoutCountry === "GB" ? 0 : 20;
+    const countrySurchargePence = testerTipCountrySurchargePence(payoutCountry);
     const platformFeePence = calculateTesterTipFeePence(tipAmountPence, activeRules, countrySurchargePence);
     const totalAmountPence = tipAmountPence + platformFeePence;
     const feeSnapshot = activeRules.map((rule, index) => ({
