@@ -22,3 +22,5 @@ assert.match(shareMigration, /public\.beta_fixture_hidden\(p_id\)/, 'Hidden beta
 assert.match(shareMigration, /campaign_id is not distinct from p_campaign/, 'Link reuse must be scoped to the same campaign/build destination');
 assert.match(shareMigration, /update public\.engagement_links[\s\S]*where id=l\.id[\s\S]*returning \* into l/, 'Reusing a link must preserve its ID and existing event history');
 assert.doesNotMatch(shareMigration, /delete from public\.engagement_(links|events)/i, 'Link reuse must not delete historical tracking records');
+
+assert.match(shareUi, /const groupedBreakdown=shown\?/, 'Historical engagement should be grouped by platform and campaign');
