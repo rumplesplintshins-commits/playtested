@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV2Get } from "@/lib/tester-tips/server";
-import { calculateTesterTipFeePence } from "@/lib/tester-tips/fees";
+import { calculateTesterTipFeePence, testerTipCountrySurchargePence } from "@/lib/tester-tips/fees";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     const stripeAccount = await stripeV2Get(`core/accounts/${encodeURIComponent(accountId)}`, ["identity"]);
     const country = typeof stripeAccount.identity?.country === "string" ? stripeAccount.identity.country.toUpperCase() : "";
     if (!country) throw new Error("The tester payout country could not be confirmed.");
-    const countrySurchargePence = country === "GB" ? 0 : 20;
+    const countrySurchargePence = testerTipCountrySurchargePence(country);
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError) throw rulesError;
     const platformFeePence = calculateTesterTipFeePence(tipAmountPence, rules ?? [], countrySurchargePence);
