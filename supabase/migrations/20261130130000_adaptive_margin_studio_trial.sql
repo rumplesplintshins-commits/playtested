@@ -9,6 +9,9 @@ on conflict(plan) do update set launch_limit=excluded.launch_limit,launch_window
 alter table playtested_studios.entitlements
  add column if not exists expires_at timestamptz;
 
+alter table public.developer_plan_policy drop constraint if exists developer_plan_policy_plan_check;
+alter table public.developer_plan_policy add constraint developer_plan_policy_plan_check check(plan in('free','pro','trial'));
+
 alter table playtested_studios.launches drop constraint if exists launches_plan_check;
 alter table playtested_studios.launches add constraint launches_plan_check check(plan in('free','pro','trial'));
 
