@@ -13,7 +13,7 @@ console.log('PASS unit: share-link helpers remain safe, ordinary share navigatio
 const shareUi = fs.readFileSync('app/components/GameLinksEngagement.tsx','utf8');
 const shareMigration = fs.readFileSync('supabase/migrations/20261130110000_clean_reusable_share_links.sql','utf8');
 assert.match(shareUi, /One reusable link per platform, campaign and build/i);
-assert.match(shareUi, /'itch\\.io'/i, 'itch.io must be a first-class sharing source');
+assert.match(shareUi, /'itch\.io'/i, 'itch.io must be a first-class sharing source');
 assert.match(shareUi, /Link performance/, 'Reporting controls must be separated from link creation');
 assert.doesNotMatch(shareUi, /From \(UTC\)|Through \(UTC\)|value="custom"/, 'Remove confusing manual date controls from the share area');
 assert.match(shareUi, /const active=new Map<string,SavedLink>/, 'Current active links should be grouped instead of listing every historical row');
