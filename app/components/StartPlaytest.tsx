@@ -859,7 +859,7 @@ function ResultsDashboard({
   individualResponsesRequest?:number;individualResponsesId:string;
 }) {
   const [snapshotExpanded,setSnapshotExpanded]=useState(true);
-  const [localTab,setLocalTab]=useState<FeedbackTab>('said');
+  const [localTab,setLocalTab]=useState<FeedbackTab>('individual');
   const [localActionFilter,setLocalActionFilter]=useState('All reports');
   // Saved ratings are prefetched once per campaign and updated only on confirmed saves.
   const activeTab=feedbackTab??localTab;
@@ -1304,9 +1304,13 @@ function ResultsDashboard({
         ...communityResponses.map((response,index)=>({id:`community:${response.feedback_id}`,source:`Community tester ${index+1}`,date:response.submitted_at,enjoyed:response.enjoyed,frustration:response.struggled,improvement:response.improvements,bugs:response.bugs})),
       ]}/>}
        {activeTab==='individual'&&<><p className="text-xs leading-5 text-zinc-400">Open a report to read the complete response as submitted.</p><div className="mt-4 space-y-3">
-          {displayedAcceptedFeedback.map((response, index) => (
+          {[...displayedAcceptedFeedback].sort((a,b)=>{
+            const dateDifference=Date.parse(b.submitted_at||"")-Date.parse(a.submitted_at||"");
+            return (Number.isFinite(dateDifference)?dateDifference:0)||a.test_id.localeCompare(b.test_id);
+          }).map((response, index) => (
             <details
               key={response.test_id}
+              open={index===0}
               className="rounded-xl border border-[#77f29b]/15 bg-[#77f29b]/[0.025]"
             >
               <summary className="cursor-pointer list-none p-4">
@@ -1565,7 +1569,7 @@ function BuildResultsPanel({
   const individualResponsesId=useId()+'-panel-individual';
   const [actionFilters,setActionFilters]=useState<Record<string,string>>({});
   const resultsRoot=useRef<HTMLElement>(null);
-  useEffect(()=>{const item=resultsRoot.current?.closest("[data-workspace-item]");if(!item)return;const observer=new MutationObserver(()=>{if(!item.hasAttribute("hidden"))setFeedbackTab("said");});observer.observe(item,{attributes:true,attributeFilter:["hidden"]});return()=>observer.disconnect();},[]);
+  useEffect(()=>{const item=resultsRoot.current?.closest("[data-workspace-item]");if(!item)return;const observer=new MutationObserver(()=>{if(!item.hasAttribute("hidden"))setFeedbackTab("individual");});observer.observe(item,{attributes:true,attributeFilter:["hidden"]});return()=>observer.disconnect();},[]);
   const [communityResults, setCommunityResults] = useState<CommunityPlaytestResults | null>(null);
   const [independentProgress, setIndependentProgress] = useState<PlaytestedTestProgress | null>(null);
   const [acceptedFeedback, setAcceptedFeedback] = useState<AcceptedIndependentFeedback[]>([]);
