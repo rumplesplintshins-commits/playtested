@@ -8,6 +8,17 @@ export default function TesterPayoutSetup() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState<"checking" | "not_connected" | "pending" | "active" | "unavailable">("checking");
   const [tipTotals, setTipTotals] = useState<{ total: number; count: number } | null>(null);
+  const [payoutCountry, setPayoutCountry] = useState("GB");
+  const [accountCountry, setAccountCountry] = useState<string | null>(null);
+  const payoutCountries = [
+    ["AT","Austria"],["BE","Belgium"],["BG","Bulgaria"],["HR","Croatia"],["CY","Cyprus"],
+    ["CZ","Czechia"],["DK","Denmark"],["EE","Estonia"],["FI","Finland"],["FR","France"],
+    ["DE","Germany"],["GI","Gibraltar"],["GR","Greece"],["HU","Hungary"],["IE","Ireland"],
+    ["IT","Italy"],["LV","Latvia"],["LI","Liechtenstein"],["LT","Lithuania"],["LU","Luxembourg"],
+    ["MT","Malta"],["NL","Netherlands"],["NO","Norway"],["PL","Poland"],["PT","Portugal"],
+    ["RO","Romania"],["SK","Slovakia"],["SI","Slovenia"],["ES","Spain"],["SE","Sweden"],
+    ["CH","Switzerland"],["GB","United Kingdom"],
+  ];
 
   useEffect(() => {
     let mounted = true;
@@ -47,7 +58,8 @@ export default function TesterPayoutSetup() {
         const data = await response.json().catch(() => ({}));
         if (!mounted) return;
         if (!response.ok) { setStatus("unavailable"); return; }
-        if (!data.connected) { setStatus("not_connected"); return; }
+        if (!data.connected) { setAccountCountry(null); setStatus("not_connected"); return; }
+        if (typeof data.country === "string") { setAccountCountry(data.country); setPayoutCountry(data.country); }
         setStatus(data.cardPaymentsActive ? "active" : "pending");
       } catch {
         if (mounted) setStatus("unavailable");
@@ -81,7 +93,7 @@ export default function TesterPayoutSetup() {
       const response = await fetch("/api/tester-tips/connect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ country: "GB" }),
+        body: JSON.stringify({ country: payoutCountry }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || typeof data.url !== "string") {
@@ -124,8 +136,18 @@ export default function TesterPayoutSetup() {
       </p>
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="w-full max-w-xs">
-          <span className="mb-2 block text-xs font-medium text-zinc-400">Payout country</span>
-          <p className="rounded-lg border border-white/10 bg-[#090b0a] px-3 py-3 text-sm text-white">United Kingdom</p>
+          <label htmlFor="tester-payout-country" className="mb-2 block text-xs font-medium text-zinc-400">Payout country</label>
+          {status === "not_connected" || status === "checking" ? (
+            <select id="tester-payout-country" value={payoutCountry} onChange={event => setPayoutCountry(event.target.value)}
+              disabled={busy || status === "checking"}
+              className="w-full rounded-lg border border-white/10 bg-[#090b0a] px-3 py-3 text-sm text-white disabled:opacity-60">
+              {payoutCountries.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+            </select>
+          ) : (
+            <p className="rounded-lg border border-white/10 bg-[#090b0a] px-3 py-3 text-sm text-white">
+              {payoutCountries.find(([code]) => code === (accountCountry ?? payoutCountry))?.[1] ?? accountCountry ?? "Stripe account country"}
+            </p>
+          )}
         </div>
         <button type="button" onClick={() => void (status === "active" ? openStripeDashboard() : startSetup())} disabled={busy}
           className="rounded-lg bg-[#77f29b] px-5 py-3 text-sm font-bold text-[#071009] transition hover:bg-[#8af6a8] disabled:cursor-wait disabled:opacity-50">
