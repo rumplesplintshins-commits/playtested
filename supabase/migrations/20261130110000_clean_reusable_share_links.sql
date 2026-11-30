@@ -33,22 +33,22 @@ create or replace function public.create_share_link(
 ) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
- key text;gid uuid;existing_gid uuid;src text;medium text;campaign text;label text;build text;l public.engagement_links;
+ key text;gid uuid;existing_gid uuid;v_src text;v_medium text;v_campaign text;v_label text;v_build text;l public.engagement_links;
 begin
  key:=public._share_owned_key(p_kind,p_id);
  if public.beta_fixture_hidden(p_id) or (p_campaign is not null and public.beta_fixture_hidden(p_campaign)) then
   raise exception 'This game or campaign is not available for public sharing';
  end if;
  if p_destination not in ('game','campaign','community') or p_destination is null then raise exception 'Select an internal destination';end if;
- if p_source is null or p_source!~'^[a-z0-9][a-z0-9_-]{0,63}$' or p_source~'[0-9]{7}' then raise exception 'Use a marketing source tag, not personal information';end if;src:=p_source;
- medium:=coalesce(nullif(p_medium,''),case when src in ('reddit','discord') then 'social' else 'referral' end);
- if medium!~'^[a-z0-9][a-z0-9_-]{0,63}$' or medium~'[0-9]{7}' then raise exception 'Invalid medium tag';end if;
- label:=btrim(coalesce(p_label,''));if length(label)>80 or label~* '@|https?:|[0-9]{7}' then raise exception 'Use a campaign label without personal information';end if;
- campaign:=left(trim(both '-' from regexp_replace(lower(label),'[^a-z0-9_-]+','-','g')),64);if campaign='' then campaign:='playtested';end if;
+ if p_source is null or p_source!~'^[a-z0-9][a-z0-9_-]{0,63}$' or p_source~'[0-9]{7}' then raise exception 'Use a marketing source tag, not personal information';end if;v_src:=p_source;
+ v_medium:=coalesce(nullif(p_medium,''),case when v_src in ('reddit','discord') then 'social' else 'referral' end);
+ if v_medium!~'^[a-z0-9][a-z0-9_-]{0,63}$' or v_medium~'[0-9]{7}' then raise exception 'Invalid medium tag';end if;
+ v_label:=btrim(coalesce(p_label,''));if length(v_label)>80 or v_label~* '@|https?:|[0-9]{7}' then raise exception 'Use a campaign label without personal information';end if;
+ v_campaign:=left(trim(both '-' from regexp_replace(lower(v_label),'[^a-z0-9_-]+','-','g')),64);if v_campaign='' then v_campaign:='playtested';end if;
  if p_destination='game' then
   if p_campaign is not null or public._share_public_path(key,p_kind,p_id) is null then raise exception 'No existing public game page is available; choose an open Tester Hub campaign';end if;
  else
-  select coalesce(release_label,title) into build
+  select coalesce(release_label,title) into v_build
   from public.community_playtests
   where id=p_campaign and developer_id=coalesce(playtested_studios.shared_owner(p_kind,p_id,false),auth.uid())
    and status='open' and published_at is not null
@@ -66,7 +66,7 @@ begin
 
  select * into l
  from public.engagement_links
- where game_id=gid and owner_id=auth.uid() and source=src and destination=p_destination
+ where game_id=gid and owner_id=auth.uid() and source=v_src and destination=p_destination
   and campaign_id is not distinct from p_campaign
  order by created_at desc
  limit 1
@@ -74,10 +74,10 @@ begin
 
  if found then
   update public.engagement_links
-  set kind=p_kind,source_id=p_id,medium=medium,campaign=campaign,label=label,
+  set kind=p_kind,source_id=p_id,medium=v_medium,campaign=v_campaign,label=v_label,
    snapshot=jsonb_build_object(
-    'source',src,'medium',medium,'campaign',campaign,'label',label,'destination',p_destination,
-    'build',build,'campaign_id',p_campaign,
+    'source',v_src,'medium',v_medium,'campaign',v_campaign,'label',v_label,'destination',p_destination,
+    'build',v_build,'campaign_id',p_campaign,
     'audience',(select audience from public.community_playtests where id=p_campaign),
     'build_key',(select md5(jsonb_build_array(access_link,release_label,published_at)::text) from public.community_playtests where id=p_campaign)
    )
@@ -85,14 +85,14 @@ begin
   returning * into l;
  else
   insert into public.engagement_links(game_id,owner_id,kind,source_id,campaign_id,source,medium,campaign,label,destination,snapshot)
-  values(gid,auth.uid(),p_kind,p_id,p_campaign,src,medium,campaign,label,p_destination,jsonb_build_object(
+  values(gid,auth.uid(),p_kind,p_id,p_campaign,v_src,v_medium,v_campaign,v_label,p_destination,jsonb_build_object(
    'source',src,'medium',medium,'campaign',campaign,'label',label,'destination',p_destination,
    'build',build,'campaign_id',p_campaign,
    'audience',(select audience from public.community_playtests where id=p_campaign),
    'build_key',(select md5(jsonb_build_array(access_link,release_label,published_at)::text) from public.community_playtests where id=p_campaign)
   )) returning * into l;
  end if;
- return jsonb_build_object('id',l.id,'source',src,'medium',medium,'campaign',campaign,'label',label,'destination',p_destination,'build',build);
+ return jsonb_build_object('id',l.id,'source',v_src,'medium',v_medium,'campaign',v_campaign,'label',v_label,'destination',p_destination,'build',v_build);
 end;
 $$;
 
