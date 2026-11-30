@@ -1,7 +1,7 @@
 name: Tester tips Stripe managed pricing
 on:
   push:
-    branches: [feature/tester-tips-stripe-managed-pricing, feature/admin-tester-tip-emergency-pause]
+    branches: [feature/tester-tips-stripe-managed-pricing, feature/admin-tester-tip-emergency-pause, feature/tip-payout-setup-notifications]
   pull_request:
     branches: [feature/tester-tips-stripe, feature/tester-tips-stripe-managed-pricing, v11, main]
 permissions:
