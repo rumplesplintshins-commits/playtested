@@ -48,6 +48,7 @@ try {
   await sql(await readFile('supabase/migrations/202611040115_merge26_immediate_feedback_approval.sql', 'utf8'));
   // The feature under test.
   await sql(await readFile('supabase/migrations/202611080100_campaign_completion_notifications.sql', 'utf8'));
+  await sql(await readFile('supabase/migrations/202611300001_campaign_completion_emails.sql', 'utf8'));
   // Campaign capacity era: current policy places apply to fresh launches.
   await sql(await readFile('supabase/migrations/202611050121_merge26_new_campaign_capacity.sql', 'utf8'));
 
@@ -79,6 +80,7 @@ try {
   await sql(`update community_playtests set target_testers=${DEFAULT_PLACES + 4} where id='${id(41)}'`);
   assert.equal((await one(`select target_testers from community_playtests where id='${id(41)}'`)).target_testers, 2, 'saved target survives updates and later policy changes');
   await sql(`update community_playtests set status='open' where id in ('${id(40)}','${id(41)}')`);
+  assert.equal((await one(`select count(*)::int n from campaign_completion_emails`)).n, 0, 'creating or opening a campaign does not queue email');
 
   const counts = async where => (await db.query(`select count(*)::int n from notifications where ${where}`)).rows[0].n;
 
@@ -120,6 +122,7 @@ try {
   // ---- Accepted reports below the target: no completion ----
   await reviewAs(8, aTests[12], 'accepted', 'Useful concrete observations');
   assert.equal(await counts("kind='campaign_completed'"), 0, 'accepted feedback below target does not complete');
+  assert.equal((await one(`select count(*)::int n from campaign_completion_emails where campaign_id='${id(40)}'`)).n, 0, 'partially accepted campaign does not queue email');
 
   // ---- The rejected report is replaced (audited exception), freeing a place ----
   await as(8); await sql(`select replace_unusable_test('${aTests[11]}','Fraudulent spam report')`);
@@ -136,6 +139,7 @@ try {
   assert.equal(await counts("kind='campaign_completed'"), 1, 'reaching the target completes the campaign');
   assert.equal((await one(`select status from community_playtests where id='${id(40)}'`)).status, 'closed', 'completed campaign is closed');
   assert.equal((await one(`select completed_at is not null ok from community_playtests where id='${id(40)}'`)).ok, true, 'completed_at is recorded');
+  assert.equal((await one(`select count(*)::int n from campaign_completion_emails where campaign_id='${id(40)}'`)).n, 1, 'one email outbox record is created at completion');
   const completion = (await db.query(`select kind,title,href,dedupe_key from notifications where kind='campaign_completed'`)).rows;
   assert.match(completion[0].href, new RegExp(`^/my-submissions\\?tab=submissions&game=${id(30)}&campaign=${id(40)}$`), 'fallback deep link opens the correct game submission and campaign');
   assert.equal(await counts(`kind='campaign_completed' and recipient_id='${id(1)}'`), 1, 'only the developer is notified once');
@@ -144,6 +148,7 @@ try {
   const completedAt = (await one(`select completed_at from community_playtests where id='${id(40)}'`)).completed_at;
   await sql(`update community_game_tests set status='reviewed',review_outcome='accepted' where id='${aTests[12]}'`);
   assert.equal(await counts("kind='campaign_completed'"), 1, 'completion notification stays unique');
+  assert.equal((await one(`select count(*)::int n from campaign_completion_emails where campaign_id='${id(40)}'`)).n, 1, 'repeat lifecycle touches never duplicate the email outbox record');
   assert.equal((await one(`select completed_at from community_playtests where id='${id(40)}'`)).completed_at.toISOString(), completedAt.toISOString(), 'completed_at is stable');
 
   // ---- Pending feedback after the target decision must still reach moderation ----
@@ -165,6 +170,7 @@ try {
   await reviewAs(9, bTests[14], 'accepted', 'Concrete action feedback');
   const allCompletions = (await db.query(`select href,entity_id,dedupe_key from notifications where kind='campaign_completed' order by created_at,id`)).rows;
   assert.equal(allCompletions.length, 2, 'second campaign completes independently');
+  assert.equal((await one(`select count(*)::int n from campaign_completion_emails`)).n, 2, 'each completed campaign has exactly one outbox record');
   assert.equal(allCompletions[0].dedupe_key, `campaign:completed:${id(40)}`);
   assert.equal(allCompletions[1].dedupe_key, `campaign:completed:${id(41)}`);
   assert.match(allCompletions[1].href, new RegExp(`^/my-submissions\\?tab=games&game=${id(50)}&campaign=${id(41)}$`), 'developer link row wins in the second completion deep link');

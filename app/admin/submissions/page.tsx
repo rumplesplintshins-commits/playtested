@@ -1508,6 +1508,7 @@ export default function AdminSubmissionsPage() {
       <SiteHeader />
 
       <div className="mx-auto min-w-0 max-w-7xl [overflow-wrap:anywhere] px-5 py-10 sm:px-8">
+        <p className="mb-4 text-right text-sm"><Link href="/admin/campaign-emails" className="text-emerald-300 underline">Campaign completion emails</Link></p>
         <AdminTesterTippingControl />
         <ListingRevisionQueue/>
         <div className="mb-8">
