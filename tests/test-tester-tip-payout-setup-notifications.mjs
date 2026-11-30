@@ -94,7 +94,7 @@ try {
   await db.query("SELECT public.notify_developers_tester_tip_payout_ready($1)", [tester]);
   const readyNotice = (await db.query("SELECT * FROM notifications WHERE recipient_id=$1", [developer])).rows[0];
   assert.equal(readyNotice.kind,"developer_tester_tip_payout_ready");
-  assert.match(readyNotice.message,/tester has now set up Stripe payouts\\. Please try to send the tip again/);
+  assert.match(readyNotice.message,/tester has now set up Stripe payouts\. Please try to send the tip again/);
   assert.equal((await db.query("SELECT notified_ready_at IS NOT NULL AS sent FROM playtested_studios.tester_tip_payout_setup_waitlist")).rows[0].sent,true);
   assert.equal((await db.query("SELECT public.notify_developers_tester_tip_payout_ready($1) AS n", [tester])).rows[0].n,0,
     "developer readiness notification is sent only once");
