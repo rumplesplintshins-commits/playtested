@@ -24,3 +24,5 @@ assert.match(shareMigration, /update public\.engagement_links[\s\S]*where id=l\.
 assert.doesNotMatch(shareMigration, /delete from public\.engagement_(links|events)/i, 'Link reuse must not delete historical tracking records');
 
 assert.match(shareUi, /const groupedBreakdown=shown\?/, 'Historical engagement should be grouped by platform and campaign');
+
+assert.match(shareMigration, /revoke all on function public\.get_share_context\(text,uuid\),public\.create_share_link\([\s\S]*?\) from public,anon/i, 'Share RPCs must remain unavailable to anonymous users');
