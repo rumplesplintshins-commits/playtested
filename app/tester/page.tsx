@@ -1850,7 +1850,19 @@ function TesterPage() {
         <TesterTipsPrompt />
 
         <TesterRankPanel onProgress={onTestingProgress} revision={reviewRevision} />
-        <QualityGuidance collapsible />
+        <QualityGuidance collapsible title="Feedback, XP and Reservation guide">
+          <div className="space-y-3 border-t border-white/[0.06] pt-4 text-sm leading-6 text-zinc-400">
+            <section>
+              <h3 className="font-medium text-zinc-200">How places work</h3>
+              <PlacesRules inline hours={capacityPolicy?.reservation_hours}/>
+            </section>
+            <section>
+              <h3 className="font-medium text-zinc-200">Reservation deadlines</h3>
+              <ReservationNotice now={now??(capacityPolicy?Date.parse(capacityPolicy.server_now):null)} hours={capacityPolicy?.reservation_hours}/>
+              <p className="mt-2 text-xs">Each confirmed reservation keeps its original server-issued deadline. Starting testing or refreshing places does not extend it. Your active test shows its own submission deadline.</p>
+            </section>
+          </div>
+        </QualityGuidance>
 
           {message && (
             <div
@@ -1936,20 +1948,21 @@ function TesterPage() {
                   </div>
                 </div>
 
-                <label className="mt-4 ml-3 inline-block">Platform <select aria-label="Filter test games by platform" className="rounded bg-black p-2" value={platformFilter} onChange={e=>{setPlatformFilter(e.target.value);setAvailablePage(1);}}><option value="all">All platforms</option><option value="steam">Steam</option><option value="pc">PC / Other</option><option value="browser">Web / Browser</option><option value="roblox">Roblox</option><option value="android">Android</option><option value="ios">iPhone / iPad</option><option value="mobile">All mobile</option></select></label>
-                <label className="mt-4 block">Testing genre <select className="rounded bg-black p-2" value={genreFilter} onChange={e=>{setGenreFilter(e.target.value);setAvailablePage(1);}}><option value="preferred">My preferred genres</option><option value="all">{discoveryReady ? "All games" : "All eligible games"}</option>{GAME_GENRES.map(g=><option key={g} value={g}>{g}</option>)}</select></label>
-                <label className="mt-4 block text-sm">Search games <input aria-label="Search available games" type="search" value={availableSearch} onChange={e=>{setAvailableSearch(e.target.value);setAvailablePage(1);}} className="mt-2 block w-full max-w-md rounded-lg border border-white/15 bg-black p-3" placeholder="Title, developer, genre or description" /></label>
-                <p className="mt-2 text-sm text-zinc-400">{preferredGenres.length===0?"No preferences selected: showing all eligible games. Set your interests in Account.":"All games includes games outside your interests."} Restricted games show their requirements and cannot be claimed.</p>
-                <div className="mt-3 flex flex-wrap items-start gap-x-5 gap-y-2 [&_summary]:text-xs [&_summary]:underline [&_summary]:underline-offset-4" aria-label="Testing information">
-                  <PlacesRules hours={capacityPolicy?.reservation_hours}/>
-                  <details className="mt-2 text-sm leading-6 text-zinc-400">
-                    <summary className="w-fit cursor-pointer py-2 underline underline-offset-4">Reservation deadlines</summary>
-                    <div className="mt-2 max-w-prose rounded-lg border border-white/10 bg-white/[0.025] p-3">
-                      <ReservationNotice now={now??(capacityPolicy?Date.parse(capacityPolicy.server_now):null)} hours={capacityPolicy?.reservation_hours}/>
-                      <p className="mt-2 text-xs">Each confirmed reservation keeps its original server-issued deadline. Starting testing or refreshing places does not extend it. Your active test shows its own submission deadline.</p>
-                    </div>
-                  </details>
+                <div className="mt-5 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-end" aria-label="Game filters">
+                  <label className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                    Platform
+                    <select aria-label="Filter test games by platform" className="min-w-48 rounded-lg border border-white/10 bg-[#101411] px-3 py-2.5 text-sm font-medium normal-case tracking-normal text-zinc-100 outline-none transition hover:border-[#77f29b]/30 focus:border-[#77f29b] focus:ring-2 focus:ring-[#77f29b]/15" value={platformFilter} onChange={e=>{setPlatformFilter(e.target.value);setAvailablePage(1);}}>
+                      <option value="all">All platforms</option><option value="steam">Steam</option><option value="pc">PC / Other</option><option value="browser">Web / Browser</option><option value="roblox">Roblox</option><option value="android">Android</option><option value="ios">iPhone / iPad</option><option value="mobile">All mobile</option>
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                    Game genre
+                    <select aria-label="Filter test games by game genre" className="min-w-56 rounded-lg border border-white/10 bg-[#101411] px-3 py-2.5 text-sm font-medium normal-case tracking-normal text-zinc-100 outline-none transition hover:border-[#77f29b]/30 focus:border-[#77f29b] focus:ring-2 focus:ring-[#77f29b]/15" value={genreFilter} onChange={e=>{setGenreFilter(e.target.value);setAvailablePage(1);}}>
+                      <option value="preferred">My preferred genres</option><option value="all">{discoveryReady ? "All games" : "All eligible games"}</option>{GAME_GENRES.map(g=><option key={g} value={g}>{g}</option>)}
+                    </select>
+                  </label>
                 </div>
+                <label className="mt-4 block text-sm">Search games <input aria-label="Search available games" type="search" value={availableSearch} onChange={e=>{setAvailableSearch(e.target.value);setAvailablePage(1);}} className="mt-2 block w-full max-w-md rounded-lg border border-white/15 bg-black p-3" placeholder="Title, developer, genre or description" /></label>
                 {hasActiveTest && (
                   <div id="one-active-test-note" className="mt-5 rounded-xl border border-white/10 bg-white/[0.025] p-4 text-sm leading-6 text-zinc-400">
                     <p className="font-semibold text-zinc-200">One test at a time</p>
