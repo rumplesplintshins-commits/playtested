@@ -67,8 +67,17 @@ export async function POST(request: Request) {
     if (test.tester_id === user.id) return reply(403, { error: "You cannot tip your own feedback." });
 
     const { data: payoutRows, error: payoutError } = await admin.rpc("tester_tip_get_merchant_account", { p_tester_id: test.tester_id });
+    if (payoutError) throw payoutError;
     const connectedAccountId = payoutRows?.[0]?.merchant_stripe_account_id as string | undefined;
-    if (payoutError || !connectedAccountId) return reply(409, { error: "This tester has not set up Stripe payouts yet." });
+    if (!connectedAccountId) {
+      const { error: notificationError } = await admin.rpc("notify_tester_tip_payout_setup_required", {
+        p_test_id: test.id,
+        p_developer_id: user.id,
+        p_tip_amount_pence: tipAmountPence,
+      });
+      if (notificationError) throw notificationError;
+      return reply(409, { error: "This tester has not set up Stripe payouts yet. They have been notified." });
+    }
     const stripeAccount = await stripeV2Get(`core/accounts/${encodeURIComponent(connectedAccountId)}`, [
       "configuration.merchant", "requirements",
     ]);
