@@ -6,7 +6,7 @@ import {marketingTag,type ShareSource} from "@/lib/share-links";
 type SavedLink={id:string;source:string;medium:string;campaign:string;label:string;destination:string;build:string|null;available:boolean;campaign_id?:string|null;audience?:string};
 type Row={link_id:string;snapshot:{source:string;label:string;destination:string;build:string|null};visits:number;access_clicks:number;claims:number;submissions:number;community_submissions?:number;campaign_id?:string|null;destination?:string};
 type Report={links:SavedLink[];breakdown:Row[]};
-type Context={public_path:string|null;campaigns:{id:string;label:string;audience?:string}[]};
+type Context={public_path:string|null;campaigns:{id:string;label:string;audience?:string}[];message?:string};
 type ShareCampaign={id:string;audience:string};
 export function openGameTraffic(element:HTMLElement,source:ShareSource,campaignId:string,target:"share"|"traffic"="traffic"){const root=element.closest('[data-workspace-item]')||document;const region=Array.from(root.querySelectorAll<HTMLElement>('[data-traffic-game]')).find(node=>node.dataset.trafficGame===source.kind+':'+source.id);if(!region)return false;region.dispatchEvent(new CustomEvent('playtested:report-campaign',{detail:{campaignId,target}}));return true;}
 const day=(offset=0)=>new Date(Date.now()+offset*86400000).toISOString().slice(0,10);
@@ -74,7 +74,7 @@ function GameTraffic({source,sharingCampaign,playtest,requested,readOnly}:{readO
    <label className="text-sm">Campaign label (optional)<input maxLength={80} className={field} placeholder="e.g. demo announcement" value={label} onChange={e=>setLabel(e.target.value)}/></label>
    {(context.public_path||context.campaigns.length>0)&&<label className="text-sm">Destination<select className={field} value={selected} onChange={e=>setDestination(e.target.value)}>{!sharingCampaign&&context.public_path&&<option value="game">Public game page</option>}{context.campaigns.length>0&&audience!=="own_community"&&<option value="campaign">Tester Hub campaign</option>}{context.campaigns.length>0&&audience!=="playtested_testers"&&<option value="community">Community playtest invitation</option>}</select></label>}
    {!sharingCampaign&&selected!=="game"&&context.campaigns.length>0&&<label className="text-sm">Campaign / build<select className={field} value={campaign||context.campaigns[0]?.id} onChange={e=>{setCampaign(e.target.value);setDestination("");}}>{context.campaigns.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label>}
-   {!context.public_path&&context.campaigns.length===0&&<p className="text-sm text-amber-200 sm:col-span-2">This game needs an existing public page or an open published campaign before you can create a link.</p>}
+   {!context.public_path&&context.campaigns.length===0&&<p className="text-sm text-amber-200 sm:col-span-2">{context.message||"This game needs an existing public page or an open published campaign before you can create a link."}</p>}
    <p className="text-xs leading-5 text-zinc-400 sm:col-span-2">Create one reusable link per platform for this campaign/build. Creating it again updates that platform’s link instead of adding another row. Different campaigns and builds keep separate links. Use marketing labels only, never names, emails or other personal information.</p>
    <button disabled={saving||missingCampaign||(!context.public_path&&!context.campaigns.length)} className={button}>{saving?"Creating…":"Create share link"}</button>
   </form></details>}
