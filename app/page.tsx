@@ -48,13 +48,13 @@ export default async function Home() {
               <p className="mt-2 text-sm leading-6 text-zinc-400">Need playtesters for your Steam, PC or browser game? Submit a playable build, tell testers what to focus on, and receive structured feedback on gameplay, performance and bugs.</p>
               <Link href="/submit" className="mt-5 rounded-lg bg-[#77f29b] px-4 py-3 text-center text-sm font-semibold text-[#09100b] transition hover:bg-[#9af8b4] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#77f29b]">Submit a game</Link>
               <Link href="/find-playtesters" className="mt-3 text-center text-sm font-semibold text-[#77f29b] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">Find playtesters for your indie game</Link>
-              <Link href="/login?mode=signup&role=developer&next=/my-submissions" className="mt-3 text-center text-sm text-[#77f29b] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4">New here? Join as a developer</Link>
+              <Link href="/login?mode=signup&role=developer&next=/my-submissions" rel="nofollow" className="mt-3 text-center text-sm text-[#77f29b] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4">New here? Join as a developer</Link>
             </section>
             <section aria-labelledby="home-testers" className="flex flex-col rounded-xl border border-white/10 bg-white/[0.025] p-5">
               <h2 id="home-testers" className="text-lg font-semibold text-white">Enjoy trying games?</h2>
               <p className="mt-2 text-sm leading-6 text-zinc-400">Sign in to find a game you can test, play it and tell the developer about your experience. Useful criticism matters just as much as praise.</p>
               <Link href="/tester" className="mt-5 rounded-lg border border-[#77f29b]/30 px-4 py-3 text-center text-sm font-semibold text-[#77f29b] transition hover:bg-[#77f29b]/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#77f29b]">Find a game to test</Link>
-              <Link href="/login?mode=signup&role=tester&next=/tester" className="mt-3 text-center text-sm text-[#77f29b] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4">New here? Join as a tester</Link>
+              <Link href="/login?mode=signup&role=tester&next=/tester" rel="nofollow" className="mt-3 text-center text-sm text-[#77f29b] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4">New here? Join as a tester</Link>
             </section>
           </div>
           <p className="mt-4 text-sm leading-6 text-zinc-400">You can be a developer, a tester, or both. Just looking around? <a href="#discover-games" className="text-[#77f29b] underline underline-offset-4 focus-visible:outline-2">Browse the games below</a>.</p>
@@ -113,6 +113,11 @@ export default async function Home() {
             { href: "/become-a-playtester", title: "Become a playtester", description: "Learn how to test games and report findings." },
             { href: "/guides/playtest-feedback", title: "Write useful feedback", description: "Make your observations actionable." },
           ].map(guide => <Link key={guide.href} href={guide.href} className="min-w-0 rounded-xl border border-white/10 bg-white/[0.025] p-4 transition hover:border-[#77f29b]/50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#77f29b]"><h3 className="font-semibold text-[#77f29b]">{guide.title}</h3><p className="mt-2 text-sm leading-6 text-zinc-400">{guide.description}</p></Link>)}
+        </div>
+        <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-white/10 pt-5">
+          <p className="text-sm font-semibold text-white">Share Playtested with indie developers and players:</p>
+          <a href="https://twitter.com/intent/tweet?text=Discover%20indie%20games%20and%20get%20structured%20playtest%20feedback%20with%20Playtested&url=https%3A%2F%2Fplaytested.co.uk%2F" target="_blank" rel="noopener noreferrer" className="rounded-md border border-white/15 px-3 py-2 text-sm text-zinc-300 transition hover:border-[#77f29b]/50 hover:text-white">Share on X</a>
+          <a href="https://bsky.app/intent/compose?text=Discover%20indie%20games%20and%20get%20structured%20playtest%20feedback%20with%20Playtested%20https%3A%2F%2Fplaytested.co.uk%2F" target="_blank" rel="noopener noreferrer" className="rounded-md border border-white/15 px-3 py-2 text-sm text-zinc-300 transition hover:border-[#77f29b]/50 hover:text-white">Share on Bluesky</a>
         </div>
         <div className="mt-8 grid gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-5 sm:grid-cols-2 sm:p-6">
           <div>
