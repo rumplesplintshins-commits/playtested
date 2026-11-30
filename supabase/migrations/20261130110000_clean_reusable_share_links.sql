@@ -8,7 +8,7 @@ declare key text;
 begin
  key:=playtested_studios.listing_key(p_kind,p_id,false);
  if public.beta_fixture_hidden(p_id) then
-  return jsonb_build_object('public_path',null,'campaigns','[]'::jsonb);
+  return jsonb_build_object('public_path',null,'campaigns','[]'::jsonb,'message','This demo listing is hidden and cannot be shared publicly.');
  end if;
  return jsonb_build_object(
   'public_path',public._share_public_path(key,p_kind,p_id),
