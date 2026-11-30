@@ -28,6 +28,7 @@ jobs:
           node tests/test-m261-lint.mjs
           node tests/test-browser-security.mjs
       - name: Adaptive Margin studio trial policy
+        if: always()
         run: npm run test:adaptive-margin-trial
       - name: SQL guards, API security and realistic catalogue volume
         run: |
