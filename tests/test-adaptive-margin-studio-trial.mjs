@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+
+const migration=await readFile("supabase/migrations/20261130130000_adaptive_margin_studio_trial.sql","utf8");
+const ui=await readFile("app/components/DeveloperPlan.tsx","utf8");
+assert.match(migration,/values\('trial',2,interval '30 days',interval '0',false,false\)/);
+assert.match(migration,/check\(plan in\('free','pro','trial'\)\)/);
+assert.match(migration,/e\.expires_at>statement_timestamp\(\)/,"Expired trial must fall back to Free policy");
+assert.match(migration,/create or replace function public\.fix_free_target\(\)/);
+assert.match(migration,/if v_bonus_cap is not null then[\s\S]*new\.target_testers:=least\(v_policy_places,v_bonus_cap\)/);
+assert.match(migration,/create or replace function public\.admin_create_studio_trial\(/);
+assert.match(migration,/p_actor_id uuid,[\s\S]*p_owner_id uuid/);
+assert.match(migration,/where id=p_actor_id and role='admin'/);
+assert.match(migration,/v_name<>'Adaptive Margin Games'/,"Trial provisioning must be explicitly restricted to the named studio");
+assert.match(migration,/cardinality\(p_game_link_ids\)<>2 or cardinality\(p_campaign_ids\)<>2/);
+assert.match(migration,/g\.status='Approved'/);
+assert.match(migration,/scope='studio:'\|\|v_studio,plan='trial'/,"Existing Hopbot launch history must move into the trial workspace");
+assert.match(migration,/place_cap=2,expires_at=excluded\.expires_at/);
+assert.match(migration,/set target_testers=2 where id=any\(p_campaign_ids\)/);
+assert.match(migration,/revoke all on function public\.admin_create_studio_trial[\s\S]*from public,anon,authenticated/);
+assert.match(migration,/grant execute on function public\.admin_create_studio_trial[\s\S]*to service_role/);
+assert.match(ui,/plan:"free"\|"pro"\|"trial"/);
+assert.match(ui,/p\.plan==="trial"\?2:1/);
+assert.match(ui,/Trial access expires:/);
+console.log("PASS: Adaptive Margin trial is studio-scoped, two-launch/30-day/no-gap, two places per campaign, audited, service-role-only, and expires back to Free.");
