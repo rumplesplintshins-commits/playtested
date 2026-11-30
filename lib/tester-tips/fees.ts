@@ -7,11 +7,12 @@ export type TesterTipFeeRule = {
   description: string;
 };
 
-export function calculateTesterTipFeePence(tipAmountPence: number, rules: TesterTipFeeRule[]) {
+export function calculateTesterTipFeePence(tipAmountPence: number, rules: TesterTipFeeRule[], countrySurchargePence = 0) {
   if (!Number.isSafeInteger(tipAmountPence) || tipAmountPence < 500 || tipAmountPence > 3000) {
     throw new Error("Choose a tip between £5 and £30.");
   }
   if (!rules.length) throw new Error("Tester tip fees are not configured.");
+  if (!Number.isSafeInteger(countrySurchargePence) || countrySurchargePence < 0) throw new Error("The country fee adjustment is invalid.");
   let fee = 0;
   const ordered = [...rules].sort((a, b) => a.rule_order - b.rule_order);
   let expectedFrom = 0;
@@ -43,7 +44,7 @@ export function calculateTesterTipFeePence(tipAmountPence: number, rules: Tester
   if (!Number.isSafeInteger(fee) || fee < 0 || fee >= tipAmountPence * 2) {
     throw new Error("The current tester tip fee rules are invalid.");
   }
-  return fee;
+  return fee + countrySurchargePence;
 }
 
 export function formatGbpPence(value: number) {
