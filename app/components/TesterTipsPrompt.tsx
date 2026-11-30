@@ -12,10 +12,10 @@ export default function TesterTipsPrompt() {
         const data = await response.json().catch(() => ({}));
         if (!mounted) return;
         // Only a fully active card-payments capability means setup is complete.
-        setShow(!response.ok || !data.connected || !data.cardPaymentsActive);
+        setShow(response.ok && (!data.connected || !data.cardPaymentsActive));
       })
       .catch(() => {
-        if (mounted) setShow(true);
+        if (mounted) setShow(false);
       });
     return () => { mounted = false; };
   }, []);
