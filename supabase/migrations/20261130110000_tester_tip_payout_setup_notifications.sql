@@ -13,8 +13,20 @@ ALTER TABLE public.notifications
     'tester_feedback_useful',
     'developer_feedback_received',
     'tester_tip_setup_required',
-    'admin_tester_tip_setup_required'
+    'admin_tester_tip_setup_required',
+    'developer_tester_tip_payout_ready'
   ));
+
+CREATE TABLE IF NOT EXISTS playtested_studios.tester_tip_payout_setup_waitlist (
+  test_id uuid NOT NULL REFERENCES public.community_game_tests(id) ON DELETE CASCADE,
+  developer_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  tester_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  tip_amount_pence integer NOT NULL CHECK (tip_amount_pence BETWEEN 500 AND 3000),
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  notified_ready_at timestamptz,
+  PRIMARY KEY (test_id, developer_id)
+);
+REVOKE ALL ON playtested_studios.tester_tip_payout_setup_waitlist FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.notify_tester_tip_payout_setup_required(
   p_test_id uuid,
@@ -58,6 +70,14 @@ BEGIN
   END IF;
 
   v_amount := '£' || to_char(p_tip_amount_pence::numeric / 100, 'FM999990.00');
+
+  INSERT INTO playtested_studios.tester_tip_payout_setup_waitlist(
+    test_id, developer_id, tester_id, tip_amount_pence, notified_ready_at
+  ) VALUES (p_test_id, p_developer_id, v_test.tester_id, p_tip_amount_pence, NULL)
+  ON CONFLICT (test_id, developer_id) DO UPDATE
+    SET tip_amount_pence = EXCLUDED.tip_amount_pence,
+        notified_ready_at = NULL
+    WHERE playtested_studios.tester_tip_payout_setup_waitlist.notified_ready_at IS NULL;
 
   -- One notification per tester/developer/feedback combination. Repeated
   -- clicks cannot flood the tester or admins while payout setup is outstanding.
@@ -118,6 +138,61 @@ $fn$;
 REVOKE ALL ON FUNCTION public.notify_tester_tip_payout_setup_required(uuid,uuid,integer)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.notify_tester_tip_payout_setup_required(uuid,uuid,integer)
+  TO service_role;
+
+CREATE OR REPLACE FUNCTION public.notify_developers_tester_tip_payout_ready(
+  p_tester_id uuid
+) RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $fn$
+DECLARE
+  v_row record;
+  v_count integer := 0;
+  v_game_name text;
+BEGIN
+  IF p_tester_id IS NULL THEN RAISE EXCEPTION 'Tester is required.'; END IF;
+
+  FOR v_row IN
+    SELECT w.test_id, w.developer_id, w.tester_id, w.tip_amount_pence,
+           t.playtest_id, p.title
+    FROM playtested_studios.tester_tip_payout_setup_waitlist w
+    JOIN public.community_game_tests t ON t.id = w.test_id
+    JOIN public.community_playtests p ON p.id = t.playtest_id
+    WHERE w.tester_id = p_tester_id
+      AND w.notified_ready_at IS NULL
+      AND t.status = 'reviewed'
+      AND t.review_outcome = 'accepted'
+      AND t.replacement_at IS NULL
+      AND t.feedback_usefulness = 'useful'
+      AND p.developer_id = w.developer_id
+    ORDER BY w.created_at
+    FOR UPDATE OF w
+  LOOP
+    v_game_name := coalesce(nullif(btrim(v_row.title), ''), 'The tester');
+    PERFORM public._create_notification(
+      v_row.developer_id,
+      'developer_tester_tip_payout_ready',
+      'Tester has set up Stripe payouts',
+      v_game_name || ': the tester has now set up Stripe payouts. Please try to send the tip again.',
+      '/my-submissions?tab=games',
+      'playtest',
+      v_row.playtest_id,
+      'developer-tester-tip-payout-ready:' || v_row.test_id::text || ':' || v_row.developer_id::text
+    );
+    UPDATE playtested_studios.tester_tip_payout_setup_waitlist
+    SET notified_ready_at = clock_timestamp()
+    WHERE test_id = v_row.test_id AND developer_id = v_row.developer_id;
+    v_count := v_count + 1;
+  END LOOP;
+  RETURN v_count;
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.notify_developers_tester_tip_payout_ready(uuid)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.notify_developers_tester_tip_payout_ready(uuid)
   TO service_role;
 
 NOTIFY pgrst, 'reload schema';
