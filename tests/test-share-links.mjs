@@ -26,3 +26,5 @@ assert.doesNotMatch(shareMigration, /delete from public\.engagement_(links|event
 assert.match(shareUi, /const groupedBreakdown=shown\?/, 'Historical engagement should be grouped by platform and campaign');
 
 assert.match(shareMigration, /revoke all on function public\.get_share_context\(text,uuid\),public\.create_share_link\([\s\S]*?\) from public,anon/i, 'Share RPCs must remain unavailable to anonymous users');
+
+assert.match(shareMigration, /This demo listing is hidden and cannot be shared publicly/, 'Hidden demo fixture state must be explained in the share UI');
