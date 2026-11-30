@@ -1443,9 +1443,6 @@ function TesterPage() {
   const historyClaims=useMemo(()=>claims.filter(claim=>
     claim.status==="submitted"||claim.status==="reviewed"||claim.status==="expired"
   ).sort((a,b)=>(Date.parse(b.submitted_at??b.reservation_started_at??"")||0)
-  const historyClaims=useMemo(()=>claims.filter(claim=>
-    claim.status==="submitted"||claim.status==="reviewed"||claim.status==="expired"
-  ).sort((a,b)=>(Date.parse(b.submitted_at??b.reservation_started_at??"")||0)
     -(Date.parse(a.submitted_at??a.reservation_started_at??"")||0)||b.id.localeCompare(a.id)),[claims]);
   const effectiveHistoryPage=Math.min(historyPage,pageCount(historyClaims.length,10));
   const displayedHistoryClaims=pagedItems(historyClaims,effectiveHistoryPage,10);
