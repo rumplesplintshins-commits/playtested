@@ -65,7 +65,7 @@ end $$;
 
 -- Server-only, audited provisioning. No public/browser role can create trial access.
 create or replace function public.get_studio_developer_plan(p_studio uuid) returns jsonb
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 declare s playtested_studios.studios%rowtype; p public.developer_plan_policy; w record; checked timestamptz:=clock_timestamp(); role text; enabled boolean; expiry timestamptz;
 begin
  role:=playtested_studios.my_role(p_studio);
@@ -82,7 +82,7 @@ begin
   'free_campaigns_limit',1,'free_place_cap',1,'free_next_at',w.next_at,'free_window_hours',720,
   'server_now',checked,'can_assign',false,'window_hours',extract(epoch from p.launch_window)/3600,'gap_hours',extract(epoch from p.launch_gap)/3600,
   'trial_expires_at',expiry);
-end $;
+end $$;
 
 create or replace function public.admin_create_studio_trial(
  p_actor_id uuid,
