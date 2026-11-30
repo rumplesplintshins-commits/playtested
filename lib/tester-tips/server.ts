@@ -7,6 +7,7 @@ type JsonRecord = Record<string, unknown>;
 type StripeApiResponse = JsonRecord & {
   id?: string;
   url?: string;
+  identity?: { country?: string };
   configuration?: {
     merchant?: {
       capabilities?: { card_payments?: { status?: string } };
