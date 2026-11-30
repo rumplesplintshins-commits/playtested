@@ -96,5 +96,8 @@ begin
 end;
 $$;
 
+revoke all on function public.get_share_context(text,uuid),public.create_share_link(text,uuid,text,text,text,text,uuid) from public,anon;
+grant execute on function public.get_share_context(text,uuid),public.create_share_link(text,uuid,text,text,text,text,uuid) to authenticated;
+
 notify pgrst,'reload schema';
 commit;
