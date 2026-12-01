@@ -49,7 +49,7 @@ try {
   // The feature under test.
   await sql(await readFile('supabase/migrations/202611080100_campaign_completion_notifications.sql', 'utf8'));
   await sql(await readFile('supabase/migrations/20261130000748_campaign_completion_emails.sql', 'utf8'));
-  await sql(await readFile('supabase/migrations/20261130230000_campaign_completion_launch_window.sql', 'utf8'));
+  await sql(await readFile('supabase/migrations/20261201132500_campaign_completion_launch_window.sql', 'utf8'));
   // Campaign capacity era: current policy places apply to fresh launches.
   await sql(await readFile('supabase/migrations/202611050121_merge26_new_campaign_capacity.sql', 'utf8'));
 
@@ -88,6 +88,7 @@ try {
   assert.ok(Date.parse(launchWindow.next_at) > Date.now(), 'a recent launch returns the upcoming next eligible time');
   assert.equal((await one(`select public.get_campaign_completion_next_launch_at('${id(3)}') next_at`)).next_at, null, 'a developer with no recent launches is eligible now');
   assert.equal((await one(`select has_function_privilege('service_role','public.get_campaign_completion_next_launch_at(uuid)','execute') allowed`)).allowed, true);
+  assert.equal((await one(`select has_function_privilege('anon','public.get_campaign_completion_next_launch_at(uuid)','execute') allowed`)).allowed, false, 'PUBLIC/anon cannot execute the eligibility function');
   assert.equal((await one(`select has_function_privilege('authenticated','public.get_campaign_completion_next_launch_at(uuid)','execute') allowed`)).allowed, false);
 
   const counts = async where => (await db.query(`select count(*)::int n from notifications where ${where}`)).rows[0].n;
