@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const error = request.nextUrl.searchParams.get("error");
 
   const redirect = (result: "connected" | "error") => {
-    const response = NextResponse.redirect(new URL(`/admin?zoho=${result}`, request.url));
+    const response = NextResponse.redirect(new URL(`/admin?zoho=${result}`, "https://playtested.co.uk"));
     response.cookies.delete("zoho_mail_oauth_state");
     return response;
   };
