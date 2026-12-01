@@ -3,9 +3,6 @@ import { timingSafeEqual } from "node:crypto";
 import { analyticsService } from "@/lib/admin-server";
 import { decryptZohoToken, refreshZohoAccessToken } from "@/lib/zoho-mail/server";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 const json = (status: number, body: Record<string, unknown>) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
