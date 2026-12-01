@@ -2,9 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, analyticsService } from "@/lib/admin-server";
 import { encryptZohoToken, exchangeZohoCode, getZohoAccounts } from "@/lib/zoho-mail/server";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 export async function GET(request: NextRequest) {
   const { status } = await requireAdmin();
   if (status !== 200) return NextResponse.json({ error: "Administrator access required." }, { status });
