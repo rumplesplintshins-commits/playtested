@@ -13,13 +13,19 @@ export async function GET(request: NextRequest) {
   const receivedState = request.nextUrl.searchParams.get("state");
   const code = request.nextUrl.searchParams.get("code");
   const error = request.nextUrl.searchParams.get("error");
-  const response = NextResponse.redirect(new URL("/admin?zoho=error", request.url));
-  response.cookies.delete("zoho_mail_oauth_state");
+  const redirect = (result: "connected" | "error") => {
+    const response = NextResponse.redirect(new URL(`/admin?zoho=${result}`, request.url));
+    response.cookies.delete("zoho_mail_oauth_state");
+    return response;
+  };
+  const badRequest = () => {
+    const response = NextResponse.json({ error: "Zoho authorisation could not be verified. Please try again." }, { status: 400 });
+    response.cookies.delete("zoho_mail_oauth_state");
+    return response;
+  };
 
-  if (error) return response;
-  if (!expectedState || !receivedState || expectedState !== receivedState || !code) {
-    return NextResponse.json({ error: "Zoho authorisation could not be verified. Please try again." }, { status: 400 });
-  }
+  if (error) return redirect("error");
+  if (!expectedState || !receivedState || expectedState !== receivedState || !code) return badRequest();
 
   try {
     const tokens = await exchangeZohoCode(code);
@@ -49,8 +55,8 @@ export async function GET(request: NextRequest) {
     }, { onConflict: "id" });
     if (saveError) throw saveError;
 
-    return NextResponse.redirect(new URL("/admin?zoho=connected", request.url));
+    return redirect("connected");
   } catch {
-    return NextResponse.json({ error: "Zoho authorisation failed. No email has been sent." }, { status: 503 });
+    const response = NextResponse.json({ error: "Zoho authorisation failed. No email has been sent." }, { status: 503 });\n    response.cookies.delete("zoho_mail_oauth_state");\n    return response;
   }
 }
