@@ -71,7 +71,14 @@ export function startCampaignCompletionEmailWorker() {
   const mode = process.env.CAMPAIGN_COMPLETION_EMAIL_MODE;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if ((mode !== "test" && mode !== "live") || !url || !key) return;
+  if (mode !== "test" && mode !== "live") {
+    console.warn("Campaign completion email worker is disabled: set CAMPAIGN_COMPLETION_EMAIL_MODE to live.");
+    return;
+  }
+  if (!url || !key) {
+    console.error("Campaign completion email worker cannot start: Supabase URL or service-role key is missing.");
+    return;
+  }
   if (mode === "test" && process.env.CAMPAIGN_COMPLETION_TEST_RECIPIENT?.trim().toLowerCase() !== TEST_RECIPIENT) {
     console.warn("Campaign email worker is waiting for a valid test recipient.");
     return;
@@ -86,13 +93,22 @@ export function startCampaignCompletionEmailWorker() {
   }
   const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   globalThis.__campaignCompletionEmailWorker = true;
+  console.info(`Campaign completion email worker started in ${mode} mode; polling every 60 seconds.`);
+  let running = false;
   const tick = async () => {
+    if (running) return;
+    running = true;
     try {
       for (let i = 0; i < 10; i++) {
         const result = await deliverOne({ client });
         if (result.kind === "empty" || result.kind === "disabled" || result.kind === "not_configured") break;
+        console.info("Campaign completion email worker processed a queue item:", result.kind, result.campaignId || "");
       }
-    } catch (error) { console.error("Campaign completion email worker error:", error instanceof Error ? error.message : "Unknown error"); }
+    } catch (error) {
+      console.error("Campaign completion email worker error:", error instanceof Error ? error.message : "Unknown error");
+    } finally {
+      running = false;
+    }
   };
   const timer = setInterval(() => { void tick(); }, 60_000);
   timer.unref?.();

@@ -49,6 +49,7 @@ try {
   // The feature under test.
   await sql(await readFile('supabase/migrations/202611080100_campaign_completion_notifications.sql', 'utf8'));
   await sql(await readFile('supabase/migrations/20261130000748_campaign_completion_emails.sql', 'utf8'));
+  await sql(await readFile('supabase/migrations/20261201220000_align_completion_email_accepted_feedback.sql', 'utf8'));
   await sql(await readFile('supabase/migrations/20261201132500_campaign_completion_launch_window.sql', 'utf8'));
   // Campaign capacity era: current policy places apply to fresh launches.
   await sql(await readFile('supabase/migrations/202611050121_merge26_new_campaign_capacity.sql', 'utf8'));
