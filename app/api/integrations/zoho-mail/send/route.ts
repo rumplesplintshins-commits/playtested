@@ -83,7 +83,7 @@ export async function POST(request: Request) {
     });
     const accessToken = await refreshZohoAccessToken(refreshToken);
     const response = await fetch(
-      `https://mail.zoho.eu/api/accounts/${encodeURIComponent(connection.account_id)}/messages`,
+      `https://mail.zoho.uk/api/accounts/${encodeURIComponent(connection.account_id)}/messages`,
       {
         method: "POST",
         headers: {
