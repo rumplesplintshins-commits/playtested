@@ -76,10 +76,14 @@ export async function getZohoAccounts(accessToken: string) {
     cache: "no-store",
   });
   const result = await response.json();
-  if (!response.ok || result?.status?.code !== 200 || !Array.isArray(result?.data?.accounts)) {
+  if (!response.ok || result?.status?.code !== 200 || !Array.isArray(result?.data)) {
     throw new Error("Zoho mailbox details could not be verified.");
   }
-  return result.data.accounts as Array<{ accountId: string | number; emailAddress: string }>;
+  return result.data as Array<{
+    accountId: string | number;
+    primaryEmailAddress?: string;
+    emailAddress?: Array<{ mailId?: string; isPrimary?: boolean }>;
+  }>;
 }
 
 export async function refreshZohoAccessToken(refreshToken: string) {
