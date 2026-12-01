@@ -48,6 +48,14 @@ export async function POST(request: Request) {
   const admin = analyticsService();
   if (!admin) return json(503, { error: "Mail service is not configured." });
 
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { count: sentLastDay, error: rateLimitError } = await admin
+    .from("zoho_mail_send_ledger")
+    .select("id", { count: "exact", head: true })
+    .gte("created_at", since);
+  if (rateLimitError) return json(503, { error: "Mail sending could not be checked safely." });
+  if ((sentLastDay ?? 0) >= 25) return json(429, { error: "The daily sending limit has been reached." });
+
   const { data: connection, error: connectionError } = await admin
     .from("zoho_mail_connections")
     .select("account_id,email_address,refresh_token_ciphertext,refresh_token_iv,refresh_token_tag")
