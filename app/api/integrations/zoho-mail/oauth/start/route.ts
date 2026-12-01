@@ -22,6 +22,7 @@ export async function GET() {
   url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set("scope", "ZohoMail.accounts.READ,ZohoMail.messages.CREATE");
   url.searchParams.set("access_type", "offline");
+  url.searchParams.set("prompt", "consent");
   url.searchParams.set("state", state);
 
   const response = NextResponse.redirect(url);
