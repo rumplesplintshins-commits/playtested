@@ -76,10 +76,10 @@ try{
  await expect(browserRequirements.getByText('Recommended',{exact:true})).toBeVisible();
  await expect(browserRequirements.getByText('Windows 11',{exact:true})).toBeVisible();
  await expect(browserRequirements.getByText('16 GB',{exact:true})).toBeVisible();
- await page.getByLabel('Testing genre',{exact:false}).selectOption('preferred');
+ await page.getByLabel('Filter test games by game genre',{exact:true}).selectOption('preferred');
  await expect(page.getByRole('heading',{name:'Adventure fixture'})).toHaveCount(0);
  await expect(page.getByRole('heading',{name:'Strategy restricted fixture'})).toHaveCount(0);
- await page.getByLabel('Testing genre',{exact:false}).selectOption('all');
+ await page.getByLabel('Filter test games by game genre',{exact:true}).selectOption('all');
  await expect(page.getByRole('heading',{name:'Adventure fixture'})).toBeVisible();
  const restricted=page.locator('article').filter({has:page.getByRole('heading',{name:'Strategy restricted fixture'})});
  await expect(restricted.getByText('Requires Strategy interest',{exact:false})).toBeVisible();
@@ -89,13 +89,13 @@ try{
  await expect(restricted.getByRole('link',{name:'Edit interests'})).toHaveAttribute('href','/account#testing-interests');
  for(const width of [320,390]){await page.setViewportSize({width,height:900});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await expect(page.getByText('1 game with unmet requirements',{exact:true})).toBeVisible();}
  await page.setViewportSize({width:1280,height:900});
- await page.getByLabel('Testing genre',{exact:false}).selectOption('Strategy');
+ await page.getByLabel('Filter test games by game genre',{exact:true}).selectOption('Strategy');
  await expect(page.getByText('0 games you can test',{exact:true})).toBeVisible();
  await expect(page.getByText('1 game with unmet requirements',{exact:true})).toBeVisible();
- await page.getByLabel('Testing genre',{exact:false}).selectOption('Adventure');
+ await page.getByLabel('Filter test games by game genre',{exact:true}).selectOption('Adventure');
  await expect(page.getByText('1 game you can test',{exact:true})).toBeVisible();
  await expect(page.getByText('0 games with unmet requirements',{exact:true})).toBeVisible();
- await page.getByLabel('Testing genre',{exact:false}).selectOption('all');
+ await page.getByLabel('Filter test games by game genre',{exact:true}).selectOption('all');
  await page.getByRole('button',{name:'Finish feedback'}).click();
  const selects=page.locator('form select');
  assert.equal(await selects.count(),5);
@@ -161,10 +161,10 @@ try{
  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Release game',exact:true}).click();
  await expect.poll(()=>page.evaluate(k=>localStorage.getItem(k),key)).toBe(null);
 
- await page.getByLabel('Testing genre',{exact:false}).selectOption('all');
+ await page.getByLabel('Filter test games by game genre',{exact:true}).selectOption('all');
  await expect(page.getByText('2 games you can test',{exact:true})).toBeVisible();
  restrictionReason='Requires Silver tester rank';await page.reload();
- await page.getByLabel('Testing genre',{exact:false}).selectOption('all');
+ await page.getByLabel('Filter test games by game genre',{exact:true}).selectOption('all');
  await expect(restricted.getByText('Requires Silver tester rank',{exact:true})).toBeVisible();
  await expect(restricted.getByRole('link',{name:'Edit interests'})).toHaveCount(0);
  restrictionReason='Requires Strategy interest';
@@ -216,9 +216,9 @@ try{
  await pager.getByRole('button',{name:'Next'}).click();await expect(cards.first()).toContainText('Pagination Game 10');await expectAvailableTop();
  await page.getByLabel('Search available games').fill('Pagination Game 19');await expect(cards).toHaveCount(1);await expect(cards.first()).toContainText('Pagination Game 19');await expect(page.getByRole('navigation',{name:'Available games pagination'})).toHaveCount(0);
  await page.getByLabel('Search available games').fill('');await pager.getByRole('button',{name:'Next'}).click();await pager.getByRole('button',{name:'Next'}).click();
- await page.getByLabel('Testing genre',{exact:false}).selectOption('Action');await expect(pager).toContainText('Page 1 of 2');await expect(cards).toHaveCount(9);
+ await page.getByLabel('Filter test games by game genre',{exact:true}).selectOption('Action');await expect(pager).toContainText('Page 1 of 2');await expect(cards).toHaveCount(9);
  await page.getByLabel('Filter test games by platform').selectOption('browser');await expect(cards).toHaveCount(9);await expect(pager).toContainText('Page 1 of 2');
- await page.getByLabel('Testing genre',{exact:false}).selectOption('all');await expect(cards).toHaveCount(9);await expect(pager).toContainText('Page 1 of 3');
+ await page.getByLabel('Filter test games by game genre',{exact:true}).selectOption('all');await expect(cards).toHaveCount(9);await expect(pager).toContainText('Page 1 of 3');
  console.log('PASS Tester Hub pagination: oldest publication first, 19 mocked Browser games, nine cards per page, stable page navigation and final page, heading and first card visible after forward/backward paging, search and platform/genre filters preserved.');
  console.log('PASS accepted history: header and diamond toggle, preserved scores/time/XP history, no reconsideration or unrated badges; nested history stays expanded.');
  console.log('PASS reservation browser: server deadline/final-24h warning, expired activity and freed active slot, disabled expired submission, retained draft after reload/failed reclaim, same-ID successful reclaim and editor continuity; desktop/mobile no overflow. All backend traffic mocked.');
