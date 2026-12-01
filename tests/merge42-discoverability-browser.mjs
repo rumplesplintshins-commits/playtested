@@ -70,7 +70,7 @@ try {
   const gameCard = page.locator("#discover-games article").filter({ hasText: "Mock Adventure" });
   assert.equal(await gameCard.getByRole("link", { name: "View Mock Adventure details" }).getAttribute("href"), "/games/steam-912345");
   assert.equal(await gameCard.getByRole("link", { name: "Mock Adventure", exact: true }).getAttribute("href"), "/games/steam-912345");
-  const steamLink = gameCard.getByRole("link", { name: /View Steam page/ });
+  const steamLink = gameCard.getByRole("link", { name: /View Mock Adventure on Steam/ });
   assert.equal(await steamLink.getAttribute("href"), "https://store.steampowered.com/app/912345/");
   assert.equal(await steamLink.getAttribute("target"), "_blank");
   assert.equal(await steamLink.getAttribute("rel"), "noopener noreferrer");
