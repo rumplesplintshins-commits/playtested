@@ -13,7 +13,7 @@ export async function GET() {
   }
 
   const state = randomBytes(32).toString("hex");
-  const url = new URL("https://accounts.zoho.eu/oauth/v2/auth");
+  const url = new URL("https://accounts.zoho.uk/oauth/v2/auth");
   url.searchParams.set("client_id", clientId);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("redirect_uri", redirectUri);
