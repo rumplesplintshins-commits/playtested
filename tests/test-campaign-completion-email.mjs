@@ -115,9 +115,9 @@ const delivered = await sendZohoCompletionEmail({
 });
 assert.deepEqual(delivered, { kind: "sent", providerMessageId: "zoho-message-1" });
 assert.equal(successfulApi.calls.length, 2);
-assert.equal(successfulApi.calls[0].url, "https://accounts.zoho.eu/oauth/v2/token");
+assert.equal(successfulApi.calls[0].url, "https://accounts.zoho.uk/oauth/v2/token");
 assert.match(successfulApi.calls[0].options.body.toString(), /grant_type=refresh_token/);
-assert.equal(successfulApi.calls[1].url, "https://mail.zoho.eu/api/accounts/123456789/messages");
+assert.equal(successfulApi.calls[1].url, "https://mail.zoho.uk/api/accounts/123456789/messages");
 assert.equal(successfulApi.calls[1].options.headers.Authorization, "Zoho-oauthtoken fresh-access-token");
 const apiPayload = JSON.parse(successfulApi.calls[1].options.body);
 assert.equal(apiPayload.fromAddress, "support@playtested.co.uk");
