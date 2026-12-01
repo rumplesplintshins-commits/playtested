@@ -27,8 +27,10 @@ export async function GET(request: NextRequest) {
     return jsonError("Zoho authorisation could not be verified. Please try again.", 400);
   }
 
+  let stage = "token_exchange";
   try {
     const tokens = await exchangeZohoCode(code);
+    stage = "mailbox_lookup";
     const accounts = await getZohoAccounts(tokens.access_token);
     const mailbox = accounts.find((account) => {
       const addresses = [
@@ -41,6 +43,7 @@ export async function GET(request: NextRequest) {
       return jsonError("The authorised Zoho account did not contain support@playtested.co.uk.", 403);
     }
 
+    stage = "database_storage";
     const admin = analyticsService();
     if (!admin) throw new Error("Secure database storage is unavailable.");
     const encrypted = encryptZohoToken(tokens.refresh_token);
@@ -56,7 +59,9 @@ export async function GET(request: NextRequest) {
     if (saveError) throw saveError;
 
     return redirect("connected");
-  } catch {
+  } catch (caught) {
+    const message = caught instanceof Error ? caught.message : "Unknown error";
+    console.error("[zoho-oauth] callback failed", { stage, message });
     return jsonError("Zoho authorisation failed. No email has been sent.", 503);
   }
 }
