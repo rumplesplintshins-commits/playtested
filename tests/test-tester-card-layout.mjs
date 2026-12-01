@@ -47,11 +47,15 @@ try{
  });
  const page=await context.newPage();await page.goto(origin+'/tester');
  const available=page.locator('section[aria-labelledby="available-tests-heading"]');const cards=available.locator('article');await expect(cards).toHaveCount(6);await expect(cards.first().getByText(/1\/4 accepted/)).toBeVisible();
- await expect(page.getByText('How places work',{exact:true})).toHaveCount(1);
- await expect(page.getByText('Reservation deadlines',{exact:true})).toHaveCount(1);
+ const policyGuide=page.locator('details').filter({hasText:'Feedback, XP and Reservation guide'});
+ await expect(policyGuide).toHaveCount(1);
+ await policyGuide.locator('summary').click();
+ await expect(page.getByText('How places work',{exact:true})).toBeVisible();
+ await expect(page.getByText('Reservation deadlines',{exact:true})).toBeVisible();
  await expect(cards.getByText('How places work',{exact:true})).toHaveCount(0);
- await page.getByText('How places work',{exact:true}).click();await expect(page.getByText(/A new confirmed claim reserves one place/)).toBeVisible();await page.getByText('How places work',{exact:true}).click();
- await page.getByText('Reservation deadlines',{exact:true}).click();await expect(page.getByText(/Each confirmed reservation keeps its original server-issued deadline/)).toBeVisible();await page.getByText('Reservation deadlines',{exact:true}).click();
+ await expect(page.getByText(/A new confirmed claim reserves one place/)).toBeVisible();
+ await expect(page.getByText(/Each confirmed reservation keeps its original server-issued deadline/)).toBeVisible();
+ await policyGuide.locator('summary').click();
  const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker');
  async function zoom(factor){const actual=await worker.evaluate(async({origin,factor})=>{const tabs=await chrome.tabs.query({});const tab=tabs.find(t=>t.url?.startsWith(origin));await chrome.tabs.setZoom(tab.id,factor);return chrome.tabs.getZoom(tab.id);},{origin,factor});assert.equal(actual,factor);await page.waitForTimeout(150);}
  async function geometry(label,equal){

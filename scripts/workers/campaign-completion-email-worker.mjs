@@ -1,12 +1,22 @@
 import { createClient } from "@supabase/supabase-js";
 import { sendZohoCompletionEmail, validEmail } from "../../lib/campaign-completion-email.mjs";
 
-const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const TEST_RECIPIENT = "support.playtested@gmail.com";
+
+function isLocalSupabaseUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  } catch {
+    return false;
+  }
+}
 
 export async function deliverOne({ client, env = process.env, send = sendZohoCompletionEmail }) {
   const mode = env.CAMPAIGN_COMPLETION_EMAIL_MODE;
   if (mode !== "test" && mode !== "live") return { kind: "disabled" };
-  if (mode === "test" && !validEmail(env.CAMPAIGN_COMPLETION_TEST_RECIPIENT)) return { kind: "not_configured" };
+  if (mode === "test" && env.CAMPAIGN_COMPLETION_TEST_RECIPIENT?.trim().toLowerCase() !== TEST_RECIPIENT) return { kind: "not_configured" };
+  if (mode === "test" && !isLocalSupabaseUrl(env.NEXT_PUBLIC_SUPABASE_URL)) return { kind: "not_configured" };
 
   const { data: rows, error } = await client.rpc("claim_campaign_completion_email");
   if (error) throw error;
@@ -29,15 +39,20 @@ export async function deliverOne({ client, env = process.env, send = sendZohoCom
       return { kind: "retry", campaignId: row.campaign_id };
     }
   }
-  const recipient = mode === "test" ? env.CAMPAIGN_COMPLETION_TEST_RECIPIENT.trim() : developerEmail?.trim();
+  const recipient = mode === "test" ? TEST_RECIPIENT : developerEmail?.trim();
   let result;
   if (!validEmail(recipient)) result = { kind: "failed", error: "Developer account has no valid email address." };
   else {
-    try { result = await send({ env, row, recipient }); }
+    const getNextLaunchAt = async developerId => {
+      const { data, error } = await client.rpc("get_campaign_completion_next_launch_at", { p_developer_id: developerId });
+      if (error) throw error;
+      return data;
+    };
+    try { result = await send({ env, row, recipient, getNextLaunchAt }); }
     catch {
       // A request might have reached Zoho before the connection failed. Do not
       // automatically repeat it because the provider has no idempotency key.
-      result = { kind: "unknown", error: "Delivery outcome is unknown after a Zoho request error; check Zoho before retrying." };
+      result = { kind: "unknown", error: "Delivery outcome is unknown after a Zoho SMTP error; check Zoho before retrying." };
     }
   }
   const status = result.kind === "sent" ? (mode === "test" ? "test_sent" : "sent") : result.kind === "retry" && row.attempt_count < 8 ? "retry" : result.kind === "retry" ? "failed" : result.kind;
@@ -57,12 +72,16 @@ export function startCampaignCompletionEmailWorker() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if ((mode !== "test" && mode !== "live") || !url || !key) return;
-  if (mode === "test" && !validEmail(process.env.CAMPAIGN_COMPLETION_TEST_RECIPIENT)) {
+  if (mode === "test" && process.env.CAMPAIGN_COMPLETION_TEST_RECIPIENT?.trim().toLowerCase() !== TEST_RECIPIENT) {
     console.warn("Campaign email worker is waiting for a valid test recipient.");
     return;
   }
-  if (["ZOHO_CLIENT_ID", "ZOHO_CLIENT_SECRET", "ZOHO_REFRESH_TOKEN", "ZOHO_MAIL_ACCOUNT_ID", "ZOHO_ACCOUNTS_BASE_URL", "ZOHO_MAIL_API_BASE_URL"].some(name => !process.env[name]?.trim())) {
-    console.warn("Campaign email worker is waiting for Zoho Mail API configuration.");
+  if (mode === "test" && !isLocalSupabaseUrl(url)) {
+    console.warn("Campaign email worker TEST mode requires a local Supabase URL.");
+    return;
+  }
+  if (["ZOHO_SMTP_PASSWORD"].some(name => !process.env[name]?.trim())) {
+    console.warn("Campaign email worker is waiting for Zoho SMTP configuration.");
     return;
   }
   const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
