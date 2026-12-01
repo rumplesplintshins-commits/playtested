@@ -62,10 +62,25 @@ export async function exchangeZohoCode(code: string) {
     body,
     cache: "no-store",
   });
-  const result = await response.json();
+  const result = await response.json() as {
+    access_token?: unknown;
+    refresh_token?: unknown;
+    error?: unknown;
+    error_description?: unknown;
+  };
   if (!response.ok || typeof result.access_token !== "string" ||
       typeof result.refresh_token !== "string") {
-    throw new Error("Zoho did not return a usable offline authorisation.");
+    const providerError = typeof result.error === "string" ? result.error : "none";
+    const description = typeof result.error_description === "string"
+      ? result.error_description.slice(0, 240)
+      : "none";
+    const missing = [
+      typeof result.access_token !== "string" ? "access_token" : null,
+      typeof result.refresh_token !== "string" ? "refresh_token" : null,
+    ].filter(Boolean).join(", ");
+    throw new Error(
+      `Zoho token exchange rejected (HTTP ${response.status}; error: ${providerError}; description: ${description}; missing: ${missing}).`,
+    );
   }
   return result as { access_token: string; refresh_token: string; expires_in: number };
 }
