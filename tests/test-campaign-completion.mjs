@@ -49,13 +49,14 @@ try {
   // The feature under test.
   await sql(await readFile('supabase/migrations/202611080100_campaign_completion_notifications.sql', 'utf8'));
   await sql(await readFile('supabase/migrations/20261130000748_campaign_completion_emails.sql', 'utf8'));
+  await sql(await readFile('supabase/migrations/20261130230000_campaign_completion_launch_window.sql', 'utf8'));
   // Campaign capacity era: current policy places apply to fresh launches.
   await sql(await readFile('supabase/migrations/202611050121_merge26_new_campaign_capacity.sql', 'utf8'));
 
   // People: two developers, two admins, four testers.
-  await sql(`insert into auth.users values('${id(1)}'),('${id(2)}'),('${id(8)}'),('${id(9)}'),('${id(11)}'),('${id(12)}'),('${id(13)}'),('${id(14)}');`);
+  await sql(`insert into auth.users values('${id(1)}'),('${id(2)}'),('${id(3)}'),('${id(8)}'),('${id(9)}'),('${id(11)}'),('${id(12)}'),('${id(13)}'),('${id(14)}');`);
   await sql(`insert into profiles(id,role,roles,tester_xp) values
-   ('${id(1)}','user',array['developer'],0),('${id(2)}','user',array['developer'],0),
+   ('${id(1)}','user',array['developer'],0),('${id(2)}','user',array['developer'],0),('${id(3)}','user',array['developer'],0),
    ('${id(8)}','admin',array['admin'],0),('${id(9)}','admin',array['admin'],0),
    ('${id(11)}','user',array['tester'],0),('${id(12)}','user',array['tester'],0),
    ('${id(13)}','user',array['tester'],0),('${id(14)}','user',array['tester'],0)`);
@@ -81,6 +82,13 @@ try {
   assert.equal((await one(`select target_testers from community_playtests where id='${id(41)}'`)).target_testers, 2, 'saved target survives updates and later policy changes');
   await sql(`update community_playtests set status='open' where id in ('${id(40)}','${id(41)}')`);
   assert.equal((await one(`select count(*)::int n from campaign_completion_emails`)).n, 0, 'creating or opening a campaign does not queue email');
+
+  const launchWindow = await one(`select public.get_campaign_completion_next_launch_at('${id(1)}') next_at, (select tester_hub_started_at + interval '30 days' from community_playtests where id='${id(40)}') expected_at`);
+  assert.equal(new Date(launchWindow.next_at).toISOString(), new Date(launchWindow.expected_at).toISOString(), 'email eligibility comes from the existing rolling launch window');
+  assert.ok(Date.parse(launchWindow.next_at) > Date.now(), 'a recent launch returns the upcoming next eligible time');
+  assert.equal((await one(`select public.get_campaign_completion_next_launch_at('${id(3)}') next_at`)).next_at, null, 'a developer with no recent launches is eligible now');
+  assert.equal((await one(`select has_function_privilege('service_role','public.get_campaign_completion_next_launch_at(uuid)','execute') allowed`)).allowed, true);
+  assert.equal((await one(`select has_function_privilege('authenticated','public.get_campaign_completion_next_launch_at(uuid)','execute') allowed`)).allowed, false);
 
   const counts = async where => (await db.query(`select count(*)::int n from notifications where ${where}`)).rows[0].n;
 
