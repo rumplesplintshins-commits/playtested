@@ -48,11 +48,11 @@ export async function deliverOne({ client, env = process.env, send = sendZohoCom
       if (error) throw error;
       return data;
     };
-    try { result = await send({ env, row, recipient, getNextLaunchAt }); }
+    try { result = await send({ env, row, recipient, getNextLaunchAt, client }); }
     catch {
       // A request might have reached Zoho before the connection failed. Do not
       // automatically repeat it because the provider has no idempotency key.
-      result = { kind: "unknown", error: "Delivery outcome is unknown after a Zoho SMTP error; check Zoho before retrying." };
+      result = { kind: "unknown", error: "Delivery outcome is unknown after a Zoho Mail API error; check Zoho before retrying." };
     }
   }
   const status = result.kind === "sent" ? (mode === "test" ? "test_sent" : "sent") : result.kind === "retry" && row.attempt_count < 8 ? "retry" : result.kind === "retry" ? "failed" : result.kind;
@@ -80,8 +80,8 @@ export function startCampaignCompletionEmailWorker() {
     console.warn("Campaign email worker TEST mode requires a local Supabase URL.");
     return;
   }
-  if (["ZOHO_SMTP_PASSWORD"].some(name => !process.env[name]?.trim())) {
-    console.warn("Campaign email worker is waiting for Zoho SMTP configuration.");
+  if (["ZOHO_OAUTH_CLIENT_ID", "ZOHO_OAUTH_CLIENT_SECRET", "ZOHO_OAUTH_ENCRYPTION_KEY"].some(name => !process.env[name]?.trim())) {
+    console.warn("Campaign email worker is waiting for Zoho Mail API configuration.");
     return;
   }
   const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
