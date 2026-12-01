@@ -2,9 +2,6 @@ import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { requireAdmin } from "@/lib/admin-server";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 export async function GET() {
   const { status } = await requireAdmin();
   if (status !== 200) return NextResponse.json({ error: "Administrator access required." }, { status });
