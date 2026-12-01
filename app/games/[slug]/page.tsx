@@ -23,6 +23,7 @@ import SiteHeader from "../../components/SiteHeader";
 import { games } from "../../data/games";
 import { createClient } from "../../../lib/supabase-server";
 import {testerRankPresentation} from "../../../lib/tester-rank";
+import {displayGameTitle} from "@/lib/display-game-title";
 
 export const instant = false;
 
@@ -175,6 +176,7 @@ export default async function GamePage({
     const updates=originalImportedGame?await listingUpdates(supabase,[{kind:"imported",id:originalImportedGame.id}]):[];
     const listingUpdate=updates?.[0];
     const importedGame=originalImportedGame?{...originalImportedGame,...listingUpdate?.fields}:null;
+    const displayTitle = displayGameTitle(importedGame?.title);
     const disclosureNotice=listingNotice(listingUpdate);
 
     if (importedGameError || !importedGame) {
@@ -210,17 +212,17 @@ export default async function GamePage({
           <SiteHeader />
           <ShareJourneyBanner />
           <GameProfileBreadcrumb
-            name={importedGame.title || "Untitled game"}
+            name={displayTitle}
             path={`/games/steam-${steamAppId}`}
           />
-          <script type="application/ld+json" dangerouslySetInnerHTML={{__html:serializeJsonLd(videoGameStructuredData({name:importedGame.title||"Untitled game",path:`/games/steam-${steamAppId}`,description:importedGame.description,genre:importedGame.genre,image:importedGame.image_url}))}} />
+          <script type="application/ld+json" dangerouslySetInnerHTML={{__html:serializeJsonLd(videoGameStructuredData({name:displayTitle,path:`/games/steam-${steamAppId}`,description:importedGame.description,genre:importedGame.genre,image:importedGame.image_url}))}} />
           <section className="mx-auto grid max-w-6xl gap-8 px-6 py-12 md:grid-cols-[minmax(0,1fr)_360px] md:py-16">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">
                 Steam catalogue listing · {importedGame.genre || "Uncategorised"}
               </p>
               <h1 className="mt-3 text-3xl font-bold md:text-5xl">
-                {importedGame.title || "Untitled game"}
+                {displayTitle}
               </h1>
               <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-400"><span>By {importedGame.developer_name || "Developer not listed"}</span><span className="whitespace-nowrap">· {importedGame.genre || "Uncategorised"}</span><span className="whitespace-nowrap font-medium text-[#b9f9ca]">· Steam</span></p>
               <p className="mt-6 max-w-2xl whitespace-pre-line text-base leading-7 text-zinc-300">
@@ -247,7 +249,7 @@ export default async function GamePage({
             </div>
             {importedGame.image_url && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={importedGame.image_url} alt={importedGame.title || "Game"} className="w-full rounded-xl border border-white/10 object-cover" />
+              <img src={importedGame.image_url} alt={displayTitle} className="w-full rounded-xl border border-white/10 object-cover" />
             )}
           </section>
           <PublicGameGuides />
@@ -545,10 +547,10 @@ export default async function GamePage({
         <SiteHeader />
           <ShareJourneyBanner />
         <GameProfileBreadcrumb
-          name={importedGame.title || "Untitled game"}
+          name={displayTitle}
           path={`/games/steam-${steamAppId}`}
         />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{__html:serializeJsonLd(videoGameStructuredData({name:importedGame.title||"Untitled game",path:`/games/steam-${steamAppId}`,description:importedGame.description,genre:importedGame.genre,image:importedGame.image_url}))}} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{__html:serializeJsonLd(videoGameStructuredData({name:displayTitle,path:`/games/steam-${steamAppId}`,description:importedGame.description,genre:importedGame.genre,image:importedGame.image_url}))}} />
 
         {intentData===null&&<p role="alert" className="mx-auto max-w-6xl px-6 py-4 text-sm text-amber-200">Public playtest reporting is unavailable. Please try again later.</p>}
         <section className="border-b border-white/[0.08] bg-gradient-to-br from-[#14251b] via-[#0c100d] to-[#090b0a]">
@@ -573,9 +575,9 @@ export default async function GamePage({
 
                 <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
                   <h1 className="min-w-0 flex-1 break-words font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight md:text-6xl">
-                    {importedGame.title || "Untitled game"}
+                    {displayTitle}
                   </h1>
-                  <GameShareButton title={importedGame.title || "Untitled game"} path={`/games/${slug}`} />
+                  <GameShareButton title={displayTitle} path={`/games/${slug}`} />
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-zinc-400">
@@ -615,7 +617,7 @@ export default async function GamePage({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={importedGame.image_url}
-                    alt={importedGame.title || "Game artwork"}
+                    alt={displayTitle}
                     className="aspect-video w-full object-cover"
                   />
                 ) : (
