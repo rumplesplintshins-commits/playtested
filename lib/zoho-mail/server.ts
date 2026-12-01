@@ -2,8 +2,8 @@ import "server-only";
 
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
-const MAIL_API = "https://mail.zoho.eu";
-const ACCOUNTS_API = "https://accounts.zoho.eu";
+const MAIL_API = "https://mail.zoho.uk";
+const ACCOUNTS_API = "https://accounts.zoho.uk";
 
 function encryptionKey(): Buffer {
   const raw = process.env.ZOHO_OAUTH_ENCRYPTION_KEY;
