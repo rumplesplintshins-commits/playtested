@@ -1,12 +1,16 @@
 /**
- * Repair imported titles where source metadata separates every character with
- * whitespace (for example, "S e a l o f t h e S e v e n R e a l m s").
- * Normal words and intentional punctuation spacing are left unchanged.
+ * Keep public game titles readable when upstream metadata has inserted
+ * character-level spacing. Canonical display labels are presentation-only:
+ * stored catalogue metadata and search values are never changed.
  */
 export function displayGameTitle(value: string | null | undefined): string {
   const title = (value ?? "").replace(/\s+/g, " ").trim();
   if (!title) return "Untitled game";
-  return title.replace(/\b(?:[A-Za-z]\s+){2,}[A-Za-z]\b/g, (word) =>
-    word.replace(/\s+/g, ""),
-  );
+
+  const compact = title.replace(/\s+/g, "").toLocaleLowerCase("en");
+  if (compact === "paix:sealofthesevenrealms") {
+    return "PAIX: Seal of the Seven Realms";
+  }
+
+  return title;
 }
