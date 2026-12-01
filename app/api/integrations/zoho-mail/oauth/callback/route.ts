@@ -13,19 +13,22 @@ export async function GET(request: NextRequest) {
   const receivedState = request.nextUrl.searchParams.get("state");
   const code = request.nextUrl.searchParams.get("code");
   const error = request.nextUrl.searchParams.get("error");
+
   const redirect = (result: "connected" | "error") => {
     const response = NextResponse.redirect(new URL(`/admin?zoho=${result}`, request.url));
     response.cookies.delete("zoho_mail_oauth_state");
     return response;
   };
-  const badRequest = () => {
-    const response = NextResponse.json({ error: "Zoho authorisation could not be verified. Please try again." }, { status: 400 });
+  const jsonError = (message: string, statusCode: number) => {
+    const response = NextResponse.json({ error: message }, { status: statusCode, headers: { "Cache-Control": "no-store" } });
     response.cookies.delete("zoho_mail_oauth_state");
     return response;
   };
 
   if (error) return redirect("error");
-  if (!expectedState || !receivedState || expectedState !== receivedState || !code) return badRequest();
+  if (!expectedState || !receivedState || expectedState !== receivedState || !code) {
+    return jsonError("Zoho authorisation could not be verified. Please try again.", 400);
+  }
 
   try {
     const tokens = await exchangeZohoCode(code);
@@ -38,7 +41,7 @@ export async function GET(request: NextRequest) {
       return addresses.some((address) => address.toLowerCase() === "support@playtested.co.uk");
     });
     if (!mailbox) {
-      return NextResponse.json({ error: "The authorised Zoho account did not contain support@playtested.co.uk." }, { status: 403 });
+      return jsonError("The authorised Zoho account did not contain support@playtested.co.uk.", 403);
     }
 
     const admin = analyticsService();
@@ -47,7 +50,7 @@ export async function GET(request: NextRequest) {
     const { error: saveError } = await admin.from("zoho_mail_connections").upsert({
       id: true,
       account_id: String(mailbox.accountId),
-      email_address: mailbox.emailAddress,
+      email_address: "support@playtested.co.uk",
       refresh_token_ciphertext: encrypted.ciphertext,
       refresh_token_iv: encrypted.iv,
       refresh_token_tag: encrypted.tag,
@@ -57,6 +60,6 @@ export async function GET(request: NextRequest) {
 
     return redirect("connected");
   } catch {
-    const response = NextResponse.json({ error: "Zoho authorisation failed. No email has been sent." }, { status: 503 });\n    response.cookies.delete("zoho_mail_oauth_state");\n    return response;
+    return jsonError("Zoho authorisation failed. No email has been sent.", 503);
   }
 }
