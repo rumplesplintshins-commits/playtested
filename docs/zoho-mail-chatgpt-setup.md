@@ -4,7 +4,7 @@ This integration sends one plain-text email at a time from `support@playtested.c
 
 ## 1. Register a separate Zoho OAuth application
 
-In the Zoho API Console, create a **Server-based Application**. Do not reuse the existing `Playtested Campaign Emails` SMTP app.
+In the Zoho UK API Console, create a **Server-based Application**. Do not reuse the existing `Playtested Campaign Emails` SMTP app.
 
 Set the authorised redirect URI to exactly:
 
@@ -15,7 +15,7 @@ The app needs these scopes only:
 - `ZohoMail.accounts.READ`
 - `ZohoMail.messages.CREATE`
 
-Use the EU accounts server (`https://accounts.zoho.eu`) and EU Mail API (`https://mail.zoho.eu`).
+Use the UK accounts server (`https://accounts.zoho.uk`) and UK Mail API (`https://mail.zoho.uk`). In the application's Multi-DC settings, enable the UK data centre and use its UK-specific client secret unless you explicitly select shared credentials for all data centres.
 
 ## 2. Generate two secrets
 
@@ -42,7 +42,7 @@ Add these to the existing `playtested` web service in Render. Do not replace the
 | Variable | Value |
 | --- | --- |
 | `ZOHO_OAUTH_CLIENT_ID` | Client ID from the new Zoho Server-based Application |
-| `ZOHO_OAUTH_CLIENT_SECRET` | Client secret from that application |
+| `ZOHO_OAUTH_CLIENT_SECRET` | UK-specific client secret from that application, or shared secret if Multi-DC shared credentials is enabled |
 | `ZOHO_OAUTH_REDIRECT_URI` | `https://playtested.co.uk/api/integrations/zoho-mail/oauth/callback` |
 | `ZOHO_OAUTH_ENCRYPTION_KEY` | Generated base64 encryption key |
 | `PLAYTESTED_CHATGPT_MAIL_API_KEY` | Generated hex API key |
@@ -55,7 +55,7 @@ After the code and database migrations are deployed, sign in to Playtested as an
 
 `https://playtested.co.uk/api/integrations/zoho-mail/oauth/start`
 
-Approve the requested access for the Zoho account containing `support@playtested.co.uk`. The callback verifies the mailbox address and stores the refresh token encrypted in Supabase. It does not send an email.
+Approve the requested access for the Zoho UK account containing `support@playtested.co.uk`. The callback verifies the mailbox address and stores the refresh token encrypted in Supabase. It does not send an email.
 
 ## 5. Add the ChatGPT Action
 
@@ -77,4 +77,4 @@ The action accepts one recipient, a subject and a plain-text body. It has a 25-m
 - Messages are sent as plain text, not interpreted HTML.
 - A unique idempotency key prevents accidental duplicate sends.
 - A daily sending limit is enforced.
-- The existing campaign-completion SMTP worker remains separate.
+- The existing Zoho SMTP configuration is separate.
