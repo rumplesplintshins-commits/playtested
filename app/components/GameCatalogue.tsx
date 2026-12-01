@@ -478,7 +478,7 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
           slug: isImportedSteam
             ? `steam-${steamAppId}`
             : `submission-${row.game_id}`,
-          title: row.title ?? "Untitled game",
+          title: displayGameTitle(row.title),
           developer: row.developer_name ?? "Unknown developer",
           genre: row.genre ?? "Uncategorised",
           description: row.description ?? "",
