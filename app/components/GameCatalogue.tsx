@@ -2,6 +2,7 @@
 
 import {assessmentLabel} from "../../lib/review-labels";
 import {catalogueThumbnail} from "../../lib/catalogue-thumbnail";
+import {displayGameTitle} from "@/lib/display-game-title";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {publicRequestCache} from "@/lib/public-request-cache";
@@ -348,7 +349,7 @@ function initialGame(row:PublicCatalogueRow):CatalogueGame {
   return {
     key: row.game_id,
     slug: isImportedSteam ? `steam-${steamAppId}` : `submission-${row.game_id}`,
-    title: row.title ?? "Untitled game",
+    title: displayGameTitle(row.title),
     developer: row.developer_name ?? "Unknown developer",
     genre: row.genre ?? "Uncategorised",
     description: row.description ?? "",
