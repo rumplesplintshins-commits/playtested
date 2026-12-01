@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   const content = typeof value.content === "string" ? value.content : "";
   const key = request.headers.get("idempotency-key") ?? "";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || to.length > 254 ||
-      !subject || subject.length > 200 || !content.trim() || content.length > 20_000 ||
+      !subject || subject.length > 200 || /[\\r\\n]/.test(subject) || !content.trim() || content.length > 20_000 ||
       !/^[a-zA-Z0-9._:-]{16,128}$/.test(key)) {
     return json(400, { error: "A valid recipient, subject, message and idempotency key are required." });
   }
@@ -91,7 +91,7 @@ export async function POST(request: Request) {
           toAddress: to,
           subject,
           content,
-          mailFormat: "html",
+          mailFormat: "plaintext",
         }),
         cache: "no-store",
       },
