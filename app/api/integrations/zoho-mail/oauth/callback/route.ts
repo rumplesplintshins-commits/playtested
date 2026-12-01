@@ -24,9 +24,13 @@ export async function GET(request: NextRequest) {
   try {
     const tokens = await exchangeZohoCode(code);
     const accounts = await getZohoAccounts(tokens.access_token);
-    const mailbox = accounts.find((account) =>
-      account.emailAddress?.toLowerCase() === "support@playtested.co.uk"
-    );
+    const mailbox = accounts.find((account) => {
+      const addresses = [
+        account.primaryEmailAddress,
+        ...(account.emailAddress ?? []).map((item) => item.mailId),
+      ].filter((value): value is string => typeof value === "string");
+      return addresses.some((address) => address.toLowerCase() === "support@playtested.co.uk");
+    });
     if (!mailbox) {
       return NextResponse.json({ error: "The authorised Zoho account did not contain support@playtested.co.uk." }, { status: 403 });
     }
