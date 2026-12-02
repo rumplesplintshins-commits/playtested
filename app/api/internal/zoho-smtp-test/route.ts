@@ -1,18 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
-import nodemailer from "nodemailer";
+import { analyticsService } from "@/lib/admin-server";
+import { decryptZohoToken, refreshZohoAccessToken } from "@/lib/zoho-mail/server";
 
 const TEST_RECIPIENT = "rumplesplintshins@gmail.com";
 
 function authorised(request: NextRequest): boolean {
   const expected = process.env.ZOHO_SMTP_TEST_TOKEN;
-  const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  const supplied = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
   if (!expected || !supplied) return false;
-
-  const expectedBuffer = Buffer.from(expected);
-  const suppliedBuffer = Buffer.from(supplied);
-  return expectedBuffer.length === suppliedBuffer.length &&
-    timingSafeEqual(expectedBuffer, suppliedBuffer);
+  const a = Buffer.from(expected);
+  const b = Buffer.from(supplied);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export async function POST(request: NextRequest) {
@@ -20,71 +19,61 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
   }
 
-  const host = process.env.ZOHO_SMTP_HOST || "smtppro.zoho.uk";
-  const port = Number(process.env.ZOHO_SMTP_PORT || "465");
-  const user = process.env.ZOHO_SMTP_USER;
-  const password = process.env.ZOHO_SMTP_PASSWORD;
-  const from = process.env.ZOHO_SMTP_FROM || "Playtested Support <support@playtested.co.uk>";
-
-  if (!user || !password || !Number.isInteger(port)) {
-    return NextResponse.json(
-      { error: "Zoho SMTP configuration is incomplete. Check the Render environment variables." },
-      { status: 503 },
-    );
+  const admin = analyticsService();
+  if (!admin) {
+    return NextResponse.json({ error: "Mail service is not configured." }, { status: 503 });
   }
 
-  const transporter = nodemailer.createTransport({
-    host,
-    port,
-    secure: port === 465,
-    auth: { user, pass: password },
-    connectionTimeout: 15000,
-    greetingTimeout: 15000,
-    socketTimeout: 20000,
-  });
+  const { data: connection, error } = await admin
+    .from("zoho_mail_connections")
+    .select("account_id,refresh_token_ciphertext,refresh_token_iv,refresh_token_tag")
+    .eq("id", true)
+    .maybeSingle();
+
+  if (error || !connection) {
+    return NextResponse.json({ error: "Zoho Mail is not connected. Reconnect Zoho Mail in the admin settings." }, { status: 503 });
+  }
 
   try {
-    await transporter.verify();
-    const info = await transporter.sendMail({
-      from,
-      to: TEST_RECIPIENT,
-      subject: "Playtested Zoho SMTP link test",
-      text: [
-        "Hello,",
-        "",
-        "This is a test of Playtested's direct Zoho SMTP sending route.",
-        "The website link should open Playtested directly: https://playtested.co.uk/",
-        "",
-        "Kind regards,",
-        "Playtested Support",
-        "Playtested | Indie Game Playtesting",
-        "https://playtested.co.uk/",
-        "support@playtested.co.uk",
-      ].join("\n"),
-      html: [
-        "<p>Hello,</p>",
-        "<p>This is a test of Playtested's direct Zoho SMTP sending route.</p>",
-        '<p><a href="https://playtested.co.uk/">Visit Playtested</a></p>',
-        "<p>Kind regards,<br>Playtested Support<br>Playtested | Indie Game Playtesting<br>",
-        '<a href="https://playtested.co.uk/">https://playtested.co.uk/</a><br>',
-        "support@playtested.co.uk</p>",
-      ].join(""),
+    const refreshToken = decryptZohoToken({
+      ciphertext: connection.refresh_token_ciphertext,
+      iv: connection.refresh_token_iv,
+      tag: connection.refresh_token_tag,
     });
+    const accessToken = await refreshZohoAccessToken(refreshToken);
+    const response = await fetch(
+      `https://mail.zoho.uk/api/accounts/${encodeURIComponent(connection.account_id)}/messages`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Zoho-oauthtoken ${accessToken}`,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          fromAddress: "support@playtested.co.uk",
+          toAddress: TEST_RECIPIENT,
+          subject: "Playtested Zoho Mail API link test",
+          content: '<p>Hello,</p><p>This is a test of Playtested direct Zoho Mail API sending.</p><p><a href="https://playtested.co.uk/">Visit Playtested</a></p><p>Kind regards,<br>Playtested Support<br>Playtested | Indie Game Playtesting<br><a href="https://playtested.co.uk/">https://playtested.co.uk/</a><br>support@playtested.co.uk</p>',
+          mailFormat: "html",
+        }),
+        cache: "no-store",
+      },
+    );
+    const result = await response.json();
+    if (!response.ok || result?.status?.code !== 200) {
+      console.error("[zoho-mail-api-test] Provider rejected test:", response.status, result?.status);
+      return NextResponse.json({ error: "Zoho Mail API rejected the test email.", providerStatus: response.status, providerCode: result?.status?.code ?? null }, { status: 502 });
+    }
 
     return NextResponse.json({
       success: true,
       recipient: TEST_RECIPIENT,
-      messageId: info.messageId,
-      accepted: info.accepted,
+      messageId: typeof result?.data?.messageId === "string" ? result.data.messageId : null,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown SMTP error";
-    console.error("[zoho-smtp-test] Sending failed:", message);
-    return NextResponse.json(
-      { error: "Zoho SMTP test failed. Check the SMTP host, port, username, and app password in Render.", detail: message },
-      { status: 502 },
-    );
-  } finally {
-    transporter.close();
+    const message = error instanceof Error ? error.message : "Unknown Zoho API error";
+    console.error("[zoho-mail-api-test] Sending failed:", message);
+    return NextResponse.json({ error: "Zoho Mail API test failed.", detail: message }, { status: 502 });
   }
 }
