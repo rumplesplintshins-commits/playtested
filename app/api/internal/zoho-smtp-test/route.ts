@@ -7,7 +7,7 @@ const TEST_RECIPIENT = "rumplesplintshins@gmail.com";
 
 function authorised(request: NextRequest): boolean {
   const expected = process.env.ZOHO_SMTP_TEST_TOKEN;
-  const supplied = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
+  const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!expected || !supplied) return false;
   const a = Buffer.from(expected);
   const b = Buffer.from(supplied);
