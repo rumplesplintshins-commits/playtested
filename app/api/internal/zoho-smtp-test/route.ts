@@ -41,6 +41,24 @@ export async function POST(request: NextRequest) {
       tag: connection.refresh_token_tag,
     });
     const accessToken = await refreshZohoAccessToken(refreshToken);
+    const accountResponse = await fetch(
+      `https://mail.zoho.uk/api/accounts/${encodeURIComponent(connection.account_id)}`,
+      {
+        headers: {
+          Authorization: `Zoho-oauthtoken ${accessToken}`,
+          Accept: "application/json",
+        },
+        cache: "no-store",
+      },
+    );
+    const accountResult = await accountResponse.json();
+    const sendMailDetails = Array.isArray(accountResult?.data?.sendMailDetails)
+      ? accountResult.data.sendMailDetails
+      : [];
+    const configuredSender = sendMailDetails.find(
+      (item: { fromAddress?: string }) =>
+        item.fromAddress?.toLowerCase() === "support@playtested.co.uk",
+    );
     const response = await fetch(
       `https://mail.zoho.uk/api/accounts/${encodeURIComponent(connection.account_id)}/messages`,
       {
@@ -70,6 +88,10 @@ export async function POST(request: NextRequest) {
       success: true,
       recipient: TEST_RECIPIENT,
       messageId: typeof result?.data?.messageId === "string" ? result.data.messageId : null,
+      configuredDisplayName: typeof configuredSender?.displayName === "string"
+        ? configuredSender.displayName
+        : null,
+      senderConfigurationFound: Boolean(configuredSender),
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown Zoho API error";
