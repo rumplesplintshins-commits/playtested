@@ -2,9 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import nodemailer from "nodemailer";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 const TEST_RECIPIENT = "rumplesplintshins@gmail.com";
 
 function authorised(request: NextRequest): boolean {
