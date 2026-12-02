@@ -82,7 +82,7 @@ function ReviewCard({ item, reload, privateReason }: { item: FeedbackReviewItem;
     });
     return()=>{active=false;};
   },[t.id]);
-  const disputeDocumentUrl = t.appeal?.dispute_text?.match(/https:\\/\\/[^\\s<>"']+/i)?.[0]?.replace(/[),.]+$/, "") ?? "";
+  const disputeDocumentUrl = (t.appeal?.dispute_text?.match(/https:\/\/\S+/i)?.[0] ?? "").replace(/[),.]+$/, "");
   async function attachDisputeEvidence() {
     if(!disputeDocumentUrl){setEvidenceError("No supported document link was found in the dispute clarification.");return;}
     setRepairing(true);setEvidenceError("");
