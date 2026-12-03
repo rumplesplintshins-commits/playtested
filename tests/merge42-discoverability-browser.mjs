@@ -61,6 +61,9 @@ try {
     await new Promise(resolve => setTimeout(resolve, 250));
   }
   assert(ready, "Next server did not start: " + logs.slice(-1500));
+  // The readiness probe can be the first request that warms a runtime cache.
+  // Exclude it so the assertions below measure the actual homepage response and hydration.
+  mock.resetCatalogueCalls();
 
   const initialHtml = await fetch(origin).then(response => response.text());
   assert(initialHtml.includes("Mock Adventure"), "first-page game title must exist in initial HTML");
