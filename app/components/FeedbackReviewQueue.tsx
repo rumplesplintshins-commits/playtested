@@ -82,6 +82,20 @@ function ReviewCard({ item, reload, privateReason }: { item: FeedbackReviewItem;
     });
     return()=>{active=false;};
   },[t.id]);
+  const disputeDocumentUrl = (t.appeal?.dispute_text?.match(/https:\/\/\S+/i)?.[0] ?? "").replace(/[),.]+$/, "");
+  async function attachDisputeEvidence() {
+    if(!disputeDocumentUrl){setEvidenceError("No supported document link was found in the dispute clarification.");return;}
+    setRepairing(true);setEvidenceError("");
+    try{
+      const {error}=await createClient().rpc("admin_attach_dispute_private_evidence",{
+        p_test_id:t.id,p_document_url:disputeDocumentUrl,
+        p_reason:"Moved the Google Drive screenshots link from the dispute clarification into private supporting evidence before approval."
+      });
+      if(error){setEvidenceError(error.message);return;}
+      await reload();
+    }catch{setEvidenceError("The dispute document could not be attached. Please retry.");}
+    finally{setRepairing(false);}
+  }
   async function relocate() {
     if(!repairReason.trim() || repairReason.trim().length<12){setEvidenceError("Provide a reason of at least 12 characters.");return;}
     setRepairing(true);setEvidenceError("");
@@ -162,6 +176,10 @@ function ReviewCard({ item, reload, privateReason }: { item: FeedbackReviewItem;
     <section aria-label="Admin-only supplementary evidence" className="space-y-3 rounded-xl border border-emerald-300/20 bg-emerald-300/[0.035] p-4">
       <h4 className="font-semibold text-emerald-200">Private supporting evidence · admin only</h4>
       <p className="text-xs text-zinc-400">The developer can access these links only after approval. Public visitors cannot. External hosts may disclose the sharer’s identity.</p>
+      {activeDispute && disputeDocumentUrl && privateEvidence?.document_url !== disputeDocumentUrl && <div className="space-y-2 rounded-lg border border-amber-300/30 bg-amber-300/[0.05] p-3">
+        <p className="text-sm text-amber-100">A document link was supplied in the dispute clarification. It is not yet stored as private evidence.</p>
+        <button type="button" disabled={repairing||busy} onClick={()=>void attachDisputeEvidence()} className="rounded-lg border border-emerald-300/40 px-3 py-2 text-sm text-emerald-200 disabled:opacity-50">{repairing?"Saving…":"Move dispute link to private supporting evidence"}</button>
+      </div>}
       {privateEvidence?.document_url?.startsWith("https://") && <p className="break-words text-sm"><strong>Additional feedback document:</strong> <a href={privateEvidence.document_url} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline">Open document</a></p>}
       {privateEvidence?.recording_url?.startsWith("https://") && <p className="break-words text-sm"><strong>Gameplay recording:</strong> <a href={privateEvidence.recording_url} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline">Watch recording</a></p>}
       {!privateEvidence && !publicTextRisk && <p className="text-sm text-zinc-500">No supplementary evidence attached.</p>}
