@@ -121,7 +121,7 @@ try {
   for (const excludedSteamId of ["912346", "912347", "912348", "999999"]) {
     assert(!sitemap.includes(`steam-${excludedSteamId}`), `duplicate, incomplete, hidden or nonexistent Steam listing ${excludedSteamId} must not appear in sitemap`);
   }
-  assert.equal(new Set([...sitemap.matchAll(/<loc>(.*?)<\\/loc>/g)].map(match => match[1])).size, [...sitemap.matchAll(/<loc>(.*?)<\\/loc>/g)].length, "sitemap should not contain duplicate URLs");
+  assert.equal(new Set([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1])).size, [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].length, "sitemap should not contain duplicate URLs");
 
   const missing = await context.request.get(`${origin}/games/steam-999999`);
   assert.equal(missing.status(), 404, "ineligible/nonexistent listing should remain unavailable");
