@@ -13,6 +13,23 @@ await new Promise((resolve, reject) => {
   probe.listen(port, "127.0.0.1", () => probe.close(resolve));
 });
 
+const build = spawn(process.execPath, ["node_modules/next/dist/bin/next", "build"], {
+  stdio: ["ignore", "pipe", "pipe"],
+  env: {
+    ...process.env,
+    NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:32829",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "isolated-browser-test-key",
+  },
+});
+let buildLogs = "";
+build.stdout.on("data", data => buildLogs += data);
+build.stderr.on("data", data => buildLogs += data);
+const buildExitCode = await new Promise((resolve, reject) => {
+  build.once("error", reject);
+  build.once("close", resolve);
+});
+assert.equal(buildExitCode, 0, "Next build with isolated catalogue fixture failed: " + buildLogs.slice(-3000));
+
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", String(port)], {
   stdio: ["ignore", "pipe", "pipe"],
   env: {
