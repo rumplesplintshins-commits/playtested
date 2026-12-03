@@ -59,7 +59,7 @@ try{
   await context.close();
  }
  const context=await browser.newContext();let attempts=0;
- await context.route('**/*',route=>{const url=route.request().url();if(url.includes('/storage/v1/object/public/game-thumbnails/catalogue-thumbnails/'))return route.abort();if(url===original){attempts++;return route.abort();}if(url.startsWith('http://localhost:32930'))return route.continue();return route.fulfill({json:[]});});
+ await context.route('**/*',route=>{const url=route.request().url();if(url.includes('/storage/v1/object/public/game-thumbnails/catalogue-thumbnails/'))return route.abort();if(url===original){attempts++;return route.abort();}if(url.startsWith('http://localhost:32930'))return route.continue();const parsed=new URL(url);if(parsed.pathname.endsWith('/get_public_catalogue'))return route.fulfill({json:[row]});return route.fulfill({json:[]});});
  const page=await context.newPage();await page.goto('http://localhost:32930');await expect(page.locator('article').getByText('Game image',{exact:true})).toBeVisible();assert.equal(attempts,1,'Failed variant attempts original once, then placeholder');
  fs.mkdirSync('docs/performance',{recursive:true});fs.writeFileSync('docs/performance/issue-60-image-network.json',JSON.stringify({environment:'Local production Next server, mocked catalogue; actual static HTTP bytes, cold browser contexts; no production writes',original_bytes:originalBytes,measurements,fallback_original_attempts:attempts,security_headers_verified:true,conditional_https_apex_hsts_verified:true,private_page_no_store_verified:true},null,2)+'\n');
  console.log('PASS production image delivery, cache headers, responsive/mobile/150%-equivalent widths, byte sizes and one-shot fallback: '+JSON.stringify(measurements));
