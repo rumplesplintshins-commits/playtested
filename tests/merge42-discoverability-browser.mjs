@@ -19,6 +19,7 @@ const build = spawn(process.execPath, ["node_modules/next/dist/bin/next", "build
     ...process.env,
     NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:32829",
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "isolated-browser-test-key",
+    PLAYTESTED_CI_CATALOGUE_SEED: "true",
   },
 });
 let buildLogs = "";
