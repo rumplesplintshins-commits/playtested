@@ -35,6 +35,7 @@ try{
    }
    if(url===original){originalRequests++;return route.abort();}
    if(url.startsWith('http://localhost:32930'))return route.continue();
+   if(parsed.pathname.endsWith('/get_public_catalogue'))return route.fulfill({json:[row]});
    return route.fulfill({json:[]});
   });
   const page=await context.newPage();let imageResponse;
