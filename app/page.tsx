@@ -3,7 +3,7 @@ import { blueskyLogoPath } from "./components/SocialLinks";
 import GameCatalogue from "./components/GameCatalogue";
 import SiteHeader from "./components/SiteHeader";
 import Link from "next/link";
-import {SITE_ORIGIN,serializeJsonLd,websiteStructuredData,publicMetadata} from "../lib/seo";
+import {serializeJsonLd,websiteStructuredData,publicMetadata} from "../lib/seo";
 import { homepageCatalogueSeed } from "@/lib/homepage-catalogue";
 export const metadata=publicMetadata(
   "Playtested – Indie Game Playtesting & Feedback",
