@@ -410,7 +410,6 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
 
       const useInitialCatalogue=Boolean(initialCatalogue&&!initialCatalogue.error&&attempt===0&&pageNumber===1&&search.trim()===""&&genre==="All genres"&&platform==="all"&&verificationFilter==="All verification statuses"&&aiType==="All AI types"&&!includeNsfw&&sort==="Featured");
       const seedPage=useInitialCatalogue?initialCatalogue:null;
-      if(initialCatalogue?.error&&attempt===0&&pageNumber===1)throw new Error("Server-rendered public catalogue unavailable");
 
       const [catalogueResult, receptionResult] = await Promise.all([
         seedPage
