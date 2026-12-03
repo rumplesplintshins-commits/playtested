@@ -31,6 +31,14 @@ async function loadHomepageCatalogue(): Promise<Omit<HomepageCatalogueSeed, "err
 }
 
 export async function homepageCatalogueSeed(): Promise<HomepageCatalogueSeed> {
+  // GitHub Actions uses a deliberately non-routable Supabase placeholder. Avoid
+  // attempting a remote request while prerendering in CI; production builds with
+  // a configured project URL still prerender the cached public catalogue.
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!supabaseUrl || new URL(supabaseUrl).hostname === "example.supabase.co") {
+    return { rows: [], total: 0, error: true };
+  }
+
   try {
     return { ...(await loadHomepageCatalogue()), error: false };
   } catch (error) {
