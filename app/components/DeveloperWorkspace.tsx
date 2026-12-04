@@ -97,7 +97,7 @@ export default function DeveloperWorkspace({games,submissions,claims,diagnostics
       </div>
       {item.feedback&&<p className="mt-2 line-clamp-1 text-xs text-zinc-400">{item.feedback}</p>}
      </div>
-     <div className="flex shrink-0 items-center gap-2 text-sm text-zinc-400"><span className="hidden sm:inline">{selected?.id===item.id?"Collapse":"Manage game"}</span><DisclosureControl expanded={selected?.id===item.id}/></div>
+     <div className="flex shrink-0 items-center"><DisclosureControl expanded={selected?.id===item.id}/></div>
     </button>
     {selected?.id===item.id&&<div id={`workspace-game-panel-${item.id}`} ref={panel} role="tabpanel" aria-labelledby={`workspace-tab-games`} tabIndex={-1} data-workspace-item={item.id} className="border-t border-emerald-300/15 bg-black/10 px-3 py-4 outline-none sm:px-5 sm:py-6">
      <div className="min-w-0 [overflow-wrap:anywhere]">{item.content}</div>
