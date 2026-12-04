@@ -1692,7 +1692,7 @@ function BuildResultsPanel({
   }, [selectedId]);
 
   return (
-    <section ref={resultsRoot} data-build-feedback tabIndex={-1} className="min-w-0 scroll-mt-6">
+    <section data-build-feedback tabIndex={-1} className="min-w-0 scroll-mt-6">
       <div className="border-b border-white/10 py-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
