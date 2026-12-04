@@ -832,6 +832,10 @@ const feedbackStressTestReviews: AcceptedIndependentFeedback[] = [
 ];
 
 type FeedbackTab="said"|"follow-up"|"individual";
+function preferredFeedbackTabFor(playtestId:string,defaultTab:FeedbackTab):FeedbackTab{
+ const deepLinked=typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("campaign")===playtestId;
+ return deepLinked||defaultTab==="individual"?"individual":"said";
+}
 const feedbackTabs=[["said","What testers said"],["follow-up","Feedback to follow up"],["individual","Individual responses"]] as const;
 
 function ResultsDashboard({
@@ -1578,17 +1582,15 @@ function BuildResultsPanel({
   const [selectedId, setSelectedId] = useState(currentPlaytest.id);
   const selectedPlaytest = allBuilds.find((playtest) => playtest.id === selectedId) ?? currentPlaytest;
   const defaultFeedbackTab:FeedbackTab=selectedPlaytest.status==="closed"&&selectedPlaytest.completedAt?"individual":"said";
-  const preferredFeedbackTab=useCallback(()=>{
-    const deepLinked=typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("campaign")===selectedPlaytest.id;
-    return deepLinked||defaultFeedbackTab==="individual"?"individual":"said";
-  },[selectedPlaytest.id,defaultFeedbackTab]);
   const [feedbackTab,setFeedbackTab]=useState<FeedbackTab>(()=>currentPlaytest.status==="closed"&&currentPlaytest.completedAt?"individual":"said");
+  const [feedbackTabManuallySelected,setFeedbackTabManuallySelected]=useState(false);
+  const handleFeedbackTabChange=(next:FeedbackTab)=>{setFeedbackTab(next);setFeedbackTabManuallySelected(true);};
   const [individualResponsesRequest,setIndividualResponsesRequest]=useState(0);
   const individualResponsesId=useId()+'-panel-individual';
   const [actionFilters,setActionFilters]=useState<Record<string,string>>({});
   const resultsRoot=useRef<HTMLElement>(null);
-  useEffect(()=>{setFeedbackTab(preferredFeedbackTab());},[preferredFeedbackTab]);
-  useEffect(()=>{const item=resultsRoot.current?.closest("[data-workspace-item]");if(!item)return;const observer=new MutationObserver(()=>{if(!item.hasAttribute("hidden"))setFeedbackTab(preferredFeedbackTab());});observer.observe(item,{attributes:true,attributeFilter:["hidden"]});return()=>observer.disconnect();},[preferredFeedbackTab]);
+  useEffect(()=>{if(!feedbackTabManuallySelected)setFeedbackTab(preferredFeedbackTabFor(selectedPlaytest.id,defaultFeedbackTab));},[selectedPlaytest.id,defaultFeedbackTab,feedbackTabManuallySelected]);
+  useEffect(()=>{const item=resultsRoot.current?.closest("[data-workspace-item]");if(!item)return;const observer=new MutationObserver(()=>{if(!item.hasAttribute("hidden")&&!feedbackTabManuallySelected)setFeedbackTab(preferredFeedbackTabFor(selectedPlaytest.id,defaultFeedbackTab));});observer.observe(item,{attributes:true,attributeFilter:["hidden"]});return()=>observer.disconnect();},[selectedPlaytest.id,defaultFeedbackTab,feedbackTabManuallySelected]);
   const [communityResults, setCommunityResults] = useState<CommunityPlaytestResults | null>(null);
   const [independentProgress, setIndependentProgress] = useState<PlaytestedTestProgress | null>(null);
   const [acceptedFeedback, setAcceptedFeedback] = useState<AcceptedIndependentFeedback[]>([]);
@@ -1608,7 +1610,7 @@ function BuildResultsPanel({
   const [printTarget, setPrintTarget] = useState<HTMLDivElement | null>(null);
   const plan=useDeveloperPlan();
   const canPrint=!plan.loading&&plan.data?.plan==="pro";
-  useEffect(()=>{if(typeof window==="undefined")return;let active=true;const sync=()=>{const campaign=new URLSearchParams(window.location.search).get("campaign");if(campaign&&[currentPlaytest.id,...playtests.map(p=>p.id)].includes(campaign))queueMicrotask(()=>{if(active){setSelectedId(campaign);setFeedbackTab("individual");}});};sync();window.addEventListener("popstate",sync);return()=>{active=false;window.removeEventListener("popstate",sync);};},[currentPlaytest.id,playtests]);
+  useEffect(()=>{if(typeof window==="undefined")return;let active=true;const sync=()=>{const campaign=new URLSearchParams(window.location.search).get("campaign");if(campaign&&[currentPlaytest.id,...playtests.map(p=>p.id)].includes(campaign))queueMicrotask(()=>{if(active){setSelectedId(campaign);setFeedbackTab("individual");setFeedbackTabManuallySelected(false);}});};sync();window.addEventListener("popstate",sync);return()=>{active=false;window.removeEventListener("popstate",sync);};},[currentPlaytest.id,playtests]);
 
   const isCurrent = selectedPlaytest.id === currentPlaytest.id;
   const resultsReady = !loading && loadedBuildId === selectedPlaytest.id && !error;
@@ -1784,7 +1786,7 @@ function BuildResultsPanel({
           <ResultsDashboard
             gameTitle={gameTitle} developerName={developerName}
             individualResponsesRequest={individualResponsesRequest} individualResponsesId={individualResponsesId}
-            feedbackTab={feedbackTab} onFeedbackTabChange={setFeedbackTab} actionFilter={actionFilters[selectedPlaytest.id]??"All reports"} onActionFilterChange={filter=>setActionFilters(previous=>({...previous,[selectedPlaytest.id]:filter}))}
+            feedbackTab={feedbackTab} onFeedbackTabChange={handleFeedbackTabChange} actionFilter={actionFilters[selectedPlaytest.id]??"All reports"} onActionFilterChange={filter=>setActionFilters(previous=>({...previous,[selectedPlaytest.id]:filter}))}
             playtest={selectedPlaytest}
             printTarget={canPrint?printTarget:null} readOnly={readOnly} sharedMember={sharedMember}
             communityResults={communityResults}
