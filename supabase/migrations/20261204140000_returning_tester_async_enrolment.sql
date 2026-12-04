@@ -33,7 +33,8 @@ set search_path = ''
 as $function$
 begin
   if old.tester_hub_started_at is not null
-     or new.tester_hub_started_at is null then
+     or new.tester_hub_started_at is null
+     or new.audience not in ('both', 'playtested_testers') then
     return new;
   end if;
 
