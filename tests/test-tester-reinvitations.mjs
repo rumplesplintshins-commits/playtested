@@ -25,6 +25,9 @@ try{
  create table public.notifications(id bigint generated always as identity primary key,recipient_id uuid not null,kind text not null,title text not null,message text not null,href text,entity_type text,entity_id uuid,dedupe_key text,read_at timestamptz,created_at timestamptz default now(),constraint notifications_kind_check check(kind in('tester_playtest_available')));
  create unique index notifications_recipient_dedupe_idx on public.notifications(recipient_id,dedupe_key) where dedupe_key is not null;
  create table public.notification_delivery_keys(recipient_id uuid,dedupe_key text,primary key(recipient_id,dedupe_key));
+ create schema if not exists playtested_studios;
+ create table playtested_studios.test_shared_owners(member_id uuid primary key,owner_id uuid not null);
+ create function playtested_studios.shared_owner(p_kind text,p_id uuid,p_require_manager boolean) returns uuid language sql stable as $select owner_id from playtested_studios.test_shared_owners where member_id=auth.uid()$;
  create schema cron;
  create table cron.job(jobid bigint generated always as identity primary key,jobname text,schedule text,command text);
  create function cron.schedule(text,text,text) returns bigint language plpgsql as $$declare registered bigint;begin insert into cron.job(jobname,schedule,command) values($1,$2,$3) returning jobid into registered;return registered;end$$;
@@ -32,8 +35,9 @@ try{
  await db.exec(fs.readFileSync('supabase/migrations/202612020001_tester_reinvitations.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/202612020003_notification_kind_compatibility.sql','utf8'));
  assert.equal((await one("select count(*)::int n from cron.job where jobname in ('playtested-launch-scheduled-campaigns','playtested-expire-tester-invitations')")).n,2,'migration registers both recurring jobs with the database scheduler');
- for(const n of [1,2,3,4,5,6,7,9,13,16])await sql('insert into auth.users(id,email) values($1,$2)',[id(n),`tester-${n}@example.invalid`]);
- await sql("insert into profiles(id,roles,role,preferred_genres) values($1,array['developer'],'developer',array['Action']),($2,array['tester'],'user',array['Action']),($3,array['developer','tester'],'developer',array['Action']),($4,array['tester'],'user',array['Action']),($5,array['tester'],'user',array['Action']),($6,array['tester'],'user',array['Action']),($7,array['tester'],'user',array['Action']),($8,array['developer'],'developer',array['Action']),($9,array['developer'],'developer',array['Action']),($10,array['developer'],'developer',array['Action']),($11,array['tester'],'user',array['Action'])",[id(1),id(2),id(3),id(4),id(5),id(6),id(7),id(8),id(9),id(13),id(16)]);
+ for(const n of [1,2,3,4,5,6,7,9,13,16,17])await sql('insert into auth.users(id,email) values($1,$2)',[id(n),`tester-${n}@example.invalid`]);
+ await sql("insert into profiles(id,roles,role,preferred_genres) values($1,array['developer'],'developer',array['Action']),($2,array['tester'],'user',array['Action']),($3,array['developer','tester'],'developer',array['Action']),($4,array['tester'],'user',array['Action']),($5,array['tester'],'user',array['Action']),($6,array['tester'],'user',array['Action']),($7,array['tester'],'user',array['Action']),($8,array['developer'],'developer',array['Action']),($9,array['developer'],'developer',array['Action']),($10,array['developer'],'developer',array['Action']),($11,array['tester'],'user',array['Action']),($12,array['developer'],'developer',array['Action'])",[id(1),id(2),id(3),id(4),id(5),id(6),id(7),id(8),id(9),id(13),id(16),id(17)]);
+ await sql('insert into playtested_studios.test_shared_owners(member_id,owner_id) values($1,$2)',[id(17),id(1)]);
  await sql("insert into game_submissions(id,developer_id,title,developer_name,genre,description,game_link,ai_type,status) values($1,$2,'Game','Studio','Action','Fixture','https://example.invalid','Unknown','Approved'),($3,$2,'Game','Studio','Action','Fixture','https://example.invalid','Unknown','Approved'),($4,$2,'Game','Studio','Action','Fixture','https://example.invalid','Unknown','Approved')",[id(101),id(1),id(102),id(103)]);
  await sql("insert into game_submissions(id,developer_id,title,developer_name,genre,description,game_link,ai_type,status) values($1,$2,'Game','Studio','Action','Fixture','https://example.invalid','Unknown','Approved')",[id(104),id(1)]);
  await sql("insert into game_submissions(id,developer_id,title,developer_name,genre,description,game_link,ai_type,status) values($1,$2,'Archive owner game','Studio','Action','Fixture','https://example.invalid','Unknown','Approved'),($3,$4,'Deleted owner game','Studio','Action','Fixture','https://example.invalid','Unknown','Approved'),($5,$6,'Next sequence test game','Studio','Action','Fixture','https://example.invalid','Unknown','Approved')",[id(105),id(8),id(106),id(9),id(107),id(13)]);
@@ -165,7 +169,9 @@ try{
  assert.equal((await one('select expires_at from tester_campaign_invitations where id=$1',[scheduledInvite])).expires_at,null,'future invitation has no response deadline before start');
  assert.deepEqual(await one('select submitted,testing,available from campaign_places($1)',[id(204)]),{submitted:0,testing:0,available:3},'future invitation immediately reserves capacity');
  const originalSchedule=(await one('select scheduled_start_at from community_playtests where id=$1',[id(204)])).scheduled_start_at;
- await as(id(1));await sql('select set_community_playtest_schedule($1,clock_timestamp()+interval \'5 days\')',[id(204)]);
+ await as(id(1));await sql('select set_community_playtest_schedule($1,clock_timestamp()+interval \'4 days\')',[id(204)]);
+ await as(id(17));await sql('select set_community_playtest_schedule($1,clock_timestamp()+interval \'5 days\')',[id(204)]);
+ await as(id(3));await assert.rejects(sql('select set_community_playtest_schedule($1,clock_timestamp()+interval \'6 days\')',[id(204)]),/not owned/,'unrelated developers cannot reschedule another developer campaign');
  const postponedSchedule=(await one('select scheduled_start_at from community_playtests where id=$1',[id(204)])).scheduled_start_at;
  assert(new Date(postponedSchedule)>new Date(originalSchedule),'postponement updates the campaign start date');
  assert.equal((await one('select expires_at from tester_campaign_invitations where id=$1',[scheduledInvite])).expires_at,null,'postponement keeps invitation pending without a deadline');
@@ -247,6 +253,8 @@ try{
  const migration=fs.readFileSync('supabase/migrations/202612020001_tester_reinvitations.sql','utf8');
  assert.match(migration,/pg_advisory_xact_lock\(hashtextextended\('playtested:capacity:'/,'invites serialize on the campaign capacity lock');
  assert.match(migration,/create unique index tester_campaign_invitation_one_pending/,'database enforces one active reservation per tester and campaign');
+ const scheduleRpc=migration.split('create function public.set_community_playtest_schedule')[1].split('create function public.process_scheduled_community_playtests')[0];
+ assert.match(scheduleRpc,/playtested_studios\.shared_owner/,'authorised studio collaborators can schedule campaigns on behalf of the campaign owner');
  const capacityGuard=fs.readFileSync('supabase/migrations/20261203090752_next_campaign_reservations.sql','utf8').split('create function public._validate_campaign_invitation_round()')[1].split('revoke all on function public._validate_campaign_invitation_round()')[0];
  assert.match(capacityGuard,/if new\.status in \('pending','accepted'\) then check_capacity:=true;end if;/,'capacity is revalidated for active invitation UPDATEs as well as INSERTs');
  assert.match(capacityGuard,/public\._campaign_round_occupied\(new\.campaign_id,r\.id,new\.id\)/,'capacity revalidation excludes the invitation itself to avoid counting its reservation twice');
