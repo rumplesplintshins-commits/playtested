@@ -896,7 +896,7 @@ function ResultsDashboard({
     handledIndividualRequest.current=individualResponsesRequest;
     target.focus({preventScroll:true});
     target.scrollIntoView({block:'start',inline:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-  },[individualResponsesRequest,activeTab,playtest.id]);
+  },[individualResponsesRequest,activeTab,changeTab,playtest.id]);
 
   const isFeedbackStressTest =
     process.env.NODE_ENV === "development" && playtest.id === FEEDBACK_STRESS_TEST_PLAYTEST_ID;
