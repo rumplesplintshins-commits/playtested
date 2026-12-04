@@ -32,9 +32,12 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if old.tester_hub_started_at is not null
-     or new.tester_hub_started_at is null
-     or new.audience not in ('both', 'playtested_testers') then
+  if new.tester_hub_started_at is null
+     or new.audience not in ('both', 'playtested_testers')
+     or (
+       old.tester_hub_started_at is not null
+       and old.audience in ('both', 'playtested_testers')
+     ) then
     return new;
   end if;
 
@@ -54,6 +57,28 @@ $function$;
 
 revoke all on function public._enrol_returning_testers_on_launch()
   from public, anon, authenticated;
+
+-- Also enqueue if a campaign's audience is changed to an eligible tester
+-- audience after launch. The trigger remains queue-only and never takes a
+-- tester advisory lock inside the campaign update transaction.
+drop trigger if exists enrol_returning_testers_on_launch
+  on public.community_playtests;
+
+create trigger enrol_returning_testers_on_launch
+after update on public.community_playtests
+for each row
+when (
+  (
+    old.tester_hub_started_at is null
+    and new.tester_hub_started_at is not null
+  )
+  or (
+    new.tester_hub_started_at is not null
+    and old.audience is distinct from new.audience
+    and new.audience in ('both', 'playtested_testers')
+  )
+)
+execute function public._enrol_returning_testers_on_launch();
 
 -- A worker owns the queue row, then follows the same tester -> sequence ->
 -- capacity -> round -> invitation order used by the acceptance and claim RPCs.
