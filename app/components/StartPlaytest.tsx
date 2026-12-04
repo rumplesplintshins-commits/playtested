@@ -98,7 +98,7 @@ export function DeveloperEvidenceLinks({evidence}:{evidence?:PrivateEvidenceLink
     <h5 className="font-semibold text-emerald-200">Additional evidence private to you</h5>
     {evidence.document_url?.startsWith("https://") && <div><p className="mb-1 text-xs text-zinc-400">Additional Playtested feedback form</p><a className="break-all text-sm text-emerald-300 underline underline-offset-2" href={evidence.document_url} target="_blank" rel="noopener noreferrer">Open feedback document</a></div>}
     {evidence.recording_url?.startsWith("https://") && <div><p className="mb-1 text-xs text-zinc-400">Gameplay recording</p><a className="break-all text-sm text-emerald-300 underline underline-offset-2" href={evidence.recording_url} target="_blank" rel="noopener noreferrer">Watch gameplay recording</a></div>}
-    <p className="text-xs text-zinc-500">External file permissions may reveal the sharerâ€™s identity. Links are not embedded automatically.</p>
+    <p className="text-xs text-zinc-500">External file permissions may reveal the sharer’s identity. Links are not embedded automatically.</p>
   </section>;
 }
 
@@ -373,7 +373,7 @@ function HistoricalPlaytestCard({
         </div>
 
         <span className="pt-1 text-lg text-zinc-400">
-          {expanded ? "âˆ’" : "+"}
+          {expanded ? "−" : "+"}
         </span>
       </button>
 
@@ -638,7 +638,7 @@ function HistoricalPlaytestCard({
                                   className="rounded-lg border border-white/10 bg-black/20"
                                 >
                                   <summary className="cursor-pointer list-none p-3 text-sm font-semibold text-zinc-200">
-                                    Community tester {index + 1} Â·{" "}
+                                    Community tester {index + 1} ·{" "}
                                     {response.overall_score}/10
                                   </summary>
 
@@ -957,7 +957,7 @@ function ResultsDashboard({
     (recommendPercent ?? 100) < 40;
 
   function score(value: number | null) {
-    return value === null ? "â€”" : `${value}/10`;
+    return value === null ? "—" : `${value}/10`;
   }
 
   function intent(value: string | null) {
@@ -1102,7 +1102,7 @@ function ResultsDashboard({
               <p className="mt-1 text-[11px] text-zinc-500">
                 {continuation.answered === 0
                   ? "No answers yet"
-                  : `${continuation.definitely} definitely Â· ${continuation.probably} probably`}
+                  : `${continuation.definitely} definitely · ${continuation.probably} probably`}
               </p>
               <p className="mt-1 text-[11px] text-zinc-600">Independent testers who answered</p>
             </div>
@@ -1115,7 +1115,7 @@ function ResultsDashboard({
               <p className="mt-1 text-[11px] text-zinc-500">
                 {recommendation.answered === 0
                   ? "No answers yet"
-                  : `${recommendation.definitely} definitely Â· ${recommendation.probably} probably`}
+                  : `${recommendation.definitely} definitely · ${recommendation.probably} probably`}
               </p>
               <p className="mt-1 text-[11px] text-zinc-600">Independent testers who answered</p>
             </div>
@@ -1167,7 +1167,7 @@ function ResultsDashboard({
                   onClick={() => revealFeedback("issues")}
                   className="mt-2 text-xs font-semibold text-red-200 underline underline-offset-4 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
                 >
-                  Read issue responses â†’
+                  Read issue responses →
                 </button>
               )}
             </div>
@@ -1311,7 +1311,7 @@ function ResultsDashboard({
           </div>
         </div></>}
        {activeTab==='follow-up'&&<FeedbackActions readOnly={readOnly} campaignId={playtest.id} filter={actionFilter??localActionFilter} onFilterChange={onActionFilterChange??setLocalActionFilter} compactHeading reports={[
-        ...displayedAcceptedFeedback.map((response,index)=>({id:`independent:${response.test_id}`,source:`Playtested tester${isFeedbackStressTest ? " Â· includes preview data" : ""}`,testId:response.test_id,testerNumber:index+1,date:response.submitted_at,enjoyed:response.enjoyed_most || response.feedback,frustration:response.frustrations,improvement:response.biggest_improvement,bugs:response.bugs_found})),
+        ...displayedAcceptedFeedback.map((response,index)=>({id:`independent:${response.test_id}`,source:`Playtested tester${isFeedbackStressTest ? " · includes preview data" : ""}`,testId:response.test_id,testerNumber:index+1,date:response.submitted_at,enjoyed:response.enjoyed_most || response.feedback,frustration:response.frustrations,improvement:response.biggest_improvement,bugs:response.bugs_found})),
         ...communityResponses.map((response,index)=>({id:`community:${response.feedback_id}`,source:`Community tester ${index+1}`,date:response.submitted_at,enjoyed:response.enjoyed,frustration:response.struggled,improvement:response.improvements,bugs:response.bugs})),
       ]}/>}
        {activeTab==='individual'&&<><p className="text-xs leading-5 text-zinc-400">Open a report to read the complete response as submitted.</p><div className="mt-4 space-y-3">
@@ -1345,7 +1345,7 @@ function ResultsDashboard({
                   </div>
                   <div className="flex max-w-full flex-wrap items-center justify-end gap-1.5">
                     <span className="max-w-full rounded-full border border-[#77f29b]/20 bg-[#77f29b]/[0.06] px-2.5 py-1 text-xs font-semibold text-[#b9f9ca]">
-                      Independent Â· Accepted
+                      Independent · Accepted
                     </span>
                     <UsefulFeedbackBadge value={usefulnessByTest[response.test_id]} />
                   </div>
@@ -1474,7 +1474,7 @@ function ResultsDashboard({
                     </p>
                   </div>
                   <span className="rounded-full border border-violet-300/20 bg-violet-300/[0.06] px-2.5 py-1 text-xs font-semibold text-violet-200">
-                    Community Â· {response.overall_score}/10
+                    Community · {response.overall_score}/10
                   </span>
                 </div>
               </summary>
@@ -1764,9 +1764,9 @@ function BuildResultsPanel({
 
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
           <span>{isCurrent ? "Current build" : "Historical build"}</span>
-          <span>Â·</span>
+          <span>·</span>
           <span>{playtestStatusLabel(selectedPlaytest.status, selectedPlaytest.completedAt)}</span>
-          <span>Â·</span>
+          <span>·</span>
           <span>{historyFormatDate(selectedPlaytest.publishedAt ?? selectedPlaytest.createdAt)}</span>
         </div>
       </div>
@@ -2520,8 +2520,8 @@ function PlaytestManager({
               >
                 {playtestStatusLabel(existingPlaytest.status, existingPlaytest.completedAt)}
               </span>
-              {existingPlaytest.status === "draft" && existingPlaytest.scheduledStartAt && <span className="rounded-full border border-violet-300/25 px-3 py-1.5 text-xs font-semibold text-violet-200">Scheduled Â· {new Date(existingPlaytest.scheduledStartAt).toLocaleString()}</span>}
-              {existingPlaytest.status === "draft" && existingPlaytest.scheduledStartAt && <span className="rounded-full border border-violet-300/25 px-3 py-1.5 text-xs font-semibold text-violet-200">Scheduled Â· {new Date(existingPlaytest.scheduledStartAt).toLocaleString()}</span>}
+              {existingPlaytest.status === "draft" && existingPlaytest.scheduledStartAt && <span className="rounded-full border border-violet-300/25 px-3 py-1.5 text-xs font-semibold text-violet-200">Scheduled · {new Date(existingPlaytest.scheduledStartAt).toLocaleString()}</span>}
+              {existingPlaytest.status === "draft" && existingPlaytest.scheduledStartAt && <span className="rounded-full border border-violet-300/25 px-3 py-1.5 text-xs font-semibold text-violet-200">Scheduled · {new Date(existingPlaytest.scheduledStartAt).toLocaleString()}</span>}
               <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300">
                 {playtestedProgress
                   ? `${playtestedProgress.accepted_count} of ${existingPlaytest.targetTesters} accepted, target ${existingPlaytest.targetTesters}`
@@ -2656,7 +2656,7 @@ function PlaytestManager({
                       placeholder="For this test, please play through the opening section and focus on how clear the controls and objectives feel."
                       className="mt-2 w-full rounded-lg border border-white/10 bg-[#111412] px-3 py-3 text-sm text-white outline-none focus:border-[#77f29b]"
                     />
-                    <span id="playtest-instructions-count" className={`mt-1 block text-right text-xs tabular-nums ${instructions.trim().length < 30 ? "text-amber-300" : "text-zinc-400"}`}>{instructions.length} / 1,000 characters Â· minimum 30</span>
+                    <span id="playtest-instructions-count" className={`mt-1 block text-right text-xs tabular-nums ${instructions.trim().length < 30 ? "text-amber-300" : "text-zinc-400"}`}>{instructions.length} / 1,000 characters · minimum 30</span>
                   </label>
 
                   <div>
@@ -2726,7 +2726,7 @@ function PlaytestManager({
                                 : "border-white/20 text-transparent"
                             }`}
                           >
-                            âœ“
+                            ✓
                           </span>
 
                           <div>
@@ -2765,7 +2765,7 @@ function PlaytestManager({
                                 : "border-white/20 text-transparent"
                             }`}
                           >
-                            âœ“
+                            ✓
                           </span>
 
                           <div>
@@ -3088,7 +3088,7 @@ function PlaytestManager({
 
         {existingPlaytest.status === "closed" && (
           <div className="mt-5 border-t border-white/10 pt-5">
-            {developerPlan.loading ? <p className="text-sm text-zinc-400">Checking your next campaign allowanceâ€¦</p> : developerPlan.data && developerPlan.data.rounds_used >= developerPlan.data.launch_limit ? (
+            {developerPlan.loading ? <p className="text-sm text-zinc-400">Checking your next campaign allowance…</p> : developerPlan.data && developerPlan.data.rounds_used >= developerPlan.data.launch_limit ? (
               <div className="rounded-lg border border-amber-300/20 bg-amber-300/[0.04] p-4">
                 <p className="font-semibold text-zinc-100">Get more playtests</p>
                 <p className="mt-2 text-sm text-zinc-300">You&apos;ve used your {developerPlan.data.plan === "free" ? "free" : "Pro"} campaign allowance for this rolling 30-day period. Your completed feedback stays available.</p>
