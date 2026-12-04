@@ -25,7 +25,7 @@ revoke all on public.returning_tester_enrolment_queue
 
 -- This trigger must only enqueue. It must not call the enrolment function,
 -- because the launch transaction holds sequence/capacity locks already.
-create or replace function public._enrol_returning_testers_on_launch()
+create function public._enrol_returning_testers_on_launch()
 returns trigger
 language plpgsql
 security definer
