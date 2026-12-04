@@ -18,7 +18,10 @@ assert.match(migration, /begin;[\s\S]*commit;\s*$/i, 'migration is transaction-w
 assert.match(migration, /create table if not exists public\.returning_tester_enrolment_queue/i, 'launch enrolment has a durable queue');
 assert.match(migration, /references public\.tester_campaign_invitations\(id\) on delete cascade/i, 'queue rows follow invitation lifecycle');
 assert.match(migration, /create(?: or replace)? function public\._enrol_returning_testers_on_launch\(\)[\s\S]*insert into public\.returning_tester_enrolment_queue/i, 'launch trigger only enqueues accepted reservations');
-assert.doesNotMatch(migration.slice(migration.indexOf('create or replace function public._enrol_returning_testers_on_launch'), migration.indexOf('revoke all on function public._enrol_returning_testers_on_launch')), /_enrol_returning_tester_invitation\(/, 'launch transaction never performs synchronous tester enrolment');
+const launchFunctionStart = migration.search(/create(?: or replace)? function public\._enrol_returning_testers_on_launch\(\)/i);
+const launchFunctionEnd = migration.indexOf('revoke all on function public._enrol_returning_testers_on_launch', launchFunctionStart);
+assert.ok(launchFunctionStart >= 0 && launchFunctionEnd > launchFunctionStart, 'launch queue trigger function is present');
+assert.doesNotMatch(migration.slice(launchFunctionStart, launchFunctionEnd), /_enrol_returning_tester_invitation\(/, 'launch transaction never performs synchronous tester enrolment');
 assert.match(migration, /drop trigger if exists enrol_returning_testers_on_launch[\s\S]*create trigger enrol_returning_testers_on_launch[\s\S]*old\.audience is distinct from new\.audience/i, 'audience changes after launch can enqueue returning testers');
 assert.match(migration, /create trigger enrol_returning_testers_on_launch_insert[\s\S]*after insert on public\.community_playtests[\s\S]*new\.tester_hub_started_at is not null/i, 'immediate campaign inserts enqueue accepted returning testers');
 assert.match(migration, /tg_op = 'UPDATE'[\s\S]*old\.tester_hub_started_at is not null/i, 'insert-trigger execution does not apply update-only OLD-row filtering');
