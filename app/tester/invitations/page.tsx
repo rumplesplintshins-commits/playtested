@@ -30,15 +30,17 @@ export default function TesterInvitationsPage(){
 
  const load=useCallback(async()=>{
   setLoading(true);
-  const {data,error}=await createClient().rpc("get_my_tester_campaign_invitations");
-  if(error){
-   setError("Could not load invitations. Sign in with your tester account and try again.");
-   setRows([]);
-  }else{
+  try{
+   const {data,error}=await createClient().rpc("get_my_tester_campaign_invitations");
+   if(error)throw error;
    setError("");
    setRows((data??[]) as Invitation[]);
+  }catch{
+   setError("Could not load invitations. Sign in with your tester account and try again.");
+   setRows([]);
+  }finally{
+   setLoading(false);
   }
-  setLoading(false);
  },[]);
 
  useEffect(()=>{
@@ -50,15 +52,20 @@ export default function TesterInvitationsPage(){
   if(busy)return;
   setBusy(row.id);
   setError("");
-  const {error}=await createClient().rpc("respond_to_tester_campaign_invitation",{
-   p_invitation_id:row.id,
-   p_accept:accept,
-   p_decline_reason:accept?null:(reason[row.id]||null)
-  });
-  if(error)setError(error.message||"Your response could not be saved.");
-  setConfirming(null);
-  await load();
-  setBusy(null);
+  try{
+   const {error}=await createClient().rpc("respond_to_tester_campaign_invitation",{
+    p_invitation_id:row.id,
+    p_accept:accept,
+    p_decline_reason:accept?null:(reason[row.id]||null)
+   });
+   if(error)throw error;
+   setConfirming(null);
+   await load();
+  }catch(cause){
+   setError(cause instanceof Error&&cause.message?cause.message:"Your response could not be saved. Please try again.");
+  }finally{
+   setBusy(null);
+  }
  }
 
  async function claim(row:Invitation){
@@ -69,15 +76,16 @@ export default function TesterInvitationsPage(){
   }
   setBusy(row.id);
   setError("");
-  const {error}=await createClient().rpc("claim_accepted_tester_campaign_invitation",{
-   p_invitation_id:row.id
-  });
-  if(error){
-   setError(error.message||"Your confirmed place could not be opened.");
+  try{
+   const {error}=await createClient().rpc("claim_accepted_tester_campaign_invitation",{
+    p_invitation_id:row.id
+   });
+   if(error)throw error;
+   router.push(`/tester?campaign=${encodeURIComponent(row.campaign_id)}`);
+  }catch(cause){
+   setError(cause instanceof Error&&cause.message?cause.message:"Your confirmed place could not be opened. Please try again.");
    setBusy(null);
-   return;
   }
-  router.push(`/tester?campaign=${encodeURIComponent(row.campaign_id)}`);
  }
 
  return <>
