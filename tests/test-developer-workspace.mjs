@@ -60,7 +60,7 @@ assert.equal(result.props.games[0].status,'Playtest open');
 assert.equal(result.props.games[0].platformLabel,'Steam','Imported Steam label on mini card');
 const gameHtml=renderToStaticMarkup(result.props.games[0].content);
 // Platform is rendered by the expandable card header and asserted via platformLabel above.
-assert(gameHtml.includes('flex-wrap items-start'),'Mobile layout wraps');
+assert(gameHtml.includes('aria-label="Game feedback summary"')&&gameHtml.includes('flex flex-wrap items-center'),'Expanded feedback summary wraps on narrow screens');
 assert(gameHtml.indexOf('Edit listing') < gameHtml.indexOf('data-start-playtest'));
 assert(gameHtml.indexOf('data-start-playtest') < gameHtml.indexOf('data-sharing-settings'));
 assert(gameHtml.indexOf('data-sharing-settings') < gameHtml.indexOf('data-listing-settings="collapsed"'));
