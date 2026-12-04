@@ -104,10 +104,10 @@ async function feedbackTabBrowser(){
    const panelId=await tab(activeTab).getAttribute('aria-controls');
    await expect(page.locator('#'+panelId).getByRole('button',{name:'Print feedback',exact:true})).toHaveCount(0);
    await expect(page.locator('[data-build-selection-row]').getByRole('button',{name:'Print feedback',exact:true})).toBeVisible();
-   await expect(page.locator('[data-build-feedback]:visible [data-print-tester-rank]').first()).toHaveText('Bronze Tester (current)');
+   await expect(page.locator('[data-build-feedback]:visible [data-print-tester-rank]').first()).toHaveText('Bronze Tester');
    await print.click();
    await expect(report.locator('article')).toHaveCount(count);
-   await expect(report.locator('article').first()).toContainText('Bronze Tester (current)');
+   await expect(report.locator('article').first()).toContainText('Bronze Tester');
    const printedSnapshot=report.locator('.feedback-print-snapshot');
    await expect(printedSnapshot).toContainText('Early feedback: results are directional while the sample is small.');
    await expect(report.locator('header')).toContainText('Quality-accepted independent tester reports: '+count);

@@ -9,7 +9,7 @@ export default function AnonymousTesterLabel({testId,compact=false,genres,rankLa
   let rank;
   if(rankLabel){rank={known:true,label:rankLabel,text:RANK_TEXT_COLORS[rankLabel]??RANK_TEXT_COLORS[`${rankTone} Tester`]??"text-zinc-300"};}
   else rank=testerRankPresentation(identity?.current_rank);
-  const label=(rank.known?rank.label:"Rank unavailable")+" (current)";
-  return <span className={compact?rank.text:"font-semibold "+rank.text} title="Current tester rank; no public tester identifier is displayed">{label}
+  const label=rank.known?rank.label:"Rank unavailable";
+  return <span className={compact?rank.text:"font-semibold "+rank.text} title="Tester rank; no public tester identifier is displayed">{label}
    {genres && genres.length>0 && <span className="ml-2 flex flex-wrap gap-1">{genres.map((g)=><span key={g} className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[10px] font-semibold text-zinc-400">{g}</span>)}</span>}</span>;
 }

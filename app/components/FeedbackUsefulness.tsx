@@ -188,9 +188,12 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
       {value === "useful" && !loading && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#77f29b]/15 bg-[#77f29b]/[0.025] p-3">
           <div>
-            <p className="text-sm font-semibold text-zinc-200">Want to reward this tester?</p>
+            <p className="text-sm font-semibold text-zinc-200">Keep great testers coming back</p>
+            <p className="mt-1 text-xs leading-5 text-zinc-400">
+              If this tester helped you improve your game, consider recognising their time and effort with a tip. Supporting great testers helps keep the Playtested community active and gives developers more chances to find valuable feedback.
+            </p>
             <p className="mt-1 text-xs leading-5 text-zinc-500">
-              Tips will let you reward particularly useful feedback while keeping testers anonymous.
+              Completely optional. Your tester stays anonymous and receives the full tip.
             </p>
           </div>
           <button

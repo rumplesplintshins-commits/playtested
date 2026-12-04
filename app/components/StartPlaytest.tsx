@@ -20,12 +20,19 @@ import UsefulFeedbackBadge from "./UsefulFeedbackBadge";
 import {emitBuildReception,receptionFromReports} from "./BuildReceptionSummary";
 import AnonymousTesterLabel from "./AnonymousTesterLabel";
 import { summarizePlaytime, formatPlaytime } from "@/lib/playtime";
+import TesterInvitationAction, {type TesterInvitationStatus} from "./TesterInvitationAction";
 
 type GameSource = {
   importedGameId: string | null;
   approvedGameId: string | null;
   submissionId: string | null;
 };
+
+function asDateTimeLocal(value: string) {
+  const date = new Date(value);
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().slice(0, 16);
+}
 
 type PlaytestStatus = "draft" | "open" | "paused" | "closed";
 type PlaytestAccessType =
@@ -53,6 +60,7 @@ type ExistingPlaytest = {
   releaseLabel: string | null;
   createdAt: string;
   publishedAt: string | null;
+  scheduledStartAt?: string | null;
   completedAt?: string | null;
 };
 
@@ -90,7 +98,7 @@ export function DeveloperEvidenceLinks({evidence}:{evidence?:PrivateEvidenceLink
     <h5 className="font-semibold text-emerald-200">Additional evidence private to you</h5>
     {evidence.document_url?.startsWith("https://") && <div><p className="mb-1 text-xs text-zinc-400">Additional Playtested feedback form</p><a className="break-all text-sm text-emerald-300 underline underline-offset-2" href={evidence.document_url} target="_blank" rel="noopener noreferrer">Open feedback document</a></div>}
     {evidence.recording_url?.startsWith("https://") && <div><p className="mb-1 text-xs text-zinc-400">Gameplay recording</p><a className="break-all text-sm text-emerald-300 underline underline-offset-2" href={evidence.recording_url} target="_blank" rel="noopener noreferrer">Watch gameplay recording</a></div>}
-    <p className="text-xs text-zinc-500">External file permissions may reveal the sharer’s identity. Links are not embedded automatically.</p>
+    <p className="text-xs text-zinc-500">External file permissions may reveal the sharerâ€™s identity. Links are not embedded automatically.</p>
   </section>;
 }
 
@@ -365,7 +373,7 @@ function HistoricalPlaytestCard({
         </div>
 
         <span className="pt-1 text-lg text-zinc-400">
-          {expanded ? "−" : "+"}
+          {expanded ? "âˆ’" : "+"}
         </span>
       </button>
 
@@ -630,7 +638,7 @@ function HistoricalPlaytestCard({
                                   className="rounded-lg border border-white/10 bg-black/20"
                                 >
                                   <summary className="cursor-pointer list-none p-3 text-sm font-semibold text-zinc-200">
-                                    Community tester {index + 1} ·{" "}
+                                    Community tester {index + 1} Â·{" "}
                                     {response.overall_score}/10
                                   </summary>
 
@@ -837,6 +845,7 @@ function ResultsDashboard({
   testerGenres,
   privateEvidence,
   usefulnessByTest,
+  invitationStatus,onInvitationStatusChange,
   usefulnessPrefetched,
   onUsefulnessChange,
   feedbackTab,onFeedbackTabChange,actionFilter,onActionFilterChange,
@@ -848,6 +857,8 @@ function ResultsDashboard({
   independentProgress: PlaytestedTestProgress | null;
   acceptedFeedback: AcceptedIndependentFeedback[];
   usefulnessByTest: Record<string, FeedbackUsefulnessValue>;
+  invitationStatus: Record<string,TesterInvitationStatus[]>;
+  onInvitationStatusChange: (testId:string,row:TesterInvitationStatus)=>void;
   usefulnessPrefetched: boolean;
   onUsefulnessChange: (testId: string, value: FeedbackUsefulnessValue) => void;
   readOnly?:boolean;
@@ -944,7 +955,7 @@ function ResultsDashboard({
     (recommendPercent ?? 100) < 40;
 
   function score(value: number | null) {
-    return value === null ? "—" : `${value}/10`;
+    return value === null ? "â€”" : `${value}/10`;
   }
 
   function intent(value: string | null) {
@@ -1089,7 +1100,7 @@ function ResultsDashboard({
               <p className="mt-1 text-[11px] text-zinc-500">
                 {continuation.answered === 0
                   ? "No answers yet"
-                  : `${continuation.definitely} definitely · ${continuation.probably} probably`}
+                  : `${continuation.definitely} definitely Â· ${continuation.probably} probably`}
               </p>
               <p className="mt-1 text-[11px] text-zinc-600">Independent testers who answered</p>
             </div>
@@ -1102,7 +1113,7 @@ function ResultsDashboard({
               <p className="mt-1 text-[11px] text-zinc-500">
                 {recommendation.answered === 0
                   ? "No answers yet"
-                  : `${recommendation.definitely} definitely · ${recommendation.probably} probably`}
+                  : `${recommendation.definitely} definitely Â· ${recommendation.probably} probably`}
               </p>
               <p className="mt-1 text-[11px] text-zinc-600">Independent testers who answered</p>
             </div>
@@ -1154,7 +1165,7 @@ function ResultsDashboard({
                   onClick={() => revealFeedback("issues")}
                   className="mt-2 text-xs font-semibold text-red-200 underline underline-offset-4 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
                 >
-                  Read issue responses →
+                  Read issue responses â†’
                 </button>
               )}
             </div>
@@ -1298,7 +1309,7 @@ function ResultsDashboard({
           </div>
         </div></>}
        {activeTab==='follow-up'&&<FeedbackActions readOnly={readOnly} campaignId={playtest.id} filter={actionFilter??localActionFilter} onFilterChange={onActionFilterChange??setLocalActionFilter} compactHeading reports={[
-        ...displayedAcceptedFeedback.map((response,index)=>({id:`independent:${response.test_id}`,source:`Playtested tester${isFeedbackStressTest ? " · includes preview data" : ""}`,testId:response.test_id,testerNumber:index+1,date:response.submitted_at,enjoyed:response.enjoyed_most || response.feedback,frustration:response.frustrations,improvement:response.biggest_improvement,bugs:response.bugs_found})),
+        ...displayedAcceptedFeedback.map((response,index)=>({id:`independent:${response.test_id}`,source:`Playtested tester${isFeedbackStressTest ? " Â· includes preview data" : ""}`,testId:response.test_id,testerNumber:index+1,date:response.submitted_at,enjoyed:response.enjoyed_most || response.feedback,frustration:response.frustrations,improvement:response.biggest_improvement,bugs:response.bugs_found})),
         ...communityResponses.map((response,index)=>({id:`community:${response.feedback_id}`,source:`Community tester ${index+1}`,date:response.submitted_at,enjoyed:response.enjoyed,frustration:response.struggled,improvement:response.improvements,bugs:response.bugs})),
       ]}/>}
        {activeTab==='individual'&&<><p className="text-xs leading-5 text-zinc-400">Open a report to read the complete response as submitted.</p><div className="mt-4 space-y-3">
@@ -1328,7 +1339,7 @@ function ResultsDashboard({
                   </div>
                   <div className="flex max-w-full flex-wrap items-center justify-end gap-1.5">
                     <span className="max-w-full rounded-full border border-[#77f29b]/20 bg-[#77f29b]/[0.06] px-2.5 py-1 text-xs font-semibold text-[#b9f9ca]">
-                      Independent · Accepted
+                      Independent Â· Accepted
                     </span>
                     <UsefulFeedbackBadge value={usefulnessByTest[response.test_id]} />
                   </div>
@@ -1436,6 +1447,7 @@ function ResultsDashboard({
                     initialRating={usefulnessByTest[response.test_id] ?? null}
                   />
                 )}
+                {!sharedMember&&!response.test_id.startsWith("preview-")&&<TesterInvitationAction testId={response.test_id} initialStatuses={invitationStatus[response.test_id]} onStatusChange={onInvitationStatusChange}/>}
               </div>
             </details>
           ))}
@@ -1456,7 +1468,7 @@ function ResultsDashboard({
                     </p>
                   </div>
                   <span className="rounded-full border border-violet-300/20 bg-violet-300/[0.06] px-2.5 py-1 text-xs font-semibold text-violet-200">
-                    Community · {response.overall_score}/10
+                    Community Â· {response.overall_score}/10
                   </span>
                 </div>
               </summary>
@@ -1558,18 +1570,27 @@ function BuildResultsPanel({
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const [selectedId, setSelectedId] = useState(currentPlaytest.id);
-  const [feedbackTab,setFeedbackTab]=useState<FeedbackTab>("said");
+  const selectedPlaytest = allBuilds.find((playtest) => playtest.id === selectedId) ?? currentPlaytest;
+  const defaultFeedbackTab:FeedbackTab=selectedPlaytest.status==="closed"&&selectedPlaytest.completedAt?"individual":"said";
+  const preferredFeedbackTab=useCallback(()=>{
+    const deepLinked=typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("campaign")===selectedPlaytest.id;
+    return deepLinked||defaultFeedbackTab==="individual"?"individual":"said";
+  },[selectedPlaytest.id,defaultFeedbackTab]);
+  const [feedbackTab,setFeedbackTab]=useState<FeedbackTab>(()=>currentPlaytest.status==="closed"&&currentPlaytest.completedAt?"individual":"said");
   const [actionFilters,setActionFilters]=useState<Record<string,string>>({});
   const resultsRoot=useRef<HTMLElement>(null);
-  useEffect(()=>{const item=resultsRoot.current?.closest("[data-workspace-item]");if(!item)return;const observer=new MutationObserver(()=>{if(!item.hasAttribute("hidden"))setFeedbackTab("said");});observer.observe(item,{attributes:true,attributeFilter:["hidden"]});return()=>observer.disconnect();},[]);
+  useEffect(()=>{setFeedbackTab(preferredFeedbackTab());},[preferredFeedbackTab]);
+  useEffect(()=>{const item=resultsRoot.current?.closest("[data-workspace-item]");if(!item)return;const observer=new MutationObserver(()=>{if(!item.hasAttribute("hidden"))setFeedbackTab(preferredFeedbackTab());});observer.observe(item,{attributes:true,attributeFilter:["hidden"]});return()=>observer.disconnect();},[preferredFeedbackTab]);
   const [communityResults, setCommunityResults] = useState<CommunityPlaytestResults | null>(null);
   const [independentProgress, setIndependentProgress] = useState<PlaytestedTestProgress | null>(null);
   const [acceptedFeedback, setAcceptedFeedback] = useState<AcceptedIndependentFeedback[]>([]);
   const [usefulnessByTest, setUsefulnessByTest] = useState<Record<string, FeedbackUsefulnessValue>>({});
+  const [invitationStatus,setInvitationStatus]=useState<Record<string,TesterInvitationStatus[]>>({});
+  const onInvitationStatusChange=useCallback((testId:string,row:TesterInvitationStatus)=>setInvitationStatus(previous=>({...previous,[testId]:[row,...(previous[testId]??[]).filter(existing=>existing.id!==row.id)]})),[setInvitationStatus]);
   const [usefulnessPrefetched, setUsefulnessPrefetched] = useState(false);
   const onUsefulnessChange = useCallback((testId: string, value: FeedbackUsefulnessValue) => {
     setUsefulnessByTest(previous => previous[testId] === value ? previous : {...previous, [testId]: value});
-  }, []);
+  }, [setUsefulnessByTest]);
   const [testerGenres, setTesterGenres] = useState<Record<string, string[]>>({});
   const [privateEvidence, setPrivateEvidence] = useState<Record<string, PrivateEvidenceLink>>({});
   const [loading, setLoading] = useState(false);
@@ -1581,7 +1602,6 @@ function BuildResultsPanel({
   const canPrint=!plan.loading&&plan.data?.plan==="pro";
   useEffect(()=>{if(typeof window==="undefined")return;let active=true;const sync=()=>{const campaign=new URLSearchParams(window.location.search).get("campaign");if(campaign&&[currentPlaytest.id,...playtests.map(p=>p.id)].includes(campaign))queueMicrotask(()=>{if(active){setSelectedId(campaign);setFeedbackTab("individual");}});};sync();window.addEventListener("popstate",sync);return()=>{active=false;window.removeEventListener("popstate",sync);};},[currentPlaytest.id,playtests]);
 
-  const selectedPlaytest = allBuilds.find((playtest) => playtest.id === selectedId) ?? currentPlaytest;
   const isCurrent = selectedPlaytest.id === currentPlaytest.id;
   const resultsReady = !loading && loadedBuildId === selectedPlaytest.id && !error;
   useEffect(() => {
@@ -1640,6 +1660,11 @@ function BuildResultsPanel({
       ((usefulnessResult.data ?? []) as {test_id:string;usefulness:FeedbackUsefulnessValue}[])
         .map(row=>[row.test_id,row.usefulness])
     ));
+    if(!sharedMember&&acceptedRows.length){
+      const invitationResult=await supabase.rpc("get_developer_tester_invitation_statuses",{p_source_test_ids:acceptedRows.map(row=>row.test_id)});
+      if(request!==resultRequest.current)return;
+      setInvitationStatus((invitationResult.error?{}:invitationResult.data??{}) as Record<string,TesterInvitationStatus[]>);
+    }else setInvitationStatus({});
     setPrivateEvidence(Object.fromEntries(((evidenceResult.data ?? []) as PrivateEvidenceLink[]).map(row=>[row.test_id,row])));
 
     setTesterGenres(Object.fromEntries(
@@ -1721,9 +1746,9 @@ function BuildResultsPanel({
 
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
           <span>{isCurrent ? "Current build" : "Historical build"}</span>
-          <span>·</span>
+          <span>Â·</span>
           <span>{playtestStatusLabel(selectedPlaytest.status, selectedPlaytest.completedAt)}</span>
-          <span>·</span>
+          <span>Â·</span>
           <span>{historyFormatDate(selectedPlaytest.publishedAt ?? selectedPlaytest.createdAt)}</span>
         </div>
       </div>
@@ -1747,6 +1772,8 @@ function BuildResultsPanel({
             independentProgress={independentProgress}
             acceptedFeedback={acceptedFeedback}
             usefulnessByTest={usefulnessByTest}
+            invitationStatus={invitationStatus}
+            onInvitationStatusChange={onInvitationStatusChange}
             usefulnessPrefetched={usefulnessPrefetched}
             onUsefulnessChange={onUsefulnessChange}
             testerGenres={testerGenres}
@@ -1815,6 +1842,7 @@ function PlaytestManager({
       ? "30"
       : rawEstimatedMinutes;
   const [releaseLabel, setReleaseLabel] = useState("");
+  const [scheduledStartAt,setScheduledStartAt]=useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<
@@ -1933,7 +1961,9 @@ function PlaytestManager({
             release_label,
             status,
             created_at,
-            published_at
+            published_at,
+            scheduled_start_at,
+            completed_at
           `
         )
         .eq("status", "closed")
@@ -1986,6 +2016,8 @@ function PlaytestManager({
         status: PlaytestStatus;
         created_at: string;
         published_at: string | null;
+        scheduled_start_at: string | null;
+        completed_at: string | null;
       }>;
 
       setHistoricalPlaytests(
@@ -2005,6 +2037,8 @@ function PlaytestManager({
             releaseLabel: row.release_label,
             createdAt: row.created_at,
             publishedAt: row.published_at,
+            scheduledStartAt: row.scheduled_start_at,
+            completedAt: row.completed_at,
           }))
       );
     }
@@ -2043,6 +2077,7 @@ function PlaytestManager({
           : String(existingPlaytest.estimatedMinutes)
       );
       setReleaseLabel(existingPlaytest.releaseLabel ?? "");
+      setScheduledStartAt(existingPlaytest.scheduledStartAt ? asDateTimeLocal(existingPlaytest.scheduledStartAt) : "");
     }, 0);
     return () => clearTimeout(timer);
   }, [editing, existingPlaytest]);
@@ -2070,6 +2105,7 @@ function PlaytestManager({
     setAudience("playtested_testers");
     setRawEstimatedMinutes("30");
     setReleaseLabel("");
+    setScheduledStartAt("");
     clearMessage();
   }
 
@@ -2274,7 +2310,7 @@ function PlaytestManager({
 
     const supabase = createClient();
 
-    const { error } = await supabase.rpc(
+    const { data: createdId, error } = await supabase.rpc(
       "create_community_playtest",
       {
         p_imported_game_id: gameSource.importedGameId,
@@ -2292,7 +2328,7 @@ function PlaytestManager({
           validated.releaseLabel === ""
             ? null
             : validated.releaseLabel,
-        p_publish: publish,
+        p_publish: publish && !scheduledStartAt,
       }
     );
 
@@ -2301,6 +2337,19 @@ function PlaytestManager({
       setMessageType("error");
       setSaving(false);
       return;
+    }
+
+    if (scheduledStartAt) {
+      const { error: scheduleError } = await supabase.rpc("set_community_playtest_schedule", {
+        p_playtest_id: createdId,
+        p_scheduled_start_at: new Date(scheduledStartAt).toISOString(),
+      });
+      if (scheduleError) {
+        setMessage(`Draft saved, but its schedule could not be saved: ${scheduleError.message}`);
+        setMessageType("error");
+        setSaving(false);
+        return;
+      }
     }
 
     setSaving(false);
@@ -2355,6 +2404,19 @@ function PlaytestManager({
       return;
     }
 
+    if (existingPlaytest.status === "draft") {
+      const { error: scheduleError } = await supabase.rpc("set_community_playtest_schedule", {
+        p_playtest_id: existingPlaytest.id,
+        p_scheduled_start_at: scheduledStartAt ? new Date(scheduledStartAt).toISOString() : null,
+      });
+      if (scheduleError) {
+        setMessage(scheduleError.message);
+        setMessageType("error");
+        setSaving(false);
+        return;
+      }
+    }
+
     setSaving(false);
     setEditing(false);
     setMessage(
@@ -2393,7 +2455,7 @@ function PlaytestManager({
 
     const nextStatus =
       existingPlaytest.status === "draft"
-        ? "open"
+        ? scheduledStartAt ? "draft" : "open"
         : existingPlaytest.status;
 
     void updatePlaytest(nextStatus);
@@ -2439,6 +2501,8 @@ function PlaytestManager({
               >
                 {playtestStatusLabel(existingPlaytest.status, existingPlaytest.completedAt)}
               </span>
+              {existingPlaytest.status === "draft" && existingPlaytest.scheduledStartAt && <span className="rounded-full border border-violet-300/25 px-3 py-1.5 text-xs font-semibold text-violet-200">Scheduled Â· {new Date(existingPlaytest.scheduledStartAt).toLocaleString()}</span>}
+              {existingPlaytest.status === "draft" && existingPlaytest.scheduledStartAt && <span className="rounded-full border border-violet-300/25 px-3 py-1.5 text-xs font-semibold text-violet-200">Scheduled Â· {new Date(existingPlaytest.scheduledStartAt).toLocaleString()}</span>}
               <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300">
                 {playtestedProgress
                   ? `${playtestedProgress.accepted_count} of ${existingPlaytest.targetTesters} accepted, target ${existingPlaytest.targetTesters}`
@@ -2501,6 +2565,7 @@ function PlaytestManager({
 
               {setupExpanded && (
                 <div id={setupPanelId} className="border-t border-white/10 p-5">
+              {existingPlaytest?.status === "draft" && <label className="block"><span className="text-sm font-medium text-zinc-200">Campaign start (optional)</span><span className="mt-1 block text-xs text-zinc-500">Keep as a draft to schedule a future launch. You can postpone it before it starts.</span><input type="datetime-local" value={scheduledStartAt} onChange={event=>setScheduledStartAt(event.target.value)} className="mt-2 rounded-lg border border-white/10 bg-[#111412] px-3 py-2 text-sm text-white" /></label>}
               <CampaignAudienceFields minimumRank={minimumRank} setMinimumRank={setMinimumRank} genre={testingGenre} setGenre={setTestingGenre} restricted={genreRestricted} setRestricted={setGenreRestricted} onAvailability={setAudienceAvailability} enabled={testerHubSelected} publishedTargeting={existingPlaytest?.publishedAt&&includesPlaytestedTesters(existingPlaytest.audience)&&savedAudienceKey?JSON.parse(savedAudienceKey) as [number,string,boolean]:undefined} />
                 <form
                   className="mt-5 space-y-6 border-t border-white/10 pt-5"
@@ -2572,7 +2637,7 @@ function PlaytestManager({
                       placeholder="For this test, please play through the opening section and focus on how clear the controls and objectives feel."
                       className="mt-2 w-full rounded-lg border border-white/10 bg-[#111412] px-3 py-3 text-sm text-white outline-none focus:border-[#77f29b]"
                     />
-                    <span id="playtest-instructions-count" className={`mt-1 block text-right text-xs tabular-nums ${instructions.trim().length < 30 ? "text-amber-300" : "text-zinc-400"}`}>{instructions.length} / 1,000 characters · minimum 30</span>
+                    <span id="playtest-instructions-count" className={`mt-1 block text-right text-xs tabular-nums ${instructions.trim().length < 30 ? "text-amber-300" : "text-zinc-400"}`}>{instructions.length} / 1,000 characters Â· minimum 30</span>
                   </label>
 
                   <div>
@@ -2642,7 +2707,7 @@ function PlaytestManager({
                                 : "border-white/20 text-transparent"
                             }`}
                           >
-                            ✓
+                            âœ“
                           </span>
 
                           <div>
@@ -2681,7 +2746,7 @@ function PlaytestManager({
                                 : "border-white/20 text-transparent"
                             }`}
                           >
-                            ✓
+                            âœ“
                           </span>
 
                           <div>
@@ -2785,7 +2850,7 @@ function PlaytestManager({
                       {saving
                         ? "Saving..."
                         : existingPlaytest.status === "draft"
-                          ? "Publish playtest"
+                          ? scheduledStartAt ? "Save schedule" : "Publish playtest"
                           : "Save changes"}
                     </button>
 
@@ -2883,7 +2948,7 @@ function PlaytestManager({
                 )}`}
               >
                 {existingPlaytest.status === "open" && (
-                  <span className="mr-1.5">●</span>
+                  <span className="mr-1.5">â—</span>
                 )}
 
                 {playtestStatusLabel(existingPlaytest.status, existingPlaytest.completedAt)}
@@ -2910,7 +2975,7 @@ function PlaytestManager({
               {existingPlaytest.status === "open"
                 ? "This playtest is published and available to the selected testing audience."
                 : existingPlaytest.status === "draft"
-                  ? "This playtest has been saved but is not visible to testers yet."
+                  ? existingPlaytest.scheduledStartAt ? "This playtest is reserved for a future launch and will become visible when it starts." : "This playtest has been saved but is not visible to testers yet."
                   : existingPlaytest.status === "paused"
                     ? "This playtest is currently unavailable to new testers."
                     : "This playtest has finished and is no longer accepting new testers."}
@@ -3004,7 +3069,7 @@ function PlaytestManager({
 
         {existingPlaytest.status === "closed" && (
           <div className="mt-5 border-t border-white/10 pt-5">
-            {developerPlan.loading ? <p className="text-sm text-zinc-400">Checking your next campaign allowance…</p> : developerPlan.data && developerPlan.data.rounds_used >= developerPlan.data.launch_limit ? (
+            {developerPlan.loading ? <p className="text-sm text-zinc-400">Checking your next campaign allowanceâ€¦</p> : developerPlan.data && developerPlan.data.rounds_used >= developerPlan.data.launch_limit ? (
               <div className="rounded-lg border border-amber-300/20 bg-amber-300/[0.04] p-4">
                 <p className="font-semibold text-zinc-100">Get more playtests</p>
                 <p className="mt-2 text-sm text-zinc-300">You&apos;ve used your {developerPlan.data.plan === "free" ? "free" : "Pro"} campaign allowance for this rolling 30-day period. Your completed feedback stays available.</p>
@@ -3215,6 +3280,7 @@ function PlaytestManager({
           </select>
         </label>
 
+        <label className="block"><span className="text-sm font-medium text-zinc-200">Campaign start (optional)</span><span className="mt-1 block text-xs text-zinc-500">Choose a future launch date to invite testers before the campaign begins.</span><input type="datetime-local" value={scheduledStartAt} onChange={event=>setScheduledStartAt(event.target.value)} className="mt-2 rounded-lg border border-white/10 bg-[#111412] px-3 py-2 text-sm text-white" /></label>
         <CampaignAudienceFields minimumRank={minimumRank} setMinimumRank={setMinimumRank} genre={testingGenre} setGenre={setTestingGenre} restricted={genreRestricted} setRestricted={setGenreRestricted} onAvailability={setAudienceAvailability} enabled={testerHubSelected} />
         <div className="grid gap-4 sm:grid-cols-2">
           {includesPlaytestedTesters(audience) && (<label className="block">
@@ -3286,8 +3352,8 @@ function PlaytestManager({
             className="rounded-lg bg-[#77f29b] px-5 py-3 text-sm font-semibold text-[#09100b] transition hover:bg-[#9af8b4] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving
-              ? "Publishing..."
-              : "Publish playtest"}
+              ? scheduledStartAt ? "Scheduling..." : "Publishing..."
+              : scheduledStartAt ? "Schedule playtest" : "Publish playtest"}
           </button>
 
           <button
@@ -3296,7 +3362,7 @@ function PlaytestManager({
             onClick={() => void createPlaytest(false)}
             className="rounded-lg border border-white/15 px-5 py-3 text-sm font-semibold text-zinc-300 transition hover:border-white/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {saving ? "Saving..." : "Save draft"}
+            {saving ? "Saving..." : scheduledStartAt ? "Save as scheduled" : "Save draft"}
           </button>
 
           <button

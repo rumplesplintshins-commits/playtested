@@ -52,7 +52,7 @@ export default async function Home() {
             </section>
             <section aria-labelledby="home-testers" className="flex flex-col rounded-xl border border-white/10 bg-white/[0.025] p-5">
               <h2 id="home-testers" className="text-lg font-semibold text-white">Enjoy trying games?</h2>
-              <p className="mt-2 text-sm leading-6 text-zinc-400">Sign in to find a game you can test, play it and tell the developer about your experience. Useful criticism matters just as much as praise.</p>
+              <p className="mt-2 text-sm leading-6 text-zinc-400">Sign in to find a game you can test, play it and tell the developer about your experience. You can also receive tips from developers for particularly useful feedback. Useful criticism matters just as much as praise.</p>
               <Link href="/tester" className="mt-5 rounded-lg border border-[#77f29b]/30 px-4 py-3 text-center text-sm font-semibold text-[#77f29b] transition hover:bg-[#77f29b]/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#77f29b]">Find a game to test</Link>
               <Link href="/login?mode=signup&role=tester&next=/tester" className="mt-3 text-center text-sm text-[#77f29b] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4">New here? Join as a tester</Link>
             </section>
