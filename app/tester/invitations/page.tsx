@@ -158,7 +158,7 @@ export default function TesterInvitationsPage(){
        {row.status==="accepted"&&(!row.participation_id&&row.campaign_status!=="open"?
         <div className="mt-5 rounded-xl border border-[#77f29b]/15 bg-[#77f29b]/[0.045] p-4">
          <p className="text-sm font-semibold text-emerald-200">Your place is confirmed.</p>
-         <p className="mt-1 text-sm text-zinc-400">The campaign has not started yet. We'll let you know when your reserved place is ready.</p>
+         <p className="mt-1 text-sm text-zinc-400">The campaign has not started yet. We will let you know when your reserved place is ready.</p>
         </div>
         :
         <button type="button" disabled={busy!==null} onClick={()=>row.participation_id&&row.campaign_id?router.push(`/tester?campaign=${encodeURIComponent(row.campaign_id)}`):void claim(row)} className="mt-5 inline-flex rounded-lg border border-[#77f29b]/30 px-4 py-2.5 text-sm font-semibold text-[#b9f9ca] disabled:opacity-50">
