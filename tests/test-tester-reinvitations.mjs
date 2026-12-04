@@ -231,6 +231,8 @@ try{
  const workspace=fs.readFileSync('app/components/StartPlaytest.tsx','utf8');
  assert.match(ui,/Re-invite for next campaign/);assert.doesNotMatch(ui,/window\.confirm/,'developer invitation confirmation is an in-page dialog');assert.match(ui,/Send invitation/);assert.match(ui,/role="alert"/);assert.match(ui,/role="status"/);assert.match(ui,/hasActiveInvitation/);
  assert.match(testerUi,/Accept invitation/);assert.match(testerUi,/Decline/);assert.match(testerUi,/maxLength=\{500\}/);
+ assert.match(testerUi,/if\(error\)\{\s*setConfirming\(null\);\s*setError\(error\.message/,'acceptance RPC errors close the dialog so the visible page-level error is not hidden');
+ assert.match(testerUi,/finally\{\s*setBusy\(null\);\}/,'invitation response always releases its busy state');
  assert.match(workspace,/selectedPlaytest\.status==="closed"&&selectedPlaytest\.completedAt\?"individual":"said"/,'completed campaign defaults to individual feedback');
  const individualPanel=workspace.slice(workspace.indexOf("{activeTab==='individual'"),workspace.indexOf('{totalResponses === 0',workspace.indexOf("{activeTab==='individual'")));
  assert(individualPanel.indexOf('<FeedbackUsefulness')<individualPanel.indexOf('<TesterInvitationAction'),'invite action follows the expanded feedback content');
