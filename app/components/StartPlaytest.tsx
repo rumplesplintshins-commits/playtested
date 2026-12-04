@@ -832,10 +832,7 @@ const feedbackStressTestReviews: AcceptedIndependentFeedback[] = [
 ];
 
 type FeedbackTab="said"|"follow-up"|"individual";
-function preferredFeedbackTabFor(playtestId:string,defaultTab:FeedbackTab):FeedbackTab{
- const deepLinked=typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("campaign")===playtestId;
- return deepLinked||defaultTab==="individual"?"individual":"said";
-}
+function preferredFeedbackTabFor(_playtestId:string,_defaultTab:FeedbackTab):FeedbackTab{return "individual";}
 const feedbackTabs=[["said","What testers said"],["follow-up","Feedback to follow up"],["individual","Individual responses"]] as const;
 
 function ResultsDashboard({
@@ -889,8 +886,6 @@ function ResultsDashboard({
   const [navigation,setNavigation]=useState<{target:'issues'|'individual'}|null>(null);
   const handledNavigation=useRef<typeof navigation>(null);
   function revealFeedback(target:'issues'|'individual'){changeTab(target==='issues'?'said':'individual');setNavigation({target});}
-  const handledIndividualRequest=useRef(0);
-  useEffect(()=>{if(!individualResponsesRequest||handledIndividualRequest.current===individualResponsesRequest)return;handledIndividualRequest.current=individualResponsesRequest;revealFeedback('individual');},[individualResponsesRequest]);
   useEffect(()=>{if(!navigation||navigation===handledNavigation.current)return;const target=navigation.target==='issues'?issueResponsesRef.current:feedbackPanelRef.current;if(!target)return;handledNavigation.current=navigation;target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});},[navigation,activeTab,playtest.id]);
 
   const isFeedbackStressTest =
@@ -1581,16 +1576,14 @@ function BuildResultsPanel({
 
   const [selectedId, setSelectedId] = useState(currentPlaytest.id);
   const selectedPlaytest = allBuilds.find((playtest) => playtest.id === selectedId) ?? currentPlaytest;
-  const defaultFeedbackTab:FeedbackTab=selectedPlaytest.status==="closed"&&selectedPlaytest.completedAt?"individual":"said";
-  const [feedbackTab,setFeedbackTab]=useState<FeedbackTab>(()=>currentPlaytest.status==="closed"&&currentPlaytest.completedAt?"individual":"said");
+  const defaultFeedbackTab:FeedbackTab="individual";
+  const [feedbackTab,setFeedbackTab]=useState<FeedbackTab>("individual");
   const [feedbackTabManuallySelected,setFeedbackTabManuallySelected]=useState(false);
   const handleFeedbackTabChange=(next:FeedbackTab)=>{setFeedbackTab(next);setFeedbackTabManuallySelected(true);};
-  const [individualResponsesRequest,setIndividualResponsesRequest]=useState(0);
   const individualResponsesId=useId()+'-panel-individual';
   const [actionFilters,setActionFilters]=useState<Record<string,string>>({});
-  const resultsRoot=useRef<HTMLElement>(null);
   useEffect(()=>{if(!feedbackTabManuallySelected)setFeedbackTab(preferredFeedbackTabFor(selectedPlaytest.id,defaultFeedbackTab));},[selectedPlaytest.id,defaultFeedbackTab,feedbackTabManuallySelected]);
-  useEffect(()=>{const item=resultsRoot.current?.closest("[data-workspace-item]");if(!item)return;const observer=new MutationObserver(()=>{if(!item.hasAttribute("hidden")&&!feedbackTabManuallySelected)setFeedbackTab(preferredFeedbackTabFor(selectedPlaytest.id,defaultFeedbackTab));});observer.observe(item,{attributes:true,attributeFilter:["hidden"]});return()=>observer.disconnect();},[selectedPlaytest.id,defaultFeedbackTab,feedbackTabManuallySelected]);
+  
   const [communityResults, setCommunityResults] = useState<CommunityPlaytestResults | null>(null);
   const [independentProgress, setIndependentProgress] = useState<PlaytestedTestProgress | null>(null);
   const [acceptedFeedback, setAcceptedFeedback] = useState<AcceptedIndependentFeedback[]>([]);
@@ -1699,7 +1692,7 @@ function BuildResultsPanel({
   }, [selectedId]);
 
   return (
-    <section ref={resultsRoot} data-build-feedback tabIndex={-1} className="min-w-0 scroll-mt-6">
+    <section data-build-feedback tabIndex={-1} className="min-w-0 scroll-mt-6">
       <div className="border-b border-white/10 py-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -1723,7 +1716,7 @@ function BuildResultsPanel({
             <button
               type="button"
               aria-controls={individualResponsesId}
-              onClick={() => setIndividualResponsesRequest(request=>request+1)}
+              onClick={() => {setFeedbackTab("individual");setFeedbackTabManuallySelected(true);}}
               className="rounded-lg border border-white/20 px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-emerald-300 sm:text-sm"
             >
               View individual responses
@@ -1785,7 +1778,7 @@ function BuildResultsPanel({
         ) : !error ? (
           <ResultsDashboard
             gameTitle={gameTitle} developerName={developerName}
-            individualResponsesRequest={individualResponsesRequest} individualResponsesId={individualResponsesId}
+            individualResponsesId={individualResponsesId}
             feedbackTab={feedbackTab} onFeedbackTabChange={handleFeedbackTabChange} actionFilter={actionFilters[selectedPlaytest.id]??"All reports"} onActionFilterChange={filter=>setActionFilters(previous=>({...previous,[selectedPlaytest.id]:filter}))}
             playtest={selectedPlaytest}
             printTarget={canPrint?printTarget:null} readOnly={readOnly} sharedMember={sharedMember}

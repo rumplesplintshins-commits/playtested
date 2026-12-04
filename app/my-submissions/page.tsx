@@ -1122,69 +1122,21 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
                 key={game.linkId}
                 className="group overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]"
               >
-                <header className="cursor-pointer list-none p-5 sm:p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="flex min-w-0 flex-wrap items-start gap-4">
-                    <div className="h-20 w-28 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/30">
-                      {game.imageUrl ? (
-                        <img
-                          src={game.imageUrl}
-                          alt={`${game.gameTitle} thumbnail`}
-                          className="h-full w-full object-cover"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center px-2 text-center text-xs text-zinc-600">
-                          No image
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <h3 className="break-words text-xl font-semibold [overflow-wrap:anywhere]">
-                        {game.gameTitle}
-                      </h3>
-
-                      <p className="mt-1 text-sm text-zinc-400">
-                        {game.developerName}
-                      </p>
-
-                      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-500">
-                        <span className="break-words">{game.genre}</span>
-                        <span className="inline-flex max-w-full items-center rounded-md border border-[#77f29b]/20 bg-[#77f29b]/[0.05] px-2 py-0.5 text-xs font-medium text-[#b9f9ca]">{platformDisplayName(game.platform) ?? "Platform not listed"}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                    <div className="flex items-center gap-3">
-                      {game.listingNotice&&<span className="text-xs text-zinc-500">{game.listingNotice}</span>}
-
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2" aria-label="Overall feedback across all builds">
-                    <span className="rounded-md border border-emerald-400/20 bg-emerald-400/[0.05] px-2.5 py-1 text-xs font-semibold text-emerald-200">
-                      Overall · All builds
-                    </span>
+                <div className="px-5 py-4 sm:px-6" aria-label="Game feedback summary">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-md border border-emerald-400/20 bg-emerald-400/[0.05] px-2.5 py-1 text-xs font-semibold text-emerald-200">Overall · All builds</span>
                     <span className="rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs font-semibold text-zinc-200">
                       {overallReception.overallScore===null ? "No score yet" : `${overallReception.overallScore.toFixed(1)}/10`}
                     </span>
                     <span className="text-xs text-zinc-400">
-                      {overallReception.acceptedTests} accepted report{overallReception.acceptedTests===1?"":"s"}
-                      {" · "}{overallReception.rounds} playtest round{overallReception.rounds===1?"":"s"}
+                      {overallReception.acceptedTests} accepted report{overallReception.acceptedTests===1?"":"s"} · {overallReception.rounds} playtest round{overallReception.rounds===1?"":"s"}
+                    </span>
+                    <span className="ml-auto text-xs text-zinc-500">
+                      {game.latestPlaytest ? `Playtest: ${game.latestPlaytest.completedAt ? "completed" : game.latestPlaytest.status}` : "No playtest"}
+                      {" · "}{hasPulse ? "PULSE complete" : "No PULSE run"}
                     </span>
                   </div>
-
-                  <div className="mt-2 flex flex-wrap gap-2 text-xs text-zinc-500">
-                    <span>
-                      {game.latestPlaytest
-                        ? `Playtest: ${game.latestPlaytest.completedAt ? "completed" : game.latestPlaytest.status}`
-                        : "No playtest"}
-                    </span>
-                    <span>·</span>
-                    <span>{hasPulse ? "PULSE complete" : "No PULSE run"}</span>
-                  </div>
-                </header>
+                </div>
 
                 <div className="border-t border-white/10 p-5 sm:p-6">
                   <div className="grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
