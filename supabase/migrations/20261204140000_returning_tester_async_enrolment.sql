@@ -35,7 +35,8 @@ begin
   if new.tester_hub_started_at is null
      or not coalesce(new.audience in ('both', 'playtested_testers'), false)
      or (
-       old.tester_hub_started_at is not null
+       tg_op = 'UPDATE'
+       and old.tester_hub_started_at is not null
        and old.audience in ('both', 'playtested_testers')
      ) then
     return new;
@@ -61,9 +62,24 @@ revoke all on function public._enrol_returning_testers_on_launch()
 -- Also enqueue if a campaign's audience is changed to an eligible tester
 -- audience after launch. The trigger remains queue-only and never takes a
 -- tester advisory lock inside the campaign update transaction.
+drop trigger if exists enrol_returning_testers_on_launch_insert
+  on public.community_playtests;
 drop trigger if exists enrol_returning_testers_on_launch
   on public.community_playtests;
 
+-- Immediate publishing inserts an already-launched campaign. The round
+-- association trigger sorts before this trigger, so accepted reservations
+-- are attached to the campaign before they are copied into the queue.
+create trigger enrol_returning_testers_on_launch_insert
+after insert on public.community_playtests
+for each row
+when (
+  new.tester_hub_started_at is not null
+  and new.audience in ('both', 'playtested_testers')
+)
+execute function public._enrol_returning_testers_on_launch();
+
+-- Scheduled launches and post-launch audience changes arrive as updates.
 create trigger enrol_returning_testers_on_launch
 after update on public.community_playtests
 for each row
