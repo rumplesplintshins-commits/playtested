@@ -59,12 +59,14 @@ export default function TesterInvitationsPage(){
     p_decline_reason:accept?null:(reason[row.id]||null)
    });
    if(error){
+    setConfirming(null);
     setError(error.message||"Your response could not be saved. Please try again.");
     return;
    }
    setConfirming(null);
    await load();
   }catch{
+   setConfirming(null);
    setError("Your response could not be saved. Please try again.");
   }finally{
    setBusy(null);
