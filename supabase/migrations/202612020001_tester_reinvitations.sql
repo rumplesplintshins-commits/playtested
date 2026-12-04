@@ -270,14 +270,19 @@ $$;
 -- launch trigger stamps tester_hub_started_at, which starts the invitation clock.
 create function public.set_community_playtest_schedule(p_playtest_id uuid,p_scheduled_start_at timestamptz)
 returns timestamptz language plpgsql security definer set search_path=''
-as $$declare c public.community_playtests;begin
- select * into c from public.community_playtests where id=p_playtest_id and developer_id=auth.uid() for update;
+as $declare c public.community_playtests;v_owner_id uuid;begin
+ select * into c from public.community_playtests where id=p_playtest_id for update;
  if not found then raise exception 'Campaign not found or not owned.';end if;
+ v_owner_id:=coalesce(playtested_studios.shared_owner(
+   case when c.imported_game_id is not null then 'imported' when c.approved_game_id is not null then 'approved' else 'submission' end,
+   coalesce(c.imported_game_id,c.approved_game_id,c.submission_id),true
+ ),auth.uid());
+ if v_owner_id is distinct from c.developer_id then raise exception 'Campaign not found or not owned.';end if;
  if c.status<>'draft' or c.tester_hub_started_at is not null then raise exception 'Only an unpublished campaign can be scheduled or postponed.';end if;
  if p_scheduled_start_at is not null and p_scheduled_start_at<=clock_timestamp() then raise exception 'Choose a future start date.';end if;
  update public.community_playtests set scheduled_start_at=p_scheduled_start_at where id=p_playtest_id;
  return p_scheduled_start_at;
-end;$$;
+end;$;
 
 create function public.process_scheduled_community_playtests()
 returns integer language plpgsql security definer set search_path=''
