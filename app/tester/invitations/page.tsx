@@ -58,11 +58,14 @@ export default function TesterInvitationsPage(){
     p_accept:accept,
     p_decline_reason:accept?null:(reason[row.id]||null)
    });
-   if(error)throw error;
+   if(error){
+    setError(error.message||"Your response could not be saved. Please try again.");
+    return;
+   }
    setConfirming(null);
    await load();
-  }catch(cause){
-   setError(cause instanceof Error&&cause.message?cause.message:"Your response could not be saved. Please try again.");
+  }catch{
+   setError("Your response could not be saved. Please try again.");
   }finally{
    setBusy(null);
   }
@@ -80,10 +83,14 @@ export default function TesterInvitationsPage(){
    const {error}=await createClient().rpc("claim_accepted_tester_campaign_invitation",{
     p_invitation_id:row.id
    });
-   if(error)throw error;
+   if(error){
+    setError(error.message||"Your confirmed place could not be opened. Please try again.");
+    return;
+   }
    router.push(`/tester?campaign=${encodeURIComponent(row.campaign_id)}`);
-  }catch(cause){
-   setError(cause instanceof Error&&cause.message?cause.message:"Your confirmed place could not be opened. Please try again.");
+  }catch{
+   setError("Your confirmed place could not be opened. Please try again.");
+  }finally{
    setBusy(null);
   }
  }
