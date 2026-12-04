@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {DeveloperPlanProvider,DeveloperPlanSummary,type DeveloperPlan} from "./DeveloperPlan";
 import {submissionReviewPresentation} from "@/lib/submission-completeness";
+import DisclosureControl from "./DisclosureControl";
 import {useRouter} from "next/navigation";
 
 export type WorkspaceItem={campaignIds?:string[];missingCount?:number;correctionHref?:string;id:string;title:string;status:string;image?:string|null;platformLabel?:string|null;context?:string;feedback?:string;active?:boolean;hasPlaytest?:boolean;hasFeedback?:boolean;content:ReactNode};
@@ -23,7 +24,7 @@ export default function DeveloperWorkspace({games,submissions,claims,diagnostics
  const priority=(status:string)=>status==="Needs More Information"?0:status==="Pending Review"||status==="Pending"?1:status==="Approved"?2:status==="Rejected"?3:4;
  const visible=items.filter(item=>item.title.toLowerCase().includes(selection.search.trim().toLowerCase())&&(effectiveFilter==="All"||(effectiveFilter==="Active playtest"?item.active:effectiveFilter==="Current Hub feedback"?item.hasFeedback:item.status===effectiveFilter))).sort((a,b)=>selection.tab==="submissions"||selection.tab==="claims"?priority(a.status)-priority(b.status):0);
  // A claimed Steam game may have several relationship IDs collapsed into one card.
- const selected=visible.find(item=>item.id===selection.item)||visible.find(item=>selection.campaign&&item.campaignIds?.includes(selection.campaign))||visible[0];
+ const selected=visible.find(item=>item.id===selection.item)||visible.find(item=>selection.campaign&&item.campaignIds?.includes(selection.campaign))||(selection.tab==="games"?undefined:visible[0]);
  const [scrollRequest,setScrollRequest]=useState<{id:string;tab:Tab;feedback:boolean;launch?:boolean}|null>(null);
  const handledScroll=useRef<typeof scrollRequest>(null);
  useEffect(()=>{function sync(){const next=readSelection();setSelection(next);setMobileDetail(!!next.item);if(next.item&&(next.campaign||next.launch))setScrollRequest({id:next.item,tab:next.tab,feedback:!!next.campaign,launch:next.launch});}sync();window.addEventListener("popstate",sync);return()=>window.removeEventListener("popstate",sync);},[]);
@@ -85,7 +86,7 @@ export default function DeveloperWorkspace({games,submissions,claims,diagnostics
   {visible.length===0&&(selection.tab!=="diagnostics"||diagnosticsReady)&&<div className="rounded-xl border border-white/10 p-7"><h2 className="font-semibold">{items.length?"No matching results":`No ${labels[selection.tab].toLowerCase()} yet`}</h2><p className="mt-2 text-sm text-zinc-400">{items.length?"Try another game name or status filter.":selection.tab==="games"?"Approved developer relationships appear here. Check submissions and claims for review progress.":selection.tab==="diagnostics"?"Stored diagnostic runs will appear here when available.":"Add or claim a game to get started. Review reasons will appear with your records."}</p>{items.length>0&&<button className="mt-4 rounded-lg border border-white/20 px-4 py-2 text-sm" onClick={()=>choose({...selection,filter:"All",search:"",item:""})}>Clear search and filters</button>}</div>}
   {selection.tab==="games" ? <div className="space-y-3" aria-label="My games">
    {visible.map(item=><article key={item.id} className={`overflow-hidden rounded-2xl border transition-colors ${selected?.id===item.id?"border-emerald-300/50 bg-emerald-300/[0.035] shadow-[0_0_0_1px_rgba(110,231,183,0.06)]":"border-white/10 bg-white/[0.025] hover:border-white/20"}`}>
-    <button type="button" onClick={()=>selectItem(item.id)} aria-expanded={selected?.id===item.id} aria-controls={`workspace-game-panel-${item.id}`} aria-current={selected?.id===item.id?"true":undefined} className="flex w-full min-w-0 items-center gap-4 p-4 text-left transition-colors hover:bg-white/[0.025] focus-visible:outline-2 focus-visible:outline-emerald-300 sm:gap-5 sm:p-5">
+    <button type="button" onClick={()=>selected?.id===item.id?choose({...selection,item:""}):selectItem(item.id)} aria-expanded={selected?.id===item.id} aria-controls={`workspace-game-panel-${item.id}`} aria-current={selected?.id===item.id?"true":undefined} className="flex w-full min-w-0 items-center gap-4 p-4 text-left transition-colors hover:bg-white/[0.025] focus-visible:outline-2 focus-visible:outline-emerald-300 sm:gap-5 sm:p-5">
      <div className="size-16 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-black/40 sm:size-20">{item.image?<img src={item.image} alt="" className="h-full w-full object-cover"/>:<div className="flex h-full items-center justify-center text-xs text-zinc-500">No cover</div>}</div>
      <div className="min-w-0 flex-1">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h2 className="break-words text-base font-semibold text-white sm:text-lg">{item.title}</h2>{selected?.id===item.id&&<span className="rounded-full border border-emerald-300/25 bg-emerald-300/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-200">Selected</span>}</div>
@@ -96,7 +97,7 @@ export default function DeveloperWorkspace({games,submissions,claims,diagnostics
       </div>
       {item.feedback&&<p className="mt-2 line-clamp-1 text-xs text-zinc-400">{item.feedback}</p>}
      </div>
-     <div className="flex shrink-0 items-center gap-2 text-sm text-zinc-400"><span className="hidden sm:inline">{selected?.id===item.id?"Managing game":"Manage game"}</span><svg aria-hidden="true" viewBox="0 0 20 20" className={`size-5 transition-transform ${selected?.id===item.id?"rotate-180 text-emerald-300":"text-zinc-500"}`} fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m5 7.5 5 5 5-5"/></svg></div>
+     <div className="flex shrink-0 items-center gap-2 text-sm text-zinc-400"><span className="hidden sm:inline">{selected?.id===item.id?"Collapse":"Manage game"}</span><DisclosureControl expanded={selected?.id===item.id}/></div>
     </button>
     {selected?.id===item.id&&<div id={`workspace-game-panel-${item.id}`} ref={panel} role="tabpanel" aria-labelledby={`workspace-tab-games`} tabIndex={-1} data-workspace-item={item.id} className="border-t border-emerald-300/15 bg-black/10 px-3 py-4 outline-none sm:px-5 sm:py-6">
      <div className="min-w-0 [overflow-wrap:anywhere]">{item.content}</div>
