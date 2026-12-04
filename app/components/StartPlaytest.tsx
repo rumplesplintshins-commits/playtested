@@ -1590,7 +1590,7 @@ function BuildResultsPanel({
   const [actionFilters,setActionFilters]=useState<Record<string,string>>({});
   const resultsRoot=useRef<HTMLElement>(null);
   useEffect(()=>{if(!feedbackTabManuallySelected)setFeedbackTab(preferredFeedbackTabFor(selectedPlaytest.id,defaultFeedbackTab));},[selectedPlaytest.id,defaultFeedbackTab,feedbackTabManuallySelected]);
-  useEffect(()=>{const item=resultsRoot.current?.closest("[data-workspace-item]");if(!item)return;const observer=new MutationObserver(()=>{if(!item.hasAttribute("hidden")){setFeedbackTabManuallySelected(false);setFeedbackTab("individual");setIndividualResponsesRequest(request=>request+1);}});observer.observe(item,{attributes:true,attributeFilter:["hidden"]});return()=>observer.disconnect();},[selectedPlaytest.id]);
+  useEffect(()=>{const item=resultsRoot.current?.closest("[data-workspace-item]");if(!item)return;const observer=new MutationObserver(()=>{if(!item.hasAttribute("hidden")){setFeedbackTabManuallySelected(true);setFeedbackTab("individual");setIndividualResponsesRequest(request=>request+1);}});observer.observe(item,{attributes:true,attributeFilter:["hidden"]});return()=>observer.disconnect();},[selectedPlaytest.id]);
   const [communityResults, setCommunityResults] = useState<CommunityPlaytestResults | null>(null);
   const [independentProgress, setIndependentProgress] = useState<PlaytestedTestProgress | null>(null);
   const [acceptedFeedback, setAcceptedFeedback] = useState<AcceptedIndependentFeedback[]>([]);
