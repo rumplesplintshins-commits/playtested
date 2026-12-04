@@ -124,47 +124,6 @@ $function$;
 revoke all on function public._enrol_returning_tester_invitation(uuid)
 from public, anon, authenticated;
 
-create or replace function public._enrol_returning_testers_on_launch()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare
-  v_invitation_id uuid;
-begin
-  if old.tester_hub_started_at is not null
-     or new.tester_hub_started_at is null then
-    return new;
-  end if;
-
-  for v_invitation_id in
-    select i.id
-    from public.tester_campaign_invitations i
-    where i.campaign_id = new.id
-      and i.status = 'accepted'
-      and i.participation_id is null
-    order by i.created_at, i.id
-  loop
-    perform public._enrol_returning_tester_invitation(v_invitation_id);
-  end loop;
-
-  return new;
-end;
-$function$;
-
-drop trigger if exists enrol_returning_testers_on_launch
-on public.community_playtests;
-
-create trigger enrol_returning_testers_on_launch
-after update on public.community_playtests
-for each row
-when (
-  old.tester_hub_started_at is null
-  and new.tester_hub_started_at is not null
-)
-execute function public._enrol_returning_testers_on_launch();
-
 do $backfill$
 declare
   v_invitation_id uuid;
