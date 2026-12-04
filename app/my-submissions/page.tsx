@@ -190,6 +190,7 @@ type CommunityPlaytestRow = {
   status: PlaytestStatus;
   created_at: string;
   published_at: string | null;
+  scheduled_start_at: string | null;
   completed_at: string | null;
 };
 
@@ -207,6 +208,7 @@ type LinkedPlaytest = {
   releaseLabel: string | null;
   createdAt: string;
   publishedAt: string | null;
+  scheduledStartAt: string | null;
   completedAt: string | null;
 };
 
@@ -361,6 +363,7 @@ function toLinkedPlaytest(playtest: CommunityPlaytestRow): LinkedPlaytest {
     releaseLabel: playtest.release_label,
     createdAt: playtest.created_at,
     publishedAt: playtest.published_at,
+    scheduledStartAt: playtest.scheduled_start_at,
     completedAt: playtest.completed_at,
   };
 }
@@ -642,6 +645,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
           status,
           created_at,
           published_at,
+          scheduled_start_at,
           completed_at
         `
       )

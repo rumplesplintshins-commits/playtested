@@ -1,0 +1,52 @@
+name: Returning tester invitations
+
+on:
+  pull_request:
+    branches:
+      - v11
+    paths:
+      - 'app/components/TesterInvitationAction.tsx'
+      - 'app/components/StartPlaytest.tsx'
+      - 'app/tester/invitations/**'
+      - 'app/my-submissions/page.tsx'
+      - 'supabase/migrations/20261202*_tester_reinvitations.sql'
+      - 'supabase/migrations/20261203*_next_campaign_reservations.sql'
+      - 'supabase/migrations/20261204*returning_tester*.sql'
+      - 'tests/test-next-campaign-reservations-static.mjs'
+      - 'tests/test-tester-reinvitations.mjs'
+      - 'tests/test-returning-tester-async-enrolment.mjs'
+  push:
+    branches:
+      - feature/returning-tester-invitations-recovered
+
+permissions:
+  contents: read
+
+concurrency:
+  group: returning-tester-invitations-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Report dependency advisories without changing the lockfile
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e 'const fs=require("fs");let a={};try{a=JSON.parse(fs.readFileSync("/tmp/npm-audit.json","utf8"));}catch(e){console.log("npm audit report unavailable");process.exit(0);}for(const [name,v] of Object.entries(a.vulnerabilities||{}))console.log(name+" | "+v.severity+" | "+(v.isDirect?"direct":"transitive")+" | fix="+JSON.stringify(v.fixAvailable));'
+      - name: Campaign reservation static checks
+        run: node tests/test-next-campaign-reservations-static.mjs
+      - name: Invitation database and application regressions
+        run: node tests/test-tester-reinvitations.mjs
+      - name: Asynchronous enrolment and launch-trigger regressions
+        run: node tests/test-returning-tester-async-enrolment.mjs

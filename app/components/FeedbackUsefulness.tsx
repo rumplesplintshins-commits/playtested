@@ -269,7 +269,6 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
           </div>
         </form>
       )}
-
       {value === "useful" && !loading && (
         tipStatusLoading ? <p className="mt-4 text-xs text-zinc-400">Checking tip history...</p> :
         tipStatusError ? <p role="alert" className="mt-4 text-xs text-amber-200">{tipStatusError}</p> :
@@ -283,9 +282,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         ) : tipStatus?.status === "pending" || tipStatus?.status === "checkout_created" || tipStatus?.status === "payment_failed" ? (
           <div className="mt-4 rounded-lg border border-amber-300/20 bg-amber-300/[0.035] p-3">
             <p className="text-sm font-semibold text-amber-100">{tipStatus.status === "payment_failed" ? "Tip payment needs resolution" : "Tip payment processing"}</p>
-            <p className="mt-1 text-xs leading-5 text-zinc-400">{tipStatus.status === "payment_failed"
-              ? "Stripe reported a failed payment, but the checkout may still be open. We're checking its final status; another tip cannot be started yet."
-              : "We're confirming the payment with Stripe. Another tip cannot be started for this feedback while it is being checked."}</p>
+            <p className="mt-1 text-xs leading-5 text-zinc-400">{tipStatus.status === "payment_failed" ? "Stripe reported a failed payment, but the checkout may still be open. We're checking its final status; another tip cannot be started yet." : "We're confirming the payment with Stripe. Another tip cannot be started for this feedback while it is being checked."}</p>
             <button type="button" onClick={()=>void refreshTipStatus()} className="mt-2 text-xs font-semibold text-[#aef8c2]">Check payment status</button>
             <button type="button" disabled={tipCheckoutBusy} onClick={()=>void startTipCheckout()} className="ml-4 mt-2 text-xs font-semibold text-[#aef8c2] disabled:opacity-50">Resume secure checkout</button>
           </div>

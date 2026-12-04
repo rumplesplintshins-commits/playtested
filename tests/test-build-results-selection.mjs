@@ -5,14 +5,14 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const slots=[],effects=[],pending=[];let cursor=0;
 const react={...require('react'),useCallback(callback){return callback;},useId(){return 'fixture-id';},useState(initial){const index=cursor++;if(!(index in slots))slots[index]=initial;return [slots[index],value=>{slots[index]=typeof value==='function'?value(slots[index]):value;}];},useRef(value){const index=cursor++;return slots[index]??(slots[index]={current:value});},useEffect(effect,deps){const index=cursor++;if(!slots[index]||deps.some((value,i)=>value!==slots[index].deps[i])){slots[index]?.cleanup?.();effects.push(()=>{slots[index]={deps,cleanup:effect()};});}}};
-const client={from(){const query={select(){return query;},in(){return query;},then(resolve){return Promise.resolve({data:[],error:null}).then(resolve);}};return query;},rpc(name,args){return new Promise(resolve=>pending.push({name,id:args.p_playtest_id,resolve}));}};
+const client={from(){const query={select(){return query;},in(){return query;},then(resolve){return Promise.resolve({data:[],error:null}).then(resolve);}};return query;},rpc(name,args){if(name==='get_developer_tester_invitation_statuses')return Promise.resolve({data:[],error:null});return new Promise(resolve=>pending.push({name,id:args.p_playtest_id,resolve}));}};
 const exports={};
 const code=ts.transpileModule(fs.readFileSync('app/components/StartPlaytest.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-new Function('exports','require',code+'\nexports.Panel=BuildResultsPanel;exports.Dashboard=ResultsDashboard;')(exports,name=>name==='./BuildReceptionSummary'?{emitBuildReception:()=>{},receptionFromReports:()=>({})}:['./DisclosureControl','./DisclosureHeading','./DurationPicker','./FeedbackUsefulness','./AnonymousTesterLabel','./PrintFeedback','./UsefulFeedbackBadge'].includes(name)?{default:()=>null,PrintFeedbackButton:()=>null}:name==='react'?react:name==='next/navigation'?{useRouter:()=>({})}:name.endsWith('/supabase')?{createClient:()=>client}:name.includes('DeveloperPlan')?{useDeveloperPlan:()=>({data:null,loading:false})}:name.includes('TestingPolicy')||name.includes('CampaignAudienceFields')||name.includes('FeedbackActions')?{}:(name.startsWith('@/lib/')||name.includes('GameLinksEngagement'))?{}:require(name));
+new Function('exports','require',code+'\nexports.Panel=BuildResultsPanel;exports.Dashboard=ResultsDashboard;')(exports,name=>name==='./BuildReceptionSummary'?{emitBuildReception:()=>{},receptionFromReports:()=>({})}:['./DisclosureControl','./DisclosureHeading','./DurationPicker','./FeedbackUsefulness','./AnonymousTesterLabel','./PrintFeedback','./UsefulFeedbackBadge','./TesterInvitationAction'].includes(name)?{default:()=>null,PrintFeedbackButton:()=>null}:name==='react'?react:name==='next/navigation'?{useRouter:()=>({})}:name.endsWith('/supabase')?{createClient:()=>client}:name.includes('DeveloperPlan')?{useDeveloperPlan:()=>({data:null,loading:false})}:name.includes('TestingPolicy')||name.includes('CampaignAudienceFields')||name.includes('FeedbackActions')?{}:(name.startsWith('@/lib/')||name.includes('GameLinksEngagement'))?{}:require(name));
 const a={id:'a',status:'open',releaseLabel:'Build A',createdAt:'2026-10-28'},b={...a,id:'b',releaseLabel:'Build B'};
 function render(){cursor=0;const tree=exports.Panel({currentPlaytest:a,playtests:[a,b]});while(effects.length)effects.shift()();return tree;}
 function find(node,type){if(!node||typeof node!=='object')return null;if(node.type===type)return node;for(const child of [node.props?.children].flat(Infinity)){const result=find(child,type);if(result)return result;}return null;}
-render();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(pending.filter(request=>request.id==='a').length,6);slots[1]='individual';
+render();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(pending.filter(request=>request.id==='a').length,6);slots[1]='individual';slots[2]=true;
 slots[0]='b';render();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(pending.filter(request=>request.id==='b').length,6);
 for(const request of pending.filter(request=>request.id==='b'))request.resolve({error:null,data:request.name.includes('accepted')?[{test_id:'report-b'}]:[]});
 await new Promise(resolve=>setTimeout(resolve,0));
@@ -104,10 +104,10 @@ async function feedbackTabBrowser(){
    const panelId=await tab(activeTab).getAttribute('aria-controls');
    await expect(page.locator('#'+panelId).getByRole('button',{name:'Print feedback',exact:true})).toHaveCount(0);
    await expect(page.locator('[data-build-selection-row]').getByRole('button',{name:'Print feedback',exact:true})).toBeVisible();
-   await expect(page.locator('[data-build-feedback]:visible [data-print-tester-rank]').first()).toHaveText('Bronze Tester (current)');
+   await expect(page.locator('[data-build-feedback]:visible [data-print-tester-rank]').first()).toHaveText('Bronze Tester');
    await print.click();
    await expect(report.locator('article')).toHaveCount(count);
-   await expect(report.locator('article').first()).toContainText('Bronze Tester (current)');
+   await expect(report.locator('article').first()).toContainText('Bronze Tester');
    const printedSnapshot=report.locator('.feedback-print-snapshot');
    await expect(printedSnapshot).toContainText('Early feedback: results are directional while the sample is small.');
    await expect(report.locator('header')).toContainText('Quality-accepted independent tester reports: '+count);
