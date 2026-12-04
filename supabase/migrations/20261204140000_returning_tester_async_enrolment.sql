@@ -33,7 +33,7 @@ set search_path = ''
 as $function$
 begin
   if new.tester_hub_started_at is null
-     or new.audience not in ('both', 'playtested_testers')
+     or not coalesce(new.audience in ('both', 'playtested_testers'), false)
      or (
        old.tester_hub_started_at is not null
        and old.audience in ('both', 'playtested_testers')
