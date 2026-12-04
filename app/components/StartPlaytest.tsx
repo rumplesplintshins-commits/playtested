@@ -2521,7 +2521,6 @@ function PlaytestManager({
                 {playtestStatusLabel(existingPlaytest.status, existingPlaytest.completedAt)}
               </span>
               {existingPlaytest.status === "draft" && existingPlaytest.scheduledStartAt && <span className="rounded-full border border-violet-300/25 px-3 py-1.5 text-xs font-semibold text-violet-200">Scheduled · {new Date(existingPlaytest.scheduledStartAt).toLocaleString()}</span>}
-              {existingPlaytest.status === "draft" && existingPlaytest.scheduledStartAt && <span className="rounded-full border border-violet-300/25 px-3 py-1.5 text-xs font-semibold text-violet-200">Scheduled · {new Date(existingPlaytest.scheduledStartAt).toLocaleString()}</span>}
               <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300">
                 {playtestedProgress
                   ? `${playtestedProgress.accepted_count} of ${existingPlaytest.targetTesters} accepted, target ${existingPlaytest.targetTesters}`
@@ -2967,7 +2966,7 @@ function PlaytestManager({
                 )}`}
               >
                 {existingPlaytest.status === "open" && (
-                  <span className="mr-1.5">â—</span>
+                  <span className="mr-1.5">●</span>
                 )}
 
                 {playtestStatusLabel(existingPlaytest.status, existingPlaytest.completedAt)}
