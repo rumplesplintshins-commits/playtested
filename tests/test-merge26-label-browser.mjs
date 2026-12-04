@@ -8,11 +8,11 @@ fs.mkdirSync(dir);fs.writeFileSync(file,`import Label from '../components/Anonym
 const browser=await chromium.launch({headless:true});let calls=0,rank=0,missing=false;
 try{
  const context=await browser.newContext();await context.route('**/rest/v1/rpc/get_feedback_tester_identities',route=>{calls++;const ids=route.request().postDataJSON().p_test_ids;return route.fulfill({json:ids.map(test_id=>({test_id,current_rank:missing?null:rank}))});});
- const page=await context.newPage();await page.goto(origin+'/merge26-label-fixture');await expect(page.getByText('Bronze Tester (current)',{exact:true})).toHaveCount(2);assert.equal(calls,1,'Sibling labels are fetched in one batch');
- rank=1;await page.reload();await expect(page.getByText('Silver Tester (current)',{exact:true})).toHaveCount(2);assert.equal(calls,2,'A new view resolves fresh current ranks');
+ const page=await context.newPage();await page.goto(origin+'/merge26-label-fixture');await expect(page.getByText('Bronze Tester',{exact:true})).toHaveCount(2);assert.equal(calls,1,'Sibling labels are fetched in one batch');
+ rank=1;await page.reload();await expect(page.getByText('Silver Tester',{exact:true})).toHaveCount(2);assert.equal(calls,2,'A new view resolves fresh current ranks');
  const summary=page.locator('summary').filter({hasText:'Fixture feedback'});await summary.focus();await page.keyboard.press('Enter');const note=page.getByRole('textbox',{name:'Unsaved note'});await expect(note).toBeVisible();await note.fill('Unsaved fixture note');await summary.click();await summary.click();await expect(note).toHaveValue('Unsaved fixture note');
  await page.emulateMedia({reducedMotion:'reduce'});await page.evaluate(()=>document.body.style.zoom='1.5');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
  fs.mkdirSync('technical-test-results/m26-final',{recursive:true});await page.screenshot({path:'technical-test-results/m26-final/identity-150-percent.png',fullPage:true});await page.evaluate(()=>document.body.style.zoom='1');await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
- missing=true;await page.reload();await expect(page.getByText('Rank unavailable (current)',{exact:true})).toHaveCount(2);
+ missing=true;await page.reload();await expect(page.getByText('Rank unavailable',{exact:true})).toHaveCount(2);
  console.log('PASS label browser: actual components batch sibling requests, display ranks without stable numbers, refresh current rank, handle missing profiles, preserve disclosure form state, support keyboard/reduced motion/mobile/150%. Mock identity responses; no database writes.');
 }catch(e){console.error('FAIL label browser: '+e.message.split('\n')[0]);process.exitCode=1;}finally{await browser.close();fs.unlinkSync(file);fs.rmdirSync(dir);}

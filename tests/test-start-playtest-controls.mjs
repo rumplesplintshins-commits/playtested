@@ -31,6 +31,9 @@ try{
    if(name==='get_developer_community_playtest_results'){repeatedResults++;return route.fulfill({json:community});}
    if(name==='get_developer_accepted_playtest_feedback'){repeatedResults++;return route.fulfill({json:accepted});}
    if(name==='get_developer_private_playtest_evidence')return route.fulfill({json:[]});
+   if(name==='get_developer_tester_invitations_for_campaigns')return route.fulfill({json:{}});
+   if(name==='get_developer_tester_invitation_statuses')return route.fulfill({json:{}});
+   if(name==='get_developer_feedback_usefulness_for_campaign')return route.fulfill({json:[]});
    if(name==='get_developer_feedback_genres'){
     const args=req.postDataJSON();assert.equal(args.p_playtest_id,'d2000000-0000-4000-8000-000000000020');
     const token=req.headers().authorization?.replace(/^Bearer /,'');
@@ -42,6 +45,7 @@ try{
    }
    if(name==='update_community_playtest'){updates.push(req.postDataJSON());const args=req.postDataJSON();return route.fulfill({json:{success:true,message:args.p_status==='paused'?'Playtest paused.':args.p_status==='closed'?'Playtest closed.':'Playtest updated.'}});}
   }else if(url.pathname.startsWith('/rest/v1/community_playtests'))return route.fulfill({json:[]});
+  else if(url.pathname.startsWith('/rest/v1/profiles'))return route.fulfill({json:[]});
   else if(name==='get_testing_audience_availability')return route.fulfill({json:true});
   else if(name==='get_developer_quality_reports')return route.fulfill({json:[]});
   if(name==='get_feedback_tester_identities')return route.fulfill({json:[]});
@@ -99,6 +103,7 @@ try{
  await page.getByRole('tab',{name:'Individual responses',exact:true}).click();
  const report=page.locator('details').filter({hasText:'Tight movement.'});
  await expect(report).toBeVisible();
+ await expect(report.getByRole('button',{name:'Re-invite for next campaign'})).toBeVisible();
  for(const genre of ['RPG','Adventure','Action'])await expect(report.getByText(genre,{exact:true})).toBeVisible();
  assert(genreRequests.length>0,'Authorised preference metadata was requested');
  preferredGenres=[];const genreLoadsBefore=genreRequests.length;
