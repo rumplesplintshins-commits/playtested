@@ -9,6 +9,10 @@ const prior = fs.readFileSync(
   'supabase/migrations/20261204120000_returning_tester_auto_enrolment.sql',
   'utf8'
 );
+const reservations = fs.readFileSync(
+  'supabase/migrations/20261203090752_next_campaign_reservations.sql',
+  'utf8'
+);
 
 assert.match(migration, /begin;[\s\S]*commit;\s*$/i, 'migration is transaction-wrapped');
 assert.match(migration, /create table if not exists public\.returning_tester_enrolment_queue/i, 'launch enrolment has a durable queue');
@@ -16,6 +20,10 @@ assert.match(migration, /references public\.tester_campaign_invitations\(id\) on
 assert.match(migration, /create(?: or replace)? function public\._enrol_returning_testers_on_launch\(\)[\s\S]*insert into public\.returning_tester_enrolment_queue/i, 'launch trigger only enqueues accepted reservations');
 assert.doesNotMatch(migration.slice(migration.indexOf('create or replace function public._enrol_returning_testers_on_launch'), migration.indexOf('revoke all on function public._enrol_returning_testers_on_launch')), /_enrol_returning_tester_invitation\(/, 'launch transaction never performs synchronous tester enrolment');
 assert.match(migration, /drop trigger if exists enrol_returning_testers_on_launch[\s\S]*create trigger enrol_returning_testers_on_launch[\s\S]*old\.audience is distinct from new\.audience/i, 'audience changes after launch can enqueue returning testers');
+assert.match(migration, /create trigger enrol_returning_testers_on_launch_insert[\s\S]*after insert on public\.community_playtests[\s\S]*new\.tester_hub_started_at is not null/i, 'immediate campaign inserts enqueue accepted returning testers');
+assert.match(migration, /tg_op = 'UPDATE'[\s\S]*old\.tester_hub_started_at is not null/i, 'insert-trigger execution does not apply update-only OLD-row filtering');
+assert.match(reservations, /create trigger associate_campaign_round_invitations[\s\S]*after insert on public\.community_playtests/i, 'campaign invitations are associated on campaign insert');
+assert.ok('associate_campaign_round_invitations' < 'enrol_returning_testers_on_launch_insert', 'round association trigger runs before the insert enrolment queue trigger');
 assert.match(migration, /new\.audience in \('both', 'playtested_testers'\)/, 'only tester-eligible audiences are queued');
 assert.match(migration, /for update skip locked[\s\S]*public\._enrol_returning_tester_invitation\(candidate\.invitation_id\)/, 'worker claims queue rows without blocking parallel workers');
 assert.match(migration, /public\._enrol_returning_tester_invitation\(candidate\.invitation_id\)[\s\S]*delete from public\.returning_tester_enrolment_queue/i, 'worker converts successful enrolments and removes completed queue rows');
