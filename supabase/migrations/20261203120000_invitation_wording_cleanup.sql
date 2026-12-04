@@ -1,4 +1,4 @@
-﻿do $migration$
+do $migration$
 declare
   v_definition text;
 begin
