@@ -90,7 +90,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
     const parsed = Number(tipAmount);
     const pence = Math.round(parsed * 100);
     if (!Number.isFinite(parsed) || !Number.isSafeInteger(pence) || pence < 500 || pence > 3000 || Math.abs(parsed * 100 - pence) > 0.000001) {
-      setTipError("Enter a tip between Â£5.00 and Â£30.00.");
+      setTipError("Enter a tip between £5.00 and £30.00.");
       return;
     }
     setTipQuoteBusy(true); setTipError(""); setTipQuote(null);
@@ -169,7 +169,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
     if (loading || busy) return;
     const trimmed = explanation?.trim() ?? "";
     if (next === "not_useful" && (trimmed.length < 10 || trimmed.length > 500)) {
-      updateFeedbackState({error:"Please explain why this feedback wasn't useful (10â€“500 characters)."});
+      updateFeedbackState({error:"Please explain why this feedback wasn't useful (10–500 characters)."});
       return;
     }
     setBusy(true);
@@ -212,7 +212,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
 
         {tipStatus?.paid_at ? (
           <div className="rounded-lg border border-[#77f29b]/25 bg-[#77f29b]/[0.045] px-3 py-2 text-xs font-semibold text-[#aef8c2]" role="status">
-            <span className="inline-flex items-center gap-2"><span aria-hidden="true">âœ“</span> Useful Â· Rating locked after tip sent</span>
+            <span className="inline-flex items-center gap-2"><span aria-hidden="true">✓</span> Useful · Rating locked after tip sent</span>
           </div>
         ) : (
           <div className="flex flex-wrap gap-2" aria-label="Feedback usefulness">
@@ -261,7 +261,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             className="block w-full min-w-0 resize-y rounded-lg border border-white/20 bg-[#0d120f] p-3 text-sm leading-6 text-zinc-100 outline-none placeholder:text-zinc-500 focus:border-amber-300/70 focus:ring-1 focus:ring-amber-300/35"
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p id={"feedback-reason-counter-" + testId} className="text-xs text-zinc-400">10â€“500 characters required Â· {reasonDraft.length}/500</p>
+            <p id={"feedback-reason-counter-" + testId} className="text-xs text-zinc-400">10–500 characters required · {reasonDraft.length}/500</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={busy} onClick={() => {setReasonOpen(false);setReasonDraft("");updateFeedbackState({error:""});}} className="rounded-lg border border-white/20 px-3 py-2 text-xs font-semibold text-zinc-200 hover:border-white/40">Cancel</button>
               <button type="submit" disabled={busy || reasonDraft.trim().length < 10 || reasonDraft.trim().length > 500} className="rounded-lg border border-[#77f29b]/35 bg-[#77f29b] px-3 py-2 text-xs font-bold text-[#07120b] disabled:cursor-not-allowed disabled:opacity-40">Submit feedback</button>
@@ -334,7 +334,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             </div>
             {customTipSelected && (
               <>
-                <label className="mt-3 block text-xs font-semibold text-zinc-300" htmlFor={"tip-amount-" + testId}>Custom amount ({formatGbp(500)}â€“{formatGbp(3000)})</label>
+                <label className="mt-3 block text-xs font-semibold text-zinc-300" htmlFor={"tip-amount-" + testId}>Custom amount ({formatGbp(500)}–{formatGbp(3000)})</label>
                 <div className="mt-2 flex h-11 min-w-0 items-center gap-2 rounded-lg border border-white/15 bg-[#090b0a] px-3 transition focus-within:border-[#77f29b] focus-within:ring-1 focus-within:ring-[#77f29b]/30">
                   <span aria-hidden="true" className="shrink-0 text-sm tabular-nums text-zinc-400">{"\u00A3"}</span>
                   <input id={"tip-amount-" + testId} type="number" min="5" max="30" step="0.01" value={tipAmount}
