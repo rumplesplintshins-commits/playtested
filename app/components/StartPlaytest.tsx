@@ -1716,7 +1716,7 @@ function BuildResultsPanel({
             <button
               type="button"
               aria-controls={individualResponsesId}
-              onClick={() => setIndividualResponsesRequest(request=>request+1)}
+              onClick={() => {setFeedbackTab("individual");setFeedbackTabManuallySelected(true);}}
               className="rounded-lg border border-white/20 px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-emerald-300 sm:text-sm"
             >
               View individual responses
