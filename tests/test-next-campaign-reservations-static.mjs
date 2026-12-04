@@ -61,7 +61,7 @@ assert.match(ui,/role="status"[\s\S]*success/,'successful sending is announced i
 assert.match(ui,/hasActiveInvitation[\s\S]*status==="pending"\|\|row\.status==="accepted"/,'UI blocks another invite while an active reservation already exists');
 const individualPanel=workspace.slice(workspace.indexOf("{activeTab==='individual'"),workspace.indexOf('{totalResponses === 0',workspace.indexOf("{activeTab==='individual'")));
 assert(individualPanel.indexOf('<FeedbackUsefulness')<individualPanel.indexOf('<TesterInvitationAction'),'re-invite action appears after the expanded feedback content');
-assert.match(workspace,/selectedPlaytest\.status==="closed"&&selectedPlaytest\.completedAt\?"individual":"said"/,'completed campaign feedback defaults to Individual responses');
+assert.match(workspace,/const defaultFeedbackTab:FeedbackTab="individual"/,'all campaign feedback defaults to Individual responses');
 assert.match(workspace,/scheduled_start_at,[\s\S]*completed_at/,'historical campaign loading distinguishes completed campaigns from manual closures');
 assert.match(workspace,/completedAt:\s*row\.completed_at/,'historical feedback views receive their completion timestamp');
 assert.match(testerUi,/row\.status==="pending"[\s\S]*Accept invitation[\s\S]*Decline/,'tester inbox presents accept and decline actions for pending invitations');
