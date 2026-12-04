@@ -26,8 +26,8 @@ try{
  create unique index notifications_recipient_dedupe_idx on public.notifications(recipient_id,dedupe_key) where dedupe_key is not null;
  create table public.notification_delivery_keys(recipient_id uuid,dedupe_key text,primary key(recipient_id,dedupe_key));
  create schema if not exists playtested_studios;
- create table playtested_studios.test_shared_owners(member_id uuid primary key,owner_id uuid not null);
- create function playtested_studios.shared_owner(p_kind text,p_id uuid,p_require_manager boolean) returns uuid language sql stable as $select owner_id from playtested_studios.test_shared_owners where member_id=auth.uid()$;
+ create table if not exists playtested_studios.test_shared_owners(member_id uuid primary key,owner_id uuid not null);
+ create or replace function playtested_studios.shared_owner(p_kind text,p_id uuid,p_require_manager boolean) returns uuid language sql stable as 'select owner_id from playtested_studios.test_shared_owners where member_id=auth.uid()';
  create schema cron;
  create table cron.job(jobid bigint generated always as identity primary key,jobname text,schedule text,command text);
  create function cron.schedule(text,text,text) returns bigint language plpgsql as $$declare registered bigint;begin insert into cron.job(jobname,schedule,command) values($1,$2,$3) returning jobid into registered;return registered;end$$;
