@@ -1160,7 +1160,7 @@ function ResultsDashboard({
               </p>
             </div>
             <div className="rounded-xl border border-red-300/15 bg-red-300/[0.025] p-4">
-              <p className="text-xs text-zinc-500">Issue responses</p>
+              <p className="text-xs text-zinc-500">Bugs &amp; Technical Issues</p>
               <p className="mt-1 text-lg font-semibold text-red-200">
                 {bugReportCount}
               </p>
@@ -1176,7 +1176,7 @@ function ResultsDashboard({
                   onClick={() => revealFeedback("issues")}
                   className="mt-3 inline-flex min-h-9 items-center rounded-lg border border-red-300/20 bg-red-300/[0.04] px-3 py-2 text-xs font-semibold text-red-200 transition-colors hover:border-red-300/40 hover:bg-red-300/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-red-200"
                 >
-                  View issue responses
+                  View bug reports
                 </button>
               )}
             </div>
