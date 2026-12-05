@@ -885,8 +885,18 @@ function ResultsDashboard({
   const issueResponsesId=useId();
   const [navigation,setNavigation]=useState<{target:'issues'|'individual'}|null>(null);
   const handledNavigation=useRef<typeof navigation>(null);
+  const handledIndividualRequest=useRef<number>(0);
   function revealFeedback(target:'issues'|'individual'){changeTab(target==='issues'?'said':'individual');setNavigation({target});}
   useEffect(()=>{if(!navigation||navigation===handledNavigation.current)return;const target=navigation.target==='issues'?issueResponsesRef.current:feedbackPanelRef.current;if(!target)return;handledNavigation.current=navigation;target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});},[navigation,activeTab,playtest.id]);
+  useEffect(()=>{
+    if(!individualResponsesRequest||individualResponsesRequest===handledIndividualRequest.current)return;
+    if(activeTab!=='individual'){changeTab('individual');return;}
+    const target=feedbackPanelRef.current;
+    if(!target)return;
+    handledIndividualRequest.current=individualResponsesRequest;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'start',inline:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  },[individualResponsesRequest,activeTab,changeTab,playtest.id]);
 
   const isFeedbackStressTest =
     process.env.NODE_ENV === "development" && playtest.id === FEEDBACK_STRESS_TEST_PLAYTEST_ID;
@@ -1579,6 +1589,7 @@ function BuildResultsPanel({
   const defaultFeedbackTab:FeedbackTab="individual";
   const [feedbackTab,setFeedbackTab]=useState<FeedbackTab>("individual");
   const [feedbackTabManuallySelected,setFeedbackTabManuallySelected]=useState(false);
+  const [individualResponsesRequest,setIndividualResponsesRequest]=useState(0);
   const handleFeedbackTabChange=(next:FeedbackTab)=>{setFeedbackTab(next);setFeedbackTabManuallySelected(true);};
   const individualResponsesId=useId()+'-panel-individual';
   const [actionFilters,setActionFilters]=useState<Record<string,string>>({});
@@ -1716,7 +1727,7 @@ function BuildResultsPanel({
             <button
               type="button"
               aria-controls={individualResponsesId}
-              onClick={() => {setFeedbackTab("individual");setFeedbackTabManuallySelected(true);}}
+              onClick={() => {setFeedbackTab("individual");setFeedbackTabManuallySelected(true);setIndividualResponsesRequest(request=>request+1);}}
               className="rounded-lg border border-white/20 px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-emerald-300 sm:text-sm"
             >
               View individual responses
@@ -1779,6 +1790,7 @@ function BuildResultsPanel({
           <ResultsDashboard
             gameTitle={gameTitle} developerName={developerName}
             individualResponsesId={individualResponsesId}
+            individualResponsesRequest={individualResponsesRequest}
             feedbackTab={feedbackTab} onFeedbackTabChange={handleFeedbackTabChange} actionFilter={actionFilters[selectedPlaytest.id]??"All reports"} onActionFilterChange={filter=>setActionFilters(previous=>({...previous,[selectedPlaytest.id]:filter}))}
             playtest={selectedPlaytest}
             printTarget={canPrint?printTarget:null} readOnly={readOnly} sharedMember={sharedMember}
