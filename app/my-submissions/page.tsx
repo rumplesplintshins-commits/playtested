@@ -1132,8 +1132,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
                       {overallReception.acceptedTests} accepted report{overallReception.acceptedTests===1?"":"s"} · {overallReception.rounds} playtest round{overallReception.rounds===1?"":"s"}
                     </span>
                     <span className="ml-auto text-xs text-zinc-500">
-                      {game.latestPlaytest ? `Playtest: ${game.latestPlaytest.completedAt ? "completed" : game.latestPlaytest.status}` : "No playtest"}
-                      {" · "}{hasPulse ? "PULSE complete" : "No PULSE run"}
+                      {hasPulse ? (game.latestPlaytest ? `Playtest: ${game.latestPlaytest.completedAt ? "completed" : game.latestPlaytest.status} · PULSE complete` : "PULSE complete") : "No PULSE run"}
                     </span>
                   </div>
                 </div>
