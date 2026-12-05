@@ -1174,9 +1174,9 @@ function ResultsDashboard({
                   type="button"
                   aria-controls={issueResponsesId}
                   onClick={() => revealFeedback("issues")}
-                  className="mt-2 text-xs font-semibold text-red-200 underline underline-offset-4 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+                  className="mt-3 inline-flex min-h-9 items-center rounded-lg border border-red-300/20 bg-red-300/[0.04] px-3 py-2 text-xs font-semibold text-red-200 transition-colors hover:border-red-300/40 hover:bg-red-300/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-red-200"
                 >
-                  Read issue responses →
+                  View issue responses
                 </button>
               )}
             </div>
