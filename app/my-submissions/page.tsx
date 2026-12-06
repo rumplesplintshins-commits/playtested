@@ -741,7 +741,19 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
     studioId ? studio!.links : ((linkRows ?? []) as GameDeveloperLinkRow[]).filter(link => !studio?.personal_exclusions?.includes(link.id));
   const rawPlaytests =
     studioId ? studio!.campaigns : (playtestRows ?? []) as CommunityPlaytestRow[];
-  const accountHasActivePlaytest = rawPlaytests.some(playtest => playtest.status === "open" || playtest.status === "paused");
+  // Only campaigns attached to games in this workspace can block a new launch.
+  // Ignore orphaned/legacy campaign rows that are not linked to a current game.
+  const accountHasActivePlaytest = rawPlaytests.some(playtest =>
+    (playtest.status === "open" || playtest.status === "paused") &&
+    rawLinks.some(link =>
+      (playtest.studio_link_id && playtest.studio_link_id === link.id) ||
+      (!playtest.studio_link_id && (
+        (!!link.imported_game_id && playtest.imported_game_id === link.imported_game_id) ||
+        (!!link.approved_game_id && playtest.approved_game_id === link.approved_game_id) ||
+        (!!link.submission_id && playtest.submission_id === link.submission_id)
+      ))
+    )
+  );
   const pulseJobs =
     (studioId ? [] : pulseJobRows ?? []) as PulseJobRow[];
   const rawReceptions =
