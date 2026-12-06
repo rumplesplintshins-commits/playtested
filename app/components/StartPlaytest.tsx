@@ -60,7 +60,6 @@ type ExistingPlaytest = {
   releaseLabel: string | null;
   createdAt: string;
   publishedAt: string | null;
-  scheduledStartAt?: string | null;
   completedAt?: string | null;
 };
 
@@ -1857,13 +1856,11 @@ function PlaytestManager({
   ]);
   const [audience, setAudience] =
     useState<PlaytestAudience>("playtested_testers");
-  const [minimumRank,setMinimumRank] = useState(0);
   const [audienceAvailability,setAudienceAvailability] = useState<AudienceAvailability|null>(null);
   const [savedAudienceKey,setSavedAudienceKey] = useState<string|null>(null);
   const [settingsCampaignId,setSettingsCampaignId] = useState<string|null>(null);
   const [settingsError,setSettingsError] = useState("");
   const [testingGenre,setTestingGenre] = useState("");
-  const [genreRestricted,setGenreRestricted] = useState(false);
   const [rawEstimatedMinutes, setRawEstimatedMinutes] = useState("30");
   const estimatedMinutes =
     developerPlan.data?.plan !== "pro" &&
@@ -1871,7 +1868,6 @@ function PlaytestManager({
       ? "30"
       : rawEstimatedMinutes;
   const [releaseLabel, setReleaseLabel] = useState("");
-  const [scheduledStartAt,setScheduledStartAt]=useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<
@@ -1898,7 +1894,7 @@ function PlaytestManager({
   const [evidenceLocked,setEvidenceLocked] = useState(false);
   const buildLocked = evidenceLocked || acceptedIndependentFeedback.length > 0;
   const testerHubSelected = includesPlaytestedTesters(audience);
-  const selectedAudienceKey = audienceSelectionKey(minimumRank,testingGenre,genreRestricted);
+  const selectedAudienceKey = audienceSelectionKey(0,testingGenre,false);
   const needsAudienceCheck = testerHubSelected && (!existingPlaytest || existingPlaytest.status !== "open" || !includesPlaytestedTesters(existingPlaytest.audience) || savedAudienceKey !== selectedAudienceKey);
   const audienceBlocked = needsAudienceCheck && (audienceAvailability?.key !== selectedAudienceKey || !audienceAvailability.available);
   const testerHubBlocked =
@@ -1912,7 +1908,7 @@ function PlaytestManager({
       !eligibility.tester_hub_eligible
     );
 
-  useEffect(()=>{if(!existingPlaytest || existingPlaytest.status === "closed")return; let active=true;void createClient().rpc("get_campaign_testing_details",{p_id:existingPlaytest.id}).then(({data,error})=>{if(active){setSettingsError(error?.message||(!data?"Campaign eligibility settings unavailable.":""));if(data){setSavedAudienceKey(audienceSelectionKey(data.minimum_rank,data.testing_genre||"",data.genre_restricted));setEvidenceLocked(data.build_locked);setMinimumRank(data.minimum_rank);setTestingGenre(data.testing_genre||"");setGenreRestricted(data.genre_restricted);setTesterTipBudgetAvailable(data.tester_tip_budget_available ?? null);setSettingsCampaignId(existingPlaytest.id);}}});return()=>{active=false;};},[existingPlaytest]);
+  useEffect(()=>{if(!existingPlaytest || existingPlaytest.status === "closed")return; let active=true;void createClient().rpc("get_campaign_testing_details",{p_id:existingPlaytest.id}).then(({data,error})=>{if(active){setSettingsError(error?.message||(!data?"Campaign eligibility settings unavailable.":""));if(data){setSavedAudienceKey(audienceSelectionKey(0,data.testing_genre||"",false));setEvidenceLocked(data.build_locked);setTestingGenre(data.testing_genre||"");setTesterTipBudgetAvailable(data.tester_tip_budget_available ?? null);setSettingsCampaignId(existingPlaytest.id);}}});return()=>{active=false;};},[existingPlaytest]);
 
   // Deep-linked manage mode still needs accepted/target progress for the header.
   const progressRequestedFor = useRef<string | null>(null);
@@ -2066,7 +2062,6 @@ function PlaytestManager({
             releaseLabel: row.release_label,
             createdAt: row.created_at,
             publishedAt: row.published_at,
-            scheduledStartAt: row.scheduled_start_at,
             completedAt: row.completed_at,
           }))
       );
@@ -2106,7 +2101,6 @@ function PlaytestManager({
           : String(existingPlaytest.estimatedMinutes)
       );
       setReleaseLabel(existingPlaytest.releaseLabel ?? "");
-      setScheduledStartAt(existingPlaytest.scheduledStartAt ? asDateTimeLocal(existingPlaytest.scheduledStartAt) : "");
     }, 0);
     return () => clearTimeout(timer);
   }, [editing, existingPlaytest]);
@@ -2130,12 +2124,11 @@ function PlaytestManager({
     setTesterTipBudgetAvailable(null);
     setAccessType("steam_demo");
     setInstructions("");
-    setMinimumRank(0); setTestingGenre(""); setGenreRestricted(false);
+    setTestingGenre("");
     setFocusAreas(["Overall experience"]);
     setAudience("playtested_testers");
     setRawEstimatedMinutes("30");
     setReleaseLabel("");
-    setScheduledStartAt("");
     clearMessage();
   }
 
@@ -2362,13 +2355,13 @@ function PlaytestManager({
         p_focus_areas: focusAreas,
         p_audience: audience,
         p_target_testers: capacityPolicy?.places ?? 0,
-        p_minimum_rank: minimumRank, p_testing_genre: testingGenre || null, p_genre_restricted: genreRestricted,
+        p_minimum_rank: 0, p_testing_genre: testingGenre || null, p_genre_restricted: false,
         p_estimated_minutes: validated.minutes,
         p_release_label:
           validated.releaseLabel === ""
             ? null
             : validated.releaseLabel,
-        p_publish: publish && !scheduledStartAt,
+        p_publish: publish,
         p_tester_tip_budget_available: testerTipBudgetAvailable,
       }
     );
@@ -2380,18 +2373,6 @@ function PlaytestManager({
       return;
     }
 
-    if (scheduledStartAt) {
-      const { error: scheduleError } = await supabase.rpc("set_community_playtest_schedule", {
-        p_playtest_id: createdId,
-        p_scheduled_start_at: new Date(scheduledStartAt).toISOString(),
-      });
-      if (scheduleError) {
-        setMessage(`Draft saved, but its schedule could not be saved: ${scheduleError.message}`);
-        setMessageType("error");
-        setSaving(false);
-        return;
-      }
-    }
 
     setSaving(false);
     setOpen(false);
@@ -2459,16 +2440,6 @@ function PlaytestManager({
     }
 
     if (existingPlaytest.status === "draft") {
-      const { error: scheduleError } = await supabase.rpc("set_community_playtest_schedule", {
-        p_playtest_id: existingPlaytest.id,
-        p_scheduled_start_at: scheduledStartAt ? new Date(scheduledStartAt).toISOString() : null,
-      });
-      if (scheduleError) {
-        setMessage(scheduleError.message);
-        setMessageType("error");
-        setSaving(false);
-        return;
-      }
     }
 
     setSaving(false);
@@ -2507,10 +2478,7 @@ function PlaytestManager({
       return;
     }
 
-    const nextStatus =
-      existingPlaytest.status === "draft"
-        ? scheduledStartAt ? "draft" : "open"
-        : existingPlaytest.status;
+    const nextStatus = existingPlaytest.status === "draft" ? "open" : existingPlaytest.status;
 
     void updatePlaytest(nextStatus);
   }
@@ -2555,7 +2523,6 @@ function PlaytestManager({
               >
                 {playtestStatusLabel(existingPlaytest.status, existingPlaytest.completedAt)}
               </span>
-              {existingPlaytest.status === "draft" && existingPlaytest.scheduledStartAt && <span className="rounded-full border border-violet-300/25 px-3 py-1.5 text-xs font-semibold text-violet-200">Scheduled · {new Date(existingPlaytest.scheduledStartAt).toLocaleString()}</span>}
               <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300">
                 {playtestedProgress
                   ? `${playtestedProgress.accepted_count} of ${existingPlaytest.targetTesters} accepted, target ${existingPlaytest.targetTesters}`
@@ -2618,8 +2585,7 @@ function PlaytestManager({
 
               {setupExpanded && (
                 <div id={setupPanelId} className="border-t border-white/10 p-5">
-              {existingPlaytest?.status === "draft" && <label className="block"><span className="text-sm font-medium text-zinc-200">Campaign start (optional)</span><span className="mt-1 block text-xs text-zinc-500">Keep as a draft to schedule a future launch. You can postpone it before it starts.</span><input type="datetime-local" value={scheduledStartAt} onChange={event=>setScheduledStartAt(event.target.value)} className="mt-2 rounded-lg border border-white/10 bg-[#111412] px-3 py-2 text-sm text-white" /></label>}
-              <CampaignAudienceFields minimumRank={minimumRank} setMinimumRank={setMinimumRank} genre={testingGenre} setGenre={setTestingGenre} restricted={genreRestricted} setRestricted={setGenreRestricted} onAvailability={setAudienceAvailability} enabled={testerHubSelected} publishedTargeting={existingPlaytest?.publishedAt&&includesPlaytestedTesters(existingPlaytest.audience)&&savedAudienceKey?JSON.parse(savedAudienceKey) as [number,string,boolean]:undefined} />
+              <CampaignAudienceFields genre={testingGenre} setGenre={setTestingGenre} onAvailability={setAudienceAvailability} enabled={testerHubSelected} />
                   <fieldset className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
   <legend className="px-1 text-sm font-semibold text-zinc-100">Do you have a small budget available to tip testers for particularly useful feedback?</legend>
   <p className="mt-1 text-xs leading-5 text-zinc-400">Tipping is optional. This lets testers know whether you may be able to reward especially helpful feedback for this campaign.</p>
@@ -2911,7 +2877,7 @@ function PlaytestManager({
                       {saving
                         ? "Saving..."
                         : existingPlaytest.status === "draft"
-                          ? scheduledStartAt ? "Save schedule" : "Publish playtest"
+                          ? "Publish playtest"
                           : "Save changes"}
                     </button>
 
@@ -3036,7 +3002,7 @@ function PlaytestManager({
               {existingPlaytest.status === "open"
                 ? "This playtest is published and available to the selected testing audience."
                 : existingPlaytest.status === "draft"
-                  ? existingPlaytest.scheduledStartAt ? "This playtest is reserved for a future launch and will become visible when it starts." : "This playtest has been saved but is not visible to testers yet."
+                  ? "This playtest has been saved but is not visible to testers yet."
                   : existingPlaytest.status === "paused"
                     ? "This playtest is currently unavailable to new testers."
                     : "This playtest has finished and is no longer accepting new testers."}
@@ -3350,8 +3316,7 @@ function PlaytestManager({
           </select>
         </label>
 
-        <label className="block"><span className="text-sm font-medium text-zinc-200">Campaign start (optional)</span><span className="mt-1 block text-xs text-zinc-500">Choose a future launch date to invite testers before the campaign begins.</span><input type="datetime-local" value={scheduledStartAt} onChange={event=>setScheduledStartAt(event.target.value)} className="mt-2 rounded-lg border border-white/10 bg-[#111412] px-3 py-2 text-sm text-white" /></label>
-        <CampaignAudienceFields minimumRank={minimumRank} setMinimumRank={setMinimumRank} genre={testingGenre} setGenre={setTestingGenre} restricted={genreRestricted} setRestricted={setGenreRestricted} onAvailability={setAudienceAvailability} enabled={testerHubSelected} />
+        <CampaignAudienceFields genre={testingGenre} setGenre={setTestingGenre} onAvailability={setAudienceAvailability} enabled={testerHubSelected} />
         <fieldset className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
   <legend className="px-1 text-sm font-semibold text-zinc-100">Do you have a small budget available to tip testers for particularly useful feedback?</legend>
   <p className="mt-1 text-xs leading-5 text-zinc-400">Tipping is optional. This lets testers know whether you may be able to reward especially helpful feedback for this campaign.</p>
@@ -3363,7 +3328,7 @@ function PlaytestManager({
         <div className="grid gap-4 sm:grid-cols-2">
           {includesPlaytestedTesters(audience) && (<label className="block">
             <span className="text-sm font-medium text-zinc-200">
-              `${capacityPolicy?.places ?? "Checking"} Tester Hub places`
+              {capacityPolicy?.places ?? "Checking"} Tester Hub places
             </span>
 
             {developerPlan.data?.plan === "pro" && <PlacesRules/>}
@@ -3429,9 +3394,7 @@ function PlaytestManager({
             disabled={saving || testerHubBlocked || audienceBlocked}
             className="rounded-lg bg-[#77f29b] px-5 py-3 text-sm font-semibold text-[#09100b] transition hover:bg-[#9af8b4] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {saving
-              ? scheduledStartAt ? "Scheduling..." : "Publishing..."
-              : scheduledStartAt ? "Schedule playtest" : "Publish playtest"}
+            {saving ? "Publishing..." : "Publish playtest"}
           </button>
 
           <button
@@ -3440,7 +3403,7 @@ function PlaytestManager({
             onClick={() => void createPlaytest(false)}
             className="rounded-lg border border-white/15 px-5 py-3 text-sm font-semibold text-zinc-300 transition hover:border-white/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {saving ? "Saving..." : scheduledStartAt ? "Save as scheduled" : "Save draft"}
+            {saving ? "Saving..." : "Save draft"}
           </button>
 
           <button
