@@ -2317,6 +2317,12 @@ function PlaytestManager({
   async function createPlaytest(publish: boolean) {
     clearMessage();
 
+    if (accountHasActivePlaytest) {
+      setMessage("Another game already has an active playtest. Close it before starting a new one.");
+      setMessageType("error");
+      return;
+    }
+
     const validated = validateForm();
 
     if (validated.error) {
