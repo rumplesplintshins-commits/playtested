@@ -147,6 +147,7 @@ type StartPlaytestProps = {
   gameSource: GameSource;
   existingPlaytest: ExistingPlaytest | null;
   playtests: ExistingPlaytest[];
+  accountHasActivePlaytest?: boolean;
 };
 
 type PlaytestEligibility = {
@@ -1827,6 +1828,7 @@ function PlaytestManager({
   gameSource,
   existingPlaytest,
   playtests,
+  accountHasActivePlaytest = false,
 }: StartPlaytestProps) {
   const router = useRouter();
   const capacityPolicy=useTestingCapacityPolicy();
@@ -3046,6 +3048,15 @@ function PlaytestManager({
           )}
         </div>
 
+        {existingPlaytest.status === "closed" && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.025] p-3">
+            <div>
+              <p className="text-sm font-semibold text-zinc-100">Ready for another playtest?</p>
+              {accountHasActivePlaytest && <p className="mt-1 text-xs text-amber-200">Close your other active playtest before starting another. Only one game can have an active playtest at a time.</p>}
+            </div>
+            <button type="button" disabled={accountHasActivePlaytest || developerPlan.loading || Boolean(developerPlan.data && developerPlan.data.rounds_used >= developerPlan.data.launch_limit)} onClick={() => { resetNewPlaytestForm(); setOpen(true); }} className="rounded-lg bg-[#77f29b] px-4 py-2.5 text-sm font-semibold text-[#09100b] transition hover:bg-[#9af8b4] disabled:cursor-not-allowed disabled:opacity-40">Start another playtest</button>
+          </div>
+        )}
         <CampaignAllowancePanel
           eligibility={eligibility}
           loading={eligibilityLoading}
@@ -3130,9 +3141,7 @@ function PlaytestManager({
                 <p className="mt-3 text-sm text-zinc-400">Pro upgrades and additional campaign purchases are coming soon; no payment will be taken here.</p>
                 <button type="button" onClick={() => void developerPlan.refresh()} className="mt-3 rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold text-zinc-100 hover:border-emerald-300/50">Refresh allowance</button>
               </div>
-            ) : (
-              <button type="button" onClick={() => { resetNewPlaytestForm(); setOpen(true); }} className="rounded-lg bg-[#77f29b] px-4 py-2.5 text-sm font-semibold text-[#09100b] transition hover:bg-[#9af8b4]">Start another playtest</button>
-            )}
+            ) : null}
           </div>
         )}
       </div>
@@ -3151,13 +3160,15 @@ function PlaytestManager({
           players about this game.
         </p>
 
+        {accountHasActivePlaytest && <p className="mt-3 text-sm text-amber-200">Another game already has an active playtest. Close it before starting a new one.</p>}
         <button
           type="button"
+          disabled={accountHasActivePlaytest}
           onClick={() => {
             resetNewPlaytestForm();
             setOpen(true);
           }}
-          className="mt-4 rounded-lg bg-[#77f29b] px-4 py-2.5 text-sm font-semibold text-[#09100b] transition hover:bg-[#9af8b4]"
+          className="mt-4 rounded-lg bg-[#77f29b] px-4 py-2.5 text-sm font-semibold text-[#09100b] transition hover:bg-[#9af8b4] disabled:cursor-not-allowed disabled:opacity-40"
         >
           Start playtest
         </button>
