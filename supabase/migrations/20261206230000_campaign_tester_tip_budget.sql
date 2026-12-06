@@ -155,6 +155,7 @@ $function$;
 
 alter function public.create_community_playtest(uuid,uuid,uuid,text,text,text,text[],text,integer,integer,text,boolean,boolean,integer,text,boolean) owner to postgres;
 grant execute on function public.create_community_playtest(uuid,uuid,uuid,text,text,text,text[],text,integer,integer,text,boolean,boolean,integer,text,boolean) to authenticated, service_role;
+revoke all on function public.create_community_playtest(uuid,uuid,uuid,text,text,text,text[],text,integer,integer,text,boolean,boolean,integer,text,boolean) from public, anon;
 
 create function public.update_community_playtest(
   p_playtest_id uuid,
@@ -287,6 +288,7 @@ $function$;
 
 alter function public.update_community_playtest(uuid,text,text,text,text[],text,integer,integer,text,text,boolean,integer,text,boolean) owner to postgres;
 grant execute on function public.update_community_playtest(uuid,text,text,text,text[],text,integer,integer,text,text,boolean,integer,text,boolean) to authenticated, service_role;
+revoke all on function public.update_community_playtest(uuid,text,text,text,text[],text,integer,integer,text,text,boolean,integer,text,boolean) from public, anon;
 
 create or replace function public.get_campaign_testing_details(p_id uuid)
 returns jsonb
