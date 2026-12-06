@@ -1857,13 +1857,11 @@ function PlaytestManager({
   ]);
   const [audience, setAudience] =
     useState<PlaytestAudience>("playtested_testers");
-  const [minimumRank,setMinimumRank] = useState(0);
   const [audienceAvailability,setAudienceAvailability] = useState<AudienceAvailability|null>(null);
   const [savedAudienceKey,setSavedAudienceKey] = useState<string|null>(null);
   const [settingsCampaignId,setSettingsCampaignId] = useState<string|null>(null);
   const [settingsError,setSettingsError] = useState("");
   const [testingGenre,setTestingGenre] = useState("");
-  const [genreRestricted,setGenreRestricted] = useState(false);
   const [rawEstimatedMinutes, setRawEstimatedMinutes] = useState("30");
   const estimatedMinutes =
     developerPlan.data?.plan !== "pro" &&
@@ -1897,7 +1895,7 @@ function PlaytestManager({
   const [evidenceLocked,setEvidenceLocked] = useState(false);
   const buildLocked = evidenceLocked || acceptedIndependentFeedback.length > 0;
   const testerHubSelected = includesPlaytestedTesters(audience);
-  const selectedAudienceKey = audienceSelectionKey(minimumRank,testingGenre,genreRestricted);
+  const selectedAudienceKey = audienceSelectionKey(0,testingGenre,false);
   const needsAudienceCheck = testerHubSelected && (!existingPlaytest || existingPlaytest.status !== "open" || !includesPlaytestedTesters(existingPlaytest.audience) || savedAudienceKey !== selectedAudienceKey);
   const audienceBlocked = needsAudienceCheck && (audienceAvailability?.key !== selectedAudienceKey || !audienceAvailability.available);
   const testerHubBlocked =
@@ -1911,7 +1909,7 @@ function PlaytestManager({
       !eligibility.tester_hub_eligible
     );
 
-  useEffect(()=>{if(!existingPlaytest || existingPlaytest.status === "closed")return; let active=true;void createClient().rpc("get_campaign_testing_details",{p_id:existingPlaytest.id}).then(({data,error})=>{if(active){setSettingsError(error?.message||(!data?"Campaign eligibility settings unavailable.":""));if(data){setSavedAudienceKey(audienceSelectionKey(data.minimum_rank,data.testing_genre||"",data.genre_restricted));setEvidenceLocked(data.build_locked);setMinimumRank(data.minimum_rank);setTestingGenre(data.testing_genre||"");setGenreRestricted(data.genre_restricted);setTesterTipBudgetAvailable(data.tester_tip_budget_available ?? null);setSettingsCampaignId(existingPlaytest.id);}}});return()=>{active=false;};},[existingPlaytest]);
+  useEffect(()=>{if(!existingPlaytest || existingPlaytest.status === "closed")return; let active=true;void createClient().rpc("get_campaign_testing_details",{p_id:existingPlaytest.id}).then(({data,error})=>{if(active){setSettingsError(error?.message||(!data?"Campaign eligibility settings unavailable.":""));if(data){setSavedAudienceKey(audienceSelectionKey(0,data.testing_genre||"",false));setEvidenceLocked(data.build_locked);setTestingGenre(data.testing_genre||"");setTesterTipBudgetAvailable(data.tester_tip_budget_available ?? null);setSettingsCampaignId(existingPlaytest.id);}}});return()=>{active=false;};},[existingPlaytest]);
 
   // Deep-linked manage mode still needs accepted/target progress for the header.
   const progressRequestedFor = useRef<string | null>(null);
@@ -2128,7 +2126,7 @@ function PlaytestManager({
     setTesterTipBudgetAvailable(null);
     setAccessType("steam_demo");
     setInstructions("");
-    setMinimumRank(0); setTestingGenre(""); setGenreRestricted(false);
+    setTestingGenre("");
     setFocusAreas(["Overall experience"]);
     setAudience("playtested_testers");
     setRawEstimatedMinutes("30");
@@ -2359,7 +2357,7 @@ function PlaytestManager({
         p_focus_areas: focusAreas,
         p_audience: audience,
         p_target_testers: capacityPolicy?.places ?? 0,
-        p_minimum_rank: minimumRank, p_testing_genre: testingGenre || null, p_genre_restricted: genreRestricted,
+        p_minimum_rank: 0, p_testing_genre: testingGenre || null, p_genre_restricted: false,
         p_estimated_minutes: validated.minutes,
         p_release_label:
           validated.releaseLabel === ""
@@ -2444,16 +2442,6 @@ function PlaytestManager({
     }
 
     if (existingPlaytest.status === "draft") {
-      const { error: scheduleError } = await supabase.rpc("set_community_playtest_schedule", {
-        p_playtest_id: existingPlaytest.id,
-        p_scheduled_start_at: scheduledStartAt ? new Date(scheduledStartAt).toISOString() : null,
-      });
-      if (scheduleError) {
-        setMessage(scheduleError.message);
-        setMessageType("error");
-        setSaving(false);
-        return;
-      }
     }
 
     setSaving(false);
@@ -2492,10 +2480,7 @@ function PlaytestManager({
       return;
     }
 
-    const nextStatus =
-      existingPlaytest.status === "draft"
-        ? scheduledStartAt ? "draft" : "open"
-        : existingPlaytest.status;
+    const nextStatus = existingPlaytest.status === "draft" ? "open" : existingPlaytest.status;
 
     void updatePlaytest(nextStatus);
   }
@@ -2540,7 +2525,6 @@ function PlaytestManager({
               >
                 {playtestStatusLabel(existingPlaytest.status, existingPlaytest.completedAt)}
               </span>
-              {existingPlaytest.status === "draft" && existingPlaytest.scheduledStartAt && <span className="rounded-full border border-violet-300/25 px-3 py-1.5 text-xs font-semibold text-violet-200">Scheduled · {new Date(existingPlaytest.scheduledStartAt).toLocaleString()}</span>}
               <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300">
                 {playtestedProgress
                   ? `${playtestedProgress.accepted_count} of ${existingPlaytest.targetTesters} accepted, target ${existingPlaytest.targetTesters}`
@@ -2895,7 +2879,7 @@ function PlaytestManager({
                       {saving
                         ? "Saving..."
                         : existingPlaytest.status === "draft"
-                          ? scheduledStartAt ? "Save schedule" : "Publish playtest"
+                          ? "Publish playtest"
                           : "Save changes"}
                     </button>
 
