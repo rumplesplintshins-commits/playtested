@@ -127,18 +127,24 @@ function testerPlatformLabel(value?: string | null) {
 }
 
 function getAccessInstructions(accessType: TestAccessType) {
+  let instructions: string;
   switch (accessType) {
     case "steam_demo":
-      return "This playtest uses the free Steam demo. Open the Steam page and select Download or Add to Library to install it.";
+      instructions = "This playtest uses the free Steam demo. Open the Steam page and select Download or Add to Library to install it.";
+      break;
     case "steam_game":
-      return "This playtest uses the game's Steam version. You may need to install, purchase or otherwise have access to the game through Steam.";
+      instructions = "This playtest uses the game's Steam version. You may need to install, purchase or otherwise have access to the game through Steam.";
+      break;
     case "browser_game":
-      return "This playtest uses a browser build. Open the link below to launch the game in your browser.";
+      instructions = "This playtest uses a browser build. Open the link below to launch the game in your browser.";
+      break;
     case "download_build":
-      return "Use the developer-provided link below to download or access the build for this playtest.";
+      instructions = "Use the developer-provided link below to download or access the build for this playtest.";
+      break;
     default:
-      return "Use the developer-provided link below to access the game or build for this playtest.";
+      instructions = "Use the developer-provided link below to access the game or build for this playtest.";
   }
+  return `${instructions} Please click "Finish feedback" to open the test form. If possible, please also record and share your full first-time experience. This is really helpful for the developers.`;
 }
 
 function resolveTestAccess(game: TestGame): { link: string | null; type: TestAccessType } {
