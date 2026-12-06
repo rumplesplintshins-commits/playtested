@@ -60,7 +60,6 @@ type ExistingPlaytest = {
   releaseLabel: string | null;
   createdAt: string;
   publishedAt: string | null;
-  scheduledStartAt?: string | null;
   completedAt?: string | null;
 };
 
@@ -2063,7 +2062,6 @@ function PlaytestManager({
             releaseLabel: row.release_label,
             createdAt: row.created_at,
             publishedAt: row.published_at,
-            scheduledStartAt: row.scheduled_start_at,
             completedAt: row.completed_at,
           }))
       );
@@ -3004,7 +3002,7 @@ function PlaytestManager({
               {existingPlaytest.status === "open"
                 ? "This playtest is published and available to the selected testing audience."
                 : existingPlaytest.status === "draft"
-                  ? existingPlaytest.scheduledStartAt ? "This playtest is reserved for a future launch and will become visible when it starts." : "This playtest has been saved but is not visible to testers yet."
+                  ? "This playtest has been saved but is not visible to testers yet."
                   : existingPlaytest.status === "paused"
                     ? "This playtest is currently unavailable to new testers."
                     : "This playtest has finished and is no longer accepting new testers."}
@@ -3396,9 +3394,7 @@ function PlaytestManager({
             disabled={saving || testerHubBlocked || audienceBlocked}
             className="rounded-lg bg-[#77f29b] px-5 py-3 text-sm font-semibold text-[#09100b] transition hover:bg-[#9af8b4] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {saving
-              ? scheduledStartAt ? "Scheduling..." : "Publishing..."
-              : scheduledStartAt ? "Schedule playtest" : "Publish playtest"}
+            {saving ? "Publishing..." : "Publish playtest"}
           </button>
 
           <button
@@ -3407,7 +3403,7 @@ function PlaytestManager({
             onClick={() => void createPlaytest(false)}
             className="rounded-lg border border-white/15 px-5 py-3 text-sm font-semibold text-zinc-300 transition hover:border-white/30 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {saving ? "Saving..." : scheduledStartAt ? "Save as scheduled" : "Save draft"}
+            {saving ? "Saving..." : "Save draft"}
           </button>
 
           <button
