@@ -1233,11 +1233,6 @@ export default function SubmitGamePage() {
     const form = event.currentTarget;
 
     const formData = new FormData(form);
-    const tipBudgetChoice = formData.get("testerTipBudgetAvailable");
-    if (tipBudgetChoice !== "true" && tipBudgetChoice !== "false") {
-      setError("Please select whether you have a budget available to tip testers.");
-      return;
-    }
     const emailError = contactEmailError(String(formData.get("contactEmail") || ""));
     if(emailError){setError(emailError);return;}
     if(imageUploading||screenshotSelecting){setError("Wait for the thumbnail upload to finish before submitting.");return;}
@@ -1971,7 +1966,6 @@ export default function SubmitGamePage() {
           ).trim(),
 
           evidence_link: String(formData.get("evidenceLink") || "").trim(),
-          tester_tip_budget_available: tipBudgetChoice === "true",
           status: "Pending Review",
 
         },p_minimum:pcMinimum,p_recommended:pcRecommended});
@@ -3928,36 +3922,7 @@ export default function SubmitGamePage() {
 
 
 
-            <fieldset className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-5">
-              <legend className="px-1 text-sm font-semibold text-zinc-100">
-                Do you have a small budget available to tip testers for particularly useful feedback?
-              </legend>
-              <p className="mt-1 text-xs leading-5 text-zinc-400">
-                Tipping is optional. This simply lets testers know whether you may be able to reward especially helpful feedback.
-              </p>
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:gap-6">
-                <label className="flex cursor-pointer items-center gap-3 text-sm text-zinc-200">
-                  <input
-                    type="radio"
-                    name="testerTipBudgetAvailable"
-                    value="true"
-                    required
-                    className="h-4 w-4 accent-[#77f29b]"
-                  />
-                  Yes, I may tip testers
-                </label>
-                <label className="flex cursor-pointer items-center gap-3 text-sm text-zinc-200">
-                  <input
-                    type="radio"
-                    name="testerTipBudgetAvailable"
-                    value="false"
-                    required
-                    className="h-4 w-4 accent-[#77f29b]"
-                  />
-                  No, I don't currently have a tip budget
-                </label>
-              </div>
-            </fieldset>
+            
 
             <button type="submit"
 

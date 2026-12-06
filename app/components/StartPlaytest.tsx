@@ -1847,6 +1847,7 @@ function PlaytestManager({
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [accessLink, setAccessLink] = useState("");
+  const [testerTipBudgetAvailable, setTesterTipBudgetAvailable] = useState<boolean | null>(null);
   const [accessType, setAccessType] = useState<PlaytestAccessType>("steam_demo");
   const [instructions, setInstructions] = useState("");
   const [focusAreas, setFocusAreas] = useState<string[]>([
@@ -1909,7 +1910,7 @@ function PlaytestManager({
       !eligibility.tester_hub_eligible
     );
 
-  useEffect(()=>{if(!existingPlaytest || existingPlaytest.status === "closed")return; let active=true;void createClient().rpc("get_campaign_testing_details",{p_id:existingPlaytest.id}).then(({data,error})=>{if(active){setSettingsError(error?.message||(!data?"Campaign eligibility settings unavailable.":""));if(data){setSavedAudienceKey(audienceSelectionKey(data.minimum_rank,data.testing_genre||"",data.genre_restricted));setEvidenceLocked(data.build_locked);setMinimumRank(data.minimum_rank);setTestingGenre(data.testing_genre||"");setGenreRestricted(data.genre_restricted);setSettingsCampaignId(existingPlaytest.id);}}});return()=>{active=false;};},[existingPlaytest]);
+  useEffect(()=>{if(!existingPlaytest || existingPlaytest.status === "closed")return; let active=true;void createClient().rpc("get_campaign_testing_details",{p_id:existingPlaytest.id}).then(({data,error})=>{if(active){setSettingsError(error?.message||(!data?"Campaign eligibility settings unavailable.":""));if(data){setSavedAudienceKey(audienceSelectionKey(data.minimum_rank,data.testing_genre||"",data.genre_restricted));setEvidenceLocked(data.build_locked);setMinimumRank(data.minimum_rank);setTestingGenre(data.testing_genre||"");setGenreRestricted(data.genre_restricted);setTesterTipBudgetAvailable(data.tester_tip_budget_available ?? null);setSettingsCampaignId(existingPlaytest.id);}}});return()=>{active=false;};},[existingPlaytest]);
 
   // Deep-linked manage mode still needs accepted/target progress for the header.
   const progressRequestedFor = useRef<string | null>(null);
@@ -2124,6 +2125,7 @@ function PlaytestManager({
 
   function resetNewPlaytestForm() {
     setAccessLink("");
+    setTesterTipBudgetAvailable(null);
     setAccessType("steam_demo");
     setInstructions("");
     setMinimumRank(0); setTestingGenre(""); setGenreRestricted(false);
@@ -2147,6 +2149,10 @@ function PlaytestManager({
     const trimmedAccessLink = accessLink.trim();
     const trimmedInstructions = instructions.trim();
     const trimmedReleaseLabel = releaseLabel.trim();
+
+    if (testerTipBudgetAvailable === null) {
+      return { error: "Please select whether this campaign has a budget available to tip testers.", accessLink: "", instructions: "", target: 0, minutes: null as number | null };
+    }
 
     if (trimmedReleaseLabel.length > RELEASE_LABEL_MAX_LENGTH) {
       return {
@@ -2355,6 +2361,7 @@ function PlaytestManager({
             ? null
             : validated.releaseLabel,
         p_publish: publish && !scheduledStartAt,
+        p_tester_tip_budget_available: testerTipBudgetAvailable,
       }
     );
 
@@ -2420,6 +2427,7 @@ function PlaytestManager({
         p_estimated_minutes: validated.minutes,
         p_release_label: validated.releaseLabel,
         p_status: status,
+        p_tester_tip_budget_available: testerTipBudgetAvailable,
       }
     );
 
@@ -2592,6 +2600,14 @@ function PlaytestManager({
                 <div id={setupPanelId} className="border-t border-white/10 p-5">
               {existingPlaytest?.status === "draft" && <label className="block"><span className="text-sm font-medium text-zinc-200">Campaign start (optional)</span><span className="mt-1 block text-xs text-zinc-500">Keep as a draft to schedule a future launch. You can postpone it before it starts.</span><input type="datetime-local" value={scheduledStartAt} onChange={event=>setScheduledStartAt(event.target.value)} className="mt-2 rounded-lg border border-white/10 bg-[#111412] px-3 py-2 text-sm text-white" /></label>}
               <CampaignAudienceFields minimumRank={minimumRank} setMinimumRank={setMinimumRank} genre={testingGenre} setGenre={setTestingGenre} restricted={genreRestricted} setRestricted={setGenreRestricted} onAvailability={setAudienceAvailability} enabled={testerHubSelected} publishedTargeting={existingPlaytest?.publishedAt&&includesPlaytestedTesters(existingPlaytest.audience)&&savedAudienceKey?JSON.parse(savedAudienceKey) as [number,string,boolean]:undefined} />
+                  <fieldset className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+  <legend className="px-1 text-sm font-semibold text-zinc-100">Do you have a small budget available to tip testers for particularly useful feedback?</legend>
+  <p className="mt-1 text-xs leading-5 text-zinc-400">Tipping is optional. This lets testers know whether you may be able to reward especially helpful feedback for this campaign.</p>
+  <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:gap-6">
+    <label className="flex cursor-pointer items-center gap-3 text-sm text-zinc-200"><input type="radio" name="campaignTesterTipBudgetAvailable" value="true" required checked={testerTipBudgetAvailable === true} onChange={() => setTesterTipBudgetAvailable(true)} className="h-4 w-4 accent-[#77f29b]" />Yes, I may tip testers</label>
+    <label className="flex cursor-pointer items-center gap-3 text-sm text-zinc-200"><input type="radio" name="campaignTesterTipBudgetAvailable" value="false" required checked={testerTipBudgetAvailable === false} onChange={() => setTesterTipBudgetAvailable(false)} className="h-4 w-4 accent-[#77f29b]" />No, I don't currently have a tip budget</label>
+  </div>
+</fieldset>
                 <form
                   className="mt-5 space-y-6 border-t border-white/10 pt-5"
                   onSubmit={handleUpdate}
@@ -3307,6 +3323,14 @@ function PlaytestManager({
 
         <label className="block"><span className="text-sm font-medium text-zinc-200">Campaign start (optional)</span><span className="mt-1 block text-xs text-zinc-500">Choose a future launch date to invite testers before the campaign begins.</span><input type="datetime-local" value={scheduledStartAt} onChange={event=>setScheduledStartAt(event.target.value)} className="mt-2 rounded-lg border border-white/10 bg-[#111412] px-3 py-2 text-sm text-white" /></label>
         <CampaignAudienceFields minimumRank={minimumRank} setMinimumRank={setMinimumRank} genre={testingGenre} setGenre={setTestingGenre} restricted={genreRestricted} setRestricted={setGenreRestricted} onAvailability={setAudienceAvailability} enabled={testerHubSelected} />
+        <fieldset className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+  <legend className="px-1 text-sm font-semibold text-zinc-100">Do you have a small budget available to tip testers for particularly useful feedback?</legend>
+  <p className="mt-1 text-xs leading-5 text-zinc-400">Tipping is optional. This lets testers know whether you may be able to reward especially helpful feedback for this campaign.</p>
+  <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:gap-6">
+    <label className="flex cursor-pointer items-center gap-3 text-sm text-zinc-200"><input type="radio" name="campaignTesterTipBudgetAvailable" value="true" required checked={testerTipBudgetAvailable === true} onChange={() => setTesterTipBudgetAvailable(true)} className="h-4 w-4 accent-[#77f29b]" />Yes, I may tip testers</label>
+    <label className="flex cursor-pointer items-center gap-3 text-sm text-zinc-200"><input type="radio" name="campaignTesterTipBudgetAvailable" value="false" required checked={testerTipBudgetAvailable === false} onChange={() => setTesterTipBudgetAvailable(false)} className="h-4 w-4 accent-[#77f29b]" />No, I don't currently have a tip budget</label>
+  </div>
+</fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           {includesPlaytestedTesters(audience) && (<label className="block">
             <span className="text-sm font-medium text-zinc-200">
