@@ -1,5 +1,6 @@
 "use client";
 import TestingActivityHeader from '../components/TestingActivityHeader';
+import TesterTipHistory from '../components/TesterTipHistory';
 import ActivityStorefrontLink from '../components/ActivityStorefrontLink';
 import {type ActivityMedia} from '@/lib/testing-activity';
 import GamePcRequirements from "../components/GamePcRequirements";
@@ -121,18 +122,24 @@ function testerPlatformLabel(value?: string | null) {
 }
 
 function getAccessInstructions(accessType: TestAccessType) {
+  let instructions: string;
   switch (accessType) {
     case "steam_demo":
-      return "This playtest uses the free Steam demo. Open the Steam page and select Download or Add to Library to install it.";
+      instructions = "This playtest uses the free Steam demo. Open the Steam page and select Download or Add to Library to install it.";
+      break;
     case "steam_game":
-      return "This playtest uses the game's Steam version. You may need to install, purchase or otherwise have access to the game through Steam.";
+      instructions = "This playtest uses the game's Steam version. You may need to install, purchase or otherwise have access to the game through Steam.";
+      break;
     case "browser_game":
-      return "This playtest uses a browser build. Open the link below to launch the game in your browser.";
+      instructions = "This playtest uses a browser build. Open the link below to launch the game in your browser.";
+      break;
     case "download_build":
-      return "Use the developer-provided link below to download or access the build for this playtest.";
+      instructions = "Use the developer-provided link below to download or access the build for this playtest.";
+      break;
     default:
-      return "Use the developer-provided link below to access the game or build for this playtest.";
+      instructions = "Use the developer-provided link below to access the game or build for this playtest.";
   }
+  return `${instructions} Please click "Finish feedback" to open the test form. If possible, please also record and share your full first-time experience. This is really helpful for the developers.`;
 }
 
 function resolveTestAccess(game: TestGame): { link: string | null; type: TestAccessType } {
@@ -1955,7 +1962,7 @@ function TesterPage() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <TestingActivityHeader title={media?.title??game?.title??claim.game_title??'Previously tested game'} developer={media?.developer_name??game?.developer_name} image={media?.image_url??game?.image_url} usefulness={(feedbackUsefulness[claim.id]??claim.feedback_usefulness)==='useful'?'useful':undefined} usefulOnly status={getStatusLabel(claim)}/>
-                      <button type="button" aria-expanded={isExpanded} aria-label={`${isExpanded?"Collapse":"Expand"} testing history`} onClick={toggleCard}><DisclosureControl expanded={isExpanded}/></button>
+                      <div className="flex flex-wrap items-center justify-end gap-2"><TesterTipHistory testId={claim.id} variant="badge"/><button type="button" aria-expanded={isExpanded} aria-label={`${isExpanded?"Collapse":"Expand"} testing history`} onClick={toggleCard}><DisclosureControl expanded={isExpanded}/></button></div>
                     </div>
                     <div className="mt-3 min-w-0">
                       {/* Submission details remain visible in either state. */}
@@ -1976,8 +1983,6 @@ function TesterPage() {
                           <div className="mt-3" onClick={(event) => event.stopPropagation()}>
                             <ActivityStorefrontLink testId={claim.id} url={media?.store_url} />
                           </div>
-                          <p className="mt-2 text-xs text-zinc-500">{claim.submitted_at && `Submitted ${new Date(claim.submitted_at).toLocaleString()}`}</p>
-                          {claim.hours_played != null && <p className="mt-1 text-xs text-zinc-500">Time played: {claim.hours_played} hours</p>}
                           <div className="mt-3 rounded-lg border border-white/10 bg-black/10 p-3 text-sm space-y-3">
                             {claim.enjoyed_most && <div><p className="text-xs font-semibold uppercase tracking-wide text-[#77f29b]">Enjoyed most</p><p className="mt-1 whitespace-pre-wrap">{claim.enjoyed_most}</p></div>}
                             {claim.frustrations && <div><p className="text-xs font-semibold uppercase tracking-wide text-amber-200">Frustrations</p><p className="mt-1 whitespace-pre-wrap">{claim.frustrations}</p></div>}
@@ -1986,6 +1991,7 @@ function TesterPage() {
                             {claim.feedback && <div><p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Anything else</p><p className="mt-1 whitespace-pre-wrap">{claim.feedback}</p></div>}
                           </div>
                           <TesterHistoryPrivateEvidence testId={claim.id} />
+                          <TesterTipHistory testId={claim.id} variant="detail"/>
                           {reviewHistoryError && <p className="mt-2 text-xs text-zinc-400">{reviewHistoryError}</p>}
                           {reviewHistory.some(event=>event.test_id===claim.id) && (
                             <details className="group mt-4 overflow-hidden rounded-xl border border-white/10 bg-zinc-950/50 text-sm" onClick={(e) => e.stopPropagation()}>
