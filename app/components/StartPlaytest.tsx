@@ -2401,7 +2401,19 @@ function PlaytestManager({
 
     clearMessage();
 
-    const validated = validateForm();
+    // Closing a round must never be blocked by launch-only validation
+    // (for example, a Free-plan estimated-time limit). Preserve the saved
+    // build details and update only the round status when closing.
+    const validated = status === "closed"
+      ? {
+          error: "",
+          accessLink: existingPlaytest.accessLink,
+          instructions: existingPlaytest.instructions,
+          releaseLabel: existingPlaytest.releaseLabel ?? "",
+          target: existingPlaytest.targetTesters,
+          minutes: existingPlaytest.estimatedMinutes,
+        }
+      : validateForm();
 
     if (validated.error) {
       setMessage(validated.error);
@@ -2498,8 +2510,8 @@ function PlaytestManager({
   function startManaging() {
     clearMessage();
 
-    setSetupExpanded(false);
-    setResultsExpanded(true);
+    setSetupExpanded(true);
+    setResultsExpanded(false);
     setEditing(true);
 
     if (existingPlaytest) {
