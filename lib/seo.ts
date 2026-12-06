@@ -18,6 +18,17 @@ export function websiteStructuredData() {
         name: "Playtested",
         url: SITE_ORIGIN,
         description: SITE_DESCRIPTION,
+        sameAs: [
+          "https://x.com/PlaytestedLive",
+          "https://bsky.app/profile/playtestedofficial.bsky.social",
+          "https://www.tiktok.com/@playtestedofficial",
+        ],
+        knowsAbout: [
+          "indie game playtesting",
+          "video game user research",
+          "structured player feedback",
+          "game discovery",
+        ],
       },
       {
         "@type": "WebSite",
