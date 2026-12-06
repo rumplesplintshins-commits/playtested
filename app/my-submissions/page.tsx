@@ -741,6 +741,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
     studioId ? studio!.links : ((linkRows ?? []) as GameDeveloperLinkRow[]).filter(link => !studio?.personal_exclusions?.includes(link.id));
   const rawPlaytests =
     studioId ? studio!.campaigns : (playtestRows ?? []) as CommunityPlaytestRow[];
+  const accountHasActivePlaytest = rawPlaytests.some(playtest => playtest.status === "open" || playtest.status === "paused");
   const pulseJobs =
     (studioId ? [] : pulseJobRows ?? []) as PulseJobRow[];
   const rawReceptions =
@@ -1184,6 +1185,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
                     }}
                     existingPlaytest={game.latestPlaytest}
                     playtests={game.playtests}
+                    accountHasActivePlaytest={accountHasActivePlaytest}
                     studioId={studioId||undefined}
                     readOnly={!canEdit}
                     sharedMember={Boolean(studioId&&!ownerView)}
