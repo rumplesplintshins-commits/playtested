@@ -2424,7 +2424,7 @@ function PlaytestManager({
         p_focus_areas: focusAreas,
         p_audience: audience,
         p_target_testers: existingPlaytest?.targetTesters ?? 0,
-        p_minimum_rank: minimumRank, p_testing_genre: testingGenre || null, p_genre_restricted: genreRestricted,
+        p_minimum_rank: 0, p_testing_genre: testingGenre || null, p_genre_restricted: false,
         p_estimated_minutes: validated.minutes,
         p_release_label: validated.releaseLabel,
         p_status: status,
