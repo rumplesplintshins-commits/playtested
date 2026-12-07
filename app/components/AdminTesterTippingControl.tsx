@@ -24,6 +24,9 @@ export default function AdminTesterTippingControl() {
   const [warning, setWarning] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [reconciling, setReconciling] = useState(false);
+  const [reconcileResult, setReconcileResult] = useState("");
+  const [reconcileError, setReconcileError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -52,6 +55,37 @@ export default function AdminTesterTippingControl() {
       active = false;
     };
   }, []);
+
+  async function reconcileOutstandingTip() {
+    if (reconciling) return;
+    const confirmed = window.confirm(
+      "Verify the original £6.70 live payment and reimburse only its exact Stripe processing fee from the £1.70 Playtested application fee? This will not charge the developer again.",
+    );
+    if (!confirmed) return;
+
+    setReconciling(true);
+    setReconcileError("");
+    setReconcileResult("");
+    try {
+      const response = await fetch("/api/admin/tester-tipping/reconcile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tipId: "aa6afee3-61b7-4dd1-9bd6-114842c87316" }),
+        cache: "no-store",
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "The live tip could not be reconciled.");
+      }
+      setReconcileResult(
+        `Verified £${(result.tipAmountPence / 100).toFixed(2)} tester reward. Stripe processing fee: £${(result.actualProcessingFeePence / 100).toFixed(2)}. Reimbursed: £${(result.processingFeeRefundPence / 100).toFixed(2)}.`,
+      );
+    } catch (cause) {
+      setReconcileError(cause instanceof Error ? cause.message : "The live tip could not be reconciled.");
+    } finally {
+      setReconciling(false);
+    }
+  }
 
   async function togglePause() {
     if (!state || saving) return;
@@ -124,6 +158,23 @@ export default function AdminTesterTippingControl() {
               ? openSessions === 0 ? "RESUME TIPPING" : "RETRY CHECKOUT EXPIRY"
               : "PAUSE ALL TIPPING"}
         </button>
+      </div>
+
+      <div className="mt-5 border-t border-zinc-800 pt-4">
+        <p className="text-sm font-semibold text-zinc-200">Outstanding live tip reconciliation</p>
+        <p className="mt-1 text-xs leading-5 text-zinc-400">
+          One-off recovery for the verified 7 December £6.70 payment. It checks the original Stripe session, charge and application fee before reimbursing only the itemised processing fee. It never creates a new charge.
+        </p>
+        <button
+          type="button"
+          onClick={reconcileOutstandingTip}
+          disabled={reconciling}
+          className="mt-3 min-h-10 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {reconciling ? "Verifying Stripe payment…" : "RECONCILE ORIGINAL £6.70 TIP"}
+        </button>
+        {reconcileResult && <p role="status" className="mt-3 rounded-lg border border-emerald-400/30 bg-emerald-400/10 p-3 text-sm text-emerald-200">{reconcileResult}</p>}
+        {reconcileError && <p role="alert" className="mt-3 rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200">{reconcileError}</p>}
       </div>
 
       {warning && <p role="alert" className="mt-4 rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-200">{warning}</p>}
