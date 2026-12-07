@@ -18,7 +18,7 @@ export default function FeaturedStreamerProgress(){
     return()=>{active=false;};
   },[]);
   if(loading||!progress)return null;
-  const currentLevelFloor=progress.level===1?0:progress.level===2?50:progress.level===3?150:progress.level===4?300:progress.level===5?500:500+(progress.level-5)*250;
+  const currentLevelFloor=progress.level===1?0:progress.level===2?25:progress.level===3?125:progress.level===4?275:progress.level===5?475:725+(progress.level-6)*250;
   const span=Math.max(1,progress.next_level_xp-currentLevelFloor);
   const percent=Math.max(0,Math.min(100,((progress.xp-currentLevelFloor)/span)*100));
   const remaining=Math.max(0,progress.next_level_xp-progress.xp);
@@ -48,9 +48,9 @@ export default function FeaturedStreamerProgress(){
     <div className="mt-5 border-t border-white/10 pt-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-400">XP activity</p>
-        <p className="text-[10px] text-zinc-500">Recent rewards</p>
+        <p className="text-[10px] text-zinc-500">Latest reward</p>
       </div>
-      {progress.awards.length>0?<ul className="mt-3 divide-y divide-white/[0.06]">{progress.awards.slice(0,5).map((award,index)=><li key={award.created_at+index} className="flex items-center justify-between gap-4 py-2 text-sm first:pt-0 last:pb-0"><span className="text-zinc-300">{progress.is_preview?award.description.replace(/^Example:\\s*/i,""):award.description}</span><strong className="shrink-0 font-semibold text-violet-200">+{award.xp_amount} XP</strong></li>)}</ul>:<p className="mt-3 text-xs text-zinc-500">Your XP rewards will appear here as you earn them.</p>}
+      {progress.awards.length>0?<ul className="mt-3 divide-y divide-white/[0.06]">{progress.awards.slice(0,1).map((award,index)=><li key={award.created_at+index} className="flex items-center justify-between gap-4 py-2 text-sm first:pt-0 last:pb-0"><span className="text-zinc-300">{award.description}</span><strong className="shrink-0 font-semibold text-violet-200">+{award.xp_amount} XP</strong></li>)}</ul>:<p className="mt-3 text-xs text-zinc-500">Your XP rewards will appear here as you earn them.</p>}
     </div>
   </section>;
 }
