@@ -174,7 +174,7 @@ function LoginForm({initialSearch}: {initialSearch: string}) {
     setRecoveryNotice("");
     try {
       const { error } = await createClient().auth.resend({
-        type: "signup", email: address, options: { emailRedirectTo: confirmationCallback(nextPath) },
+        type: "signup", email: address, options: { emailRedirectTo: confirmationCallback(nextPath, null) },
       });
       if (error?.status === 429) {
         setRecoveryNotice("Too many requests. Please wait before trying again.");
