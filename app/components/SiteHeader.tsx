@@ -195,9 +195,9 @@ export default function SiteHeader() {
     ...navLinks,
     ...(canNavigateDeveloper ? [{ label: "Submit a Game", href: "/submit" }, { label: "My Games", href: "/my-submissions" }] : []),
     ...(canNavigateTester ? [{ label: "Tester Hub", href: carryJourney("/tester", journey) }] : []),
-    ...(navigationReady && isAdmin ? [{ label: "Admin Review", href: "/admin/submissions" }] : []),
     { label: "Featured Streamers", href: "/featured-streamers" },
     ...(navigationReady && loggedIn ? [{ label: "Account", href: "/account" }] : []),
+    ...(navigationReady && isAdmin ? [{ label: "Admin Review", href: "/admin/submissions" }] : []),
   ];
 
   const navLinkClass = "block rounded-md px-3 py-3 text-sm text-zinc-300 transition hover:bg-white/[0.05] hover:text-white sm:py-2";
