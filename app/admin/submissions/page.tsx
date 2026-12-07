@@ -329,7 +329,7 @@ export default function AdminSubmissionsPage() {
   const [notesSaving,setNotesSaving]=useState(false);
   const [notesResult,setNotesResult]=useState("");
   const [filter, setFilter] =
-    useState<SubmissionFilter>("Needs attention");
+    useState<SubmissionFilter>("Pending Review");
 
   const [claimFilter, setClaimFilter] =
     useState<ClaimFilter>("Needs attention");
@@ -495,13 +495,11 @@ export default function AdminSubmissionsPage() {
           return currentId;
         }
 
-        const needsAttention = mapped.find(
-          (submission) =>
-            submission.status === "Pending Review" ||
-            submission.status === "Needs More Information"
+        const firstPending = mapped.find(
+          (submission) => submission.status === "Pending Review"
         );
 
-        return needsAttention?.id ?? mapped[0]?.id ?? null;
+        return firstPending?.id ?? null;
       });
 
       setLoaded(true);
@@ -1167,7 +1165,7 @@ export default function AdminSubmissionsPage() {
       getMissingInformation(submission).length > 0
   ).length;
 
-  const needsAttentionPriority=(submission:Submission)=>submission.status==="Pending Review"?0:submission.status==="Approved"&&getMissingInformation(submission).length>0?1:2;
+  const needsAttentionPriority=(submission:Submission)=>submission.status==="Pending Review"?0:1;
 
   const filteredSubmissions = (
     filter === "All"
@@ -1176,8 +1174,7 @@ export default function AdminSubmissionsPage() {
         ? submissions.filter(
             (submission) =>
               submission.status === "Pending Review" ||
-              submission.status === "Needs More Information" ||
-              (submission.status === "Approved" && getMissingInformation(submission).length > 0)
+              submission.status === "Needs More Information"
           )
         : filter === "Approved with missing information"
           ? submissions.filter(
@@ -1189,7 +1186,7 @@ export default function AdminSubmissionsPage() {
               (submission) => submission.status === filter
             )
   ).filter(submission=>[submission.title,submission.developer].some(value=>value.toLocaleLowerCase().includes(submissionSearch.trim().toLocaleLowerCase())))
-   .sort((a,b)=>filter==="Needs attention"?needsAttentionPriority(a)-needsAttentionPriority(b)||compareAdminReview(a,b,"Approved with missing information"):compareAdminReview(a,b,filter));
+   .sort((a,b)=>filter==="Needs attention"?needsAttentionPriority(a)-needsAttentionPriority(b)||compareAdminReview(a,b,filter):compareAdminReview(a,b,filter));
 
   const filteredClaims = (
     claimFilter === "All"
@@ -1236,7 +1233,7 @@ export default function AdminSubmissionsPage() {
   ).length;
 
   const submissionNeedsAttentionCount =
-    pendingCount + needsInfoCount + approvedMissingInfoCount;
+    pendingCount + needsInfoCount;
 
   const claimNeedsAttentionCount =
     pendingClaimCount + claimNeedsInfoCount;
@@ -1716,18 +1713,15 @@ export default function AdminSubmissionsPage() {
                 >
                   {status}
 
-                  {status === "Needs attention" && (
-                    <span className="ml-2">
-                      {submissionNeedsAttentionCount}
-                    </span>
-                  )}
-
-                  {status ===
-                    "Approved with missing information" && (
-                    <span className="ml-2">
-                      {approvedMissingInfoCount}
-                    </span>
-                  )}
+                  <span className="ml-2 rounded-full bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300">
+                    {status === "All"
+                      ? submissions.length
+                      : status === "Needs attention"
+                        ? submissionNeedsAttentionCount
+                        : status === "Approved with missing information"
+                          ? approvedMissingInfoCount
+                          : submissions.filter((submission) => submission.status === status).length}
+                  </span>
                 </button>
               ))}
             </div>
@@ -1848,13 +1842,10 @@ export default function AdminSubmissionsPage() {
                                 </div>
 
                                 {missing.length > 0 && (
-                                  <p className="mt-2 text-xs text-amber-300">
-                                    {missing.length} missing
-                                    field
-                                    {missing.length === 1
-                                      ? ""
-                                      : "s"}
-                                  </p>
+                                  <div className="mt-2 space-y-1 text-xs text-amber-300">
+                                    <p>{missing.length} missing {missing.length === 1 ? "field" : "fields"}</p>
+                                    <p className="text-amber-200/80">{missing.slice(0, 2).join(" · ")}{missing.length > 2 ? " · …" : ""}</p>
+                                  </div>
                                 )}
                               </div>
                             </div>
@@ -1920,6 +1911,20 @@ export default function AdminSubmissionsPage() {
                           </span>
                         </div>
                       </div>
+
+                      {selectedSubmission.status === "Needs More Information" && (
+                        <aside className="rounded-xl border border-amber-400/30 bg-amber-400/5 p-4">
+                          <h3 className="text-sm font-semibold text-amber-200">Why this submission needs more information</h3>
+                          {selectedSubmission.reviewReason.trim() ? (
+                            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-zinc-200">{selectedSubmission.reviewReason}</p>
+                          ) : (
+                            <p className="mt-2 text-sm leading-6 text-amber-100">No reviewer message was saved for this request. Check the automatic completeness details below for missing required fields.</p>
+                          )}
+                          {selectedSubmission.completenessMessage && (
+                            <p className="mt-3 whitespace-pre-wrap border-t border-amber-400/20 pt-3 text-sm leading-6 text-zinc-200">{selectedSubmission.completenessMessage}</p>
+                          )}
+                        </aside>
+                      )}
 
                       <CollapsibleSection
                         title="Listing review"
