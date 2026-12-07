@@ -85,6 +85,23 @@ export default function FeaturedStreamersPage() {
           </div>
         </div>
       </div>
+
+      <div className="mt-6 rounded-2xl border border-dashed border-violet-300/30 bg-gradient-to-r from-violet-500/[0.045] via-white/[0.015] to-emerald-400/[0.035] px-6 py-9 sm:px-10 sm:py-11">
+        <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
+          <span className="mb-3 inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-400">
+            Next featured streamer
+          </span>
+          <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-white sm:text-3xl">The next creator goes here.</h2>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-400">
+            A new Playtested streamer profile will be featured here soon.
+          </p>
+          <div className="mt-5 flex items-center gap-2 text-xs font-medium text-zinc-500">
+            <span className="h-px w-8 bg-violet-300/30" />
+            <span className="h-1.5 w-1.5 rounded-full bg-violet-300/60" />
+            <span className="h-px w-8 bg-violet-300/30" />
+          </div>
+        </div>
+      </div>
       </article>
 
       <section className="mx-auto mt-8 mb-12 w-full max-w-7xl rounded-2xl px-4 sm:px-6 border border-white/10 bg-white/[0.025] p-6 sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-8">
