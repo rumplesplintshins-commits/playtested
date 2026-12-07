@@ -18,7 +18,7 @@ type Totals = Omit<Streamer, "slug" | "display_name" | "active">;
 type Data = { totals: Totals; streamers: Streamer[] };
 
 function referralUrl(slug: string) {
-  return `https://playtested.co.uk/login?mode=signup&role=tester&ref=${encodeURIComponent(slug)}`;
+  return `https://playtested.co.uk/?ref=${encodeURIComponent(slug)}`;
 }
 
 function Metrics() {
