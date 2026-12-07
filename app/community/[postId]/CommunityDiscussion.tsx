@@ -217,9 +217,10 @@ export default function CommunityDiscussion({
       <div className="mx-auto max-w-4xl px-6 py-8">
         <Link
           href="/community"
-          className="text-sm text-zinc-400 transition hover:text-[#77f29b]"
+          className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-[#111512] px-3.5 py-2.5 text-sm font-medium text-zinc-300 shadow-sm transition hover:border-[#77f29b]/40 hover:bg-[#77f29b]/[0.06] hover:text-[#77f29b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#77f29b]/60"
         >
-          ← Back to Community
+          <span aria-hidden="true" className="text-base leading-none">‹</span>
+          <span>Community</span>
         </Link>
 
         {loading ? (
