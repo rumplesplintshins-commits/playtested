@@ -549,6 +549,7 @@ export default function CommunityPage() {
                 </p>
               </div>
             ) : (
+              <>
               <div className="space-y-4">
                 {visiblePosts.map((post) => {
                   const myVote = votes[post.id] ?? 0;
@@ -712,6 +713,7 @@ export default function CommunityPage() {
                     </button>
                   </div>
                 )}
+              </>
             )}
           </section>
 
