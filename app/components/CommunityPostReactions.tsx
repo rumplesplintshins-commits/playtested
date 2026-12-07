@@ -80,7 +80,7 @@ export default function CommunityPostReactions({ postId }: { postId: number }) {
     const result = existing
       ? await supabase.from("community_post_reactions").delete().eq("id", existing.id).eq("user_id", userId)
       : await supabase.from("community_post_reactions").insert({ post_id: postId, user_id: userId, emoji });
-    if (result.error) setMessage("Your reaction could not be saved. Please try again.");
+    if (result.error) setMessage(result.error.code === "23514" ? "This post has reached the maximum of 10 different reaction emojis." : "Your reaction could not be saved. Please try again.");
     else {
       const next = [emoji, ...recent.filter((item) => item !== emoji)].slice(0, 32);
       setRecent(next);
@@ -89,6 +89,8 @@ export default function CommunityPostReactions({ postId }: { postId: number }) {
     }
     setBusy(false);
   }
+
+  const reactionLimitReached = summaries.length >= 10;
 
   return (
     <section className="mt-6" aria-label="Post reactions">
@@ -110,10 +112,14 @@ export default function CommunityPostReactions({ postId }: { postId: number }) {
             {CATEGORIES.map((group) => <button key={group.id} type="button" title={group.label} onClick={() => { setSearch(""); setCategory(group.id); }} className={`rounded-lg px-3 py-2 text-lg ${category === group.id && !search ? "bg-[#77f29b]/15" : "hover:bg-white/5"}`}>{group.icon}</button>)}
           </div>
           <div className="grid max-h-56 grid-cols-8 gap-1 overflow-y-auto p-3 sm:grid-cols-10 md:grid-cols-12">
-            {options.map((option) => <button key={option.emoji} type="button" title={option.name} aria-label={option.name} disabled={busy} onClick={() => void toggle(option.emoji)} className="aspect-square rounded-lg text-2xl hover:bg-white/10 disabled:opacity-40">{option.emoji}</button>)}
+            {options.map((option) => {
+              const alreadyUsed = summaries.some((item) => item.emoji === option.emoji);
+              const disabled = busy || (reactionLimitReached && !alreadyUsed);
+              return <button key={option.emoji} type="button" title={disabled && reactionLimitReached && !alreadyUsed ? "This post has reached its 10 reaction types limit" : option.name} aria-label={option.name} disabled={disabled} onClick={() => void toggle(option.emoji)} className="aspect-square rounded-lg text-2xl hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30">{option.emoji}</button>;
+            })}
             {options.length === 0 && <p className="col-span-full py-6 text-center text-xs text-zinc-500">No matching emojis.</p>}
           </div>
-          <div className="flex justify-end border-t border-white/10 p-2"><button type="button" onClick={() => setPickerOpen(false)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#77f29b] hover:bg-white/5">Done</button></div>
+          <div className="flex items-center justify-between border-t border-white/10 p-2"><span className="text-[11px] text-zinc-500">{reactionLimitReached ? "Maximum of 10 different reactions reached" : "Choose a reaction"}</span><button type="button" onClick={() => setPickerOpen(false)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#77f29b] hover:bg-white/5">Done</button></div>
         </div>
       )}
       {message && <p role="status" className="mt-2 text-xs text-amber-200">{message}</p>}

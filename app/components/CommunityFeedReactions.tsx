@@ -88,6 +88,7 @@ export function CommunityFeedReactionBar({ postId }: { postId: number }) {
   });
   const emojis = Array.from(new Map(CATEGORIES.flatMap(group => group.emojis).map(item => [item.emoji, item])).values());
   const term = search.trim().toLowerCase();
+  const reactionLimitReached = summaries.size >= 10;
   const options = term
     ? emojis.filter(item => item.name.toLowerCase().includes(term) || item.emoji.includes(term))
     : category === "recent"
@@ -134,11 +135,15 @@ export function CommunityFeedReactionBar({ postId }: { postId: number }) {
         {CATEGORIES.map(group => <button key={group.id} type="button" title={group.label} onClick={() => {setSearch("");setCategory(group.id);}} className={`flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] ${category===group.id&&!search?"bg-[#77f29b]/15 text-[#77f29b]":"text-zinc-400 hover:bg-white/5"}`}><span className="text-base">{group.icon}</span><span className="max-w-full truncate">{group.label.split(" & ")[0]}</span></button>)}
       </div>
       <div className="grid max-h-52 grid-cols-8 gap-1 overflow-y-auto p-2">
-        {options.map(option => <button key={option.emoji} type="button" title={option.name} aria-label={option.name} onClick={() => void toggle(postId,option.emoji)} className="aspect-square rounded-lg text-xl transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#77f29b]/60">{option.emoji}</button>)}
+        {options.map(option => {
+          const alreadyUsed = summaries.has(option.emoji);
+          const disabled = reactionLimitReached && !alreadyUsed;
+          return <button key={option.emoji} type="button" title={disabled ? "This post has reached its 10 reaction types limit" : option.name} aria-label={option.name} disabled={disabled} onClick={() => void toggle(postId,option.emoji)} className="aspect-square rounded-lg text-xl transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#77f29b]/60 disabled:cursor-not-allowed disabled:opacity-30">{option.emoji}</button>;
+        })}
         {!options.length && <p className="col-span-full py-5 text-center text-xs text-zinc-500">{category==="recent"&&!term?"Your recently used emojis will appear here.":"No matching emojis."}</p>}
       </div>
       <div className="flex items-center justify-between border-t border-white/10 px-3 py-2">
-        <span className="text-[11px] text-zinc-500">{term ? `${options.length} matches` : category==="recent" ? "Recently used" : CATEGORIES.find(group => group.id===category)?.label}</span>
+        <span className="text-[11px] text-zinc-500">{reactionLimitReached ? "Maximum of 10 different reactions reached" : term ? `${options.length} matches` : category==="recent" ? "Recently used" : CATEGORIES.find(group => group.id===category)?.label}</span>
         <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#77f29b] transition hover:bg-[#77f29b]/10">Done</button>
       </div>
     </div>}
