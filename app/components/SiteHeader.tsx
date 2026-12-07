@@ -10,6 +10,7 @@ import NotificationBell from "./NotificationBell";
 const navLinks = [
   { label: "Home", href: "/" },
   { label: "Community", href: "/community" },
+  { label: "Featured Streamers", href: "/featured-streamers" },
 ];
 
 type SignupRole = "player" | "tester" | "developer";
