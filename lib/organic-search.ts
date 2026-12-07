@@ -11,6 +11,7 @@ export const organicPages = [
 export function publicContentSitemapEntries() {
   return [
     { url: `${organicOrigin}/community` },
+    { url: `${organicOrigin}/featured-streamers` },
     ...organicPages.map(page => ({ url: organicOrigin + page.path })),
   ];
 }
