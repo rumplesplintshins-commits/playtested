@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { publicMetadata } from "@/lib/seo";
 import SiteHeader from "../components/SiteHeader";
 import FeaturedStreamerProgress from "../components/FeaturedStreamerProgress";
+import FeaturedStreamerReactions from "../components/FeaturedStreamerReactions";
 
 const twitchUrl = "https://www.twitch.tv/thedukeof_spook";
 const artwork = {
@@ -66,6 +67,8 @@ export default function FeaturedStreamersPage() {
               />
             </div>
           </div>
+
+          <FeaturedStreamerReactions slug="dukeofspook" />
 
           <div className="mt-6 flex flex-col gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
