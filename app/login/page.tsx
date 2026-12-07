@@ -222,7 +222,7 @@ function LoginForm({initialSearch}: {initialSearch: string}) {
           password,
           options: {
             emailRedirectTo: confirmationCallback(nextPath, referralSlug),
-            data: { signup_roles: signupRoles, age_18_confirmed: true, age_18_confirmed_at: confirmedAt },
+            data: { signup_roles: signupRoles, age_18_confirmed: true, age_18_confirmed_at: confirmedAt, ...(referralSlug ? { streamer_referral_slug: referralSlug } : {}) },
           },
         });
         if (error) throw error;
