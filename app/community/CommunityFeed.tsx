@@ -49,6 +49,7 @@ export default function CommunityPage() {
   const router = useRouter();
 
   const [posts, setPosts] = useState<Post[]>([]);
+  const [visiblePostCount, setVisiblePostCount] = useState(6);
   const [votes, setVotes] = useState<Record<number, number>>({});
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [search, setSearch] = useState("");
@@ -362,6 +363,12 @@ export default function CommunityPage() {
     return result;
   }, [posts, search, selectedCategory, sort]);
 
+  useEffect(() => {
+    setVisiblePostCount(6);
+  }, [search, selectedCategory, sort]);
+
+  const visiblePosts = filteredPosts.slice(0, visiblePostCount);
+
   return (
     <main className="min-h-screen bg-[#090b0f] text-white">
       <SiteHeader />
@@ -543,7 +550,7 @@ export default function CommunityPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                {filteredPosts.map((post) => {
+                {visiblePosts.map((post) => {
                   const myVote = votes[post.id] ?? 0;
                   const isSavingVote = votingPostId === post.id;
 
@@ -698,6 +705,13 @@ export default function CommunityPage() {
                   );
                 })}
               </div>
+                {filteredPosts.length > visiblePosts.length && (
+                  <div className="flex justify-center pt-5">
+                    <button type="button" onClick={() => setVisiblePostCount((count) => count + 6)} className="rounded-xl border border-white/15 bg-[#11151c] px-6 py-3 text-sm font-semibold text-gray-200 transition hover:border-[#77f29b]/50 hover:text-[#77f29b]">
+                      Load more posts ({filteredPosts.length - visiblePosts.length} remaining)
+                    </button>
+                  </div>
+                )}
             )}
           </section>
 
