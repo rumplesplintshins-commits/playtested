@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SiteHeader from "@/app/components/SiteHeader";
 import { createClient } from "@/lib/supabase";
+import { CommunityFeedReactionBar, CommunityFeedReactionsProvider } from "@/app/components/CommunityFeedReactions";
 
 type Post = {
   id: number;
@@ -368,6 +369,7 @@ export default function CommunityPage() {
   }, [search, selectedCategory, sort]);
 
   const visiblePosts = filteredPosts.slice(0, visiblePostCount);
+  const visiblePostIds = useMemo(() => filteredPosts.slice(0, visiblePostCount).filter(post => post.id > 0).map(post => post.id), [filteredPosts, visiblePostCount]);
 
   return (
     <main className="min-h-screen bg-[#090b0f] text-white">
