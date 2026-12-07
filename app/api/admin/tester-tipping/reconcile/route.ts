@@ -121,6 +121,9 @@ export async function POST(request: Request) {
     const feeDetails = balanceTransaction.fee_details.filter((detail: unknown) =>
       isRecord(detail) && detail.type === "stripe_fee",
     );
+    if (feeDetails.length === 0) {
+      return reply(502, { error: "Stripe returned no itemised stripe_fee entry. No refund was attempted." });
+    }
     let settlementFee = 0;
     for (const detail of feeDetails) {
       if (!isRecord(detail)) continue;
