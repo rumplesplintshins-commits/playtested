@@ -98,16 +98,19 @@ export default function CommunityPage() {
       const { data: databasePosts, error: postsError } = await supabase
         .from("community_posts")
         .select("id, user_id, community, title, body, created_at")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .range(pageStart, pageStart + PAGE_SIZE - 1);
 
       if(sequence!==loadSequence.current)return false;
       if (postsError) throw postsError;
 
       const rows = (databasePosts ?? []) as DatabasePost[];
+      pageOffset.current = pageStart + rows.length;
+      setHasMorePosts(rows.length === PAGE_SIZE);
 
       if (rows.length === 0) {
-        setPosts([]);setError("");
-        setVotes({});setVotesReady(true);
+        if (reset) { setPosts([]); setVotes({}); }
+        setError(""); setVotesReady(true);
         return true;
       }
 
@@ -209,15 +212,17 @@ export default function CommunityPage() {
         };
       });
 
-      setError("");setPosts(loadedPosts);
-      setVotes(currentVotes);setVotesReady(true);return true;
+      setError("");
+      setPosts((previous) => reset ? loadedPosts : [...previous, ...loadedPosts]);
+      setVotes((previous) => reset ? currentVotes : { ...previous, ...currentVotes });
+      setVotesReady(true);return true;
     } catch (err) {
       if(sequence!==loadSequence.current)return false;
       console.error("Error loading community posts:", err);
       const code=typeof err==="object"&&err&&"code" in err?String(err.code):"network";
       setError(`Couldn't load the community feed (${code}). Please retry; if it persists, check your connection.`);
     } finally {
-      if(sequence===loadSequence.current)setLoading(false);
+      if(sequence===loadSequence.current) { setLoading(false); setLoadingMore(false); }
     }
   }, []);
 
