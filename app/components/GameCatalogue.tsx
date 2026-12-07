@@ -130,7 +130,7 @@ const platformOptions = [
   ...PLATFORMS.map((value) => ({ value, label: PLATFORM_INFO[value].label })),
 ];
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 24;
 
 function normalizeSteamAppId(value: unknown): string {
   return String(value ?? "").trim();
