@@ -8,7 +8,7 @@ type EmojiOption = { emoji: string; name: string };
 type Category = { id: string; label: string; icon: string; emojis: EmojiOption[] };
 const make = (items: string): EmojiOption[] => {
   const seen = new Set<string>();
-  return items.split(" ").filter(Boolean).flatMap((item) => {
+  return items.trim().split(/\\s+(?=\\S+\\|)/).filter(Boolean).flatMap((item) => {
     const [emoji, ...words] = item.split("|");
     if (!emoji || seen.has(emoji)) return [];
     seen.add(emoji);
