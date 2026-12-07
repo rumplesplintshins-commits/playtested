@@ -6,10 +6,15 @@ import { createClient } from "@/lib/supabase";
 type Reaction = { emoji: string; reaction_count: number; reacted_by_me: boolean };
 type EmojiOption = { emoji: string; name: string };
 type Category = { id: string; label: string; icon: string; emojis: EmojiOption[] };
-const make = (items: string): EmojiOption[] => items.split(" ").map((item) => {
-  const [emoji, ...words] = item.split("|");
-  return { emoji, name: words.join(" ") };
-});
+const make = (items: string): EmojiOption[] => {
+  const seen = new Set<string>();
+  return items.split(" ").filter(Boolean).flatMap((item) => {
+    const [emoji, ...words] = item.split("|");
+    if (!emoji || seen.has(emoji)) return [];
+    seen.add(emoji);
+    return [{ emoji, name: words.join(" ") }];
+  });
+};
 const CATEGORIES: Category[] = [
   { id: "smileys", label: "Smileys & emotion", icon: "😀", emojis: make(`
 😀|grinning face 😃|big eyes smile 😄|smiling eyes 😁|beaming 😆|laugh squint 😅|sweat smile 🤣|rofl 😂|joy tears 🙂|slight smile 🙃|upside down 😉|wink 😊|blush 😇|angel 🥰|love hearts 😍|heart eyes 🤩|star struck 😘|kiss 😋|yum 😜|tongue 🤪|zany 🤗|hug 🤭|giggle 🫢|gasp 🫣|peek 🤫|shush 🤔|thinking 🫡|salute 🤐|zip mouth 🤨|raised eyebrow 😐|neutral 😏|smirk 🙄|eye roll 😬|grimace 😌|relieved 😴|sleep 😷|mask 🤒|sick 🤢|nauseated 🤮|vomit 🥵|hot 🥶|cold 🥴|woozy 🤯|mind blown 🤠|cowboy 🥳|party 😎|cool 🤓|nerd 😕|confused 😟|worried 🙁|sad 😮|surprised 😳|flushed 🥺|pleading 🥹|tears 😢|cry 😭|sob 😱|scream 😤|triumph 😡|angry 🤬|swearing 😈|devil 💀|skull ☠️|crossbones 💩|poop 🤡|clown 👻|ghost 👽|alien 👾|space invader 🤖|robot 🎃|pumpkin 😺|cat smile 🙈|see no evil 🙉|hear no evil 🙊|speak no evil 💋|kiss mark 💯|hundred perfect 💥|boom 💫|dizzy 💦|sweat 💨|dash 💬|speech bubble 💤|zzz
@@ -76,7 +81,7 @@ export default function FeaturedStreamerReactions({ slug }: { slug: string }) {
     return () => { active = false; };
   }, [slug]);
 
-  const allEmojis = useMemo(() => CATEGORIES.flatMap((category) => category.emojis), []);
+  const allEmojis = useMemo(() => Array.from(new Map(CATEGORIES.flatMap((category) => category.emojis).map((item) => [item.emoji, item])).values()), []);
   const recentOptions = useMemo(() => recentEmojis.map((emoji) => allEmojis.find((item) => item.emoji === emoji) ?? { emoji, name: "recent emoji" }), [allEmojis, recentEmojis]);
   const filteredOptions = useMemo(() => {
     const term = search.trim().toLowerCase();
