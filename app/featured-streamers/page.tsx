@@ -47,13 +47,14 @@ export default function FeaturedStreamersPage() {
                 </svg>
                 Featured streamer
               </span>
-              <FeaturedStreamerProgress />
               <h2 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-bold text-white sm:text-4xl">Duke of Spook</h2>
               <p className="mt-3 max-w-3xl text-base leading-7 text-zinc-300">
                 Just a loot goblin who likes to play games and chat. I mainly play looter shooters, but I like a variety of games.
               </p>
             </div>
           </div>
+
+          <FeaturedStreamerProgress />
 
           <div className="mt-7 overflow-hidden rounded-xl border border-violet-500/60">
             <div className="relative aspect-[2.5/1] w-full">
