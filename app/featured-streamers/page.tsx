@@ -78,7 +78,7 @@ export default function FeaturedStreamersPage() {
       </div>
       </article>
 
-      <section className="mx-auto mt-8 w-full max-w-7xl rounded-2xl px-4 sm:px-6 border border-white/10 bg-white/[0.025] p-6 sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-8">
+      <section className="mx-auto mt-8 mb-12 w-full max-w-7xl rounded-2xl px-4 sm:px-6 border border-white/10 bg-white/[0.025] p-6 sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-8">
         <div>
           <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-white">Are you a streamer?</h2>
           <p className="mt-2 max-w-2xl leading-6 text-zinc-300">Stream indie games, playtest new builds and help more developers get feedback. Want to be featured on Playtested? Get in touch.</p>
