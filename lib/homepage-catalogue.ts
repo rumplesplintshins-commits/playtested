@@ -9,7 +9,7 @@ async function loadHomepageCatalogue(): Promise<Omit<HomepageCatalogueSeed, "err
 
   const { data, error } = await publicProfileClient().rpc("get_public_catalogue", {
     p_page: 1,
-    p_page_size: 12,
+    p_page_size: 24,
     p_search: "",
     p_genre: "All genres",
     p_verification: "All verification statuses",
