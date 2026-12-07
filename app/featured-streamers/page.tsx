@@ -1,9 +1,39 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import { publicMetadata } from "@/lib/seo";
 import SiteHeader from "../components/SiteHeader";
 
 const twitchUrl = "https://www.twitch.tv/thedukeof_spook";
+const twitchProfileUrl = "https://banner.yt/api/v2/profile/twitch/thedukeof_spook";
+
+type TwitchArtwork = {
+  images?: {
+    avatar?: string;
+    banner?: string;
+  };
+};
+
+async function getTwitchArtwork(): Promise<{ avatar: string; banner: string }> {
+  const fallback = {
+    avatar: "https://banner.yt/twitch/thedukeof_spook/avatar.webp",
+    banner: "https://banner.yt/twitch/thedukeof_spook.webp",
+  };
+
+  try {
+    const response = await fetch(twitchProfileUrl, {
+      next: { revalidate: 43200 },
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok) return fallback;
+
+    const profile = (await response.json()) as TwitchArtwork;
+    return {
+      avatar: profile.images?.avatar || fallback.avatar,
+      banner: profile.images?.banner || fallback.banner,
+    };
+  } catch {
+    return fallback;
+  }
+}
 
 export const metadata: Metadata = publicMetadata(
   "Featured Streamers | Playtested",
@@ -11,7 +41,9 @@ export const metadata: Metadata = publicMetadata(
   "/featured-streamers"
 );
 
-export default function FeaturedStreamersPage() {
+export default async function FeaturedStreamersPage() {
+  const artwork = await getTwitchArtwork();
+
   return (
     <main className="min-h-screen bg-[#090b0a] text-zinc-100">
       <SiteHeader />
@@ -28,13 +60,11 @@ export default function FeaturedStreamersPage() {
         <div className="p-5 sm:p-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
             <div className="relative mx-auto aspect-square w-40 shrink-0 overflow-hidden rounded-2xl border-2 border-violet-500 sm:mx-0 sm:w-48">
-              <Image
-                src="/images/streamers/duke-of-spook-profile.webp"
-                alt="Duke of Spook profile artwork"
-                fill
-                sizes="(max-width: 640px) 160px, 192px"
-                className="object-contain"
-                priority
+              <img
+                src={artwork.avatar}
+                alt="Duke of Spook Twitch profile picture"
+                className="h-full w-full object-contain"
+                referrerPolicy="no-referrer"
               />
             </div>
             <div className="min-w-0">
@@ -48,13 +78,11 @@ export default function FeaturedStreamersPage() {
 
           <div className="mt-7 overflow-hidden rounded-xl border border-violet-500/60">
             <div className="relative aspect-[2.5/1] w-full">
-              <Image
-                src="/images/streamers/duke-of-spook-banner.webp"
-                alt="Duke of Spook channel banner"
-                fill
-                sizes="(max-width: 768px) 100vw, 1200px"
-                className="object-cover"
-                priority
+              <img
+                src={artwork.banner}
+                alt="Duke of Spook Twitch channel banner"
+                className="h-full w-full object-cover"
+                referrerPolicy="no-referrer"
               />
             </div>
           </div>
