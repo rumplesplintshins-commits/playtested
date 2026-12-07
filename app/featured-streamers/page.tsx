@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { publicMetadata } from "@/lib/seo";
+import SiteHeader from "../components/SiteHeader";
 
 const twitchUrl = "https://www.twitch.tv/thedukeof_spook";
 
@@ -12,8 +13,9 @@ export const metadata: Metadata = publicMetadata(
 
 export default function FeaturedStreamersPage() {
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
-      <section className="mb-8 max-w-3xl">
+    <main className="min-h-screen bg-[#090b0a] text-zinc-100">
+      <SiteHeader />
+      <section className="mx-auto mb-8 w-full max-w-7xl px-4 pt-10 sm:px-6 sm:pt-14"> className="mb-8 max-w-3xl">
         <p className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-[#77f29b]">Playtested community</p>
         <h1 className="font-[family-name:var(--font-display)] text-4xl font-bold tracking-wide text-white sm:text-5xl">Featured Streamers</h1>
         <p className="mt-4 text-base leading-7 text-zinc-300 sm:text-lg">
@@ -21,7 +23,8 @@ export default function FeaturedStreamersPage() {
         </p>
       </section>
 
-      <article className="overflow-hidden rounded-2xl border border-[#77f29b]/70 bg-gradient-to-br from-[#101a14] via-[#0c110e] to-[#100b18] shadow-[0_0_35px_rgba(119,242,155,0.06)]">
+      <article className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+      <div className="overflow-hidden rounded-2xl border border-[#77f29b]/70 bg-gradient-to-br from-[#101a14] via-[#0c110e] to-[#100b18] shadow-[0_0_35px_rgba(119,242,155,0.06)]">
         <div className="p-5 sm:p-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
             <div className="relative mx-auto aspect-square w-40 shrink-0 overflow-hidden rounded-2xl border-2 border-violet-500 sm:mx-0 sm:w-48">
@@ -73,14 +76,15 @@ export default function FeaturedStreamersPage() {
             </a>
           </div>
         </div>
+      </div>
       </article>
 
-      <section className="mt-8 rounded-2xl border border-white/10 bg-white/[0.025] p-6 sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-8">
+      <section className="mx-auto mt-8 w-full max-w-7xl rounded-2xl px-4 sm:px-6 border border-white/10 bg-white/[0.025] p-6 sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-8">
         <div>
           <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-white">Are you a streamer?</h2>
-          <p className="mt-2 max-w-2xl leading-6 text-zinc-300">Stream indie games, playtest new builds and help more developers get feedback. Get in touch if you would like to be featured on Playtested.</p>
+          <p className="mt-2 max-w-2xl leading-6 text-zinc-300">Stream indie games, playtest new builds and help more developers get feedback. Want to be featured on Playtested? Get in touch.</p>
         </div>
-        <p className="mt-5 shrink-0 text-sm font-semibold text-[#77f29b] sm:mt-0">More featured creators coming soon</p>
+        <a href="mailto:support@playtested.co.uk?subject=Featured%20Streamer%20Enquiry" className="mt-5 inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-[#77f29b] transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#77f29b] sm:mt-0">Get in touch about being featured <span aria-hidden="true">↗</span></a>
       </section>
     </main>
   );
