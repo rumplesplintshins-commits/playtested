@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "../../components/SiteHeader";
 import { createClient } from "@/lib/supabase";
+import CommunityPostReactions from "@/app/components/CommunityPostReactions";
 
 type DiscussionPost = {
   id: number;
@@ -263,6 +264,8 @@ export default function CommunityDiscussion({
               <p className="mt-5 whitespace-pre-wrap text-sm leading-7 text-zinc-300 sm:text-base">
                 {post.body}
               </p>
+
+              <CommunityPostReactions postId={post.id} />
 
               <div className="mt-6 border-t border-white/[0.08] pt-4 text-sm text-zinc-500">
                 {comments.length} {comments.length === 1 ? "comment" : "comments"}
