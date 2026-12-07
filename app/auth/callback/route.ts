@@ -79,7 +79,7 @@ export async function GET(request: Request) {
           if (roleError) return NextResponse.redirect(new URL(confirmationFailurePath(next), origin));
         }
 
-        if (isNewUser && referralSlug) {
+        if ((isNewUser || metadata.streamer_referral_slug === referralSlug) && referralSlug) {
           // Only new accounts are attributed; returning users cannot overwrite an earlier referral.
           await supabase.rpc("record_streamer_signup", { p_slug: referralSlug });
         }
