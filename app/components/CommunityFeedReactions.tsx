@@ -58,6 +58,7 @@ export function CommunityFeedReactionBar({ postId }: { postId: number }) {
   const [category, setCategory] = useState("smileys");
   const [search, setSearch] = useState("");
   const [recent, setRecent] = useState<string[]>([]);
+  const [showAllReactions, setShowAllReactions] = useState(false);
   const pickerRef = React.useRef<HTMLDivElement>(null);
   const { rows, userId, toggle } = context ?? { rows: [], userId: null, toggle: async () => {} };
 
@@ -107,12 +108,17 @@ export function CommunityFeedReactionBar({ postId }: { postId: number }) {
     setOpen(true);
   }
 
+  const sortedReactions = [...summaries.entries()].sort((a,b) => b[1].count-a[1].count || a[0].localeCompare(b[0]));
+  const visibleReactions = showAllReactions ? sortedReactions : sortedReactions.slice(0, 4);
+  const hiddenReactionCount = Math.max(0, sortedReactions.length - 4);
+
   return <div className="relative mt-4" ref={pickerRef}>
     <div className="flex flex-wrap items-center gap-2">
-      {[...summaries.entries()].sort((a,b) => b[1].count-a[1].count).map(([emoji,item]) =>
+      {visibleReactions.map(([emoji,item]) =>
         <button key={emoji} type="button" onClick={() => void toggle(postId,emoji)} aria-pressed={item.mine} title={item.mine ? "Remove your reaction" : "React"} className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-sm transition ${item.mine ? "border-[#77f29b]/70 bg-[#77f29b]/15 text-white" : "border-white/10 bg-white/[0.04] text-zinc-300 hover:border-[#77f29b]/40"}`}>
           <span>{emoji}</span><span className="text-xs font-semibold tabular-nums">{item.count}</span>
         </button>)}
+      {hiddenReactionCount > 0 && <button type="button" onClick={() => setShowAllReactions(value => !value)} aria-expanded={showAllReactions} className="inline-flex min-h-8 items-center rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-zinc-400 transition hover:border-[#77f29b]/40 hover:text-[#77f29b]">{showAllReactions ? "Show less" : "+" + hiddenReactionCount + " more"}</button>}
       <button type="button" onClick={openPicker} aria-expanded={open} aria-label={open ? "Close emoji picker" : "Add a reaction"} className="flex h-8 w-8 items-center justify-center rounded-lg border border-dashed border-[#77f29b]/40 text-lg text-[#77f29b] hover:bg-[#77f29b]/10">{open ? "×" : "+"}</button>
     </div>
     {open && <div role="dialog" aria-label="Choose a reaction" className="absolute left-0 z-30 mt-2 w-[min(22rem,calc(100vw-3rem))] overflow-hidden rounded-xl border border-white/10 bg-[#171b19] shadow-2xl">
