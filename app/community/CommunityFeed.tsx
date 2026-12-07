@@ -8,6 +8,28 @@ import SiteHeader from "@/app/components/SiteHeader";
 import { createClient } from "@/lib/supabase";
 import { CommunityFeedReactionBar, CommunityFeedReactionsProvider } from "@/app/components/CommunityFeedReactions";
 
+function hasSuspiciousSpecialCharacters(value: string) {
+  return (
+    /\\\\(?:n|r|t|u[0-9a-f]{4}|x[0-9a-f]{2})/i.test(value) ||
+    /[^\\p{L}\\p{N}\\s]{4,}/u.test(value) ||
+    /([^\\p{L}\\p{N}\\s])\\1{2,}/u.test(value) ||
+    /[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/.test(value)
+  );
+}
+
+const SPECIAL_CHARACTER_HELP =
+  "Please remove grouped special characters or escaped formatting (for example, \\n\\n) and use normal line breaks instead.";
+
+function hasSuspiciousSpecialCharacters(value: string) {
+  return /\\(?:n|r|t|u[0-9a-f]{4}|x[0-9a-f]{2})/i.test(value) ||
+    /[^\p{L}\p{N}\s]{4,}/u.test(value) ||
+    /([^\p{L}\p{N}\s])\1{2,}/u.test(value) ||
+    /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(value);
+}
+
+const SPECIAL_CHARACTER_HELP =
+  "Please remove grouped special characters or escaped formatting (for example, literal backslash-n sequences) and use normal line breaks instead.";
+
 type Post = {
   id: number;
   community: string;
@@ -296,6 +318,16 @@ export default function CommunityPage() {
     const body = newBody.trim();
 
     if (!title || !body || creatingPost) return;
+
+    if (hasSuspiciousSpecialCharacters(title) || hasSuspiciousSpecialCharacters(body)) {
+      setError(SPECIAL_CHARACTER_HELP);
+      return;
+    }
+
+    if (hasSuspiciousSpecialCharacters(title) || hasSuspiciousSpecialCharacters(body)) {
+      setError(SPECIAL_CHARACTER_HELP);
+      return;
+    }
 
     const supabase = createClient();
 
