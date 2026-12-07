@@ -9,7 +9,7 @@ create table if not exists public.m27_streamer_xp_awards (
   user_id uuid not null references auth.users(id) on delete cascade,
   xp_amount integer not null check (xp_amount > 0),
   award_type text not null check (award_type in ('featured_welcome','referred_registration')),
-  source_user_id uuid references auth.users(id) on delete set null,
+  source_user_id uuid not null references auth.users(id) on delete cascade,
   description text not null,
   created_at timestamptz not null default now(),
   unique(streamer_slug,award_type,source_user_id)
@@ -66,7 +66,7 @@ begin
   end if;
   update public.m27_streamer_partners set claimed_user_id=target_id where slug=partner.slug;
   update public.profiles set roles=array(select distinct unnest(coalesce(roles,'{}'::text[])||array['featured_streamer'])) where id=target_id;
-  perform public._award_streamer_xp(partner.slug,target_id,50,'featured_welcome',null,'Welcome to Featured Streamers!');
+  perform public._award_streamer_xp(partner.slug,target_id,50,'featured_welcome',target_id,'Welcome to Featured Streamers!');
   return true;
 end;
 $function$;
