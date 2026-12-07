@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase";
 
 type Reaction = { emoji: string; reaction_count: number; reacted_by_me: boolean };
 type EmojiOption = { emoji: string; name: string };
-type Category = { id: string; label: string; icon: string; emojis: EmojiOption[] };
+export type Category = { id: string; label: string; icon: string; emojis: EmojiOption[] };
 const make = (items: string): EmojiOption[] => {
   const seen = new Set<string>();
   return items.trim().split(/\s+(?=\S+\|)/).filter(Boolean).flatMap((item) => {
@@ -15,7 +15,7 @@ const make = (items: string): EmojiOption[] => {
     return [{ emoji, name: words.join(" ") }];
   });
 };
-const CATEGORIES: Category[] = [
+export const CATEGORIES: Category[] = [
   { id: "smileys", label: "Smileys & emotion", icon: "😀", emojis: make(`
 😀|grinning face 😃|big eyes smile 😄|smiling eyes 😁|beaming 😆|laugh squint 😅|sweat smile 🤣|rofl 😂|joy tears 🙂|slight smile 🙃|upside down 😉|wink 😊|blush 😇|angel 🥰|love hearts 😍|heart eyes 🤩|star struck 😘|kiss 😋|yum 😜|tongue 🤪|zany 🤗|hug 🤭|giggle 🫢|gasp 🫣|peek 🤫|shush 🤔|thinking 🫡|salute 🤐|zip mouth 🤨|raised eyebrow 😐|neutral 😏|smirk 🙄|eye roll 😬|grimace 😌|relieved 😴|sleep 😷|mask 🤒|sick 🤢|nauseated 🤮|vomit 🥵|hot 🥶|cold 🥴|woozy 🤯|mind blown 🤠|cowboy 🥳|party 😎|cool 🤓|nerd 😕|confused 😟|worried 🙁|sad 😮|surprised 😳|flushed 🥺|pleading 🥹|tears 😢|cry 😭|sob 😱|scream 😤|triumph 😡|angry 🤬|swearing 😈|devil 💀|skull ☠️|crossbones 💩|poop 🤡|clown 👻|ghost 👽|alien 👾|space invader 🤖|robot 🎃|pumpkin 😺|cat smile 🙈|see no evil 🙉|hear no evil 🙊|speak no evil 💋|kiss mark 💯|hundred perfect 💥|boom 💫|dizzy 💦|sweat 💨|dash 💬|speech bubble 💤|zzz
 `) },
