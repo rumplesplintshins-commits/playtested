@@ -39,7 +39,13 @@ export default function FeaturedStreamersPage() {
               />
             </div>
             <div className="min-w-0">
-              <span className="inline-flex rounded-full border border-violet-500/50 bg-violet-500/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-violet-200">Featured streamer</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/50 bg-violet-500/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-violet-200">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">
+                  <path d="m2 7 5 5 5-7 5 7 5-5-2 13H4L2 7Z" />
+                  <path d="M8 21h8" />
+                </svg>
+                Featured streamer
+              </span>
               <h2 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-bold text-white sm:text-4xl">Duke of Spook</h2>
               <p className="mt-3 max-w-3xl text-base leading-7 text-zinc-300">
                 Just a loot goblin who likes to play games and chat. I mainly play looter shooters, but I like a variety of games.
