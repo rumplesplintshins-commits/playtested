@@ -8,8 +8,8 @@ export type TesterTipFeeRule = {
 };
 
 export function calculateTesterTipFeePence(tipAmountPence: number, rules: TesterTipFeeRule[], countrySurchargePence = 0) {
-  if (!Number.isSafeInteger(tipAmountPence) || tipAmountPence < 500 || tipAmountPence > 3000) {
-    throw new Error("Choose a tip between £5 and £30.");
+  if (!Number.isSafeInteger(tipAmountPence) || tipAmountPence < 300 || tipAmountPence > 3000) {
+    throw new Error("Choose a tip between £3 and £30.");
   }
   if (!rules.length) throw new Error("Tester tip fees are not configured.");
   if (!Number.isSafeInteger(countrySurchargePence) || countrySurchargePence < 0) throw new Error("The country fee adjustment is invalid.");
