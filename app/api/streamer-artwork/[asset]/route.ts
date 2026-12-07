@@ -5,8 +5,6 @@ const TWITCH_ARTWORK_URLS = {
 
 type ArtworkAsset = keyof typeof TWITCH_ARTWORK_URLS;
 
-export const revalidate = 3600;
-
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ asset: string }> }
