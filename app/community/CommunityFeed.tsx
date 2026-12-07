@@ -50,11 +50,14 @@ export default function CommunityPage() {
   const router = useRouter();
 
   const [posts, setPosts] = useState<Post[]>([]);
-  const [visiblePostCount, setVisiblePostCount] = useState(6);
+  const [hasMorePosts, setHasMorePosts] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const pageOffset = useRef(0);
+  const PAGE_SIZE = 20;
   const [votes, setVotes] = useState<Record<number, number>>({});
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState("Hot");
+  const [sort, setSort] = useState("New");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [userId, setUserId] = useState<string | null>(null);
@@ -70,10 +73,13 @@ export default function CommunityPage() {
   const [newBody, setNewBody] = useState("");
   const [creatingPost, setCreatingPost] = useState(false);
 
-  const loadPosts = useCallback(async () => {
+  const loadPosts = useCallback(async (reset = true) => {
     const sequence=++loadSequence.current;
+    const pageStart = reset ? 0 : pageOffset.current;
+    if (reset) { pageOffset.current = 0; setHasMorePosts(true); setLoading(true); }
+    else setLoadingMore(true);
     const epoch=accountEpoch.current;
-    setVotesReady(false);setLoading(true);
+    if (reset) setVotesReady(false);
     const supabase = createClient();
 
     try {
