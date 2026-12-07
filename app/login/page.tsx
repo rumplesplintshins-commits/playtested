@@ -35,7 +35,7 @@ function confirmationCallback(nextPath: string, referralSlug: string | null) {
   return url.toString();
 }
 
-function SignupConfirmation({ email, nextPath }: { email: string; nextPath: string }) {
+function SignupConfirmation({ email, nextPath, referralSlug }: { email: string; nextPath: string; referralSlug: string | null }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const sending = useRef(false);
   const [deadline, setDeadline] = useState(() => Date.now() + resendCooldownSeconds * 1000);
@@ -62,7 +62,7 @@ function SignupConfirmation({ email, nextPath }: { email: string; nextPath: stri
     setError("");
     try {
       const { error } = await createClient().auth.resend({
-        type: "signup", email, options: { emailRedirectTo: confirmationCallback(nextPath, null) },
+        type: "signup", email, options: { emailRedirectTo: confirmationCallback(nextPath, referralSlug) },
       });
       if (error?.status === 429) {
         setError("Too many requests. Wait before trying again.");
@@ -257,7 +257,7 @@ function LoginForm({initialSearch}: {initialSearch: string}) {
       <div className="mx-auto max-w-md">
         <Link href="/" className="text-2xl font-bold tracking-tight">Playtested<span className="text-emerald-400">.</span></Link>
         <div className="mt-10 rounded-2xl border border-slate-800 bg-slate-900 p-8">
-          {confirmationEmail ? <SignupConfirmation email={confirmationEmail} nextPath={nextPath} /> : <>
+          {confirmationEmail ? <SignupConfirmation email={confirmationEmail} nextPath={nextPath} referralSlug={referralSlug} /> : <>
           <h1 className="text-2xl font-bold">{mode === "login" ? "Welcome back" : "Create your account"}</h1>
           <p className="mt-2 text-sm text-slate-400">{mode === "login" ? nextPath.startsWith("/playtest/") ? "Sign in to continue to this community playtest." : "Sign in to your Playtested account." : nextPath.startsWith("/playtest/") ? "Create your account to join this community playtest." : "Choose all the ways you want to use Playtested."}</p>
 
