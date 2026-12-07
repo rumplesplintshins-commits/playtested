@@ -1188,6 +1188,19 @@ export default function AdminSubmissionsPage() {
   ).filter(submission=>[submission.title,submission.developer].some(value=>value.toLocaleLowerCase().includes(submissionSearch.trim().toLocaleLowerCase())))
    .sort((a,b)=>filter==="Needs attention"?needsAttentionPriority(a)-needsAttentionPriority(b)||compareAdminReview(a,b,filter):compareAdminReview(a,b,filter));
 
+  // Keep the detail panel aligned with the active queue/search. Never leave
+  // an out-of-filter submission selected when the admin changes tabs.
+  useEffect(() => {
+    if (filteredSubmissions.length === 0) {
+      if (selectedId !== null) setSelectedId(null);
+      return;
+    }
+
+    if (!filteredSubmissions.some((submission) => submission.id === selectedId)) {
+      setSelectedId(filteredSubmissions[0].id);
+    }
+  }, [filter, submissionSearch, submissions, selectedId]);
+
   const filteredClaims = (
     claimFilter === "All"
       ? claims
