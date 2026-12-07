@@ -10,7 +10,6 @@ import NotificationBell from "./NotificationBell";
 const navLinks = [
   { label: "Home", href: "/" },
   { label: "Community", href: "/community" },
-  { label: "Featured Streamers", href: "/featured-streamers" },
 ];
 
 type SignupRole = "player" | "tester" | "developer";
@@ -197,6 +196,7 @@ export default function SiteHeader() {
     ...(canNavigateDeveloper ? [{ label: "Submit a Game", href: "/submit" }, { label: "My Games", href: "/my-submissions" }] : []),
     ...(canNavigateTester ? [{ label: "Tester Hub", href: carryJourney("/tester", journey) }] : []),
     ...(navigationReady && isAdmin ? [{ label: "Admin Review", href: "/admin/submissions" }] : []),
+    { label: "Featured Streamers", href: "/featured-streamers" },
     ...(navigationReady && loggedIn ? [{ label: "Account", href: "/account" }] : []),
   ];
 
