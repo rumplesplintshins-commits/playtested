@@ -7,6 +7,16 @@ import SiteHeader from "../../components/SiteHeader";
 import { createClient } from "@/lib/supabase";
 import CommunityPostReactions from "@/app/components/CommunityPostReactions";
 
+function hasSuspiciousSpecialCharacters(value: string) {
+  return /\\(?:n|r|t|u[0-9a-f]{4}|x[0-9a-f]{2})/i.test(value) ||
+    /[^\p{L}\p{N}\s]{4,}/u.test(value) ||
+    /([^\p{L}\p{N}\s])\1{2,}/u.test(value) ||
+    /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(value);
+}
+
+const SPECIAL_CHARACTER_HELP =
+  "Please remove grouped special characters or escaped formatting (for example, literal backslash-n sequences) and use normal line breaks instead.";
+
 type DiscussionPost = {
   id: number;
   community: string;
@@ -176,6 +186,11 @@ export default function CommunityDiscussion({
     const body = commentText.trim();
 
     if (!body || !post || submitting) return;
+
+    if (hasSuspiciousSpecialCharacters(body)) {
+      setError(SPECIAL_CHARACTER_HELP);
+      return;
+    }
 
     setSubmitting(true);
     setError("");
