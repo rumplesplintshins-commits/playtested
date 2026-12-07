@@ -3,37 +3,10 @@ import { publicMetadata } from "@/lib/seo";
 import SiteHeader from "../components/SiteHeader";
 
 const twitchUrl = "https://www.twitch.tv/thedukeof_spook";
-const twitchProfileUrl = "https://banner.yt/api/v2/profile/twitch/thedukeof_spook";
-
-type TwitchArtwork = {
-  images?: {
-    avatar?: string;
-    banner?: string;
-  };
+const artwork = {
+  avatar: "https://banner.yt/twitch/thedukeof_spook/avatar.webp",
+  banner: "https://banner.yt/twitch/thedukeof_spook.webp",
 };
-
-async function getTwitchArtwork(): Promise<{ avatar: string; banner: string }> {
-  const fallback = {
-    avatar: "https://banner.yt/twitch/thedukeof_spook/avatar.webp",
-    banner: "https://banner.yt/twitch/thedukeof_spook.webp",
-  };
-
-  try {
-    const response = await fetch(twitchProfileUrl, {
-      next: { revalidate: 43200 },
-      headers: { Accept: "application/json" },
-    });
-    if (!response.ok) return fallback;
-
-    const profile = (await response.json()) as TwitchArtwork;
-    return {
-      avatar: profile.images?.avatar || fallback.avatar,
-      banner: profile.images?.banner || fallback.banner,
-    };
-  } catch {
-    return fallback;
-  }
-}
 
 export const metadata: Metadata = publicMetadata(
   "Featured Streamers | Playtested",
@@ -41,9 +14,7 @@ export const metadata: Metadata = publicMetadata(
   "/featured-streamers"
 );
 
-export default async function FeaturedStreamersPage() {
-  const artwork = await getTwitchArtwork();
-
+export default function FeaturedStreamersPage() {
   return (
     <main className="min-h-screen bg-[#090b0a] text-zinc-100">
       <SiteHeader />
