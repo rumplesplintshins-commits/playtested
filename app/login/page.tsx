@@ -24,9 +24,14 @@ const clientHydrationSnapshot = () => true;
 const serverHydrationSnapshot = () => false;
 const resendCooldownSeconds = 60;
 
-function confirmationCallback(nextPath: string) {
+function validStreamerReferral(value: string | null): string | null {
+  return value && /^[a-z0-9][a-z0-9_-]{0,63}$/i.test(value) ? value.toLowerCase() : null;
+}
+
+function confirmationCallback(nextPath: string, referralSlug: string | null) {
   const url = new URL("/auth/callback", window.location.origin);
   if (nextPath !== "/") url.searchParams.set("next", nextPath);
+  if (referralSlug) url.searchParams.set("ref", referralSlug);
   return url.toString();
 }
 
@@ -57,7 +62,7 @@ function SignupConfirmation({ email, nextPath }: { email: string; nextPath: stri
     setError("");
     try {
       const { error } = await createClient().auth.resend({
-        type: "signup", email, options: { emailRedirectTo: confirmationCallback(nextPath) },
+        type: "signup", email, options: { emailRedirectTo: confirmationCallback(nextPath, null) },
       });
       if (error?.status === 429) {
         setError("Too many requests. Wait before trying again.");
@@ -118,6 +123,7 @@ function LoginForm({initialSearch}: {initialSearch: string}) {
   const [signupRoles, setSignupRoles] = useState<SignupRole[]>(initialUrlState.signupRoles);
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [nextPath] = useState(initialUrlState.nextPath);
+  const [referralSlug] = useState(() => validStreamerReferral(new URLSearchParams(initialSearch).get("ref")));
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [confirmationEmail, setConfirmationEmail] = useState("");
@@ -147,6 +153,7 @@ function LoginForm({initialSearch}: {initialSearch: string}) {
       if (signupRoles.length === 1) params.set("role", signupRoles[0]);
     }
     if (nextPath !== "/") params.set("next", nextPath);
+    if (referralSlug) params.set("ref", referralSlug);
     const query = params.toString();
     window.history.replaceState(null, "", query ? `/login?${query}` : "/login");
   }
@@ -214,12 +221,13 @@ function LoginForm({initialSearch}: {initialSearch: string}) {
           email: normalizedEmail,
           password,
           options: {
-            emailRedirectTo: confirmationCallback(nextPath),
+            emailRedirectTo: confirmationCallback(nextPath, referralSlug),
             data: { signup_roles: signupRoles, age_18_confirmed: true, age_18_confirmed_at: confirmedAt },
           },
         });
         if (error) throw error;
         if (data.session) {
+          if (referralSlug) await supabase.rpc("record_streamer_signup", { p_slug: referralSlug });
           window.location.replace(nextPath);
           return;
         }
@@ -263,7 +271,7 @@ function LoginForm({initialSearch}: {initialSearch: string}) {
 
             {mode === "signup" && <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-700 bg-slate-950/40 p-4"><input type="checkbox" required disabled={loading} checked={ageConfirmed} onChange={(e) => { setAgeConfirmed(e.target.checked); setMessage(""); }} className="mt-1 h-4 w-4 accent-emerald-400"/><span className="text-sm leading-6 text-slate-300">I confirm that I am <strong className="text-white">18 or over</strong> and agree to the <Link href="/terms" className="text-emerald-300 underline underline-offset-4">Terms</Link> and acknowledge the <Link href="/privacy" className="text-emerald-300 underline underline-offset-4">Privacy Notice</Link>.</span></label>}
 
-            <GoogleSignInButton mode={mode} signupRoles={signupRoles} ageConfirmed={ageConfirmed} nextPath={nextPath} loading={loading} setLoading={setLoading} setMessage={setMessage}/>
+            <GoogleSignInButton mode={mode} signupRoles={signupRoles} ageConfirmed={ageConfirmed} nextPath={nextPath} referralSlug={referralSlug} loading={loading} setLoading={setLoading} setMessage={setMessage}/>
 
             <div><label htmlFor="email" className="mb-2 block text-sm font-medium">Email address</label><input id="email" disabled={loading} type="email" autoComplete="email" required value={email} onChange={(e) => { setEmail(e.target.value); setMessage(""); }} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-emerald-400" placeholder="you@example.com"/></div>
             {mode === "login" && confirmationFailed && <div className="space-y-2">
