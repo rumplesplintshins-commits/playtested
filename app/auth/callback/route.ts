@@ -43,6 +43,8 @@ export async function GET(request: Request) {
   const next = getSafeNextPath(searchParams.get("next"));
   const signupRoles = getSignupRoles(searchParams.get("roles"));
   const adultDeclared = searchParams.get("adult") === "1";
+  const referralSlugRaw = searchParams.get("ref");
+  const referralSlug = referralSlugRaw && /^[a-z0-9][a-z0-9_-]{0,63}$/i.test(referralSlugRaw) ? referralSlugRaw.toLowerCase() : null;
 
   if (code) {
     try {
@@ -75,6 +77,11 @@ export async function GET(request: Request) {
         if (signupRoles.length > 0 && (isNewUser || ageGateRequired)) {
           const { error: roleError } = await supabase.rpc("update_my_roles", { p_roles: signupRoles });
           if (roleError) return NextResponse.redirect(new URL(confirmationFailurePath(next), origin));
+        }
+
+        if ((isNewUser || metadata.streamer_referral_slug === referralSlug) && referralSlug) {
+          // Only new accounts are attributed; returning users cannot overwrite an earlier referral.
+          await supabase.rpc("record_streamer_signup", { p_slug: referralSlug });
         }
 
         return NextResponse.redirect(new URL(next, origin));

@@ -2,6 +2,7 @@
 import AdminProInterest from "@/app/components/AdminProInterest";
 import DeveloperGameMetrics from "@/app/components/DeveloperGameMetrics";
 import AdminSteamReferrals from "@/app/components/AdminSteamReferrals";
+import AdminStreamerPerformance from "@/app/components/AdminStreamerPerformance";
 import { useEffect, useState } from "react";
 import SiteHeader from "@/app/components/SiteHeader";
 import {capturedChannel} from "@/lib/acquisition";
@@ -34,7 +35,7 @@ export default function AnalyticsPage() {
   return <main className="min-h-screen bg-[#090b0a] text-zinc-100"><SiteHeader /><article className="mx-auto max-w-6xl px-5 py-10">
     <a href="/admin/submissions" className="text-sm text-emerald-300 underline">Back to submission review</a>
     <h1 className="mt-5 text-3xl font-bold">Visitor &amp; acquisition analytics</h1>
-    <PlatformUsers /><DeveloperGameMetrics/><AdminSteamReferrals/><AdminProInterest/>
+    <PlatformUsers /><DeveloperGameMetrics/><AdminSteamReferrals/><AdminStreamerPerformance/><AdminProInterest/>
     <p className="mt-4 max-w-3xl text-sm leading-6 text-zinc-400">Unique visitors here means distinct consenting browser-tab sessions, renewed after 30 minutes of inactivity. These are approximate visits, not unique people. Returning visitors, multiple tabs/devices and storage clearing can increase counts. Non-consenting visits, privacy signals and recognised bots are excluded; bot filtering is best effort. Times and daily trends use UTC.</p>
     {error && <div role="alert" className="my-5 rounded border border-amber-300/30 p-4"><p>{error}</p><button onClick={() => setRetry(n => n + 1)} className="mt-3 rounded border px-3 py-2">Retry analytics</button></div>}
     {!data && !error && <p role="status" className="mt-5">Loading analytics…</p>}
