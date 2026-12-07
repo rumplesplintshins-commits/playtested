@@ -10,6 +10,7 @@ type Props = {
   signupRoles: SignupRole[];
   ageConfirmed: boolean;
   nextPath: string;
+  referralSlug: string | null;
   loading: boolean;
   setLoading: (loading: boolean) => void;
   setMessage: (message: string) => void;
@@ -26,7 +27,7 @@ function GoogleIcon() {
   );
 }
 
-export default function GoogleSignInButton({ mode, signupRoles, ageConfirmed, nextPath, loading, setLoading, setMessage }: Props) {
+export default function GoogleSignInButton({ mode, signupRoles, ageConfirmed, nextPath, referralSlug, loading, setLoading, setMessage }: Props) {
   async function signInWithGoogle() {
     if (loading) return;
     if (mode === "signup" && signupRoles.length === 0) {
@@ -48,6 +49,7 @@ export default function GoogleSignInButton({ mode, signupRoles, ageConfirmed, ne
       if (mode === "signup") {
         callbackUrl.searchParams.set("roles", signupRoles.join(","));
         callbackUrl.searchParams.set("adult", "1");
+        if (referralSlug) callbackUrl.searchParams.set("ref", referralSlug);
       }
       const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: callbackUrl.toString() } });
       if (error) throw error;
