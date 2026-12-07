@@ -50,11 +50,14 @@ export default function CommunityPage() {
   const router = useRouter();
 
   const [posts, setPosts] = useState<Post[]>([]);
-  const [visiblePostCount, setVisiblePostCount] = useState(6);
+  const [hasMorePosts, setHasMorePosts] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const pageOffset = useRef(0);
+  const PAGE_SIZE = 20;
   const [votes, setVotes] = useState<Record<number, number>>({});
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState("Hot");
+  const [sort, setSort] = useState("New");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [userId, setUserId] = useState<string | null>(null);
@@ -70,10 +73,13 @@ export default function CommunityPage() {
   const [newBody, setNewBody] = useState("");
   const [creatingPost, setCreatingPost] = useState(false);
 
-  const loadPosts = useCallback(async () => {
+  const loadPosts = useCallback(async (reset = true) => {
     const sequence=++loadSequence.current;
+    const pageStart = reset ? 0 : pageOffset.current;
+    if (reset) { pageOffset.current = 0; setHasMorePosts(true); setLoading(true); }
+    else setLoadingMore(true);
     const epoch=accountEpoch.current;
-    setVotesReady(false);setLoading(true);
+    if (reset) setVotesReady(false);
     const supabase = createClient();
 
     try {
@@ -92,16 +98,19 @@ export default function CommunityPage() {
       const { data: databasePosts, error: postsError } = await supabase
         .from("community_posts")
         .select("id, user_id, community, title, body, created_at")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .range(pageStart, pageStart + PAGE_SIZE - 1);
 
       if(sequence!==loadSequence.current)return false;
       if (postsError) throw postsError;
 
       const rows = (databasePosts ?? []) as DatabasePost[];
+      pageOffset.current = pageStart + rows.length;
+      setHasMorePosts(rows.length === PAGE_SIZE);
 
       if (rows.length === 0) {
-        setPosts([]);setError("");
-        setVotes({});setVotesReady(true);
+        if (reset) { setPosts([]); setVotes({}); }
+        setError(""); setVotesReady(true);
         return true;
       }
 
@@ -203,15 +212,17 @@ export default function CommunityPage() {
         };
       });
 
-      setError("");setPosts(loadedPosts);
-      setVotes(currentVotes);setVotesReady(true);return true;
+      setError("");
+      setPosts((previous) => reset ? loadedPosts : [...previous, ...loadedPosts]);
+      setVotes((previous) => reset ? currentVotes : { ...previous, ...currentVotes });
+      setVotesReady(true);return true;
     } catch (err) {
       if(sequence!==loadSequence.current)return false;
       console.error("Error loading community posts:", err);
       const code=typeof err==="object"&&err&&"code" in err?String(err.code):"network";
       setError(`Couldn't load the community feed (${code}). Please retry; if it persists, check your connection.`);
     } finally {
-      if(sequence===loadSequence.current)setLoading(false);
+      if(sequence===loadSequence.current) { setLoading(false); setLoadingMore(false); }
     }
   }, []);
 
@@ -370,12 +381,8 @@ export default function CommunityPage() {
     return result;
   }, [posts, search, selectedCategory, sort]);
 
-  useEffect(() => {
-    setVisiblePostCount(6);
-  }, [search, selectedCategory, sort]);
-
-  const visiblePosts = filteredPosts.slice(0, visiblePostCount);
-  const visiblePostIds = useMemo(() => filteredPosts.slice(0, visiblePostCount).filter(post => post.id > 0).map(post => post.id), [filteredPosts, visiblePostCount]);
+  const visiblePosts = filteredPosts;
+  const visiblePostIds = useMemo(() => filteredPosts.filter(post => post.id > 0).map(post => post.id), [filteredPosts]);
 
   return (
     <main className="min-h-screen bg-[#090b0f] text-white">
@@ -542,7 +549,7 @@ export default function CommunityPage() {
               </div>
 
               <span className="pb-3 text-xs text-gray-500">
-                {filteredPosts.length} posts
+                {filteredPosts.length}{hasMorePosts ? "+" : ""} posts loaded
               </span>
             </div>
 
@@ -720,12 +727,15 @@ export default function CommunityPage() {
                 })}
               </div>
               </CommunityFeedReactionsProvider>
-                {filteredPosts.length > visiblePosts.length && (
+                {hasMorePosts && (
                   <div className="flex justify-center pt-5">
-                    <button type="button" onClick={() => setVisiblePostCount((count) => count + 6)} className="rounded-xl border border-white/15 bg-[#11151c] px-6 py-3 text-sm font-semibold text-gray-200 transition hover:border-[#77f29b]/50 hover:text-[#77f29b]">
-                      Load more posts ({filteredPosts.length - visiblePosts.length} remaining)
+                    <button type="button" disabled={loadingMore} onClick={() => void loadPosts(false)} className="rounded-xl border border-white/15 bg-[#11151c] px-6 py-3 text-sm font-semibold text-gray-200 transition hover:border-[#77f29b]/50 hover:text-[#77f29b] disabled:cursor-wait disabled:opacity-60">
+                      {loadingMore ? "Loading..." : "Load more posts"}
                     </button>
                   </div>
+                )}
+                {!hasMorePosts && filteredPosts.length > 0 && (
+                  <p className="pt-5 text-center text-xs text-gray-500">You are all caught up. You have reached the end of the community feed.</p>
                 )}
               </>
             )}
