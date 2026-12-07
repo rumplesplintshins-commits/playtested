@@ -47,7 +47,7 @@ export default async function FeaturedStreamersPage() {
   return (
     <main className="min-h-screen bg-[#090b0a] text-zinc-100">
       <SiteHeader />
-      <section className="mx-auto mb-8 w-full max-w-7xl px-4 pt-10 sm:px-6 sm:pt-14 max-w-3xl">
+      <section className="mx-auto mb-8 w-full max-w-3xl px-4 pt-10 sm:px-6 sm:pt-14">
         <p className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-[#77f29b]">Playtested community</p>
         <h1 className="font-[family-name:var(--font-display)] text-4xl font-bold tracking-wide text-white sm:text-5xl">Featured Streamers</h1>
         <p className="mt-4 text-base leading-7 text-zinc-300 sm:text-lg">
