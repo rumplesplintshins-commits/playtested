@@ -4,8 +4,8 @@ import SiteHeader from "../components/SiteHeader";
 
 const twitchUrl = "https://www.twitch.tv/thedukeof_spook";
 const artwork = {
-  avatar: "https://banner.yt/twitch/thedukeof_spook/avatar.webp",
-  banner: "https://banner.yt/twitch/thedukeof_spook.webp",
+  avatar: "/api/streamer-artwork/avatar",
+  banner: "/api/streamer-artwork/banner",
 };
 
 export const metadata: Metadata = publicMetadata(
