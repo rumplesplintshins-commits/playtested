@@ -552,6 +552,7 @@ export default function CommunityPage() {
               </div>
             ) : (
               <>
+              <CommunityFeedReactionsProvider postIds={visiblePostIds}>
               <div className="space-y-4">
                 {visiblePosts.map((post) => {
                   const myVote = votes[post.id] ?? 0;
@@ -669,6 +670,8 @@ export default function CommunityPage() {
                             {post.body}
                           </p>
 
+                          {post.id > 0 && <CommunityFeedReactionBar postId={post.id} />}
+
                           <div className="mt-5 flex flex-wrap items-center gap-5 text-xs text-gray-500">
                             {post.id > 0 ? (
                               <Link
@@ -708,6 +711,7 @@ export default function CommunityPage() {
                   );
                 })}
               </div>
+              </CommunityFeedReactionsProvider>
                 {filteredPosts.length > visiblePosts.length && (
                   <div className="flex justify-center pt-5">
                     <button type="button" onClick={() => setVisiblePostCount((count) => count + 6)} className="rounded-xl border border-white/15 bg-[#11151c] px-6 py-3 text-sm font-semibold text-gray-200 transition hover:border-[#77f29b]/50 hover:text-[#77f29b]">
