@@ -12,8 +12,12 @@ export const metadata=publicMetadata(
 );
 export const instant = false;
 
-export default async function Home() {
-  const initialCatalogue = await homepageCatalogueSeed();
+export default async function Home({ searchParams }: { searchParams: Promise<{ ref?: string | string[] }> }) {
+  const [{ ref }, initialCatalogue] = await Promise.all([searchParams, homepageCatalogueSeed()]);
+  const referralSlug = typeof ref === "string" && /^[a-z0-9][a-z0-9_-]{0,63}$/i.test(ref) ? ref.toLowerCase() : null;
+  const testerSignupHref = referralSlug
+    ? `/login?mode=signup&role=tester&next=%2Ftester&ref=${encodeURIComponent(referralSlug)}`
+    : "/login?mode=signup&role=tester&next=/tester";
 
   return (
     <main className="min-h-screen bg-[#090b0a] text-zinc-100">
@@ -52,7 +56,7 @@ export default async function Home() {
               <h2 id="home-testers" className="text-lg font-semibold text-white">Enjoy trying games?</h2>
               <p className="mt-2 text-sm leading-6 text-zinc-400">Sign in to find a game you can test, play it and tell the developer about your experience. You can also receive tips from developers for particularly useful feedback. Useful criticism matters just as much as praise.</p>
               <Link href="/tester" className="mt-5 rounded-lg border border-[#77f29b]/30 px-4 py-3 text-center text-sm font-semibold text-[#77f29b] transition hover:bg-[#77f29b]/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#77f29b]">Find a game to test</Link>
-              <Link href="/login?mode=signup&role=tester&next=/tester" rel="nofollow" className="mt-3 text-center text-sm text-[#77f29b] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4">New here? Join as a tester</Link>
+              <Link href={testerSignupHref} rel="nofollow" className="mt-3 text-center text-sm text-[#77f29b] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4">New here? Join as a tester</Link>
             </section>
           </div>
           <p className="mt-4 text-sm leading-6 text-zinc-400">You can be a developer, a tester, or both. Just looking around? <a href="#discover-games" className="text-[#77f29b] underline underline-offset-4 focus-visible:outline-2">Browse the games below</a>.</p>
