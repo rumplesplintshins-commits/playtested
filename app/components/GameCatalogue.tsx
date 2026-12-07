@@ -3,6 +3,7 @@
 import {assessmentLabel} from "../../lib/review-labels";
 import {catalogueThumbnail} from "../../lib/catalogue-thumbnail";
 import {displayGameTitle} from "@/lib/display-game-title";
+import {decodeHtmlEntities} from "@/lib/decode-html-entities";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {publicRequestCache} from "@/lib/public-request-cache";
@@ -349,12 +350,12 @@ function initialGame(row:PublicCatalogueRow):CatalogueGame {
   return {
     key: row.game_id,
     slug: isImportedSteam ? `steam-${steamAppId}` : `submission-${row.game_id}`,
-    title: displayGameTitle(row.title),
-    developer: row.developer_name ?? "Unknown developer",
-    genre: row.genre ?? "Uncategorised",
-    description: row.description ?? "",
+    title: displayGameTitle(decodeHtmlEntities(row.title)),
+    developer: decodeHtmlEntities(row.developer_name ?? "Unknown developer"),
+    genre: decodeHtmlEntities(row.genre ?? "Uncategorised"),
+    description: decodeHtmlEntities(row.description),
     image: row.image_url ?? "",
-    aiType: row.ai_type ?? "AI use unknown",
+    aiType: decodeHtmlEntities(row.ai_type ?? "AI use unknown"),
     score: Number(row.quality_score ?? 0),
     gameLink: isImportedSteam ? steamStoreUrl(row.game_link, steamAppId) : row.game_link,
     steamAppId,
@@ -477,12 +478,12 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
           slug: isImportedSteam
             ? `steam-${steamAppId}`
             : `submission-${row.game_id}`,
-          title: displayGameTitle(row.title),
-          developer: row.developer_name ?? "Unknown developer",
-          genre: row.genre ?? "Uncategorised",
-          description: row.description ?? "",
+          title: displayGameTitle(decodeHtmlEntities(row.title)),
+          developer: decodeHtmlEntities(row.developer_name ?? "Unknown developer"),
+          genre: decodeHtmlEntities(row.genre ?? "Uncategorised"),
+          description: decodeHtmlEntities(row.description),
           image: row.image_url ?? "",
-          aiType: row.ai_type ?? "AI use unknown",
+          aiType: decodeHtmlEntities(row.ai_type ?? "AI use unknown"),
           score: Number(row.quality_score ?? 0),
           gameLink: isImportedSteam?steamStoreUrl(row.game_link,steamAppId):row.game_link,
           steamAppId,
