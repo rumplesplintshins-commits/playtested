@@ -187,7 +187,11 @@ export default function CommunityPage() {
                 ? "Recommendations"
                 : community === "reviews"
                   ? "Reviews"
-                  : "Discussion",
+                  : community === "feedback"
+                    ? "Feedback"
+                    : community === "testing-advice"
+                      ? "Testing Advice"
+                      : "Discussion",
           author: post.user_id === "1281af8d-0681-4f06-8cfa-9b045b39e883" ? "N" : post.user_id ? authors[post.user_id]?.name || "Community member" : "Community member",
           isOwner: post.user_id === "1281af8d-0681-4f06-8cfa-9b045b39e883",
           time: formatTime(post.created_at),
@@ -327,6 +331,8 @@ export default function CommunityPage() {
     "ai-gaming",
     "recommendations",
     "reviews",
+    "feedback",
+    "testing-advice",
   ];
 
   const filteredPosts = useMemo(() => {
@@ -444,6 +450,8 @@ export default function CommunityPage() {
                   <option value="ai-gaming">AI gaming</option>
                   <option value="recommendations">Recommendations</option>
                   <option value="reviews">Reviews</option>
+                  <option value="feedback">Feedback</option>
+                  <option value="testing-advice">Testing Advice</option>
                 </select>
 
                 <label
@@ -761,6 +769,16 @@ export default function CommunityPage() {
                     name: "Reviews",
                     description: "Share your experiences",
                     value: "reviews",
+                  },
+                  {
+                    name: "Feedback",
+                    description: "Discuss playtests and share game feedback",
+                    value: "feedback",
+                  },
+                  {
+                    name: "Testing Advice",
+                    description: "Tips for better playtesting and useful feedback",
+                    value: "testing-advice",
                   },
                 ].map((item) => (
                   <button
