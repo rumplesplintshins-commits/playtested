@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 import { CATEGORIES } from "@/app/components/FeaturedStreamerReactions";
@@ -55,45 +55,86 @@ export function CommunityFeedReactionsProvider({ postIds, children }: { postIds:
 export function CommunityFeedReactionBar({ postId }: { postId: number }) {
   const context = useContext(FeedReactionsContext);
   const [open, setOpen] = useState(false);
-  const [category, setCategory] = useState("recent");
+  const [category, setCategory] = useState("smileys");
   const [search, setSearch] = useState("");
   const [recent, setRecent] = useState<string[]>([]);
+  const pickerRef = React.useRef<HTMLDivElement>(null);
+  const { rows, userId, toggle } = context ?? { rows: [], userId: null, toggle: async () => {} };
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !pickerRef.current?.contains(event.target)) setOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
   if (!context) return null;
-  const { rows, userId, toggle } = context;
   const summaries = new Map<string, { count: number; mine: boolean }>();
   rows.filter(row => row.post_id === postId).forEach(row => {
     const item = summaries.get(row.emoji) ?? { count: 0, mine: false };
-    item.count += 1; if (row.user_id === userId) item.mine = true;
+    item.count += 1;
+    if (row.user_id === userId) item.mine = true;
     summaries.set(row.emoji, item);
   });
   const emojis = Array.from(new Map(CATEGORIES.flatMap(group => group.emojis).map(item => [item.emoji, item])).values());
   const term = search.trim().toLowerCase();
-  const options = term ? emojis.filter(item => item.name.toLowerCase().includes(term) || item.emoji.includes(term))
-    : category === "recent" ? recent.map(emoji => emojis.find(item => item.emoji === emoji)).filter((item): item is NonNullable<typeof item> => Boolean(item))
-    : CATEGORIES.find(group => group.id === category)?.emojis ?? CATEGORIES[0].emojis;
+  const options = term
+    ? emojis.filter(item => item.name.toLowerCase().includes(term) || item.emoji.includes(term))
+    : category === "recent"
+      ? recent.map(emoji => emojis.find(item => item.emoji === emoji)).filter((item): item is NonNullable<typeof item> => Boolean(item))
+      : CATEGORIES.find(group => group.id === category)?.emojis ?? CATEGORIES[0].emojis;
+
   function openPicker() {
-    try { const saved = JSON.parse(window.localStorage.getItem(RECENT_KEY) || "[]"); setRecent(Array.isArray(saved) ? saved.filter((item: unknown) => typeof item === "string").slice(0,32) : []); } catch { setRecent([]); }
-    setOpen(value => !value);
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(RECENT_KEY) || "[]");
+      setRecent(Array.isArray(saved) ? saved.filter((item: unknown) => typeof item === "string").slice(0, 32) : []);
+    } catch { setRecent([]); }
+    setSearch("");
+    setCategory("smileys");
+    setOpen(true);
   }
-  return <div className="mt-4">
+
+  return <div className="relative mt-4" ref={pickerRef}>
     <div className="flex flex-wrap items-center gap-2">
       {[...summaries.entries()].sort((a,b) => b[1].count-a[1].count).map(([emoji,item]) =>
         <button key={emoji} type="button" onClick={() => void toggle(postId,emoji)} aria-pressed={item.mine} title={item.mine ? "Remove your reaction" : "React"} className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-sm transition ${item.mine ? "border-[#77f29b]/70 bg-[#77f29b]/15 text-white" : "border-white/10 bg-white/[0.04] text-zinc-300 hover:border-[#77f29b]/40"}`}>
           <span>{emoji}</span><span className="text-xs font-semibold tabular-nums">{item.count}</span>
         </button>)}
-      <button type="button" onClick={openPicker} aria-expanded={open} aria-label="Add a reaction" className="flex h-8 w-8 items-center justify-center rounded-lg border border-dashed border-[#77f29b]/40 text-lg text-[#77f29b] hover:bg-[#77f29b]/10">+</button>
+      <button type="button" onClick={openPicker} aria-expanded={open} aria-label={open ? "Close emoji picker" : "Add a reaction"} className="flex h-8 w-8 items-center justify-center rounded-lg border border-dashed border-[#77f29b]/40 text-lg text-[#77f29b] hover:bg-[#77f29b]/10">{open ? "×" : "+"}</button>
     </div>
-    {open && <div className="mt-2 max-w-sm overflow-hidden rounded-xl border border-white/10 bg-[#171b19] shadow-xl">
-      <div className="p-2"><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search emojis" aria-label="Search emojis" className="h-9 w-full rounded-lg border border-white/10 bg-[#090b0a] px-3 text-sm text-white outline-none focus:border-[#77f29b]/60" /></div>
-      <div className="flex gap-1 overflow-x-auto border-y border-white/10 px-2 py-1">
-        <button type="button" onClick={() => {setSearch("");setCategory("recent");}} className="rounded-lg px-2 py-1">◷</button>
-        {CATEGORIES.map(group => <button key={group.id} type="button" title={group.label} onClick={() => {setSearch("");setCategory(group.id);}} className={`rounded-lg px-2 py-1 text-lg ${category===group.id&&!search?"bg-[#77f29b]/15":""}`}>{group.icon}</button>)}
+    {open && <div role="dialog" aria-label="Choose a reaction" className="absolute left-0 z-30 mt-2 w-[min(22rem,calc(100vw-3rem))] overflow-hidden rounded-xl border border-white/10 bg-[#171b19] shadow-2xl">
+      <div className="border-b border-white/10 p-3">
+        <div className="mb-2 flex items-center justify-between">
+          <span className="text-xs font-semibold text-zinc-200">Choose an emoji</span>
+          <span className="text-[11px] text-zinc-500">Click outside or press Esc to close</span>
+        </div>
+        <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search all emojis..." aria-label="Search emojis" className="h-9 w-full rounded-lg border border-white/10 bg-[#090b0a] px-3 text-sm text-white outline-none focus:border-[#77f29b]/60" />
       </div>
-      <div className="grid max-h-44 grid-cols-8 gap-1 overflow-y-auto p-2">
-        {options.map(option => <button key={option.emoji} type="button" title={option.name} aria-label={option.name} onClick={() => void toggle(postId,option.emoji)} className="aspect-square rounded-lg text-xl hover:bg-white/10">{option.emoji}</button>)}
-        {!options.length && <p className="col-span-full py-4 text-center text-xs text-zinc-500">No matching emojis.</p>}
+      <div className="grid grid-cols-5 gap-1 border-b border-white/10 p-2">
+        <button type="button" onClick={() => {setSearch("");setCategory("recent");}} className={`flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] ${category==="recent"&&!search?"bg-[#77f29b]/15 text-[#77f29b]":"text-zinc-400 hover:bg-white/5"}`}><span className="text-base">◷</span>Recent</button>
+        {CATEGORIES.map(group => <button key={group.id} type="button" title={group.label} onClick={() => {setSearch("");setCategory(group.id);}} className={`flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] ${category===group.id&&!search?"bg-[#77f29b]/15 text-[#77f29b]":"text-zinc-400 hover:bg-white/5"}`}><span className="text-base">{group.icon}</span><span className="max-w-full truncate">{group.label.split(" & ")[0]}</span></button>)}
       </div>
-      <div className="flex justify-end border-t border-white/10 p-2"><button type="button" onClick={() => setOpen(false)} className="rounded-lg px-3 py-1 text-xs font-semibold text-[#77f29b]">Done</button></div>
+      <div className="grid max-h-52 grid-cols-8 gap-1 overflow-y-auto p-2">
+        {options.map(option => <button key={option.emoji} type="button" title={option.name} aria-label={option.name} onClick={() => void toggle(postId,option.emoji)} className="aspect-square rounded-lg text-xl transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#77f29b]/60">{option.emoji}</button>)}
+        {!options.length && <p className="col-span-full py-5 text-center text-xs text-zinc-500">{category==="recent"&&!term?"Your recently used emojis will appear here.":"No matching emojis."}</p>}
+      </div>
+      <div className="flex items-center justify-between border-t border-white/10 px-3 py-2">
+        <span className="text-[11px] text-zinc-500">{term ? `${options.length} matches` : category==="recent" ? "Recently used" : CATEGORIES.find(group => group.id===category)?.label}</span>
+        <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#77f29b] transition hover:bg-[#77f29b]/10">Done</button>
+      </div>
     </div>}
   </div>;
 }
