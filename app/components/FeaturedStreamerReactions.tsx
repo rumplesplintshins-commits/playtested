@@ -53,7 +53,13 @@ export default function FeaturedStreamerReactions({ slug }: { slug: string }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("recent");
-  const [recentEmojis, setRecentEmojis] = useState<string[]>([]);
+  const [recentEmojis, setRecentEmojis] = useState<string[]>(() => {
+    try {
+      if (typeof window === "undefined") return [];
+      const stored = window.localStorage.getItem(RECENT_KEY);
+      return stored ? JSON.parse(stored).filter((item: unknown) => typeof item === "string").slice(0, 32) : [];
+    } catch { return []; }
+  });
   const [busyEmoji, setBusyEmoji] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const selectedCount = reactions.filter((r) => r.reacted_by_me).length;
@@ -74,10 +80,6 @@ export default function FeaturedStreamerReactions({ slug }: { slug: string }) {
       if (!error && data) setReactions(data as Reaction[]);
       setLoading(false);
     });
-    try {
-      const stored = window.localStorage.getItem(RECENT_KEY);
-      if (stored) setRecentEmojis(JSON.parse(stored).filter((item: unknown) => typeof item === "string").slice(0, 32));
-    } catch { /* Recent emojis are optional. */ }
     return () => { active = false; };
   }, [slug]);
 

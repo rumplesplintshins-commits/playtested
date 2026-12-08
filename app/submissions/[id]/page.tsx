@@ -112,6 +112,8 @@ export default async function SubmissionPage({
   const listingUpdate=updates?.[0];
   const game={...originalGame,...listingUpdate?.fields};
   const disclosureNotice=listingNotice(listingUpdate);
+  const { data: developerBadges } = await supabase.rpc("get_public_approved_game_developer_badges", { p_approved_game_id: id });
+  const hasFirstTipBadge = Array.isArray(developerBadges) && developerBadges.some((badge: { badge_key?: string }) => badge.badge_key === "first_tester_tip");
 
   const { data: submission } = await supabase
     .from("game_submissions")
@@ -371,6 +373,9 @@ export default async function SubmissionPage({
               <span className="whitespace-nowrap">· {game.genre || "Uncategorised"}</span>
               <span className="whitespace-nowrap">· <span className={platformDisplayName(game.platform) ? "font-medium text-[#b9f9ca]" : "text-zinc-500"}>{platformDisplayName(game.platform) ?? "Platform not listed"}</span></span>
             </div>
+            {hasFirstTipBadge && <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/[0.07] px-3 py-2 text-sm font-semibold text-[#b9f9ca]" aria-label="Playtested First Tester Tip badge">
+              <span aria-hidden="true">🏅</span><span>First Tester Tip</span><span className="text-xs font-normal text-zinc-400">Developer badge</span>
+            </div>}
 
             <p className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-zinc-300">
               {game.description}

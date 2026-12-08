@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 import { CATEGORIES } from "@/app/components/FeaturedStreamerReactions";
@@ -22,8 +22,10 @@ export function CommunityFeedReactionsProvider({ postIds, children }: { postIds:
       supabase.auth.getUser(),
       postIds.length ? supabase.from("community_post_reactions").select("id,post_id,user_id,emoji").in("post_id", postIds) : Promise.resolve({ data: [], error: null })
     ]);
-    setUserId(auth.user?.id ?? null);
-    if (!result.error) setRows((result.data ?? []) as Reaction[]);
+    startTransition(() => {
+      setUserId(auth.user?.id ?? null);
+      if (!result.error) setRows((result.data ?? []) as Reaction[]);
+    });
   }, [postIds]);
 
   useEffect(() => { void refresh(); }, [refresh]);
