@@ -119,3 +119,23 @@ revoke all on function public.handle_developer_tip_rewards() from public,anon,au
 
 notify pgrst,'reload schema';
 commit;
+
+
+-- Public, read-only badge lookup for a claimed Steam game profile.
+create or replace function public.get_public_game_developer_badges(p_imported_game_id uuid)
+returns table(badge_key text, awarded_at timestamptz)
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select b.badge_key, b.awarded_at
+  from public.game_developer_links l
+  join public.imported_games g on g.id = l.imported_game_id and g.catalogue_eligible
+  join public.developer_badges b on b.developer_id = l.developer_id
+  where l.imported_game_id = p_imported_game_id
+    and not public.beta_fixture_hidden(g.id)
+  order by b.awarded_at
+$function$;
+revoke all on function public.get_public_game_developer_badges(uuid) from public;
+grant execute on function public.get_public_game_developer_badges(uuid) to anon, authenticated;
