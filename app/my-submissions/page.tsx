@@ -1098,6 +1098,13 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
     const changes=await listingUpdates(supabase,batch.map(game=>({kind:game.importedGameId?"imported":game.approvedGameId?"approved":"submission",id:(game.importedGameId||game.approvedGameId||game.submissionId)!})));
     for(const game of batch){const update=changes?.find(row=>row.id===(game.importedGameId||game.approvedGameId||game.submissionId));if(update){game.gameTitle=update.fields.title||game.gameTitle;game.developerName=update.fields.developer_name||game.developerName;game.genre=update.fields.genre||game.genre;if(Object.hasOwn(update.fields,"platform"))game.platform=platformOf(update.fields.platform);game.imageUrl=Object.hasOwn(update.fields,"image_url")?update.fields.image_url:game.imageUrl;game.listingNotice=listingNotice(update);}}
   }
+  const { data: firstTipBadge } = await supabase
+    .from("developer_badges")
+    .select("awarded_at")
+    .eq("developer_id", user.id)
+    .eq("badge_key", "first_tester_tip")
+    .maybeSingle();
+
   const developerXp =
     typeof profile.developer_xp === "number"
       ? profile.developer_xp
@@ -1569,7 +1576,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
       </details>);})()};
  })}
  diagnosticsReady={!pulseJobsError}
- extras={<><details open className="group mt-5 overflow-hidden rounded-xl border border-white/10 bg-gradient-to-r from-white/[0.025] to-[#77f29b]/[0.025]">
+ extras={<><details id="developer-experience" open className="group mt-5 scroll-mt-24 overflow-hidden rounded-xl border border-white/10 bg-gradient-to-r from-white/[0.025] to-[#77f29b]/[0.025]">
         <summary className="cursor-pointer list-none px-5 py-5 sm:px-6 sm:py-6">
           <div className="flex items-start justify-between gap-5">
             <div className="min-w-0">
@@ -1663,6 +1670,10 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
           <p className="text-xs leading-5 text-zinc-400 sm:col-span-3">
             Build your Playtested developer experience through validated milestones and meaningful participation.
           </p>
+          {firstTipBadge && <div className="sm:col-span-3 flex flex-wrap items-center gap-3 rounded-lg border border-[#77f29b]/25 bg-[#77f29b]/[0.06] p-4">
+            <span aria-hidden="true" className="text-xl">🏅</span>
+            <div><p className="text-sm font-semibold text-[#9af5b3]">First Tester Tip</p><p className="mt-1 text-xs text-zinc-400">Awarded for supporting your first Playtested tester.</p></div>
+          </div>}
         </div>
       </details></>}
  />;
