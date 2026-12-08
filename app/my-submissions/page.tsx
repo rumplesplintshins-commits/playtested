@@ -1098,12 +1098,13 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
     const changes=await listingUpdates(supabase,batch.map(game=>({kind:game.importedGameId?"imported":game.approvedGameId?"approved":"submission",id:(game.importedGameId||game.approvedGameId||game.submissionId)!})));
     for(const game of batch){const update=changes?.find(row=>row.id===(game.importedGameId||game.approvedGameId||game.submissionId));if(update){game.gameTitle=update.fields.title||game.gameTitle;game.developerName=update.fields.developer_name||game.developerName;game.genre=update.fields.genre||game.genre;if(Object.hasOwn(update.fields,"platform"))game.platform=platformOf(update.fields.platform);game.imageUrl=Object.hasOwn(update.fields,"image_url")?update.fields.image_url:game.imageUrl;game.listingNotice=listingNotice(update);}}
   }
-  const { data: firstTipBadge } = await supabase
+  const { data: firstTipBadges } = await supabase
     .from("developer_badges")
     .select("awarded_at")
     .eq("developer_id", user.id)
     .eq("badge_key", "first_tester_tip")
-    .maybeSingle();
+    .limit(1);
+  const firstTipBadge = Array.isArray(firstTipBadges) ? firstTipBadges[0] ?? null : null;
 
   const developerXp =
     typeof profile.developer_xp === "number"
