@@ -82,7 +82,7 @@ begin
   if v_badge_id is not null then
     perform public._create_notification(
       v_tip.developer_id,'developer_first_tip_badge','New badge: First Tester Tip',
-      'You have earned the First Tester Tip badge. It is now visible on your public game listings.',
+      'You have earned the First Tester Tip badge. You can now see it in your Developer Progression panel.',
       '/my-submissions#developer-experience','submission',v_tip.test_id,
       'developer-tip:badge:first:'||v_tip.developer_id::text
     );
