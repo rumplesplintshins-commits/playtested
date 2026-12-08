@@ -16,7 +16,13 @@ export default function CommunityPostReactions({ postId }: { postId: number }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("recent");
-  const [recent, setRecent] = useState<string[]>([]);
+  const [recent, setRecent] = useState<string[]>(() => {
+    try {
+      if (typeof window === "undefined") return [];
+      const saved = window.localStorage.getItem(RECENT_KEY);
+      return saved ? JSON.parse(saved).filter((item: unknown) => typeof item === "string").slice(0, 32) : [];
+    } catch { return []; }
+  });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -43,10 +49,6 @@ export default function CommunityPostReactions({ postId }: { postId: number }) {
         if (!result.error) setRows((result.data ?? []) as ReactionRow[]);
       });
     });
-    try {
-      const saved = window.localStorage.getItem(RECENT_KEY);
-      if (saved) setRecent(JSON.parse(saved).filter((item: unknown) => typeof item === "string").slice(0, 32));
-    } catch { /* Optional preference only. */ }
     return () => { active = false; };
   }, [postId]);
 
