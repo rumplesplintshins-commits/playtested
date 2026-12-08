@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 import { CATEGORIES } from "@/app/components/FeaturedStreamerReactions";
@@ -38,8 +38,10 @@ export default function CommunityPostReactions({ postId }: { postId: number }) {
       supabase.from("community_post_reactions").select("id,user_id,emoji").eq("post_id", postId).order("created_at", { ascending: true }),
     ]).then(([auth, result]) => {
       if (!active) return;
-      setUserId(auth.data.user?.id ?? null);
-      if (!result.error) setRows((result.data ?? []) as ReactionRow[]);
+      startTransition(() => {
+        setUserId(auth.data.user?.id ?? null);
+        if (!result.error) setRows((result.data ?? []) as ReactionRow[]);
+      });
     });
     try {
       const saved = window.localStorage.getItem(RECENT_KEY);
