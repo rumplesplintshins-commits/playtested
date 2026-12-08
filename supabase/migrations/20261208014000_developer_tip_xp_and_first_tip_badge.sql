@@ -69,7 +69,7 @@ begin
     perform public._create_notification(
       v_tip.developer_id,'developer_tip_xp','Developer XP rewarded',
       'You earned +'||v_xp::text||' Developer XP for tipping a tester. Thank you for supporting the community.',
-      '/my-submissions#developer-experience','submission',v_tip.test_id,
+      '/my-submissions#developer-experience',null,null,
       'developer-tip:xp:'||v_tip.id::text
     );
   end if;
