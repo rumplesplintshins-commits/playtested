@@ -1105,10 +1105,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
     .eq("badge_key", "first_tester_tip")
     .limit(1);
   const firstTipBadge = Array.isArray(firstTipBadges) ? firstTipBadges[0] ?? null : null;
-  // Temporary visual preview for the platform admin; this does not create an award or notification.
-  const isAdminBadgePreview = user.id === "1281af8d-0681-4f06-8cfa-9b045b39e883";
-  const showFirstTipBadge = Boolean(firstTipBadge) || isAdminBadgePreview;
-  const firstTipBadgeAwardedAt = firstTipBadge?.awarded_at ?? (isAdminBadgePreview ? "2026-12-08T08:55:00.000Z" : null);
+  const firstTipBadgeAwardedAt = firstTipBadge?.awarded_at ?? null;
 
   const developerXp =
     typeof profile.developer_xp === "number"
@@ -1675,7 +1672,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
           <p className="text-xs leading-5 text-zinc-400 sm:col-span-3">
             Build your Playtested developer experience through validated milestones and meaningful participation.
           </p>
-          {showFirstTipBadge && firstTipBadgeAwardedAt && <div className="sm:col-span-3 flex flex-col items-center justify-center gap-2 py-5 text-center">
+          {firstTipBadge && firstTipBadgeAwardedAt && <div className="sm:col-span-3 flex flex-col items-center justify-center gap-2 py-5 text-center">
             <img src="/badges/first-tester-tip.svg" alt="First Tester Tip achievement badge" width="112" height="112" className="h-28 w-28 object-contain drop-shadow-[0_0_18px_rgba(245,158,11,0.18)]" />
             <p className="text-sm font-semibold text-zinc-100">First Tester Tip</p>
             <p className="text-xs text-zinc-500">{formatDate(firstTipBadgeAwardedAt)}</p>
