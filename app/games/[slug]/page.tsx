@@ -196,6 +196,8 @@ export default async function GamePage({
 
     const publicLinks=await publicLinkedImportedIds([importedGame.id]);
     const developerLink=publicLinks?.has(importedGame.id)?{relationship:publicLinks.get(importedGame.id)}:null;
+    const { data: developerBadges } = await supabase.rpc("get_public_game_developer_badges", { p_imported_game_id: importedGame.id });
+    const hasFirstTipBadge = Array.isArray(developerBadges) && developerBadges.some((badge: { badge_key?: string }) => badge.badge_key === "first_tester_tip");
     const developerLinkError=publicLinks===null;
 
     if (developerLinkError) {
@@ -585,6 +587,9 @@ export default async function GamePage({
                   <span className="whitespace-nowrap">· {importedGame.genre || "Uncategorised"}</span>
                   <span className="whitespace-nowrap font-medium text-[#b9f9ca]">· Steam</span>
                 </div>
+                {hasFirstTipBadge && <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/[0.07] px-3 py-2 text-sm font-semibold text-[#b9f9ca]" aria-label="Playtested First Tester Tip badge">
+                  <span aria-hidden="true">🏅</span><span>First Tester Tip</span><span className="text-xs font-normal text-zinc-400">Developer badge</span>
+                </div>}
 
                 <p className="mt-6 max-w-3xl text-base leading-8 text-zinc-300">
                   {importedGame.description ||
