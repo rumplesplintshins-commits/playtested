@@ -1,0 +1,121 @@
+begin;
+
+alter table public.notifications drop constraint if exists notifications_kind_check;
+alter table public.notifications add constraint notifications_kind_check check (kind = any(array[
+  'admin_new_submission','admin_feedback_moderation','campaign_completed','studio_invitation',
+  'submission_needs_info','submission_approved','submission_rejected','tester_playtest_available',
+  'tester_feedback_accepted','tester_feedback_useful','tester_feedback_provisional_rejection',
+  'tester_feedback_final_rejection','admin_feedback_dispute','tester_tips_available',
+  'developer_feedback_received','tester_tip_setup_required','admin_tester_tip_setup_required',
+  'developer_tester_tip_payout_ready','tester_campaign_invitation','tester_campaign_invitation_accepted',
+  'tester_campaign_invitation_declined','tester_campaign_invitation_expired',
+  'tester_campaign_invitation_cancelled','tester_tip_received','featured_streamer_xp',
+  'community_post_reply','community_post_upvotes','developer_tip_xp','developer_first_tip_badge'
+]::text[]));
+
+create table if not exists public.developer_badges (
+  id uuid primary key default gen_random_uuid(),
+  developer_id uuid not null references public.profiles(id) on delete cascade,
+  badge_key text not null,
+  source_tip_id uuid not null,
+  awarded_at timestamptz not null default clock_timestamp(),
+  constraint developer_badges_key_check check (badge_key in ('first_tester_tip')),
+  constraint developer_badges_developer_key_unique unique (developer_id,badge_key),
+  constraint developer_badges_source_tip_unique unique (source_tip_id)
+);
+alter table public.developer_badges enable row level security;
+drop policy if exists "Public can view developer badges" on public.developer_badges;
+create policy "Public can view developer badges" on public.developer_badges
+  for select to anon, authenticated using (true);
+grant select on public.developer_badges to anon, authenticated;
+
+create or replace function public.award_developer_tip_rewards(p_tip_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_tip playtested_studios.tester_tips%rowtype;
+  v_xp integer;
+  v_badge_id uuid;
+  v_xp_inserted uuid;
+begin
+  select * into v_tip
+  from playtested_studios.tester_tips
+  where id = p_tip_id and status = 'paid'
+  for update;
+
+  if not found or v_tip.developer_id is null or v_tip.tip_amount_pence < 300 then
+    return;
+  end if;
+
+  -- 10 Developer XP per £1 tipped: £5 = 50 XP, £10 = 100 XP.
+  v_xp := greatest(10, (v_tip.tip_amount_pence / 100) * 10);
+
+  insert into public.developer_xp_awards
+    (developer_id,xp_amount,award_type,source_type,source_id,description)
+  values
+    (v_tip.developer_id,v_xp,'tester_tip','tester_tip',v_tip.id,
+     'Supported a Playtested tester with a £'||to_char(v_tip.tip_amount_pence / 100.0,'FM999990.00')||' tip')
+  on conflict (developer_id,award_type,source_type,source_id) do nothing
+  returning id into v_xp_inserted;
+
+  if v_xp_inserted is not null then
+    update public.profiles
+    set developer_xp = coalesce(developer_xp,0) + v_xp
+    where id = v_tip.developer_id;
+
+    perform public._create_notification(
+      v_tip.developer_id,'developer_tip_xp','Developer XP rewarded',
+      'You earned +'||v_xp::text||' Developer XP for tipping a tester. Thank you for supporting the community.',
+      '/my-submissions#developer-experience','submission',v_tip.test_id,
+      'developer-tip:xp:'||v_tip.id::text
+    );
+  end if;
+
+  insert into public.developer_badges(developer_id,badge_key,source_tip_id)
+  values(v_tip.developer_id,'first_tester_tip',v_tip.id)
+  on conflict (developer_id,badge_key) do nothing
+  returning id into v_badge_id;
+
+  if v_badge_id is not null then
+    perform public._create_notification(
+      v_tip.developer_id,'developer_first_tip_badge','New badge: First Tester Tip',
+      'You have earned the First Tester Tip badge. It is now visible on your public game listings.',
+      '/my-submissions#developer-experience','submission',v_tip.test_id,
+      'developer-tip:badge:first:'||v_tip.developer_id::text
+    );
+  end if;
+end;
+$function$;
+
+create or replace function public.handle_developer_tip_rewards()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if new.status = 'paid' and old.status is distinct from 'paid' then
+    perform public.award_developer_tip_rewards(new.id);
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists developer_tip_rewards_after_paid on playtested_studios.tester_tips;
+create trigger developer_tip_rewards_after_paid
+after update of status on playtested_studios.tester_tips
+for each row execute function public.handle_developer_tip_rewards();
+
+-- Backfill paid tips so the existing successful £5 test payment receives its reward.
+select public.award_developer_tip_rewards(id)
+from playtested_studios.tester_tips
+where status = 'paid' and refunded_amount_pence = 0;
+
+revoke all on function public.award_developer_tip_rewards(uuid) from public,anon,authenticated;
+revoke all on function public.handle_developer_tip_rewards() from public,anon,authenticated;
+
+notify pgrst,'reload schema';
+commit;
