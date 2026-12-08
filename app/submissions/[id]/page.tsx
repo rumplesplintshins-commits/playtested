@@ -113,7 +113,10 @@ export default async function SubmissionPage({
   const game={...originalGame,...listingUpdate?.fields};
   const disclosureNotice=listingNotice(listingUpdate);
   const { data: developerBadges } = await supabase.rpc("get_public_approved_game_developer_badges", { p_approved_game_id: id });
-  const hasFirstTipBadge = Array.isArray(developerBadges) && developerBadges.some((badge: { badge_key?: string }) => badge.badge_key === "first_tester_tip");
+  const firstTipBadge = Array.isArray(developerBadges)
+    ? developerBadges.find((badge: { badge_key?: string }) => badge.badge_key === "first_tester_tip") ?? null
+    : null;
+  const hasFirstTipBadge = Boolean(firstTipBadge);
 
   const { data: submission } = await supabase
     .from("game_submissions")
@@ -373,8 +376,16 @@ export default async function SubmissionPage({
               <span className="whitespace-nowrap">· {game.genre || "Uncategorised"}</span>
               <span className="whitespace-nowrap">· <span className={platformDisplayName(game.platform) ? "font-medium text-[#b9f9ca]" : "text-zinc-500"}>{platformDisplayName(game.platform) ?? "Platform not listed"}</span></span>
             </div>
-            {hasFirstTipBadge && <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/[0.07] px-3 py-2 text-sm font-semibold text-[#b9f9ca]" aria-label="Playtested First Tester Tip badge">
-              <span aria-hidden="true">🏅</span><span>First Tester Tip</span><span className="text-xs font-normal text-zinc-400">Developer badge</span>
+            {hasFirstTipBadge && <div className="mt-4 flex w-full max-w-sm items-center gap-3 rounded-xl border border-amber-300/20 bg-amber-300/[0.045] px-3 py-3" aria-label="Playtested First Tester Tip achievement">
+              <img src="/badges/first-tester-tip.svg" alt="" width="64" height="64" className="h-16 w-16 shrink-0 object-contain" />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-zinc-100">First Tester Tip</p>
+                <p className="mt-1 text-xs text-zinc-400">
+                  {firstTipBadge?.awarded_at
+                    ? new Date(firstTipBadge.awarded_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
+                    : "Developer achievement"}
+                </p>
+              </div>
             </div>}
 
             <p className="mt-3 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-zinc-300">
