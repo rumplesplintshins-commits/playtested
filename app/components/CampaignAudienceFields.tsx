@@ -34,7 +34,7 @@ export function CampaignAudienceFields({ genre, setGenre, onAvailability, enable
     if(!enabled)return null;
     return <fieldset aria-describedby={description} className="my-4 space-y-3 rounded-xl border border-white/10 p-4"><legend>Testing genre</legend>
       <p id={description} className="text-xs leading-5 text-zinc-400">Choose a genre for this campaign, or use the game's existing genre.</p>
-      <label className="block"><select aria-label="Testing genre" className="mt-1 block w-full max-w-full rounded border border-white/15 bg-black p-2" value={genre} onChange={e=>setGenre(e.target.value)}><option value="">Use the game's genre</option>{genre && !GAME_GENRES.some(g => g === genre) && <option value={genre}>Existing genre (unchanged)</option>}{GAME_GENRES.map(g => <option key={g} value={g}>{g}</option>)}</select></label>
+      <label className="block"><select aria-label="Testing genre" className="mt-1 block w-full max-w-full rounded border border-white/15 bg-black p-2" value={genre} onChange={e=>setGenre(e.target.value)}><option value="">Use the game’s genre</option>{genre && !GAME_GENRES.some(g => g === genre) && <option value={genre}>Existing genre (unchanged)</option>}{GAME_GENRES.map(g => <option key={g} value={g}>{g}</option>)}</select></label>
       <div role="status" className={`rounded-lg border p-3 text-sm ${result?.key===key&&!result.available?"border-amber-300/30 text-amber-100":"border-white/10 text-zinc-400"}`}>
         {result?.key===key?result.message:"Checking registered tester availability…"}
         {result?.key===key&&!result.available&&<button type="button" onClick={()=>setRetry(value=>value+1)} className="ml-2 rounded border border-white/20 px-3 py-2 underline">Check again</button>}
