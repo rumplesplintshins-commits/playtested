@@ -2591,7 +2591,7 @@ function PlaytestManager({
   <p className="mt-1 text-xs leading-5 text-zinc-400">Tipping is optional. This lets testers know whether you may be able to reward especially helpful feedback for this campaign.</p>
   <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:gap-6">
     <label className="flex cursor-pointer items-center gap-3 text-sm text-zinc-200"><input type="radio" name="campaignTesterTipBudgetAvailable" value="true" required checked={testerTipBudgetAvailable === true} onChange={() => setTesterTipBudgetAvailable(true)} className="h-4 w-4 accent-[#77f29b]" />Yes, I may tip testers</label>
-    <label className="flex cursor-pointer items-center gap-3 text-sm text-zinc-200"><input type="radio" name="campaignTesterTipBudgetAvailable" value="false" required checked={testerTipBudgetAvailable === false} onChange={() => setTesterTipBudgetAvailable(false)} className="h-4 w-4 accent-[#77f29b]" />No, I don't currently have a tip budget</label>
+    <label className="flex cursor-pointer items-center gap-3 text-sm text-zinc-200"><input type="radio" name="campaignTesterTipBudgetAvailable" value="false" required checked={testerTipBudgetAvailable === false} onChange={() => setTesterTipBudgetAvailable(false)} className="h-4 w-4 accent-[#77f29b]" />No, I don&apos;t currently have a tip budget</label>
   </div>
 </fieldset>
                 <form
@@ -3322,7 +3322,7 @@ function PlaytestManager({
   <p className="mt-1 text-xs leading-5 text-zinc-400">Tipping is optional. This lets testers know whether you may be able to reward especially helpful feedback for this campaign.</p>
   <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:gap-6">
     <label className="flex cursor-pointer items-center gap-3 text-sm text-zinc-200"><input type="radio" name="campaignTesterTipBudgetAvailable" value="true" required checked={testerTipBudgetAvailable === true} onChange={() => setTesterTipBudgetAvailable(true)} className="h-4 w-4 accent-[#77f29b]" />Yes, I may tip testers</label>
-    <label className="flex cursor-pointer items-center gap-3 text-sm text-zinc-200"><input type="radio" name="campaignTesterTipBudgetAvailable" value="false" required checked={testerTipBudgetAvailable === false} onChange={() => setTesterTipBudgetAvailable(false)} className="h-4 w-4 accent-[#77f29b]" />No, I don't currently have a tip budget</label>
+    <label className="flex cursor-pointer items-center gap-3 text-sm text-zinc-200"><input type="radio" name="campaignTesterTipBudgetAvailable" value="false" required checked={testerTipBudgetAvailable === false} onChange={() => setTesterTipBudgetAvailable(false)} className="h-4 w-4 accent-[#77f29b]" />No, I don&apos;t currently have a tip budget</label>
   </div>
 </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
