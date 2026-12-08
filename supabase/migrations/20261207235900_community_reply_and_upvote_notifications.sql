@@ -34,18 +34,18 @@ drop trigger if exists notify_community_post_reply on public.community_comments;
 create trigger notify_community_post_reply after insert on public.community_comments for each row execute function public.notify_community_post_reply();
 
 create or replace function public.notify_community_post_upvote_milestone() returns trigger language plpgsql security definer set search_path='' as $$
-declare v_post_id bigint; v_voter uuid; v_owner uuid; v_title text; v_count integer;
+declare v_post_id bigint; v_owner uuid; v_title text; v_count integer;
 begin
- if tg_op='DELETE' then v_post_id:=old.post_id; v_voter:=old.user_id; else v_post_id:=new.post_id; v_voter:=new.user_id; end if;
+ if tg_op='DELETE' then v_post_id:=old.post_id; else v_post_id:=new.post_id; end if;
  perform pg_advisory_xact_lock(741902,v_post_id::integer);
  select user_id,coalesce(nullif(btrim(title),''),'your post') into v_owner,v_title from public.community_posts where id=v_post_id;
- if v_owner is null or v_owner=v_voter then return coalesce(new,old); end if;
+ if v_owner is null then if tg_op='DELETE' then return old; else return new; end if; end if;
  select count(*)::integer into v_count from public.community_votes where post_id=v_post_id and value=1;
  if v_count in (10,50,100) then
   perform public._create_notification(v_owner,'community_post_upvotes','Your post reached '||v_count::text||' upvotes','"'||left(v_title,100)||'" has reached '||v_count::text||' upvotes.','/community/'||v_post_id::text,null,null,'community:upvotes:'||v_post_id::text||':'||v_count::text);
  end if;
- return coalesce(new,old);
-end; $$;
+ if tg_op='DELETE' then return old; else return new; end if;
+end; $;
 drop trigger if exists notify_community_post_upvote_milestone on public.community_votes;
 create trigger notify_community_post_upvote_milestone after insert or update of value or delete on public.community_votes for each row execute function public.notify_community_post_upvote_milestone();
 
