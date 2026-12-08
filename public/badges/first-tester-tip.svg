@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+<title id="title">First Tester Tip achievement</title>
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4a8"/><stop offset=".28" stop-color="#ffca28"/><stop offset=".62" stop-color="#f59e0b"/><stop offset="1" stop-color="#a95b08"/></linearGradient>
+ <radialGradient id="field" cx=".5" cy=".36" r=".75"><stop stop-color="#7138c8"/><stop offset=".58" stop-color="#32166e"/><stop offset="1" stop-color="#071d35"/></radialGradient>
+ <linearGradient id="coin" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#fff4ad"/><stop offset=".3" stop-color="#ffd54f"/><stop offset=".72" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<circle cx="128" cy="128" r="119" fill="#5b2a05"/>
+<circle cx="128" cy="124" r="116" fill="url(#gold)" stroke="#fff0a6" stroke-width="3"/>
+<circle cx="128" cy="124" r="101" fill="url(#field)" stroke="#9b5b12" stroke-width="4"/>
+<g fill="#fff2a6" filter="url(#glow)"><path d="M55 77l4 12 12 4-12 4-4 12-4-12-12-4 12-4z"/><path d="M195 69l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/><path d="M197 168l4 11 11 4-11 4-4 11-4-11-11-4 11-4z"/><circle cx="80" cy="164" r="2.5"/><circle cx="165" cy="48" r="2.5"/></g>
+<path d="M128 37l7 17 18 1-14 12 5 18-16-10-16 10 5-18-14-12 18-1z" fill="url(#gold)" stroke="#fff0a6" stroke-width="2"/>
+<circle cx="128" cy="132" r="53" fill="#8a4b08" opacity=".6"/>
+<circle cx="128" cy="127" r="50" fill="url(#coin)" stroke="#fff1a3" stroke-width="4"/>
+<circle cx="128" cy="127" r="41" fill="none" stroke="#d97706" stroke-width="2" opacity=".8"/>
+<path d="M128 157s-31-19-31-39c0-17 21-24 31-8 10-16 31-9 31 8 0 20-31 39-31 39z" fill="#fff1a8" stroke="#c27808" stroke-width="4" stroke-linejoin="round"/>
+<path d="M36 119l7 2 2 7 2-7 7-2-7-2-2-7-2 7zM205 112l6 2 2 6 2-6 6-2-6-2-2-6-2 6z" fill="#fff"/>
+</svg>
