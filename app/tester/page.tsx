@@ -458,13 +458,13 @@ function FeedbackForm({
                                   </p>
                                   <div className="mt-4 rounded-lg border border-[#77f29b]/20 bg-black/20 p-3">
                                     <p className="text-sm font-semibold text-[#b9f9ca]">
-                                      Help the developer see a full first playthrough
+                                      Show the developers your full first playthrough
                                     </p>
                                     <p className="mt-1 text-xs leading-5 text-zinc-300">
-                                      Developers especially appreciate a recording of your entire first playthrough, from starting the game onwards. You do not need to speak or add commentary. Gameplay video on its own is genuinely useful.
+                                      A full recording of your first playthrough is a great way to accompany your written feedback. It lets the developers see how the game unfolds for someone experiencing it for the first time. No voice or commentary is needed — just the gameplay.
                                     </p>
                                     <p className="mt-2 text-xs leading-5 text-zinc-400">
-                                      For example, you can use OBS to record the game while you play, with OBS open on a second monitor. When you finish, add a share link in the optional Gameplay recording field below. Please check for personal information and file-sharing permissions before sharing.
+                                      For example, use OBS on a second monitor to record the game while you play. When you finish, add a share link in the optional Gameplay recording field below. Recording and sharing are entirely optional. Before sharing, check for personal information and file permissions.
                                     </p>
                                   </div>
                                 </div>
