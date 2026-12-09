@@ -1912,15 +1912,10 @@ function TesterPage() {
 
                                 <p className="mt-2 text-sm leading-6 text-zinc-400">
                                   {claim.steam_access_key && (accessType === "steam_demo" || accessType === "steam_game")
-                                    ? "A Steam key has been reserved for you. Open Steam, select Add a Game, choose Activate a Product on Steam, and enter the key below."
+                                    ? "A Steam key has been reserved for you. Follow the activation guide beside this test."
                                     : getAccessInstructions(accessType)}
                                 </p>
 
-                                {claim.steam_access_key && (accessType === "steam_demo" || accessType === "steam_game") && (
-                                  <div className="mt-3 rounded-lg border border-[#77f29b]/20 bg-black/20 p-3 text-xs leading-5 text-[#b9f9ca]">
-                                    Your Steam key and illustrated activation guide are shown alongside this test.
-                                  </div>
-                                )}
 
                                 <TrackedAccessLink campaignId={game.submission_id}
                                   href={accessLink}
