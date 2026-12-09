@@ -2326,6 +2326,18 @@ function PlaytestManager({
       return;
     }
 
+    const enteredSteamKeys = steamKeys.slice(0, capacityPolicy?.places ?? 0).map(key => key.trim().toUpperCase()).filter(Boolean);
+    if (enteredSteamKeys.some(key => !/^[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(key))) {
+      setMessage("Check the Steam keys. Use the standard XXXXX-XXXXX-XXXXX format.");
+      setMessageType("error");
+      return;
+    }
+    if (new Set(enteredSteamKeys).size !== enteredSteamKeys.length) {
+      setMessage("Each Steam key must be unique.");
+      setMessageType("error");
+      return;
+    }
+
     if (publish && audienceBlocked) { setMessage(audienceAvailability?.key === selectedAudienceKey ? audienceAvailability.message : "Wait for the tester availability check before publishing."); setMessageType("error"); return; }
     if (publish && includesPlaytestedTesters(audience)) {
       if (developerPlan.loading || developerPlan.error || !developerPlan.data || eligibilityLoading || eligibilityError || !eligibility) {
@@ -2360,7 +2372,7 @@ function PlaytestManager({
       p_publish: publish,
       p_tester_tip_budget_available: testerTipBudgetAvailable,
     };
-    const steamKeysToSave = steamKeys.map(key => key.trim().toUpperCase()).filter(Boolean);
+    const steamKeysToSave = enteredSteamKeys;
     const { data: createdId, error } = steamKeysToSave.length
       ? await supabase.rpc("create_community_playtest_with_steam_keys", { ...rpcArgs, p_steam_keys: steamKeysToSave })
       : await supabase.rpc("create_community_playtest", rpcArgs);
@@ -3197,9 +3209,11 @@ function PlaytestManager({
           </span>
           <select
             value={accessType}
-            onChange={(event) =>
-              setAccessType(event.target.value as PlaytestAccessType)
-            }
+            onChange={(event) => {
+              const nextType = event.target.value as PlaytestAccessType;
+              setAccessType(nextType);
+              if (nextType !== "steam_demo" && nextType !== "steam_game") setSteamKeys([]);
+            }}
             className="mt-2 w-full rounded-lg border border-white/10 bg-[#111412] px-3 py-3 text-sm text-white outline-none focus:border-[#77f29b]"
           >
             <option value="steam_demo">Steam demo</option>
