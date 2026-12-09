@@ -1198,6 +1198,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
                   <div data-start-playtest>
                   <StartPlaytest
                     gameTitle={game.gameTitle}
+                    gameGenre={game.genre === "Genre not listed" ? "" : game.genre}
                     developerName={game.developerName}
                     gameSource={{
                       importedGameId: game.importedGameId,
