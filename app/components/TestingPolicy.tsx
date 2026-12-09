@@ -122,15 +122,207 @@ export function ReservationNotice({expiresAt,now,hours,claimed=false}:{expiresAt
  const remaining=Date.parse(expiresAt)-now;
  return <p role="status" className={`mt-2 text-sm ${remaining<=86400000?'text-amber-200':'text-zinc-400'}`}>{remaining<=0?'Reservation expired. Your draft is kept. Reclaim a place before submitting.':`${remaining<=86400000?'Final 24 hours · ':''}${Math.ceil(remaining/3600000)}h remaining · Submit by ${new Date(expiresAt).toLocaleString()}.`}</p>;
 }
-export function CampaignPlaces({id,refreshKey,compact=false,showRules=true,summaryOnly=false,availabilityOptIn=false,canRequestAvailability=true,showRefreshButton=true}:{id:string;refreshKey?:string;compact?:boolean;showRules?:boolean;summaryOnly?:boolean;availabilityOptIn?:boolean;canRequestAvailability?:boolean;showRefreshButton?:boolean}){
- const [data,setData]=useState<{submitted:number;testing:number;available:number;capacity?:number;accepted?:number;pending?:number;awaiting_admin?:number;awaiting_tester?:number;disputes?:number;rejected?:number;reservation_hours?:number}|null>(null),[error,setError]=useState(""),[revision,setRevision]=useState(0),[loading,setLoading]=useState(true),[loadedId,setLoadedId]=useState("");
- useEffect(()=>{let active=true;void Promise.resolve().then(()=>{if(active)setLoading(true);return createClient().rpc("get_campaign_testing_details",{p_id:id});}).then(({data,error})=>{if(active){setLoadedId(id);setData(data);setError(error?.message||(!data?"Places data unavailable":""));}}).catch(()=>{if(active){setLoadedId(id);setData(null);setError("Request failed. Retry to check current places.");}}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[id,refreshKey,revision]);
- const current=loadedId===id?data:null,problem=loadedId===id?error:"";
- const capacityLabel=current?(compact?(current.available===0?(current.submitted>=(current.capacity??(current.submitted+current.testing))?'Capacity reached':'All places reserved'):'Places available'):`${current.capacity??(current.submitted+current.testing+current.available)} places`):"";
- const acceptedLabel=current&&typeof current.accepted==="number"&&current.capacity?` | ${current.accepted}/${current.capacity} accepted`:"";
- if(summaryOnly)return <span className="block text-xs leading-4 text-[#77f29b]" role={problem?"alert":"status"}>{problem?"Places currently unavailable":current?`${current.available} ${current.available===1?"place":"places"} available`:"Checking places…"}</span>;
- return <div className="my-2"><div className="flex flex-wrap items-center gap-x-4 gap-y-2"><p className="min-w-0 text-sm text-zinc-300" role={problem?'alert':'status'}>{problem?`Places unavailable: ${problem}`:current?`${capacityLabel}${acceptedLabel} | ${current.awaiting_admin??current.pending??Math.max(0,current.submitted-(current.accepted??0))} awaiting admin review${current.awaiting_tester?` | ${current.awaiting_tester} provisional rejection`:""}${current.disputes?` | ${current.disputes} active dispute`:""} | ${current.testing} reserved | ${current.available} available`:"Loading places..."}</p>{showRefreshButton&&<button type="button" disabled={loading} onClick={()=>{setLoading(true);setRevision(n=>n+1);}} className="rounded border border-white/20 px-3 py-2 text-sm text-zinc-300 disabled:opacity-50">{loading?'Refreshing places...':'Refresh places'}</button>}</div>{!compact&&showRules&&<PlacesRules hours={current?.reservation_hours}/>}{availabilityOptIn&&current&&<AvailabilityPreference id={id} available={current.available} canRequest={canRequestAvailability}/>}</div>;
+export function CampaignPlaces({
+  id,
+  refreshKey,
+  compact = false,
+  showRules = true,
+  summaryOnly = false,
+  availabilityOptIn = false,
+  canRequestAvailability = true,
+  showRefreshButton = true,
+  testerHubLayout = false,
+}: {
+  id: string;
+  refreshKey?: string;
+  compact?: boolean;
+  showRules?: boolean;
+  summaryOnly?: boolean;
+  availabilityOptIn?: boolean;
+  canRequestAvailability?: boolean;
+  showRefreshButton?: boolean;
+  testerHubLayout?: boolean;
+}) {
+  const [data, setData] = useState<{
+    submitted: number;
+    testing: number;
+    available: number;
+    capacity?: number;
+    accepted?: number;
+    pending?: number;
+    awaiting_admin?: number;
+    awaiting_tester?: number;
+    disputes?: number;
+    rejected?: number;
+    reservation_hours?: number;
+  } | null>(null);
+  const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadedId, setLoadedId] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve()
+      .then(() => {
+        if (active) setLoading(true);
+        return createClient().rpc("get_campaign_testing_details", { p_id: id });
+      })
+      .then(({ data, error }) => {
+        if (active) {
+          setLoadedId(id);
+          setData(data);
+          setError(error?.message || (!data ? "Places data unavailable" : ""));
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setLoadedId(id);
+          setData(null);
+          setError("Request failed. Retry to check current places.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, refreshKey, revision]);
+
+  const current = loadedId === id ? data : null;
+  const problem = loadedId === id ? error : "";
+  const capacity = current
+    ? current.capacity ?? current.submitted + current.testing + current.available
+    : 0;
+  const acceptedLabel =
+    current && typeof current.accepted === "number"
+      ? `${current.accepted}/${capacity}`
+      : "—";
+  const awaitingAdmin =
+    current?.awaiting_admin ??
+    current?.pending ??
+    (current ? Math.max(0, current.submitted - (current.accepted ?? 0)) : 0);
+  const capacityLabel = current
+    ? compact
+      ? current.available === 0
+        ? current.submitted >= capacity
+          ? "Capacity reached"
+          : "All places reserved"
+        : "Places available"
+      : `${capacity} places`
+    : "";
+
+  if (summaryOnly) {
+    return (
+      <span className="block text-xs leading-4 text-[#77f29b]" role={problem ? "alert" : "status"}>
+        {problem
+          ? "Places currently unavailable"
+          : current
+            ? `${current.available} ${current.available === 1 ? "place" : "places"} available`
+            : "Checking places…"}
+      </span>
+    );
+  }
+
+  if (testerHubLayout) {
+    return (
+      <section className="my-3 rounded-xl border border-white/10 bg-black/15 p-3 sm:p-4" aria-label="Playtest places">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">
+            Playtest places
+          </p>
+          {showRefreshButton && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setLoading(true);
+                setRevision(value => value + 1);
+              }}
+              className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/25 hover:bg-white/[0.04] disabled:opacity-50"
+            >
+              {loading ? "Refreshing…" : "Refresh"}
+            </button>
+          )}
+        </div>
+
+        {problem ? (
+          <p className="mt-3 text-sm text-amber-200" role="alert">
+            Places unavailable: {problem}
+          </p>
+        ) : !current ? (
+          <p className="mt-3 text-sm text-zinc-400" role="status">
+            Loading current places…
+          </p>
+        ) : (
+          <>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[
+                { label: "Total places", value: String(capacity), tone: "text-white" },
+                { label: "Accepted", value: acceptedLabel, tone: "text-[#b9f9ca]" },
+                { label: "Reserved", value: String(current.testing), tone: "text-amber-200" },
+                { label: "Available", value: String(current.available), tone: "text-[#77f29b]" },
+              ].map((item) => (
+                <div key={item.label} className="min-w-0 rounded-lg border border-white/[0.07] bg-white/[0.025] px-3 py-2.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
+                    {item.label}
+                  </p>
+                  <p className={`mt-1 text-lg font-semibold tabular-nums ${item.tone}`}>
+                    {item.value}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
+              <span>{awaitingAdmin} awaiting admin review</span>
+              {current.awaiting_tester ? <span>{current.awaiting_tester} provisional rejections</span> : null}
+              {current.disputes ? <span>{current.disputes} active disputes</span> : null}
+              {current.rejected ? <span>{current.rejected} rejected</span> : null}
+            </div>
+          </>
+        )}
+
+        {!compact && showRules && <PlacesRules hours={current?.reservation_hours} />}
+        {availabilityOptIn && current && (
+          <AvailabilityPreference id={id} available={current.available} canRequest={canRequestAvailability} />
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <div className="my-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="min-w-0 text-sm text-zinc-300" role={problem ? "alert" : "status"}>
+          {problem
+            ? `Places unavailable: ${problem}`
+            : current
+              ? `${capacityLabel}${current && typeof current.accepted === "number" && current.capacity ? ` | ${current.accepted}/${current.capacity} accepted` : ""} | ${current.awaiting_admin ?? current.pending ?? Math.max(0, current.submitted - (current.accepted ?? 0))} awaiting admin review${current.awaiting_tester ? ` | ${current.awaiting_tester} provisional rejection` : ""}${current.disputes ? ` | ${current.disputes} active dispute` : ""} | ${current.testing} reserved | ${current.available} available`
+              : "Loading places…"}
+        </p>
+        {showRefreshButton && (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              setLoading(true);
+              setRevision(value => value + 1);
+            }}
+            className="rounded border border-white/20 px-3 py-2 text-sm text-zinc-300 disabled:opacity-50"
+          >
+            {loading ? "Refreshing places…" : "Refresh places"}
+          </button>
+        )}
+      </div>
+      {!compact && showRules && <PlacesRules hours={current?.reservation_hours} />}
+      {availabilityOptIn && current && (
+        <AvailabilityPreference id={id} available={current.available} canRequest={canRequestAvailability} />
+      )}
+    </div>
+  );
 }
+
 export function FeedbackSignal({ testId }: {
     testId: string;
 }) {
