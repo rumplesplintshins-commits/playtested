@@ -1739,26 +1739,26 @@ function TesterPage() {
                     >
                       {activeTestId === claim?.id ? (
                         <div className="rounded-2xl border border-white/10 bg-black/20 p-5 sm:p-6">
-                          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.7fr)] lg:items-start">
-                            <div className="flex min-w-0 flex-col gap-4 sm:flex-row">
+                          <div className="flex min-w-0 flex-col gap-5">
+                            <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
                               {game.image_url && (
                                 <img
                                   src={game.image_url}
                                   alt=""
-                                  className="h-28 w-full max-w-48 shrink-0 rounded-xl border border-white/10 object-cover sm:w-40"
+                                  className="h-28 w-full max-w-56 shrink-0 rounded-xl border border-white/10 object-cover sm:w-44"
                                 />
                               )}
-
-                              <div className="min-w-0">
+                              <div className="min-w-0 flex-1">
                                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#77f29b]">
                                   {game.genre || "Uncategorised"}
                                 </p>
-                                <h3 title={game.title} className="mt-2 line-clamp-2 break-words text-2xl font-bold text-white [overflow-wrap:anywhere]">
+                                <h3 title={game.title} className="mt-2 break-words text-2xl font-bold leading-tight text-white [overflow-wrap:anywhere] sm:text-3xl">
                                   {game.title}
                                 </h3>
-
-                                <div className="mt-2 flex min-h-6 min-w-0 flex-wrap items-center gap-2">{testerPlatformLabel(game.platform)}</div>
-                                <p title={game.developer_name} className="mt-1 truncate text-sm text-zinc-400">
+                                <div className="mt-2 flex min-h-6 min-w-0 flex-wrap items-center gap-2">
+                                  {testerPlatformLabel(game.platform)}
+                                </div>
+                                <p title={game.developer_name} className="mt-1 text-sm text-zinc-400">
                                   By {game.developer_name}
                                 </p>
                                 {game.tester_tip_budget_available === true ? (
@@ -1766,15 +1766,12 @@ function TesterPage() {
                                 ) : game.tester_tip_budget_available === false ? (
                                   <span className="mt-2 inline-flex w-fit rounded-full border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-300">No tip budget</span>
                                 ) : null}
-
                               </div>
                             </div>
-
                             <div className="rounded-xl border border-[#77f29b]/20 bg-[#77f29b]/5 p-4">
                               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#77f29b]">
                                 Developer wants feedback on
                               </p>
-
                               {game.focus_areas?.length ? (
                                 <div className="mt-3 flex flex-wrap gap-2">
                                   {game.focus_areas.map((area) => (
@@ -1793,7 +1790,6 @@ function TesterPage() {
                               )}
                             </div>
                           </div>
-
                         </div>
                       ) : (
                         <>
@@ -1973,24 +1969,6 @@ function TesterPage() {
                               </button>
                             )}
 
-                            {activeTestId === claim.id && (
-                              <div className="mt-6">
-                                {draftOwnerId ? (
-                                  <FeedbackForm
-                                    key={`${draftOwnerId}:${claim.id}`}
-                                    accountId={draftOwnerId}
-                                    game={game}
-                                    claim={claim}
-                                    busy={submittingId === claim.id}
-                                    serverError={formErrors[claim.id] || ""}
-                                    onClearError={() => setFormErrors((previous) => ({ ...previous, [claim.id]: "" }))}
-                                    onClose={closeFeedback}
-                                    onSubmit={(values) => submitTest(game, claim, values)}
-                                    controllerRef={feedbackDraftControllerRef}
-                                  />
-                                ) : <p className="text-sm text-zinc-400">Checking your account before opening feedback…</p>}
-                              </div>
-                            )}
                           </>
                         )}
                       </div>
