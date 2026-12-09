@@ -21,6 +21,7 @@ begin
    select
     to_jsonb(g)||jsonb_build_object(
       'published_at',coalesce(c.published_at,c.created_at,s.submitted_at),
+      'platform',coalesce(ig.platform,ag.platform,s.platform,to_jsonb(g)->>'platform'),
       'can_claim',true,
       'restriction_reason',null,
       'tester_tip_budget_available',c.tester_tip_budget_available
@@ -30,6 +31,8 @@ begin
    from public.get_available_community_test_games() g
    left join public.community_playtests c on c.id=g.submission_id
    left join public.game_submissions s on s.id=g.submission_id
+   left join public.imported_games ig on ig.id=c.imported_game_id
+   left join public.approved_games ag on ag.id=c.approved_game_id
 
    union all
 
@@ -43,6 +46,7 @@ begin
     'access_type',c.access_type,
     'image_url',coalesce(ig.image_url,ag.image_url,s.image_url),
     'ai_type',coalesce(s.ai_type,'AI use unknown'),
+    'platform',coalesce(ig.platform,ag.platform,s.platform),
     'focus_areas',c.focus_areas,
     'published_at',coalesce(c.published_at,c.created_at),
     'can_claim',false,
