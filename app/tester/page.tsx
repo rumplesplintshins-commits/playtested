@@ -1643,14 +1643,20 @@ function TesterPage() {
             </ol>
           </div>
 
-          <a
-            href={accessLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-4 py-3 text-sm font-semibold text-[#b9f9ca] transition hover:bg-[#77f29b]/15"
-          >
-            {getAccessButtonLabel(accessType)}
-          </a>
+          {accessLink ? (
+            <a
+              href={accessLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-4 py-3 text-sm font-semibold text-[#b9f9ca] transition hover:bg-[#77f29b]/15"
+            >
+              {getAccessButtonLabel(accessType)}
+            </a>
+          ) : (
+            <p className="rounded-lg border border-white/10 bg-black/20 p-3 text-xs leading-5 text-zinc-500">
+              The Steam Store link is not available in this campaign. Use Steam Library search after activation.
+            </p>
+          )}
 
           <div className="rounded-lg border border-white/[0.08] bg-black/20 p-3">
             <p className="text-xs font-semibold text-zinc-200">After installation</p>
