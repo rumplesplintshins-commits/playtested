@@ -1911,7 +1911,7 @@ function PlaytestManager({
       !eligibility.tester_hub_eligible
     );
 
-  useEffect(()=>{if(!existingPlaytest || existingPlaytest.status === "closed")return; let active=true;void createClient().rpc("get_campaign_testing_details",{p_id:existingPlaytest.id}).then(({data,error})=>{if(active){setSettingsError(error?.message||(!data?"Campaign eligibility settings unavailable.":""));if(data){setSavedAudienceKey(audienceSelectionKey(0,data.testing_genre||"",false));setEvidenceLocked(data.build_locked);setTestingGenre(data.testing_genre||gameGenre);setTesterTipBudgetAvailable(data.tester_tip_budget_available ?? null);setSettingsCampaignId(existingPlaytest.id);}}});return()=>{active=false;};},[existingPlaytest,gameGenre]);
+  useEffect(()=>{if(!existingPlaytest || existingPlaytest.status === "closed")return; let active=true;void createClient().rpc("get_campaign_testing_details",{p_id:existingPlaytest.id}).then(({data,error})=>{if(active){setSettingsError(error?.message||(!data?"Campaign eligibility settings unavailable.":""));if(data){setSavedAudienceKey(audienceSelectionKey(0,gameGenre,false));setEvidenceLocked(data.build_locked);setTestingGenre(gameGenre);setTesterTipBudgetAvailable(data.tester_tip_budget_available ?? null);setSettingsCampaignId(existingPlaytest.id);}}});return()=>{active=false;};},[existingPlaytest,gameGenre]);
 
   // Deep-linked manage mode still needs accepted/target progress for the header.
   const progressRequestedFor = useRef<string | null>(null);
