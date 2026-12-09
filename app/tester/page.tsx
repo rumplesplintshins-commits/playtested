@@ -2138,7 +2138,7 @@ function TesterPage() {
               ) : (
                 <>
                   {!activeTestId && renderMinimisedGames(displayedActiveGames.filter(game => minimisedActiveGames[game.submission_id]), "active")}
-                  <div className={`mt-6 grid items-start gap-6 ${showSteamActivationGuide ? "grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(340px,0.95fr)]" : activeTestId || displayedActiveGames.filter(game => !minimisedActiveGames[game.submission_id]).length === 1 ? "grid-cols-1" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
+                  <div className={`mt-6 grid items-start gap-6 ${showSteamActivationGuide ? "grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(340px,0.95fr)]" : activeTestId ? "grid-cols-1" : displayedActiveGames.filter(game => !minimisedActiveGames[game.submission_id]).length === 1 ? "grid-cols-1 sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
                     {displayedActiveGames.filter(game => activeTestId || !minimisedActiveGames[game.submission_id]).map(renderGameCard)}
                     {showSteamActivationGuide && activeTestSteamGame && activeTestSteamClaim
                       ? renderSteamActivationGuide(activeTestSteamGame, activeTestSteamClaim)
