@@ -274,8 +274,6 @@ export function CampaignPlaces({
                 </div>
               ))}
             </div>
-              ))}
-            </div>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
               <span>{awaitingAdmin} awaiting admin review</span>
               {current.awaiting_tester ? <span>{current.awaiting_tester} provisional rejections</span> : null}
