@@ -227,7 +227,7 @@ export function CampaignPlaces({
 
   if (testerHubLayout) {
     return (
-      <section className="my-3 rounded-xl border border-white/10 bg-black/15 p-3 sm:p-4" aria-label="Playtest places">
+      <section className="my-3 min-w-0 overflow-hidden rounded-xl border border-white/10 bg-black/15 p-3 sm:p-4" aria-label="Playtest places">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">
             Playtest places
@@ -257,21 +257,23 @@ export function CampaignPlaces({
           </p>
         ) : (
           <>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="mt-3 grid min-w-0 grid-cols-2 gap-2.5">
               {[
                 { label: "Total places", value: String(capacity), tone: "text-white" },
                 { label: "Accepted", value: acceptedLabel, tone: "text-[#b9f9ca]" },
                 { label: "Reserved", value: String(current.testing), tone: "text-amber-200" },
                 { label: "Available", value: String(current.available), tone: "text-[#77f29b]" },
               ].map((item) => (
-                <div key={item.label} className="min-w-0 rounded-lg border border-white/[0.07] bg-white/[0.025] px-3 py-2.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
+                <div key={item.label} className="flex min-h-[72px] min-w-0 flex-col justify-between overflow-hidden rounded-lg border border-white/[0.07] bg-white/[0.025] px-3 py-2.5">
+                  <p className="min-w-0 text-[11px] font-semibold leading-4 text-zinc-400">
                     {item.label}
                   </p>
-                  <p className={`mt-1 text-lg font-semibold tabular-nums ${item.tone}`}>
+                  <p className={`mt-1 text-xl font-semibold leading-6 tabular-nums ${item.tone}`}>
                     {item.value}
                   </p>
                 </div>
+              ))}
+            </div>
               ))}
             </div>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
