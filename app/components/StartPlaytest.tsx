@@ -34,6 +34,17 @@ function asDateTimeLocal(value: string) {
   return date.toISOString().slice(0, 16);
 }
 
+function formatSteamKeyDraft(value: string) {
+  const key = value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 15);
+  return [key.slice(0, 5), key.slice(5, 10), key.slice(10, 15)]
+    .filter(Boolean)
+    .join("-");
+}
+
+function isCompleteSteamKey(value: string) {
+  return /^[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(value.trim().toUpperCase());
+}
+
 type PlaytestStatus = "draft" | "open" | "paused" | "closed";
 type PlaytestAccessType =
   | "steam_demo"
@@ -2787,21 +2798,10 @@ function PlaytestManager({
                                 spellCheck={false}
                                 maxLength={17}
                                 value={steamKeyDrafts[slot.slot_number] ?? ""}
-                                onChange={event => {
-                                  const rawKey = event.target.value
-                                    .toUpperCase()
-                                    .replace(/[^A-Z0-9]/g, "")
-                                    .slice(0, 15);
-                                  const formattedKey = [
-                                    rawKey.slice(0, 5),
-                                    rawKey.slice(5, 10),
-                                    rawKey.slice(10, 15),
-                                  ].filter(Boolean).join("-");
-                                  setSteamKeyDrafts(current => ({
-                                    ...current,
-                                    [slot.slot_number]: formattedKey,
-                                  }));
-                                }}
+                                onChange={event => setSteamKeyDrafts(current => ({
+                                  ...current,
+                                  [slot.slot_number]: formatSteamKeyDraft(event.target.value),
+                                }))}
                                 placeholder={slot.has_key ? "Enter replacement key" : "XXXXX-XXXXX-XXXXX"}
                                 aria-label={`New value for tester key ${slot.slot_number}`}
                                 className="mt-2 block w-full min-w-0 rounded-lg border border-white/10 bg-[#111412] px-3 py-2.5 font-mono text-sm tracking-wide text-white outline-none focus:border-[#77f29b]"
@@ -2813,7 +2813,7 @@ function PlaytestManager({
                             <div className="flex flex-wrap items-center gap-2 sm:pb-0">
                               <button
                                 type="button"
-                                disabled={steamKeySavingSlot !== null || !/^[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test((steamKeyDrafts[slot.slot_number] ?? "").trim().toUpperCase())}
+                                disabled={steamKeySavingSlot !== null || !isCompleteSteamKey(steamKeyDrafts[slot.slot_number] ?? "")}
                                 onClick={() => void saveSteamCampaignKey(slot.slot_number)}
                                 className="min-h-10 whitespace-nowrap rounded-lg bg-[#77f29b] px-3 py-2 text-xs font-semibold text-[#071009] disabled:cursor-not-allowed disabled:opacity-40"
                               >
@@ -3450,7 +3450,7 @@ function PlaytestManager({
                     value={steamKeys[index] ?? ""}
                     onChange={event => setSteamKeys(current => {
                       const next = [...current];
-                      next[index] = event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "");
+                      next[index] = formatSteamKeyDraft(event.target.value);
                       return next;
                     })}
                     placeholder="XXXXX-XXXXX-XXXXX"
