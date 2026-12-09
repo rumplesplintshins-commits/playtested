@@ -1917,14 +1917,16 @@ function TesterPage() {
                                 </p>
 
 
-                                <TrackedAccessLink campaignId={game.submission_id}
-                                  href={accessLink}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="mt-4 block w-full rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-4 py-3 text-center text-sm font-semibold text-[#b9f9ca] hover:bg-[#77f29b]/15"
-                                >
-                                  {getAccessButtonLabel(accessType)}
-                                </TrackedAccessLink>
+                                {!(showSteamActivationGuide && activeTestSteamClaim?.id === claim.id) && (
+                                  <TrackedAccessLink campaignId={game.submission_id}
+                                    href={accessLink}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="mt-4 block w-full rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-4 py-3 text-center text-sm font-semibold text-[#b9f9ca] hover:bg-[#77f29b]/15"
+                                  >
+                                    {getAccessButtonLabel(accessType)}
+                                  </TrackedAccessLink>
+                                )}
                               </div>
                             ) : (
                               <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
