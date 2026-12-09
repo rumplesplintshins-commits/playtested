@@ -951,7 +951,18 @@ function TesterPage() {
     if(!loadedAccountRef.current)return;
     const client=createClient();const result=await client.rpc("get_my_test_reservations");
     if(result.error||!result.data?.claims)return;
-    setClaims(result.data.claims);if(result.data.server_now)setClock(receivedReservationClock(result.data.server_now));
+    const refreshedClaims = result.data.claims as TestClaim[];
+    const activeClaims = refreshedClaims.filter(claim => claim.status === "in_progress");
+    const steamKeyResults = await Promise.all(activeClaims.map(async claim => {
+      const keyResult = await client.rpc("get_my_steam_access_key", { p_test_id: claim.id });
+      return { testId: claim.id, key: keyResult.error ? null : keyResult.data as string | null };
+    }));
+    const steamKeysByTest = new Map(steamKeyResults.map(item => [item.testId, item.key]));
+    setClaims(refreshedClaims.map(claim => ({
+      ...claim,
+      steam_access_key: steamKeysByTest.get(claim.id) ?? null,
+    })));
+    if(result.data.server_now)setClock(receivedReservationClock(result.data.server_now));
     setReviewRevision(value=>value+1);
     const catalogue=await client.rpc("get_discoverable_community_test_games");if(!catalogue.error)setGamesWithPlatforms((catalogue.data || []) as TestGame[]);
     const ids=result.data.claims.map((claim:TestClaim)=>claim.id);if(ids.length){const history=await client.from("test_review_events").select("*").in("test_id",ids).order("created_at",{ascending:false}).order("id",{ascending:false});if(!history.error)setReviewHistory(history.data||[]);}
@@ -1457,6 +1468,21 @@ function TesterPage() {
   const expiredEditorClaim=claims.find(claim=>claim.id===activeTestId&&claim.status==="expired");
   const editorGame=expiredEditorClaim?(games.find(game=>claimMatchesGame(expiredEditorClaim,game))??{submission_id:expiredEditorClaim.playtest_id??expiredEditorClaim.submission_id!,title:expiredEditorClaim.game_title??"Historical test",developer_name:"Developer",genre:"",description:"The campaign is not currently available. Your saved draft is still accessible.",game_link:null,access_type:"other",image_url:null,ai_type:null,focus_areas:[]} as TestGame):undefined;
   const displayedActiveGames=editorGame&&!activeGames.includes(editorGame)?[...activeGames,editorGame]:activeGames;
+  const activeTestSteamClaim = activeTestId
+    ? claims.find(claim => claim.id === activeTestId && claim.status === "in_progress")
+    : undefined;
+  const activeTestSteamGame = activeTestSteamClaim
+    ? displayedActiveGames.find(game => claimMatchesGame(activeTestSteamClaim, game))
+    : undefined;
+  const activeTestSteamAccess = activeTestSteamGame
+    ? resolveTestAccess(activeTestSteamGame)
+    : null;
+  const showSteamActivationGuide = Boolean(
+    activeTestSteamClaim &&
+    activeTestSteamGame &&
+    activeTestSteamAccess &&
+    ["steam_demo", "steam_game"].includes(activeTestSteamAccess.type)
+  );
 
   const historyClaims=useMemo(()=>claims.filter(claim=>
     claim.status==="submitted"||claim.status==="reviewed"||claim.status==="expired"
@@ -1527,6 +1553,116 @@ function TesterPage() {
       </div>
     </section>;
   }
+  function renderSteamActivationGuide(game: TestGame, claim: TestClaim) {
+    const { link: accessLink, type: accessType } = resolveTestAccess(game);
+    const key = claim.steam_access_key?.trim() || "";
+
+    return (
+      <aside
+        aria-labelledby={`steam-activation-heading-${claim.id}`}
+        className="h-fit min-w-0 overflow-hidden rounded-2xl border border-[#77f29b]/25 bg-gradient-to-b from-[#102018] via-[#0d1511] to-[#0b0e0c] shadow-[0_18px_60px_rgba(0,0,0,0.22)]"
+      >
+        <div className="border-b border-[#77f29b]/15 px-5 py-5 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#77f29b]/25 bg-[#77f29b]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#b9f9ca]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#77f29b]" />
+              Steam setup
+            </span>
+            <span className="text-xs text-zinc-500">One-time product activation</span>
+          </div>
+          <h3 id={`steam-activation-heading-${claim.id}`} className="mt-4 text-xl font-bold text-white sm:text-2xl">
+            Get {game.title} ready to play
+          </h3>
+          <p className="mt-2 text-sm leading-6 text-zinc-400">
+            Your game key and the activation steps are here while you complete this test.
+          </p>
+          {game.tester_tip_budget_available === true && (
+            <p className="mt-3 inline-flex items-center gap-2 rounded-lg border border-emerald-300/25 bg-emerald-300/[0.08] px-3 py-2 text-xs font-semibold text-emerald-200">
+              <span aria-hidden="true">✦</span>
+              The developer may tip for particularly useful feedback.
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-5 p-5 sm:p-6">
+          {key ? (
+            <section className="rounded-xl border border-[#77f29b]/35 bg-black/30 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#77f29b]">Your reserved Steam key</p>
+                <span className="rounded-full bg-[#77f29b]/10 px-2 py-1 text-[10px] font-semibold text-[#b9f9ca]">Assigned to you</span>
+              </div>
+              <p className="mt-3 break-all font-mono text-lg font-semibold tracking-wider text-white">
+                {key}
+              </p>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(key);
+                    showMessage("Steam key copied to clipboard.", "success");
+                  } catch {
+                    showMessage("Clipboard access was blocked. Select and copy the key manually.", "error");
+                  }
+                }}
+                className="mt-4 inline-flex min-h-10 items-center justify-center rounded-lg bg-[#77f29b] px-4 py-2 text-sm font-bold text-[#071009] transition hover:bg-[#9af8b4]"
+              >
+                Copy Steam key
+              </button>
+              <p className="mt-2 text-[11px] leading-5 text-zinc-500">
+                Keep this key private. It is assigned to your Playtested account and must not be shared.
+              </p>
+            </section>
+          ) : (
+            <section className="rounded-xl border border-amber-300/25 bg-amber-300/[0.05] p-4">
+              <p className="text-sm font-semibold text-amber-100">No Steam key is attached to this test</p>
+              <p className="mt-1 text-xs leading-5 text-zinc-400">
+                You can still open the game page. Contact the developer if you were expecting a key.
+              </p>
+            </section>
+          )}
+
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-400">Activate your key in Steam</p>
+            <ol className="mt-4 space-y-4">
+              {[
+                ["1", "Open Steam", "Launch the Steam desktop app and sign in to the account where you want the game."],
+                ["2", "Open product activation", "Select “Add a Game” in the lower-left corner, then choose “Activate a Product on Steam”."],
+                ["3", "Enter your key", "Follow the activation prompts, paste the key above and confirm."],
+                ["4", "Install the game", `Find ${game.title} in your Steam Library, then select Install.`],
+              ].map(([number, title, description]) => (
+                <li key={number} className="flex gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#77f29b]/30 bg-[#77f29b]/10 text-sm font-bold text-[#b9f9ca]">
+                    {number}
+                  </span>
+                  <div className="min-w-0 pt-0.5">
+                    <p className="text-sm font-semibold text-zinc-100">{title}</p>
+                    <p className="mt-1 text-xs leading-5 text-zinc-400">{description}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <a
+            href={accessLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-4 py-3 text-sm font-semibold text-[#b9f9ca] transition hover:bg-[#77f29b]/15"
+          >
+            {getAccessButtonLabel(accessType)}
+          </a>
+
+          <div className="rounded-lg border border-white/[0.08] bg-black/20 p-3">
+            <p className="text-xs font-semibold text-zinc-200">After installation</p>
+            <p className="mt-1 text-xs leading-5 text-zinc-500">
+              Play for the requested test time, explore the areas listed by the developer, then return here to submit your feedback. Your key will remain available on this active test.
+            </p>
+          </div>
+        </div>
+      </aside>
+    );
+  }
+
   function renderGameCard(game: TestGame) {
     const { link: accessLink, type: accessType } = resolveTestAccess(game);
 
@@ -1775,10 +1911,8 @@ function TesterPage() {
                                 </p>
 
                                 {claim.steam_access_key && (accessType === "steam_demo" || accessType === "steam_game") && (
-                                  <div className="mt-3 rounded-lg border border-[#77f29b]/20 bg-black/20 p-3">
-                                    <p className="text-xs font-semibold uppercase tracking-wider text-[#77f29b]">Your Steam key</p>
-                                    <p className="mt-2 break-all font-mono text-base tracking-wide text-white">{claim.steam_access_key}</p>
-                                    <button type="button" onClick={() => { void navigator.clipboard.writeText(claim.steam_access_key || ""); showMessage("Steam key copied.", "success"); }} className="mt-3 rounded-lg border border-[#77f29b]/30 px-3 py-2 text-sm font-semibold text-[#b9f9ca] hover:bg-[#77f29b]/10">Copy key</button>
+                                  <div className="mt-3 rounded-lg border border-[#77f29b]/20 bg-black/20 p-3 text-xs leading-5 text-[#b9f9ca]">
+                                    Your Steam key and illustrated activation guide are shown alongside this test.
                                   </div>
                                 )}
 
@@ -1948,8 +2082,11 @@ function TesterPage() {
               ) : (
                 <>
                   {!activeTestId && renderMinimisedGames(displayedActiveGames.filter(game => minimisedActiveGames[game.submission_id]), "active")}
-                  <div className={`mt-6 grid items-stretch gap-6 ${activeTestId ? "grid-cols-1" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
+                  <div className={`mt-6 grid items-start gap-6 ${activeTestId ? (showSteamActivationGuide ? "grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(340px,0.95fr)]" : "grid-cols-1") : "sm:grid-cols-2 lg:grid-cols-3"}`}>
                     {displayedActiveGames.filter(game => activeTestId || !minimisedActiveGames[game.submission_id]).map(renderGameCard)}
+                    {showSteamActivationGuide && activeTestSteamGame && activeTestSteamClaim
+                      ? renderSteamActivationGuide(activeTestSteamGame, activeTestSteamClaim)
+                      : null}
                   </div>
                   {!activeTestId && unavailableActiveClaims.length > 0 && (
                     <div className="mt-4 space-y-3">
