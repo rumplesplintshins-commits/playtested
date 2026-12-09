@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createClient } from "../../lib/supabase";
 
 import { CampaignPlaces, FeedbackSignal, useTestingCapacityPolicy, PlacesRules } from "./TestingPolicy";
-import { CampaignAudienceFields, audienceSelectionKey, type AudienceAvailability } from "./CampaignAudienceFields";
+import { CampaignAudienceAvailabilityCheck, audienceSelectionKey, type AudienceAvailability } from "./CampaignAudienceFields";
 import {useDeveloperPlan,allowanceError} from "./DeveloperPlan";
 import DurationPicker from "./DurationPicker";
 import { createPortal } from "react-dom";
@@ -143,6 +143,7 @@ type StartPlaytestProps = {
   sharedMember?:boolean;
   developerName: string;
   gameTitle: string;
+  gameGenre: string;
   gameSource: GameSource;
   existingPlaytest: ExistingPlaytest | null;
   playtests: ExistingPlaytest[];
@@ -1824,6 +1825,7 @@ function PlaytestManager({
   sharedMember, studioId,
   developerName,
   gameTitle,
+  gameGenre,
   gameSource,
   existingPlaytest,
   playtests,
@@ -1861,7 +1863,7 @@ function PlaytestManager({
   const [savedAudienceKey,setSavedAudienceKey] = useState<string|null>(null);
   const [settingsCampaignId,setSettingsCampaignId] = useState<string|null>(null);
   const [settingsError,setSettingsError] = useState("");
-  const [testingGenre,setTestingGenre] = useState("");
+  const [testingGenre,setTestingGenre] = useState(gameGenre);
   const [rawEstimatedMinutes, setRawEstimatedMinutes] = useState("30");
   const estimatedMinutes =
     developerPlan.data?.plan !== "pro" &&
@@ -1909,7 +1911,7 @@ function PlaytestManager({
       !eligibility.tester_hub_eligible
     );
 
-  useEffect(()=>{if(!existingPlaytest || existingPlaytest.status === "closed")return; let active=true;void createClient().rpc("get_campaign_testing_details",{p_id:existingPlaytest.id}).then(({data,error})=>{if(active){setSettingsError(error?.message||(!data?"Campaign eligibility settings unavailable.":""));if(data){setSavedAudienceKey(audienceSelectionKey(0,data.testing_genre||"",false));setEvidenceLocked(data.build_locked);setTestingGenre(data.testing_genre||"");setTesterTipBudgetAvailable(data.tester_tip_budget_available ?? null);setSettingsCampaignId(existingPlaytest.id);}}});return()=>{active=false;};},[existingPlaytest]);
+  useEffect(()=>{if(!existingPlaytest || existingPlaytest.status === "closed")return; let active=true;void createClient().rpc("get_campaign_testing_details",{p_id:existingPlaytest.id}).then(({data,error})=>{if(active){setSettingsError(error?.message||(!data?"Campaign eligibility settings unavailable.":""));if(data){setSavedAudienceKey(audienceSelectionKey(0,data.testing_genre||"",false));setEvidenceLocked(data.build_locked);setTestingGenre(data.testing_genre||gameGenre);setTesterTipBudgetAvailable(data.tester_tip_budget_available ?? null);setSettingsCampaignId(existingPlaytest.id);}}});return()=>{active=false;};},[existingPlaytest,gameGenre]);
 
   // Deep-linked manage mode still needs accepted/target progress for the header.
   const progressRequestedFor = useRef<string | null>(null);
@@ -2126,7 +2128,7 @@ function PlaytestManager({
     setAccessType("steam_demo");
     setSteamKeys([]);
     setInstructions("");
-    setTestingGenre("");
+    setTestingGenre(gameGenre);
     setFocusAreas(["Overall experience"]);
     setAudience("playtested_testers");
     setRawEstimatedMinutes("30");
@@ -2596,7 +2598,7 @@ function PlaytestManager({
 
               {setupExpanded && (
                 <div id={setupPanelId} className="border-t border-white/10 p-5">
-              <CampaignAudienceFields genre={testingGenre} setGenre={setTestingGenre} onAvailability={setAudienceAvailability} enabled={testerHubSelected} />
+              <CampaignAudienceAvailabilityCheck genre={testingGenre} onAvailability={setAudienceAvailability} enabled={testerHubSelected} />
                   <fieldset className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
   <legend className="px-1 text-sm font-semibold text-zinc-100">Do you have a small budget available to tip testers for particularly useful feedback?</legend>
   <p className="mt-1 text-xs leading-5 text-zinc-400">Tipping is optional. This lets testers know whether you may be able to reward especially helpful feedback for this campaign.</p>
@@ -3360,7 +3362,7 @@ function PlaytestManager({
           </select>
         </label>
 
-        <CampaignAudienceFields genre={testingGenre} setGenre={setTestingGenre} onAvailability={setAudienceAvailability} enabled={testerHubSelected} />
+        <CampaignAudienceAvailabilityCheck genre={testingGenre} onAvailability={setAudienceAvailability} enabled={testerHubSelected} />
         <fieldset className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
   <legend className="px-1 text-sm font-semibold text-zinc-100">Do you have a small budget available to tip testers for particularly useful feedback?</legend>
   <p className="mt-1 text-xs leading-5 text-zinc-400">Tipping is optional. This lets testers know whether you may be able to reward especially helpful feedback for this campaign.</p>
