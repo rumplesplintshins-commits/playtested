@@ -65,6 +65,7 @@ type TestClaim = FeedbackQualityRecord & {
   reservation_started_at?:string|null;
   game_title?:string;
   reclaim_campaign_id?:string|null;
+  steam_access_key?: string | null;
   review_outcome: "pending" | "accepted" | "rejected";
   review_reason: string | null;
   xp_awarded: boolean;
@@ -1104,7 +1105,14 @@ function TesterPage() {
       const mediaResult=await supabase.rpc("get_my_testing_activity_media");
       if(!active)return;
       const mediaByTest=new Map<string,ActivityMedia>((mediaResult.error?[]:mediaResult.data??[]).filter(Boolean).map((row:ActivityMedia)=>[row.test_id,row]));
-      setClaims((claimsData ?? []).map((claim:TestClaim)=>({...claim,activity_media:mediaByTest.get(claim.id)})) as TestClaim[]);
+      const claimRows = (claimsData ?? []) as TestClaim[];
+      const activeClaims = claimRows.filter(claim => claim.status === "in_progress");
+      const steamKeyResults = await Promise.all(activeClaims.map(async claim => {
+        const result = await supabase.rpc("get_my_steam_access_key", { p_test_id: claim.id });
+        return { testId: claim.id, key: result.error ? null : (result.data as string | null) };
+      }));
+      const steamKeysByTest = new Map(steamKeyResults.map(result => [result.testId, result.key]));
+      setClaims(claimRows.map(claim => ({ ...claim, activity_media: mediaByTest.get(claim.id), steam_access_key: steamKeysByTest.get(claim.id) ?? null })));
       const usefulness=await supabase.rpc("get_my_feedback_usefulness");
       if(active&&!usefulness.error){
         const mapped:Record<string,"useful"|"not_useful">={};
@@ -1308,17 +1316,20 @@ function TesterPage() {
       );
     } else {
       setJustClaimedId(game.submission_id);
+      const keyResult = await supabase.rpc("get_my_steam_access_key", { p_test_id: claim.id });
       setClaims((previous) =>
         previous.map((item) =>
           item.id === claim.id
-            ? { ...item, status: "in_progress" }
+            ? { ...item, status: "in_progress", steam_access_key: keyResult.error ? null : (keyResult.data as string | null) }
             : item
         )
       );
 
       showMessage(
-        `Testing started for "${game.title}".`,
-        "success"
+        keyResult.error
+          ? `Testing started for "${game.title}", but the access key could not be loaded. Refresh the page to retry.`
+          : `Testing started for "${game.title}".`,
+        keyResult.error ? "error" : "success"
       );
     }
 
@@ -1758,8 +1769,18 @@ function TesterPage() {
                                 </p>
 
                                 <p className="mt-2 text-sm leading-6 text-zinc-400">
-                                  {getAccessInstructions(accessType)}
+                                  {claim.steam_access_key && (accessType === "steam_demo" || accessType === "steam_game")
+                                    ? "A Steam key has been reserved for you. Open Steam, select Add a Game, choose Activate a Product on Steam, and enter the key below."
+                                    : getAccessInstructions(accessType)}
                                 </p>
+
+                                {claim.steam_access_key && (accessType === "steam_demo" || accessType === "steam_game") && (
+                                  <div className="mt-3 rounded-lg border border-[#77f29b]/20 bg-black/20 p-3">
+                                    <p className="text-xs font-semibold uppercase tracking-wider text-[#77f29b]">Your Steam key</p>
+                                    <p className="mt-2 break-all font-mono text-base tracking-wide text-white">{claim.steam_access_key}</p>
+                                    <button type="button" onClick={() => { void navigator.clipboard.writeText(claim.steam_access_key || ""); showMessage("Steam key copied.", "success"); }} className="mt-3 rounded-lg border border-[#77f29b]/30 px-3 py-2 text-sm font-semibold text-[#b9f9ca] hover:bg-[#77f29b]/10">Copy key</button>
+                                  </div>
+                                )}
 
                                 <TrackedAccessLink campaignId={game.submission_id}
                                   href={accessLink}
