@@ -1940,9 +1940,12 @@ function PlaytestManager({
     setSteamKeySlotsError("");
     setSteamKeyManagementNotice("");
 
-    void createClient()
-      .rpc("get_my_steam_campaign_key_slots", { p_playtest_id: existingPlaytest.id })
-      .then(({ data, error }) => {
+    void (async () => {
+      try {
+        const { data, error } = await createClient().rpc(
+          "get_my_steam_campaign_key_slots",
+          { p_playtest_id: existingPlaytest.id }
+        );
         if (!active) return;
         if (error) {
           setSteamKeySlots([]);
@@ -1951,13 +1954,12 @@ function PlaytestManager({
         }
         setSteamKeySlots((Array.isArray(data) ? data : []) as SteamCampaignKeySlot[]);
         setSteamKeyDrafts({});
-      })
-      .catch(() => {
+      } catch {
         if (active) setSteamKeySlotsError("Could not load Steam key slot status. Refresh and try again.");
-      })
-      .finally(() => {
+      } finally {
         if (active) setSteamKeySlotsLoading(false);
-      });
+      }
+    })();
 
     return () => { active = false; };
   }, [editing, existingPlaytest?.id, accessType]);
