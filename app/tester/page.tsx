@@ -1257,8 +1257,13 @@ function TesterPage() {
   }
 
   async function releaseGame(game: TestGame, claim: TestClaim) {
+    const hasAssignedSteamKey = Boolean(
+      claim.steam_access_key && ["steam_demo", "steam_game"].includes(game.access_type)
+    );
     const confirmed = window.confirm(
-      `Release "${game.title}"? Your saved feedback draft for this test will be discarded after release succeeds. No feedback will be submitted and there is no XP penalty.`
+      hasAssignedSteamKey
+        ? `The developer has already assigned you a Steam key for "${game.title}". Please consider continuing the test and putting that key to use before releasing your place. The key is reserved for your Playtested account.\\n\\nIf you release the test, your saved feedback draft will be discarded after release succeeds. No feedback will be submitted and there is no XP penalty.\\n\\nRelease this test?`
+        : `Release "${game.title}"? Your saved feedback draft for this test will be discarded after release succeeds. No feedback will be submitted and there is no XP penalty.`
     );
 
     if (!confirmed) return;
@@ -1576,12 +1581,6 @@ function TesterPage() {
           <p className="mt-2 text-sm leading-6 text-zinc-400">
             Your game key and the activation steps are here while you complete this test.
           </p>
-          {game.tester_tip_budget_available === true && (
-            <p className="mt-3 inline-flex items-center gap-2 rounded-lg border border-emerald-300/25 bg-emerald-300/[0.08] px-3 py-2 text-xs font-semibold text-emerald-200">
-              <span aria-hidden="true">✦</span>
-              The developer may tip for particularly useful feedback.
-            </p>
-          )}
         </div>
 
         <div className="space-y-5 p-5 sm:p-6">
@@ -1626,7 +1625,7 @@ function TesterPage() {
             <ol className="mt-4 space-y-4">
               {[
                 ["1", "Open Steam", "Launch the Steam desktop app and sign in to the account where you want the game."],
-                ["2", "Open product activation", "Select “Add a Game” in the lower-left corner, then choose “Activate a Product on Steam”."],
+                ["2", "Open Library / Store", "Select “Games” in the top toolbar, then choose “Activate a Product on Steam”."],
                 ["3", "Enter your key", "Follow the activation prompts, paste the key above and confirm."],
                 ["4", "Install the game", `Find ${game.title} in your Steam Library, then select Install.`],
               ].map(([number, title, description]) => (
