@@ -1478,6 +1478,7 @@ function TesterPage() {
   const showSteamActivationGuide = Boolean(
     activeTestSteamClaim &&
     activeTestSteamGame &&
+    platformOf(activeTestSteamGame.platform) === "steam" &&
     activeTestSteamAccess &&
     ["steam_demo", "steam_game"].includes(activeTestSteamAccess.type)
   );
@@ -1820,7 +1821,7 @@ function TesterPage() {
 
                       <div className="mt-3 min-w-0 shrink-0 border-t border-white/10 pt-2 [&>section]:my-0 [&_summary]:px-3 [&_summary]:py-2">
                         <GamePcRequirements id={game.submission_id} kind="campaign" compact/>
-                        <CampaignPlaces id={game.submission_id} showRules={false} availabilityOptIn canRequestAvailability={!hasActiveTest&&(!claim||claim.status==="expired")} refreshKey={claims.map(c=>c.id+c.status+c.reservation_expires_at).join("|")} />
+                        <CampaignPlaces id={game.submission_id} showRules={false} testerHubLayout availabilityOptIn canRequestAvailability={!hasActiveTest&&(!claim||claim.status==="expired")} refreshKey={claims.map(c=>c.id+c.status+c.reservation_expires_at).join("|")} />
                         {claim && <ReservationNotice claimed expiresAt={claim.reservation_expires_at} now={now??(capacityPolicy?Date.parse(capacityPolicy.server_now):null)} hours={capacityPolicy?.reservation_hours}/>}
                         {claim?.status==="expired"&&<button type="button" disabled={claimingId!==null||hasActiveTest||!(claim.playtest_id||claim.reclaim_campaign_id)} onClick={()=>void claimGame({...game,submission_id:claim.playtest_id||claim.reclaim_campaign_id!})} className="mt-2 rounded-lg border border-amber-200/30 px-3 py-2 text-sm text-amber-200">Reclaim place</button>}
                         {!claim && game.can_claim === false && <div className="text-sm text-amber-200"><p>{game.restriction_reason || "Testing requirements not met"}</p>{/^Requires .+ interest$/.test(game.restriction_reason || "") && <p className="mt-1 text-zinc-400">If this genre genuinely suits you, <a href="/account#testing-interests" className="underline underline-offset-2 hover:text-white">Edit interests</a>.</p>}</div>}
@@ -1888,7 +1889,7 @@ function TesterPage() {
                           </>
                         ) : (
                           <>
-                            <p className="text-center text-sm font-medium text-amber-300">
+                            <p className="text-center text-base font-semibold text-amber-300">
                               Testing in progress
                             </p>
 
