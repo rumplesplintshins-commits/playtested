@@ -2782,8 +2782,8 @@ function PlaytestManager({
                       <div>
                         <h3 className="text-sm font-semibold text-zinc-100">Steam access keys</h3>
                         <p className="mt-1 text-xs leading-5 text-zinc-400">
-                          Stored keys are never displayed here. You can add a key to an empty slot at any time.
-                          After replacing a stored key, that slot has a 24-hour cooldown before it can be changed again.
+                          Stored keys are never displayed here. First-time key entry into an empty slot is not restricted.
+                          Replacing or removing a saved key starts a 24-hour cooldown for that slot.
                           Once a tester starts and receives a key, that slot is locked permanently.
                         </p>
                       </div>
@@ -2799,7 +2799,6 @@ function PlaytestManager({
 
                       {!steamKeySlotsLoading && !steamKeySlotsError && steamKeySlots.map(slot => {
                         const replacementCooldownActive = Boolean(
-                          slot.has_key &&
                           slot.replace_available_at &&
                           Date.parse(slot.replace_available_at) > Date.now()
                         );
@@ -2814,9 +2813,9 @@ function PlaytestManager({
                               <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${slot.assigned ? "border-amber-300/30 bg-amber-300/10 text-amber-200" : "border-white/15 bg-white/[0.04] text-zinc-300"}`}>
                                 {slot.assigned
                                   ? (slot.revealed ? "Assigned · shown to tester" : "Assigned · not yet shown")
-                                  : slot.has_key
-                                    ? replacementCooldownActive ? "Replacement cooldown" : "Key stored · editable"
-                                    : "Empty · editable"}
+                                  : replacementCooldownActive
+                                    ? "24-hour cooldown"
+                                    : slot.has_key ? "Key stored · editable" : "Empty · editable"}
                               </span>
                             </div>
                             {slot.assigned ? (
@@ -2825,7 +2824,7 @@ function PlaytestManager({
                               <>
                                 {replacementCooldownActive && (
                                   <p className="mt-1 text-xs text-amber-200" id={`steam-key-slot-${slot.slot_number}-cooldown`}>
-                                    This key was replaced recently. You can replace or remove it again after {replacementCooldownLabel}.
+                                    This slot was changed recently. You can add, replace or remove a key again after {replacementCooldownLabel}.
                                   </p>
                                 )}
                               <input
