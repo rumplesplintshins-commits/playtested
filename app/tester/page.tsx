@@ -1280,6 +1280,7 @@ function TesterPage() {
     }
 
     if (error) {
+      setReleaseConfirmation(null);
       showMessage("Could not release this test: " + error.message, "error");
     } else {
       const draftCleared = draftOwnerId ? removeFeedbackDraft(draftOwnerId, claim.id) : true;
