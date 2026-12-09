@@ -31,16 +31,24 @@ begin
   end if;
 
   return query
-    select e.campaign_id,c.title,e.developer_id,e.status,e.attempt_count,
-      e.created_at,e.attempted_at,e.sent_at,e.last_error,
-      count(*) over() as total_count
-    from public.campaign_completion_emails e
-    join public.community_playtests c on c.id=e.campaign_id
-    order by
-      case e.status when 'failed' then 0 when 'unknown' then 1 when 'pending' then 2
-        when 'retry' then 3 when 'sending' then 4 else 5 end,
-      e.created_at desc
-    limit p_limit offset p_offset;
+    with matching as (
+      select e.campaign_id,c.title as campaign_title,e.developer_id,e.status,e.attempt_count,
+        e.created_at,e.attempted_at,e.sent_at,e.last_error
+      from public.campaign_completion_emails e
+      join public.community_playtests c on c.id=e.campaign_id
+    ),
+    page_rows as (
+      select m.* from matching m
+      order by
+        case m.status when 'failed' then 0 when 'unknown' then 1 when 'pending' then 2
+          when 'retry' then 3 when 'sending' then 4 else 5 end,
+        m.created_at desc
+      limit p_limit offset p_offset
+    ),
+    total as (select count(*)::bigint as total_count from matching)
+    select p.campaign_id,p.campaign_title,p.developer_id,p.status,p.attempt_count,
+      p.created_at,p.attempted_at,p.sent_at,p.last_error,t.total_count
+    from total t left join page_rows p on true;
 end;
 $$;
 
