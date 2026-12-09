@@ -139,7 +139,7 @@ begin
     return;
   end if;
 
-  v_key := upper(regexp_replace(btrim(p_key), '\\s+', '', 'g'));
+  v_key := upper(regexp_replace(btrim(p_key), '\s+', '', 'g'));
   if v_key !~ '^[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$' then
     raise exception 'Each Steam key must use the standard XXXXX-XXXXX-XXXXX format.';
   end if;
