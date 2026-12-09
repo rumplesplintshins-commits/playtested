@@ -2077,7 +2077,7 @@ function TesterPage() {
                   {releaseConfirmation.claim.steam_access_key ? (
                     <>
                       <p className="text-sm leading-6 text-zinc-200">
-                        The developer has gone out of their way to provide you with a full Steam game key, reserved especially for your Playtested account.
+                        The developer has provided a Steam game key for you, reserved to your Playtested account.
                       </p>
                       <p className="text-sm leading-6 text-zinc-300">
                         This is more than temporary playtest access. Once activated, the game will be added to your Steam Library. It is a generous way for an indie developer to share their game with you.
