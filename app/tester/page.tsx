@@ -807,6 +807,7 @@ function TesterPage() {
   const [loading, setLoading] = useState(true);
   const [claimingId, setClaimingId] = useState<string | null>(null);
   const [releasingId, setReleasingId] = useState<string | null>(null);
+  const [releaseConfirmation, setReleaseConfirmation] = useState<{ game: TestGame; claim: TestClaim } | null>(null);
   const [startingId, setStartingId] = useState<string | null>(null);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [activeTestId, setActiveTestId] = useState<string | null>(null);
@@ -1256,52 +1257,45 @@ function TesterPage() {
     setClaimingId(null);
   }
 
-  async function releaseGame(game: TestGame, claim: TestClaim) {
-    const hasAssignedSteamKey = Boolean(claim.steam_access_key);
-    const confirmed = window.confirm(
-      hasAssignedSteamKey
-        ? `The developer has already assigned you a Steam key for "${game.title}". Please consider continuing the test and putting that key to use before releasing your place. The key is reserved for your Playtested account.\n\nIf you release the test, your saved feedback draft will be discarded after release succeeds. No feedback will be submitted and there is no XP penalty.\n\nRelease this test?`
-        : `Release "${game.title}"? Your saved feedback draft for this test will be discarded after release succeeds. No feedback will be submitted and there is no XP penalty.`
-    );
+  function requestReleaseGame(game: TestGame, claim: TestClaim) {
+    if (releasingId) return;
+    setReleaseConfirmation({ game, claim });
+  }
 
-    if (!confirmed) return;
+  async function releaseGame(game: TestGame, claim: TestClaim) {
+    if (releasingId) return;
 
     setMessage("");
-    setReleasingId(game.submission_id);
+    setReleasingId(claim.id);
 
     const supabase = createClient();
-
     let error: { message: string } | null = null;
     try {
-      const result = await supabase.rpc("release_community_game_test", { p_submission_id: game.submission_id });
+      const result = await supabase.rpc("release_my_community_game_test", {
+        p_test_id: claim.id,
+      });
       error = result.error;
     } catch {
-      error = { message: "Release could not be confirmed. Your draft has been kept. Refresh the page to check the test before trying again." };
+      error = { message: "The release could not be confirmed. Your test is still shown until the reservation status can be checked. Refresh and try again." };
     }
 
     if (error) {
-      showMessage(
-        "Could not release this game: " + error.message,
-        "error"
-      );
+      showMessage("Could not release this test: " + error.message, "error");
     } else {
-      const draftCleared = draftOwnerId ? removeFeedbackDraft(draftOwnerId, claim.id) : false;
-      setClaims((previous) =>
-        previous.filter((item) => item.id !== claim.id)
-      );
+      const draftCleared = draftOwnerId ? removeFeedbackDraft(draftOwnerId, claim.id) : true;
+      setClaims(previous => previous.filter(item => item.id !== claim.id));
 
-      if (activeTestId === claim.id) {
-        setActiveTestId(null);
-      }
+      if (activeTestId === claim.id) setActiveTestId(null);
 
-      setFormErrors((previous) => {
+      setFormErrors(previous => {
         const next = { ...previous };
         delete next[claim.id];
         return next;
       });
 
+      setReleaseConfirmation(null);
       showMessage(
-        `You've released "${game.title}". You can claim it again later.${draftCleared ? "" : " The test was released, but this browser could not remove its local draft."}`,
+        `You've released "${game.title}". ${claim.steam_access_key ? "Your Steam key remains reserved to your Playtested account if you reclaim this test later. " : ""}You can claim an available place again later.${draftCleared ? "" : " Your test was released, but this browser could not remove its local draft."}`,
         "success"
       );
     }
@@ -1879,14 +1873,14 @@ function TesterPage() {
                             <button
                               type="button"
                               disabled={
-                                releasingId === game.submission_id
+                                releasingId === claim.id
                               }
                               onClick={() =>
-                                void releaseGame(game, claim)
+                                requestReleaseGame(game, claim)
                               }
                               className="w-full rounded-lg border border-red-400/40 px-4 py-3 text-sm font-semibold text-red-300 hover:bg-red-400/10 disabled:opacity-50"
                             >
-                              {releasingId === game.submission_id
+                              {releasingId === claim.id
                                 ? "Releasing..."
                                 : "Release game"}
                             </button>
@@ -1964,14 +1958,14 @@ function TesterPage() {
                               <button
                                 type="button"
                                 disabled={
-                                  releasingId === game.submission_id
+                                  releasingId === claim.id
                                 }
                                 onClick={() =>
-                                  void releaseGame(game, claim)
+                                  requestReleaseGame(game, claim)
                                 }
                                 className="w-full rounded-lg border border-red-400/40 px-4 py-3 text-sm font-semibold text-red-300 hover:bg-red-400/10 disabled:opacity-50"
                               >
-                                {releasingId === game.submission_id
+                                {releasingId === claim.id
                                   ? "Releasing..."
                                   : "Release game"}
                               </button>
@@ -2055,6 +2049,71 @@ function TesterPage() {
                   : "Success"}
               </p>
               <p className="mt-1 break-words">{message}</p>
+            </div>
+          )}
+
+          {releaseConfirmation && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+              <section
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="release-test-title"
+                aria-describedby="release-test-description"
+                className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#77f29b]/25 bg-[#101612] shadow-2xl"
+              >
+                <div className="border-b border-[#77f29b]/15 bg-gradient-to-r from-[#14271b] to-[#111814] px-6 py-5">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[#77f29b]/25 bg-[#77f29b]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#b9f9ca]">
+                    {releaseConfirmation.claim.steam_access_key ? "A key has been set aside for you" : "Release test"}
+                  </span>
+                  <h2 id="release-test-title" className="mt-3 text-xl font-bold text-white">
+                    {releaseConfirmation.claim.steam_access_key
+                      ? "Before you give up your game key..."
+                      : `Release ${releaseConfirmation.game.title}?`}
+                  </h2>
+                </div>
+
+                <div id="release-test-description" className="space-y-4 px-6 py-5">
+                  {releaseConfirmation.claim.steam_access_key ? (
+                    <>
+                      <p className="text-sm leading-6 text-zinc-200">
+                        The developer has gone out of their way to provide you with a full Steam game key, reserved especially for your Playtested account.
+                      </p>
+                      <p className="text-sm leading-6 text-zinc-300">
+                        This is more than temporary playtest access. Once activated, the game will be added to your Steam Library. It is a generous way for an indie developer to share their game with you.
+                      </p>
+                      <p className="rounded-xl border border-[#77f29b]/20 bg-[#77f29b]/[0.06] p-4 text-sm font-medium leading-6 text-[#c6f8d3]">
+                        Please consider keeping your place, activating the key and giving the game a proper try. Your honest feedback can make a real difference to the developer.
+                      </p>
+                      <p className="text-xs leading-5 text-zinc-500">
+                        You are still free to leave. If you release this place, the key remains reserved to your account and will be reattached if you reclaim this campaign later. Your saved feedback draft will be discarded, and no feedback or XP will be submitted.
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-sm leading-6 text-zinc-300">
+                      Releasing removes your reservation. Your saved feedback draft will be discarded after the release succeeds. No feedback will be submitted and there is no XP penalty.
+                    </p>
+                  )}
+
+                  <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+                    <button
+                      type="button"
+                      disabled={releasingId !== null}
+                      onClick={() => setReleaseConfirmation(null)}
+                      className="min-h-11 rounded-lg border border-white/15 px-4 py-2.5 text-sm font-semibold text-zinc-200 hover:bg-white/[0.05] disabled:opacity-50"
+                    >
+                      Keep my place
+                    </button>
+                    <button
+                      type="button"
+                      disabled={releasingId !== null}
+                      onClick={() => void releaseGame(releaseConfirmation.game, releaseConfirmation.claim)}
+                      className="min-h-11 rounded-lg border border-red-300/30 bg-red-400/10 px-4 py-2.5 text-sm font-semibold text-red-200 hover:bg-red-400/15 disabled:opacity-50"
+                    >
+                      {releasingId !== null ? "Releasing..." : "Release my place"}
+                    </button>
+                  </div>
+                </div>
+              </section>
             </div>
           )}
 
