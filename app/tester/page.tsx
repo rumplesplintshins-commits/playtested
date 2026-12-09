@@ -1335,7 +1335,6 @@ function TesterPage() {
         "error"
       );
     } else {
-      setJustClaimedId(game.submission_id);
       const keyResult = await supabase.rpc("get_my_steam_access_key", { p_test_id: claim.id });
       setClaims((previous) =>
         previous.map((item) =>
@@ -1344,6 +1343,7 @@ function TesterPage() {
             : item
         )
       );
+      setJustClaimedId(game.submission_id);
 
       showMessage(
         keyResult.error
