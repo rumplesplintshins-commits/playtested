@@ -41,6 +41,13 @@ create index if not exists steam_campaign_keys_available_idx
   on playtested_studios.steam_campaign_keys(playtest_id, slot_number)
   where status = 'available';
 
+-- A tester can retain only one key per campaign, even if they cancel and
+-- later create a new test record. The key is transferred to the new test,
+-- never returned to the available pool.
+create unique index if not exists steam_campaign_keys_one_per_tester_campaign
+  on playtested_studios.steam_campaign_keys(playtest_id, assigned_tester_id)
+  where status = 'assigned' and assigned_tester_id is not null;
+
 create or replace function public.create_community_playtest_with_steam_keys(
   p_imported_game_id uuid,
   p_approved_game_id uuid,
@@ -165,6 +172,19 @@ begin
     select 1 from playtested_studios.steam_campaign_keys
     where assigned_test_id = p_test_id and status = 'assigned'
   ) then
+    return;
+  end if;
+
+  -- Reuse this tester's existing campaign key after cancellation/reclaim.
+  -- Never allocate a second key to the same account for the same campaign.
+  update playtested_studios.steam_campaign_keys
+  set assigned_test_id = p_test_id,
+      assigned_at = coalesce(assigned_at, clock_timestamp())
+  where playtest_id = v_playtest_id
+    and assigned_tester_id = v_tester_id
+    and status = 'assigned';
+
+  if found then
     return;
   end if;
 
