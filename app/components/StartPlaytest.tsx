@@ -45,6 +45,13 @@ function isCompleteSteamKey(value: string) {
   return /^[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(value.trim().toUpperCase());
 }
 
+function formatSteamKeyCooldown(value: string) {
+  return new Date(value).toLocaleString("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
 type PlaytestStatus = "draft" | "open" | "paused" | "closed";
 type PlaytestAccessType =
   | "steam_demo"
@@ -80,6 +87,7 @@ type SteamCampaignKeySlot = {
   assigned: boolean;
   revealed: boolean;
   assigned_at: string | null;
+  replace_available_at: string | null;
 };
 
 type PlaytestedTestProgress = {
@@ -2468,6 +2476,11 @@ function PlaytestManager({
 
   async function saveSteamCampaignKey(slotNumber: number) {
     if (!existingPlaytest || steamKeySavingSlot !== null) return;
+    const slot = steamKeySlots.find(item => item.slot_number === slotNumber);
+    if (slot?.replace_available_at && Date.parse(slot.replace_available_at) > Date.now()) {
+      setSteamKeyManagementNotice(`This key can be replaced or removed again after ${formatSteamKeyCooldown(slot.replace_available_at)}.`);
+      return;
+    }
     const value = (steamKeyDrafts[slotNumber] ?? "").trim().toUpperCase();
     if (!/^[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(value)) {
       setSteamKeyManagementNotice("Enter a valid key in XXXXX-XXXXX-XXXXX format.");
@@ -2500,6 +2513,11 @@ function PlaytestManager({
 
   async function removeSteamCampaignKey(slotNumber: number) {
     if (!existingPlaytest || steamKeySavingSlot !== null) return;
+    const slot = steamKeySlots.find(item => item.slot_number === slotNumber);
+    if (slot?.replace_available_at && Date.parse(slot.replace_available_at) > Date.now()) {
+      setSteamKeyManagementNotice(`This key can be replaced or removed again after ${formatSteamKeyCooldown(slot.replace_available_at)}.`);
+      return;
+    }
     setSteamKeySavingSlot(slotNumber);
     setSteamKeyManagementNotice("");
     setSteamKeySlotsError("");
@@ -2764,7 +2782,8 @@ function PlaytestManager({
                       <div>
                         <h3 className="text-sm font-semibold text-zinc-100">Steam access keys</h3>
                         <p className="mt-1 text-xs leading-5 text-zinc-400">
-                          Stored keys are never displayed here. You can add, replace or remove a key while its slot is unused.
+                          Stored keys are never displayed here. You can add a key to an empty slot at any time.
+                          After replacing a stored key, that slot has a 24-hour cooldown before it can be changed again.
                           Once a tester starts and receives a key, that slot is locked permanently.
                         </p>
                       </div>
@@ -2778,7 +2797,16 @@ function PlaytestManager({
                         </p>
                       )}
 
-                      {!steamKeySlotsLoading && !steamKeySlotsError && steamKeySlots.map(slot => (
+                      {!steamKeySlotsLoading && !steamKeySlotsError && steamKeySlots.map(slot => {
+                        const replacementCooldownActive = Boolean(
+                          slot.has_key &&
+                          slot.replace_available_at &&
+                          Date.parse(slot.replace_available_at) > Date.now()
+                        );
+                        const replacementCooldownLabel = replacementCooldownActive && slot.replace_available_at
+                          ? formatSteamKeyCooldown(slot.replace_available_at)
+                          : "";
+                        return (
                         <div key={slot.slot_number} className="grid min-w-0 gap-3 rounded-lg border border-white/10 bg-black/20 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
@@ -2786,12 +2814,20 @@ function PlaytestManager({
                               <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${slot.assigned ? "border-amber-300/30 bg-amber-300/10 text-amber-200" : "border-white/15 bg-white/[0.04] text-zinc-300"}`}>
                                 {slot.assigned
                                   ? (slot.revealed ? "Assigned · shown to tester" : "Assigned · not yet shown")
-                                  : slot.has_key ? "Key stored · editable" : "Empty · editable"}
+                                  : slot.has_key
+                                    ? replacementCooldownActive ? "Replacement cooldown" : "Key stored · editable"
+                                    : "Empty · editable"}
                               </span>
                             </div>
                             {slot.assigned ? (
                               <p className="mt-1 text-xs text-zinc-500">This key has been assigned to a tester and shown in their Playtested account. It is now locked.</p>
                             ) : (
+                              <>
+                                {replacementCooldownActive && (
+                                  <p className="mt-1 text-xs text-amber-200" id={`steam-key-slot-${slot.slot_number}-cooldown`}>
+                                    This key was replaced recently. You can replace or remove it again after {replacementCooldownLabel}.
+                                  </p>
+                                )}
                               <input
                                 type="text"
                                 autoComplete="off"
@@ -2804,8 +2840,10 @@ function PlaytestManager({
                                 }))}
                                 placeholder={slot.has_key ? "Enter replacement key" : "XXXXX-XXXXX-XXXXX"}
                                 aria-label={`New value for tester key ${slot.slot_number}`}
+                                aria-describedby={replacementCooldownActive ? `steam-key-slot-${slot.slot_number}-cooldown` : undefined}
                                 className="mt-2 block w-full min-w-0 rounded-lg border border-white/10 bg-[#111412] px-3 py-2.5 font-mono text-sm tracking-wide text-white outline-none focus:border-[#77f29b]"
                               />
+                              </>
                             )}
                           </div>
 
@@ -2813,7 +2851,7 @@ function PlaytestManager({
                             <div className="flex flex-wrap items-center gap-2 sm:pb-0">
                               <button
                                 type="button"
-                                disabled={steamKeySavingSlot !== null || !isCompleteSteamKey(steamKeyDrafts[slot.slot_number] ?? "")}
+                                disabled={steamKeySavingSlot !== null || replacementCooldownActive || !isCompleteSteamKey(steamKeyDrafts[slot.slot_number] ?? "")}
                                 onClick={() => void saveSteamCampaignKey(slot.slot_number)}
                                 className="min-h-10 whitespace-nowrap rounded-lg bg-[#77f29b] px-3 py-2 text-xs font-semibold text-[#071009] disabled:cursor-not-allowed disabled:opacity-40"
                               >
@@ -2822,7 +2860,7 @@ function PlaytestManager({
                               {slot.has_key && (
                                 <button
                                   type="button"
-                                  disabled={steamKeySavingSlot !== null}
+                                  disabled={steamKeySavingSlot !== null || replacementCooldownActive}
                                   onClick={() => void removeSteamCampaignKey(slot.slot_number)}
                                   className="min-h-10 whitespace-nowrap rounded-lg border border-red-300/20 px-3 py-2 text-xs font-semibold text-red-200 disabled:opacity-40"
                                 >
@@ -2832,7 +2870,8 @@ function PlaytestManager({
                             </div>
                           )}
                         </div>
-                      ))}
+                        );
+                      })}
 
                       {steamKeyManagementNotice && (
                         <p role="status" className="text-sm text-zinc-300">{steamKeyManagementNotice}</p>
