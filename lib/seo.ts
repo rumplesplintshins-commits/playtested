@@ -79,7 +79,7 @@ export function gameBreadcrumbStructuredData(path:string,name:string) {
 }
 
 export function noIndexPath(path:string) {
-  return /^\\/(?:login|forgot-password|reset-password|auth|account|my-submissions|submit|tester|admin|library|share|playtest|demo-games)(?:\\/|$)/.test(path);
+  return /^\/(?:login|forgot-password|reset-password|auth|account|my-submissions|submit|tester|admin|library|share|playtest|demo-games)(?:\/|$)/.test(path);
 }
 
 // Prevent public content from closing a JSON-LD script element.
