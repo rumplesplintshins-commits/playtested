@@ -30,7 +30,7 @@ create table if not exists playtested_studios.steam_campaign_keys (
   check (
     (status = 'available' and assigned_test_id is null and assigned_tester_id is null and assigned_at is null)
     or
-    (status = 'assigned' and assigned_test_id is not null and assigned_tester_id is not null and assigned_at is not null)
+    (status = 'assigned' and assigned_at is not null)
   )
 );
 
@@ -173,8 +173,8 @@ begin
   where playtest_id = v_playtest_id
     and status = 'available'
   order by slot_number
-  for update skip locked
-  limit 1;
+  limit 1
+  for update skip locked;
 
   if v_key_id is not null then
     update playtested_studios.steam_campaign_keys
