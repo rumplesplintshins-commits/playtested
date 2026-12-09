@@ -1,11 +1,18 @@
 begin;
 
--- A successful replacement starts a server-enforced 24-hour cooldown for
--- that unused slot. Initial key entry into an empty slot has no cooldown.
-alter table playtested_studios.steam_campaign_keys
-  add column if not exists replace_available_at timestamptz;
+-- Keep per-slot cooldowns separate from key rows so Remove cannot be used
+-- to erase the cooldown and immediately add/replace another key.
+create table if not exists playtested_studios.steam_campaign_key_slot_controls (
+  playtest_id uuid not null references public.community_playtests(id) on delete cascade,
+  slot_number integer not null check (slot_number between 1 and 100),
+  replace_available_at timestamptz not null,
+  primary key (playtest_id, slot_number)
+);
 
--- The RPC now returns the cooldown deadline to the developer UI.
+alter table playtested_studios.steam_campaign_key_slot_controls enable row level security;
+revoke all on playtested_studios.steam_campaign_key_slot_controls from public, anon, authenticated;
+
+-- Return the slot cooldown even when its key has been removed.
 drop function if exists public.get_my_steam_campaign_key_slots(uuid);
 
 create function public.get_my_steam_campaign_key_slots(p_playtest_id uuid)
@@ -48,11 +55,14 @@ begin
     coalesce(k.status = 'assigned', false),
     k.revealed_at is not null,
     k.assigned_at,
-    k.replace_available_at
+    controls.replace_available_at
   from generate_series(1, least(v_campaign.target_testers, 100)) as slots(slot_number)
   left join playtested_studios.steam_campaign_keys k
     on k.playtest_id = v_campaign.id
    and k.slot_number = slots.slot_number
+  left join playtested_studios.steam_campaign_key_slot_controls controls
+    on controls.playtest_id = v_campaign.id
+   and controls.slot_number = slots.slot_number
   order by slots.slot_number;
 end;
 $$;
@@ -76,6 +86,8 @@ declare
   v_secret text;
   v_key text;
   v_fingerprint bytea;
+  v_cooldown_until timestamptz;
+  v_next_change timestamptz;
 begin
   if auth.uid() is null then
     raise exception 'Sign in required.' using errcode = '42501';
@@ -123,19 +135,33 @@ begin
     raise exception 'This Steam key has already been allocated and can no longer be changed.';
   end if;
 
-  -- A cooldown also blocks removal, so removing and re-adding cannot bypass it.
-  if v_existing.id is not null
-     and v_existing.replace_available_at is not null
-     and v_existing.replace_available_at > clock_timestamp() then
-    raise exception 'This key was changed recently. You can replace or remove it again after %.',
-      v_existing.replace_available_at;
+  select controls.replace_available_at into v_cooldown_until
+  from playtested_studios.steam_campaign_key_slot_controls controls
+  where controls.playtest_id = p_playtest_id
+    and controls.slot_number = p_slot_number
+  for update;
+
+  if v_cooldown_until is not null and v_cooldown_until > clock_timestamp() then
+    raise exception 'This slot was changed recently. You can add, replace or remove a key again after %.',
+      v_cooldown_until;
   end if;
 
-  -- NULL removes an unused key from this slot. Allocated keys are immutable.
+  -- Removing a saved key also starts cooldown, preventing remove/re-add bypass.
   if p_key is null then
-    delete from playtested_studios.steam_campaign_keys
-    where id = v_existing.id
-      and status = 'available';
+    if v_existing.id is not null then
+      delete from playtested_studios.steam_campaign_keys
+      where id = v_existing.id
+        and status = 'available';
+
+      v_next_change := clock_timestamp() + interval '24 hours';
+      insert into playtested_studios.steam_campaign_key_slot_controls(
+        playtest_id, slot_number, replace_available_at
+      ) values (
+        p_playtest_id, p_slot_number, v_next_change
+      )
+      on conflict (playtest_id, slot_number)
+      do update set replace_available_at = excluded.replace_available_at;
+    end if;
     return;
   end if;
 
@@ -163,11 +189,20 @@ begin
     set key_ciphertext = extensions.pgp_sym_encrypt(
           v_key, v_secret, 'cipher-algo=aes256,compress-algo=0'
         ),
-        key_fingerprint = v_fingerprint,
-        replace_available_at = clock_timestamp() + interval '24 hours'
+        key_fingerprint = v_fingerprint
     where id = v_existing.id
       and status = 'available';
+
+    v_next_change := clock_timestamp() + interval '24 hours';
+    insert into playtested_studios.steam_campaign_key_slot_controls(
+      playtest_id, slot_number, replace_available_at
+    ) values (
+      p_playtest_id, p_slot_number, v_next_change
+    )
+    on conflict (playtest_id, slot_number)
+    do update set replace_available_at = excluded.replace_available_at;
   else
+    -- First key entry into an empty slot is allowed without a cooldown.
     insert into playtested_studios.steam_campaign_keys(
       playtest_id, slot_number, key_ciphertext, key_fingerprint
     )
