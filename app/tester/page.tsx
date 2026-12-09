@@ -1470,7 +1470,7 @@ function TesterPage() {
   const displayedActiveGames=editorGame&&!activeGames.includes(editorGame)?[...activeGames,editorGame]:activeGames;
   const activeTestSteamClaim = activeTestId
     ? claims.find(claim => claim.id === activeTestId && claim.status === "in_progress")
-    : undefined;
+    : claims.find(claim => claim.status === "in_progress");
   const activeTestSteamGame = activeTestSteamClaim
     ? displayedActiveGames.find(game => claimMatchesGame(activeTestSteamClaim, game))
     : undefined;
@@ -2082,7 +2082,7 @@ function TesterPage() {
               ) : (
                 <>
                   {!activeTestId && renderMinimisedGames(displayedActiveGames.filter(game => minimisedActiveGames[game.submission_id]), "active")}
-                  <div className={`mt-6 grid items-start gap-6 ${activeTestId ? (showSteamActivationGuide ? "grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(340px,0.95fr)]" : "grid-cols-1") : "sm:grid-cols-2 lg:grid-cols-3"}`}>
+                  <div className={`mt-6 grid items-start gap-6 ${showSteamActivationGuide ? "grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(340px,0.95fr)]" : activeTestId ? "grid-cols-1" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
                     {displayedActiveGames.filter(game => activeTestId || !minimisedActiveGames[game.submission_id]).map(renderGameCard)}
                     {showSteamActivationGuide && activeTestSteamGame && activeTestSteamClaim
                       ? renderSteamActivationGuide(activeTestSteamGame, activeTestSteamClaim)
