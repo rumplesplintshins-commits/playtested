@@ -2768,16 +2768,18 @@ function PlaytestManager({
                       )}
 
                       {!steamKeySlotsLoading && !steamKeySlotsError && steamKeySlots.map(slot => (
-                        <div key={slot.slot_number} className="grid gap-3 rounded-lg border border-white/10 bg-black/20 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                        <div key={slot.slot_number} className="grid min-w-0 gap-3 rounded-lg border border-white/10 bg-black/20 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="text-sm font-semibold text-zinc-100">Tester key {slot.slot_number}</span>
-                              <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${slot.assigned ? "border-amber-300/30 bg-amber-300/10 text-amber-200" : slot.has_key ? "border-[#77f29b]/25 bg-[#77f29b]/10 text-[#77f29b]" : "border-white/10 text-zinc-400"}`}>
-                                {slot.assigned ? (slot.revealed ? "Allocated · revealed" : "Allocated · locked") : slot.has_key ? "Key saved · editable" : "No key stored"}
+                              <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${slot.assigned ? "border-amber-300/30 bg-amber-300/10 text-amber-200" : "border-white/15 bg-white/[0.04] text-zinc-300"}`}>
+                                {slot.assigned
+                                  ? (slot.revealed ? "Assigned · shown to tester" : "Assigned · not yet shown")
+                                  : slot.has_key ? "Key stored · editable" : "Empty · editable"}
                               </span>
                             </div>
                             {slot.assigned ? (
-                              <p className="mt-1 text-xs text-zinc-500">This key has been assigned to a tester and cannot be changed.</p>
+                              <p className="mt-1 text-xs text-zinc-500">This key has been assigned to a tester and shown in their Playtested account. It is now locked.</p>
                             ) : (
                               <input
                                 type="text"
@@ -2791,18 +2793,18 @@ function PlaytestManager({
                                 }))}
                                 placeholder={slot.has_key ? "Enter replacement key" : "XXXXX-XXXXX-XXXXX"}
                                 aria-label={`New value for tester key ${slot.slot_number}`}
-                                className="mt-2 w-full rounded-lg border border-white/10 bg-[#111412] px-3 py-2 font-mono text-sm tracking-wide text-white outline-none focus:border-[#77f29b]"
+                                className="mt-2 block w-full min-w-0 rounded-lg border border-white/10 bg-[#111412] px-3 py-2.5 font-mono text-sm tracking-wide text-white outline-none focus:border-[#77f29b]"
                               />
                             )}
                           </div>
 
                           {!slot.assigned && (
-                            <div className="flex flex-wrap gap-2 sm:justify-end">
+                            <div className="flex flex-wrap items-center gap-2 sm:pb-0">
                               <button
                                 type="button"
                                 disabled={steamKeySavingSlot !== null || !(steamKeyDrafts[slot.slot_number] ?? "").trim()}
                                 onClick={() => void saveSteamCampaignKey(slot.slot_number)}
-                                className="rounded-lg bg-[#77f29b] px-3 py-2 text-xs font-semibold text-[#071009] disabled:cursor-not-allowed disabled:opacity-40"
+                                className="min-h-10 whitespace-nowrap rounded-lg bg-[#77f29b] px-3 py-2 text-xs font-semibold text-[#071009] disabled:cursor-not-allowed disabled:opacity-40"
                               >
                                 {steamKeySavingSlot === slot.slot_number ? "Saving..." : slot.has_key ? "Replace key" : "Save key"}
                               </button>
@@ -2811,7 +2813,7 @@ function PlaytestManager({
                                   type="button"
                                   disabled={steamKeySavingSlot !== null}
                                   onClick={() => void removeSteamCampaignKey(slot.slot_number)}
-                                  className="rounded-lg border border-red-300/20 px-3 py-2 text-xs font-semibold text-red-200 disabled:opacity-40"
+                                  className="min-h-10 whitespace-nowrap rounded-lg border border-red-300/20 px-3 py-2 text-xs font-semibold text-red-200 disabled:opacity-40"
                                 >
                                   Remove
                                 </button>
