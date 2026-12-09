@@ -46,7 +46,8 @@ try{
       else if(url.pathname.endsWith('/get_game_pc_requirements')){const request=req.postDataJSON()?.p_games||[];data=request.filter(game=>game.kind==='campaign'&&game.id===campaign).map(game=>({...game,minimum:{os:'Windows 11'},recommended:{ram_gb:16}}));}
       else if(url.pathname.endsWith('/tester_availability_preferences'))data=[];
       else if(url.pathname.endsWith('/account_pc_specs'))data={specs:null};
-      else if(url.pathname.endsWith('/get_my_testing_activity_media'))data=[];
+      else if(url.pathname.endsWith('/get_my_steam_access_key'))data=null;
+     else if(url.pathname.endsWith('/get_my_testing_activity_media'))data=[];
       else if(url.pathname.endsWith('/get_my_private_playtest_evidence'))data=[{document_url:'https://docs.google.com/document/d/LOCAL_DOC_TEST/edit',recording_url:'https://drive.google.com/file/d/LOCAL_VIDEO_TEST/view'}];
      else if(url.pathname.endsWith('/submit_community_game_test_with_evidence')){
         submittedPayloads.push(req.postDataJSON()||{});
