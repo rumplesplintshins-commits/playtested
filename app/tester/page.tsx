@@ -1257,12 +1257,10 @@ function TesterPage() {
   }
 
   async function releaseGame(game: TestGame, claim: TestClaim) {
-    const hasAssignedSteamKey = Boolean(
-      claim.steam_access_key && ["steam_demo", "steam_game"].includes(game.access_type)
-    );
+    const hasAssignedSteamKey = Boolean(claim.steam_access_key);
     const confirmed = window.confirm(
       hasAssignedSteamKey
-        ? `The developer has already assigned you a Steam key for "${game.title}". Please consider continuing the test and putting that key to use before releasing your place. The key is reserved for your Playtested account.\\n\\nIf you release the test, your saved feedback draft will be discarded after release succeeds. No feedback will be submitted and there is no XP penalty.\\n\\nRelease this test?`
+        ? `The developer has already assigned you a Steam key for "${game.title}". Please consider continuing the test and putting that key to use before releasing your place. The key is reserved for your Playtested account.\n\nIf you release the test, your saved feedback draft will be discarded after release succeeds. No feedback will be submitted and there is no XP penalty.\n\nRelease this test?`
         : `Release "${game.title}"? Your saved feedback draft for this test will be discarded after release succeeds. No feedback will be submitted and there is no XP penalty.`
     );
 
