@@ -63,6 +63,14 @@ type ExistingPlaytest = {
   completedAt?: string | null;
 };
 
+type SteamCampaignKeySlot = {
+  slot_number: number;
+  has_key: boolean;
+  assigned: boolean;
+  revealed: boolean;
+  assigned_at: string | null;
+};
+
 type PlaytestedTestProgress = {
   total_testers: number;
   claimed_count: number;
@@ -1853,6 +1861,12 @@ function PlaytestManager({
   const [testerTipBudgetAvailable, setTesterTipBudgetAvailable] = useState<boolean | null>(null);
   const [accessType, setAccessType] = useState<PlaytestAccessType>("steam_demo");
   const [steamKeys, setSteamKeys] = useState<string[]>([]);
+  const [steamKeySlots, setSteamKeySlots] = useState<SteamCampaignKeySlot[]>([]);
+  const [steamKeyDrafts, setSteamKeyDrafts] = useState<Record<number, string>>({});
+  const [steamKeySlotsLoading, setSteamKeySlotsLoading] = useState(false);
+  const [steamKeySlotsError, setSteamKeySlotsError] = useState("");
+  const [steamKeySavingSlot, setSteamKeySavingSlot] = useState<number | null>(null);
+  const [steamKeyManagementNotice, setSteamKeyManagementNotice] = useState("");
   const [instructions, setInstructions] = useState("");
   const [focusAreas, setFocusAreas] = useState<string[]>([
     "Overall experience",
@@ -1912,6 +1926,41 @@ function PlaytestManager({
     );
 
   useEffect(()=>{if(!existingPlaytest || existingPlaytest.status === "closed")return; let active=true;void createClient().rpc("get_campaign_testing_details",{p_id:existingPlaytest.id}).then(({data,error})=>{if(active){setSettingsError(error?.message||(!data?"Campaign eligibility settings unavailable.":""));if(data){setSavedAudienceKey(audienceSelectionKey(0,gameGenre,false));setEvidenceLocked(data.build_locked);setTestingGenre(gameGenre);setTesterTipBudgetAvailable(data.tester_tip_budget_available ?? null);setSettingsCampaignId(existingPlaytest.id);}}});return()=>{active=false;};},[existingPlaytest,gameGenre]);
+
+  useEffect(() => {
+    if (!editing || !existingPlaytest || !["steam_demo", "steam_game"].includes(accessType)) {
+      setSteamKeySlots([]);
+      setSteamKeySlotsError("");
+      setSteamKeyDrafts({});
+      return;
+    }
+
+    let active = true;
+    setSteamKeySlotsLoading(true);
+    setSteamKeySlotsError("");
+    setSteamKeyManagementNotice("");
+
+    void createClient()
+      .rpc("get_my_steam_campaign_key_slots", { p_playtest_id: existingPlaytest.id })
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setSteamKeySlots([]);
+          setSteamKeySlotsError(error.message);
+          return;
+        }
+        setSteamKeySlots((Array.isArray(data) ? data : []) as SteamCampaignKeySlot[]);
+        setSteamKeyDrafts({});
+      })
+      .catch(() => {
+        if (active) setSteamKeySlotsError("Could not load Steam key slot status. Refresh and try again.");
+      })
+      .finally(() => {
+        if (active) setSteamKeySlotsLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [editing, existingPlaytest?.id, accessType]);
 
   // Deep-linked manage mode still needs accepted/target progress for the header.
   const progressRequestedFor = useRef<string | null>(null);
@@ -2394,6 +2443,69 @@ function PlaytestManager({
     router.refresh();
   }
 
+  async function refreshSteamKeySlots() {
+    if (!existingPlaytest) return;
+    const { data, error } = await createClient().rpc(
+      "get_my_steam_campaign_key_slots",
+      { p_playtest_id: existingPlaytest.id }
+    );
+    if (error) throw new Error(error.message);
+    setSteamKeySlots((Array.isArray(data) ? data : []) as SteamCampaignKeySlot[]);
+  }
+
+  async function saveSteamCampaignKey(slotNumber: number) {
+    if (!existingPlaytest || steamKeySavingSlot !== null) return;
+    const value = (steamKeyDrafts[slotNumber] ?? "").trim().toUpperCase();
+    if (!/^[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(value)) {
+      setSteamKeyManagementNotice("Enter a valid key in XXXXX-XXXXX-XXXXX format.");
+      return;
+    }
+
+    setSteamKeySavingSlot(slotNumber);
+    setSteamKeyManagementNotice("");
+    setSteamKeySlotsError("");
+    try {
+      const { error } = await createClient().rpc("update_my_steam_campaign_key", {
+        p_playtest_id: existingPlaytest.id,
+        p_slot_number: slotNumber,
+        p_key: value,
+      });
+      if (error) throw new Error(error.message);
+      setSteamKeyDrafts(current => {
+        const next = { ...current };
+        delete next[slotNumber];
+        return next;
+      });
+      await refreshSteamKeySlots();
+      setSteamKeyManagementNotice(`Tester key ${slotNumber} saved. It remains private until allocated to a tester.`);
+    } catch (error) {
+      setSteamKeyManagementNotice(error instanceof Error ? error.message : "Steam key could not be saved. Refresh and check its status.");
+    } finally {
+      setSteamKeySavingSlot(null);
+    }
+  }
+
+  async function removeSteamCampaignKey(slotNumber: number) {
+    if (!existingPlaytest || steamKeySavingSlot !== null) return;
+    setSteamKeySavingSlot(slotNumber);
+    setSteamKeyManagementNotice("");
+    setSteamKeySlotsError("");
+    try {
+      const { error } = await createClient().rpc("update_my_steam_campaign_key", {
+        p_playtest_id: existingPlaytest.id,
+        p_slot_number: slotNumber,
+        p_key: null,
+      });
+      if (error) throw new Error(error.message);
+      await refreshSteamKeySlots();
+      setSteamKeyManagementNotice(`Tester key ${slotNumber} removed. The slot is available for a new key.`);
+    } catch (error) {
+      setSteamKeyManagementNotice(error instanceof Error ? error.message : "Steam key could not be removed. Refresh and check its status.");
+    } finally {
+      setSteamKeySavingSlot(null);
+    }
+  }
+
   async function updatePlaytest(status: PlaytestStatus) {
     if (status === "open" && audienceBlocked) { setMessage(audienceAvailability?.key === selectedAudienceKey ? audienceAvailability.message : "Wait for the tester availability check before publishing."); setMessageType("error"); return; }
     if (existingPlaytest && settingsCampaignId !== existingPlaytest.id) { setMessage(settingsError || "Wait for campaign eligibility settings to load before saving."); setMessageType("error"); return; }
@@ -2633,6 +2745,85 @@ function PlaytestManager({
                       <option value="other">Other external access</option>
                     </select>
                   </label>
+
+                  {(accessType === "steam_demo" || accessType === "steam_game") && (
+                    <section className="space-y-3 rounded-xl border border-[#77f29b]/20 bg-[#77f29b]/[0.035] p-4">
+                      <div>
+                        <h3 className="text-sm font-semibold text-zinc-100">Steam access keys</h3>
+                        <p className="mt-1 text-xs leading-5 text-zinc-400">
+                          Stored keys are never displayed here. You can add, replace or remove a key while its slot is unused.
+                          Once a tester starts and receives a key, that slot is locked permanently.
+                        </p>
+                      </div>
+
+                      {steamKeySlotsLoading && (
+                        <p role="status" className="text-sm text-zinc-400">Checking key slots...</p>
+                      )}
+                      {steamKeySlotsError && (
+                        <p role="alert" className="rounded-lg border border-amber-300/25 p-3 text-sm text-amber-100">
+                          {steamKeySlotsError}
+                        </p>
+                      )}
+
+                      {!steamKeySlotsLoading && !steamKeySlotsError && steamKeySlots.map(slot => (
+                        <div key={slot.slot_number} className="grid gap-3 rounded-lg border border-white/10 bg-black/20 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-semibold text-zinc-100">Tester key {slot.slot_number}</span>
+                              <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${slot.assigned ? "border-amber-300/30 bg-amber-300/10 text-amber-200" : slot.has_key ? "border-[#77f29b]/25 bg-[#77f29b]/10 text-[#77f29b]" : "border-white/10 text-zinc-400"}`}>
+                                {slot.assigned ? (slot.revealed ? "Allocated · revealed" : "Allocated · locked") : slot.has_key ? "Key saved · editable" : "No key stored"}
+                              </span>
+                            </div>
+                            {slot.assigned ? (
+                              <p className="mt-1 text-xs text-zinc-500">This key has been assigned to a tester and cannot be changed.</p>
+                            ) : (
+                              <input
+                                type="text"
+                                autoComplete="off"
+                                spellCheck={false}
+                                maxLength={17}
+                                value={steamKeyDrafts[slot.slot_number] ?? ""}
+                                onChange={event => setSteamKeyDrafts(current => ({
+                                  ...current,
+                                  [slot.slot_number]: event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""),
+                                }))}
+                                placeholder={slot.has_key ? "Enter replacement key" : "XXXXX-XXXXX-XXXXX"}
+                                aria-label={`New value for tester key ${slot.slot_number}`}
+                                className="mt-2 w-full rounded-lg border border-white/10 bg-[#111412] px-3 py-2 font-mono text-sm tracking-wide text-white outline-none focus:border-[#77f29b]"
+                              />
+                            )}
+                          </div>
+
+                          {!slot.assigned && (
+                            <div className="flex flex-wrap gap-2 sm:justify-end">
+                              <button
+                                type="button"
+                                disabled={steamKeySavingSlot !== null || !(steamKeyDrafts[slot.slot_number] ?? "").trim()}
+                                onClick={() => void saveSteamCampaignKey(slot.slot_number)}
+                                className="rounded-lg bg-[#77f29b] px-3 py-2 text-xs font-semibold text-[#071009] disabled:cursor-not-allowed disabled:opacity-40"
+                              >
+                                {steamKeySavingSlot === slot.slot_number ? "Saving..." : slot.has_key ? "Replace key" : "Save key"}
+                              </button>
+                              {slot.has_key && (
+                                <button
+                                  type="button"
+                                  disabled={steamKeySavingSlot !== null}
+                                  onClick={() => void removeSteamCampaignKey(slot.slot_number)}
+                                  className="rounded-lg border border-red-300/20 px-3 py-2 text-xs font-semibold text-red-200 disabled:opacity-40"
+                                >
+                                  Remove
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+
+                      {steamKeyManagementNotice && (
+                        <p role="status" className="text-sm text-zinc-300">{steamKeyManagementNotice}</p>
+                      )}
+                    </section>
+                  )}
 
                   <label className="block">
                     <span className="text-sm font-medium text-zinc-200">
