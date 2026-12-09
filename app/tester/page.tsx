@@ -25,7 +25,7 @@ import {pageCount,pagedItems,safePage} from "@/lib/pagination";
 import {sortTesterGamesOldestFirst} from "@/lib/tester-game-order";
 import {ASHEN_HOLLOW_FEEDBACK_TEST_ID} from "@/lib/tester-feedback-edit";
 
-import { TesterRankPanel, QualityGuidance, Reconsideration, CampaignPlaces, PlacesRules, ReservationNotice, useTestingCapacityPolicy } from "../components/TestingPolicy";
+import { TesterRankPanel, QualityGuidance, Reconsideration, CampaignPlaces, PlacesRules, ReservationNotice, ReservationReliabilityNotice, useTestingCapacityPolicy } from "../components/TestingPolicy";
 
 function receivedReservationClock(serverNow:string){return {server:Date.parse(serverNow),local:Date.now()};}
 
@@ -2030,6 +2030,8 @@ function TesterPage() {
         </p>
 
         <TesterTipsPrompt />
+
+        <ReservationReliabilityNotice />
 
         <TesterRankPanel onProgress={onTestingProgress} revision={reviewRevision} />
         <QualityGuidance collapsible title="Feedback, XP and Reservation guide">
