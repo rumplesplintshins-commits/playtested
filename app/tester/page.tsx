@@ -1524,7 +1524,26 @@ function TesterPage() {
   };
   const minimisedAvailableGames = pageAvailableGames.filter(game => expandedAvailableGames[game.submission_id] === false);
   const expandedAvailableList = pageAvailableGames.filter(game => expandedAvailableGames[game.submission_id] !== false);
-  useEffect(()=>{if(!justClaimedId)return;const target=document.getElementById("active-test-"+justClaimedId);if(!target)return;target.scrollIntoView({behavior:"smooth",block:"center"});const t=setTimeout(()=>setJustClaimedId(null),0);return () => clearTimeout(t);},[justClaimedId,displayedActiveGames]);
+  useEffect(() => {
+    if (!justClaimedId) return;
+    let frame = 0;
+    let timer = 0;
+    frame = requestAnimationFrame(() => {
+      const target = document.getElementById("active-tests-heading");
+      if (target) {
+        target.style.scrollMarginTop = "100px";
+        target.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+          block: "start",
+        });
+      }
+      timer = window.setTimeout(() => setJustClaimedId(null), 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [justClaimedId, displayedActiveGames]);
   const unmetRequirementsCount = availableGames.filter(game => game.can_claim === false).length;
   const testableGamesCount = availableGames.length - unmetRequirementsCount;
   function getStatusLabel(claim: TestClaim) {
