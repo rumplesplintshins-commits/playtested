@@ -1475,6 +1475,12 @@ function TesterPage() {
   const activeTestSteamAccess = activeTestSteamGame
     ? resolveTestAccess(activeTestSteamGame)
     : null;
+  const activeFeedbackClaim = activeTestId
+    ? claims.find(claim => claim.id === activeTestId && (claim.status === "in_progress" || claim.status === "expired"))
+    : undefined;
+  const activeFeedbackGame = activeFeedbackClaim
+    ? displayedActiveGames.find(game => claimMatchesGame(activeFeedbackClaim, game))
+    : undefined;
   const showSteamActivationGuide = Boolean(
     activeTestSteamClaim &&
     activeTestSteamGame &&
@@ -2127,6 +2133,28 @@ function TesterPage() {
                       ? renderSteamActivationGuide(activeTestSteamGame, activeTestSteamClaim)
                       : null}
                   </div>
+                  {activeTestId && activeFeedbackClaim && activeFeedbackGame && (
+                    <section className="mt-8 w-full min-w-0" aria-label="Playtest feedback form">
+                      {draftOwnerId ? (
+                        <FeedbackForm
+                          key={`${draftOwnerId}:${activeFeedbackClaim.id}`}
+                          accountId={draftOwnerId}
+                          game={activeFeedbackGame}
+                          claim={activeFeedbackClaim}
+                          busy={submittingId === activeFeedbackClaim.id}
+                          serverError={formErrors[activeFeedbackClaim.id] || ""}
+                          onClearError={() => setFormErrors(previous => ({ ...previous, [activeFeedbackClaim.id]: "" }))}
+                          onClose={closeFeedback}
+                          onSubmit={values => submitTest(activeFeedbackGame, activeFeedbackClaim, values)}
+                          controllerRef={feedbackDraftControllerRef}
+                        />
+                      ) : (
+                        <p className="rounded-xl border border-white/10 bg-white/[0.02] p-5 text-sm text-zinc-400">
+                          Checking your account before opening feedback…
+                        </p>
+                      )}
+                    </section>
+                  )}
                   {!activeTestId && unavailableActiveClaims.length > 0 && (
                     <div className="mt-4 space-y-3">
                       {unavailableActiveClaims.map((claim) => (
