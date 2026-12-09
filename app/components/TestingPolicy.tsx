@@ -115,6 +115,48 @@ export function useTestingCapacityPolicy(){
  return data;
 }
 export function PlacesRules({inline=false,hours}:{inline?:boolean;hours?:number}){const content=<p className="mt-2">A new confirmed claim reserves one place {hours?`for ${hours} hours`:"until its server-issued deadline"}. Already-issued deadlines are preserved. Starting or refreshing does not extend it. Release or expiry before submission frees the place, with no XP penalty. Expired drafts are kept; reclaim a place before submitting. Submitted feedback, provisional rejections and active disputes keep their place. You have 24 hours from an initial rejection to submit one written dispute. Only final rejection releases the place; a 24-hour same-game cooldown then applies before a new claim. Original reports remain in history. Accepted feedback counts toward the target. Community feedback is separate. Places do not guarantee participation or accepted feedback.</p>;return inline?content:<details className="mt-2 text-sm leading-6 text-zinc-400"><summary className="w-fit cursor-pointer py-2">How places work</summary>{content}</details>;}
+export function ReservationReliabilityNotice() {
+  const [data, setData] = useState<{ missed_reservations_30d: number; suspended_until: string | null; server_now: string } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      const { data: result, error } = await createClient().rpc("get_my_reservation_reliability");
+      if (active && !error && result) setData(result);
+    };
+    void refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+
+  if (!data) return null;
+  const now = Date.parse(data.server_now);
+  const suspendedUntil = data.suspended_until ? Date.parse(data.suspended_until) : NaN;
+  const missed = Number(data.missed_reservations_30d) || 0;
+
+  if (Number.isFinite(suspendedUntil) && Number.isFinite(now) && suspendedUntil > now) {
+    return (
+      <div role="alert" className="mt-4 rounded-lg border border-amber-300/25 bg-amber-300/[0.06] px-3 py-2 text-xs leading-5 text-amber-100">
+        **New playtest claims are paused until {new Date(suspendedUntil).toLocaleString("en-GB")}.**
+        <span className="block text-amber-100/75">Two reservations expired without feedback within 30 days. You can still finish existing work and submit saved feedback.</span>
+      </div>
+    );
+  }
+
+  if (missed >= 2) {
+    return <p role="status" className="mt-3 text-xs leading-5 text-amber-200">You have missed {missed} reservations in the last 30 days. A further missed reservation will pause new claims for 72 hours.</p>;
+  }
+
+  if (missed === 1) {
+    return <p role="status" className="mt-3 text-xs leading-5 text-amber-200">One reservation expired without feedback in the last 30 days. A second missed reservation will pause new claims for 72 hours.</p>;
+  }
+
+  return null;
+}
+
 export function ReservationNotice({expiresAt,now,hours,claimed=false}:{expiresAt?:string|null;now:number|null;hours?:number;claimed?:boolean}){
  if(!expiresAt&&claimed)return <p className="mt-2 text-xs text-zinc-400">{hours?"Historical reservation: its original transition has not been activated yet.":"Reservation deadline unavailable. Your existing claim is unchanged."}</p>;
  if(!expiresAt)return <p className="mt-2 text-xs text-zinc-400">{now&&hours?`If claimed now: submit by ${new Date(now+hours*3600000).toLocaleString()}. ${hours}-hour reservation begins when confirmed.`:'Reservation deadline will be shown when server rules are available.'}</p>;
