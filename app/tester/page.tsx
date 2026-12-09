@@ -456,6 +456,17 @@ function FeedbackForm({
                                   <p className="mt-2 text-xs leading-5 text-zinc-400">
                                     Please consider the developer&apos;s testing objectives and, where relevant, focus your feedback on the areas they&apos;ve asked testers to explore.
                                   </p>
+                                  <div className="mt-4 rounded-lg border border-[#77f29b]/20 bg-black/20 p-3">
+                                    <p className="text-sm font-semibold text-[#b9f9ca]">
+                                      Help the developer see a full first playthrough
+                                    </p>
+                                    <p className="mt-1 text-xs leading-5 text-zinc-300">
+                                      Developers especially appreciate a recording of your entire first playthrough, from starting the game onwards. You do not need to speak or add commentary. Gameplay video on its own is genuinely useful.
+                                    </p>
+                                    <p className="mt-2 text-xs leading-5 text-zinc-400">
+                                      For example, you can use OBS to record the game while you play, with OBS open on a second monitor. When you finish, add a share link in the optional Gameplay recording field below. Please check for personal information and file-sharing permissions before sharing.
+                                    </p>
+                                  </div>
                                 </div>
 
                                 <div className="space-y-4">
@@ -659,7 +670,7 @@ function FeedbackForm({
                 </label>
                 <label className="text-sm font-semibold">Gameplay recording <span className="font-normal text-zinc-400">(optional)</span>
                   <input type="url" maxLength={2048} value={gameplayRecordingUrl} onChange={event=>updateField("gameplayRecordingUrl",event.target.value)} placeholder="https://drive.google.com/file/d/..." className={inputClass} />
-                  <span className="mt-1 block text-xs font-normal text-zinc-400">A recording of a fresh playthrough helps developers see how someone experiences their game, including what feels clear, confusing or unexpected. It can also help them spot bugs and put your feedback into context. Sharing is optional. Check access settings and personal information before sharing.</span>
+                  <span className="mt-1 block text-xs font-normal text-zinc-400">A full recording of your first playthrough is especially helpful. No voice or commentary is needed; video of the gameplay alone lets developers see what a new player notices, finds confusing or discovers. Sharing is optional. Check access settings and personal information before sharing.</span>
                 </label>
               </div>
               <p className="text-xs text-amber-200">Before sharing, check the document owner, filename, access permissions and any personal details visible in the recording. Only link files you have permission to share.</p>
