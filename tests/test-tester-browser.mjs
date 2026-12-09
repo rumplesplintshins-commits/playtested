@@ -58,7 +58,9 @@ try{
        if(claim.status==='submitted'){assert.equal(claim.review_outcome,'pending');claim={...claim,feedback_edit_count:(claim.feedback_edit_count||0)+1};}
        else{assert.equal(claim.status,'reviewed');assert.equal(claim.review_outcome,'accepted');claim={...claim,feedback_edit_count:(claim.feedback_edit_count||0)+1};reviewEvents.push({id:2,test_id:test,kind:'tester_feedback_edited',reason:'Tester edited feedback after administrator reopening.',xp_delta:0});}
        data=claim.feedback_edit_count;
-     } else if(url.pathname.endsWith('/release_community_game_test')){
+     } else if(url.pathname.endsWith('/release_my_community_game_test')){
+       const releasePayload=req.postDataJSON()||{};
+       assert.equal(releasePayload.p_test_id,test,'release uses the exact tester reservation ID');
        if(failRelease){status=400;data={message:'Simulated release failure',code:'P0001'};failRelease=false;}
        else claim=null;
      } else throw new Error(`Unmocked Supabase path: ${url.pathname}`);
@@ -156,10 +158,14 @@ try{
  await page.reload();await page.getByRole('button',{name:'Finish feedback'}).click();
  await page.locator('form textarea').nth(0).fill('Keep this draft until release succeeds');
  await page.getByRole('button',{name:'Back to your active tests'}).click();
- page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Release game',exact:true}).click();
+ await page.getByRole('button',{name:'Release game',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:/Release Browser fixture\?/})).toBeVisible();
+ await page.getByRole('button',{name:'Release my place'}).click();
  await expect(page.getByText('Simulated release failure',{exact:false})).toBeVisible();
  assert.ok(await page.evaluate(k=>localStorage.getItem(k),key),'failed release preserves draft');
- page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Release game',exact:true}).click();
+ await page.getByRole('button',{name:'Release game',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:/Release Browser fixture\?/})).toBeVisible();
+ await page.getByRole('button',{name:'Release my place'}).click();
  await expect.poll(()=>page.evaluate(k=>localStorage.getItem(k),key)).toBe(null);
 
  await page.getByLabel('Filter test games by game genre',{exact:true}).selectOption('all');
