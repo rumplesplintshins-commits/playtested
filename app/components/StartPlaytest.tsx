@@ -1850,6 +1850,7 @@ function PlaytestManager({
   const [accessLink, setAccessLink] = useState("");
   const [testerTipBudgetAvailable, setTesterTipBudgetAvailable] = useState<boolean | null>(null);
   const [accessType, setAccessType] = useState<PlaytestAccessType>("steam_demo");
+  const [steamKeys, setSteamKeys] = useState<string[]>([]);
   const [instructions, setInstructions] = useState("");
   const [focusAreas, setFocusAreas] = useState<string[]>([
     "Overall experience",
@@ -2123,6 +2124,7 @@ function PlaytestManager({
     setAccessLink("");
     setTesterTipBudgetAvailable(null);
     setAccessType("steam_demo");
+    setSteamKeys([]);
     setInstructions("");
     setTestingGenre("");
     setFocusAreas(["Overall experience"]);
@@ -2342,29 +2344,26 @@ function PlaytestManager({
     setSaving(true);
 
     const supabase = createClient();
-
-    const { data: createdId, error } = await supabase.rpc(
-      "create_community_playtest",
-      {
-        p_imported_game_id: gameSource.importedGameId,
-        p_approved_game_id: gameSource.approvedGameId,
-        p_submission_id: gameSource.submissionId,
-        p_access_link: validated.accessLink,
-        p_access_type: accessType,
-        p_instructions: validated.instructions,
-        p_focus_areas: focusAreas,
-        p_audience: audience,
-        p_target_testers: capacityPolicy?.places ?? 0,
-        p_minimum_rank: 0, p_testing_genre: testingGenre || null, p_genre_restricted: false,
-        p_estimated_minutes: validated.minutes,
-        p_release_label:
-          validated.releaseLabel === ""
-            ? null
-            : validated.releaseLabel,
-        p_publish: publish,
-        p_tester_tip_budget_available: testerTipBudgetAvailable,
-      }
-    );
+    const rpcArgs = {
+      p_imported_game_id: gameSource.importedGameId,
+      p_approved_game_id: gameSource.approvedGameId,
+      p_submission_id: gameSource.submissionId,
+      p_access_link: validated.accessLink,
+      p_access_type: accessType,
+      p_instructions: validated.instructions,
+      p_focus_areas: focusAreas,
+      p_audience: audience,
+      p_target_testers: capacityPolicy?.places ?? 0,
+      p_minimum_rank: 0, p_testing_genre: testingGenre || null, p_genre_restricted: false,
+      p_estimated_minutes: validated.minutes,
+      p_release_label: validated.releaseLabel === "" ? null : validated.releaseLabel,
+      p_publish: publish,
+      p_tester_tip_budget_available: testerTipBudgetAvailable,
+    };
+    const steamKeysToSave = steamKeys.map(key => key.trim().toUpperCase()).filter(Boolean);
+    const { data: createdId, error } = steamKeysToSave.length
+      ? await supabase.rpc("create_community_playtest_with_steam_keys", { ...rpcArgs, p_steam_keys: steamKeysToSave })
+      : await supabase.rpc("create_community_playtest", rpcArgs);
 
     if (error) {
       setMessage(error.message);
@@ -3210,6 +3209,37 @@ function PlaytestManager({
             <option value="other">Other external access</option>
           </select>
         </label>
+
+        {(accessType === "steam_demo" || accessType === "steam_game") && (
+          <section className="space-y-3 rounded-xl border border-[#77f29b]/20 bg-[#77f29b]/[0.035] p-4">
+            <div>
+              <h3 className="text-sm font-semibold text-zinc-100">Steam access keys <span className="font-normal text-zinc-400">(optional)</span></h3>
+              <p className="mt-1 text-xs leading-5 text-zinc-400">Add one key for each tester place you want to provide. A key is assigned privately when an accepted tester selects Start testing. Leave fields blank if you want testers to use normal Steam access.</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {Array.from({ length: Math.max(1, capacityPolicy?.places ?? 3) }, (_, index) => (
+                <label key={index} className="block text-sm text-zinc-300">
+                  <span>Tester key {index + 1}</span>
+                  <input
+                    type="text"
+                    autoComplete="off"
+                    spellCheck={false}
+                    maxLength={17}
+                    value={steamKeys[index] ?? ""}
+                    onChange={event => setSteamKeys(current => {
+                      const next = [...current];
+                      next[index] = event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "");
+                      return next;
+                    })}
+                    placeholder="XXXXX-XXXXX-XXXXX"
+                    className="mt-1 w-full rounded-lg border border-white/10 bg-[#111412] px-3 py-3 font-mono text-sm tracking-wide text-white outline-none focus:border-[#77f29b]"
+                  />
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-zinc-500">Keys are stored privately and are not shown on the public game listing. Each key can only be allocated to one tester.</p>
+          </section>
+        )}
 
         <label className="block">
           <span className="text-sm font-medium text-zinc-200">
