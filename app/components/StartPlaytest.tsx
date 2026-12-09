@@ -88,6 +88,7 @@ type SteamCampaignKeySlot = {
   revealed: boolean;
   assigned_at: string | null;
   replace_available_at: string | null;
+  cooldown_hours?: number;
 };
 
 type PlaytestedTestProgress = {
@@ -2783,7 +2784,7 @@ function PlaytestManager({
                         <h3 className="text-sm font-semibold text-zinc-100">Steam access keys</h3>
                         <p className="mt-1 text-xs leading-5 text-zinc-400">
                           Stored keys are never displayed here. Adding a key to an empty slot for the first time is unrestricted.
-                          You can make two changes to a saved slot within 24 hours. The second change starts a one-hour cooldown.
+                          Each slot allows two successful changes within 24 hours. Reaching that limit starts an escalating cooldown: 1, 2, 5, 10, then 24 hours maximum.
                           Once a tester starts and receives a key, that slot is locked permanently.
                         </p>
                       </div>
@@ -2814,7 +2815,7 @@ function PlaytestManager({
                                 {slot.assigned
                                   ? (slot.revealed ? "Assigned · shown to tester" : "Assigned · not yet shown")
                                   : replacementCooldownActive
-                                    ? "1-hour cooldown"
+                                    ? `${slot.cooldown_hours ?? 1}-hour cooldown`
                                     : slot.has_key ? "Key stored · editable" : "Empty · editable"}
                               </span>
                             </div>
@@ -2824,7 +2825,7 @@ function PlaytestManager({
                               <>
                                 {replacementCooldownActive && (
                                   <p className="mt-1 text-xs text-amber-200" id={`steam-key-slot-${slot.slot_number}-cooldown`}>
-                                    You've changed this slot twice within 24 hours. You can add, replace or remove a key again after {replacementCooldownLabel}.
+                                    This slot is in its {slot.cooldown_hours ?? 1}-hour cooldown. You can add, replace or remove a key again after {replacementCooldownLabel}. The cooldown increases on each limit hit, up to 24 hours.
                                   </p>
                                 )}
                               <input
