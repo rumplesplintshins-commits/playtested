@@ -18,8 +18,8 @@ export default function TestBriefPreview({ instructions }: { instructions: strin
         <p className="line-clamp-4 max-h-20 overflow-hidden break-words text-sm leading-5 text-zinc-300 [overflow-wrap:anywhere]">{preview}</p>
         {truncated && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-t from-[#111512] to-transparent" />}
       </div>
-      <button type="button" onClick={() => dialog.current?.showModal()} className="mt-2 rounded py-1 text-sm font-medium text-[#77f29b] underline underline-offset-4 hover:text-[#b9f9ca] focus-visible:outline-2 focus-visible:outline-[#77f29b]">
-        Read full testing objectives
+      <button type="button" onClick={() => dialog.current?.showModal()} className="mt-2 inline-flex items-center rounded-lg border border-[#77f29b]/20 bg-[#77f29b]/[0.04] px-3 py-1.5 text-sm font-medium text-[#b9f9ca] transition hover:border-[#77f29b]/40 hover:bg-[#77f29b]/10 focus-visible:outline-2 focus-visible:outline-[#77f29b]">
+        View full objectives
       </button>
       <dialog ref={dialog} aria-labelledby={headingId} onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }} className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%_-_2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-white/15 bg-[#111512] p-5 text-zinc-200 shadow-2xl backdrop:bg-black/75 sm:p-6">
         <div className="flex items-start justify-between gap-4">
