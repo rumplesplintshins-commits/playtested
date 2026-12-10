@@ -1,7 +1,6 @@
 import { blueskyLogoPath } from "./components/SocialLinks";
 
 import GameCatalogue from "./components/GameCatalogue";
-import { Suspense } from "react";
 import { connection } from "next/server";
 import SiteHeader from "./components/SiteHeader";
 import Link from "next/link";
@@ -15,47 +14,9 @@ export const metadata=publicMetadata(
 export const instant = false;
 
 
-function HomepageCatalogueFallback() {
-  return (
-    <div className="mx-auto min-h-[1650px] w-full max-w-[1600px] px-4 pt-2 text-white sm:min-h-[900px] sm:px-6 xl:min-h-[850px]" role="status" aria-label="Loading game catalogue">
-      <div className="rounded-xl border border-white/15 bg-[#101310] p-5">
-        <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-emerald-300">Game discovery</p>
-        <div className="mt-2 h-8 w-64 max-w-full rounded bg-white/[0.06]" />
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {Array.from({ length: 8 }, (_, index) => (
-            <div key={index} className="h-[58px] rounded-lg border border-white/10 bg-white/[0.035]" />
-          ))}
-        </div>
-      </div>
-      <div className="mt-6 border-t border-white/10 pt-6">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-300">Explore the catalogue</p>
-        <div className="mt-2 h-9 w-72 max-w-full rounded bg-white/[0.06]" />
-        <div className="mt-5 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 2 }, (_, index) => (
-            <div key={index} className="overflow-hidden rounded-xl border border-white/10 bg-[#151815]">
-              <div className="aspect-video w-full bg-white/[0.045]" />
-              <div className="space-y-3 p-5">
-                <div className="h-5 w-2/3 rounded bg-white/[0.07]" />
-                <div className="h-3 w-1/3 rounded bg-white/[0.05]" />
-                <div className="h-16 rounded bg-white/[0.035]" />
-                <div className="h-20 rounded bg-white/[0.035]" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-async function HomepageCatalogueSection() {
-  await connection();
-  const initialCatalogue = await homepageCatalogueSeed();
-  return <GameCatalogue initialCatalogue={initialCatalogue} />;
-}
-
 export default async function Home({ searchParams }: { searchParams: Promise<{ ref?: string | string[] }> }) {
-  const { ref } = await searchParams;
+  await connection();
+  const [{ ref }, initialCatalogue] = await Promise.all([searchParams, homepageCatalogueSeed()]);
   const referralSlug = typeof ref === "string" && /^[a-z0-9][a-z0-9_-]{0,63}$/i.test(ref) ? ref.toLowerCase() : null;
   const testerSignupHref = referralSlug
     ? `/login?mode=signup&role=tester&next=%2Ftester&ref=${encodeURIComponent(referralSlug)}`
@@ -140,9 +101,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
       </section>
 
       <section id="discover-games">
-        <Suspense fallback={<HomepageCatalogueFallback />}>
-          <HomepageCatalogueSection />
-        </Suspense>
+        <GameCatalogue initialCatalogue={initialCatalogue} />
       </section>
 
       <section aria-labelledby="playtesting-guides" className="mx-auto max-w-7xl px-6 py-10">
