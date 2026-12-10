@@ -242,11 +242,11 @@ export default function SiteHeader() {
       </nav>
 
       {mobileMenuOpen && (
-        <button type="button" aria-label="Close mobile navigation" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-0 bg-transparent backdrop-blur-none portrait:bg-black/25 portrait:backdrop-blur-sm sm:hidden" />
+        <button type="button" aria-label="Close mobile navigation" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-0 bg-black/25 sm:hidden" />
       )}
 
       {mobileMenuOpen && (
-        <nav id="mobile-navigation" aria-label="Mobile navigation" className="relative z-10 border-t border-white/[0.08] bg-[#0e110f] px-4 py-3 sm:hidden">
+        <nav id="mobile-navigation" aria-label="Mobile navigation" className="relative z-10 border-t border-white/[0.08] bg-[#0b100d] px-4 py-3 shadow-[0_18px_36px_rgba(0,0,0,0.45)] sm:hidden">
           <div className="mx-auto flex max-w-7xl flex-col gap-1">
             {navigationReady ? allNavLinks.map((link) => <Link key={link.href} href={link.href} prefetch={false} onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>{link.label}</Link>) : <p className="px-3 py-2 text-sm text-zinc-500">Loading navigation…</p>}
             {loggedIn && (
