@@ -118,8 +118,10 @@ try {
   );
 
   // Existing work can still move to in-progress while claims are paused.
-  await db.query("update community_game_tests set status='in_progress' where id=$1",[id(202)]);
-  assert.equal((await one("select status from community_game_tests where id=$1",[id(202)])).status,"in_progress");
+  await insertClaim(id(207),id(4),id(101),new Date(Date.now()+24*3600000).toISOString());
+  await db.query("insert into tester_reservation_suspensions(tester_id,suspended_until,last_missed_at) values($1,clock_timestamp()+interval '1 hour',clock_timestamp())",[id(4)]);
+  await db.query("update community_game_tests set status='in_progress' where id=$1",[id(207)]);
+  assert.equal((await one("select status from community_game_tests where id=$1",[id(207)])).status,"in_progress");
 
   // An early voluntary release does not create a missed-reservation event.
   await insertClaim(id(205),id(3),id(101),new Date(Date.now()+24*3600000).toISOString());
