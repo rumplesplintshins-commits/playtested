@@ -29,6 +29,7 @@ jobs:
           node tests/test-browser-security.mjs
           node tests/test-start-playtest-layout.mjs
           node tests/test-public-catalogue-batching.mjs
+          node tests/test-homepage-catalogue-build.mjs
       - name: Adaptive Margin studio trial policy
         if: always()
         run: npm run test:adaptive-margin-trial

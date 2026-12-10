@@ -31,8 +31,8 @@ async function loadHomepageCatalogue(): Promise<Omit<HomepageCatalogueSeed, "err
 }
 
 export async function homepageCatalogueSeed(): Promise<HomepageCatalogueSeed> {
-  // CI builds do not have a reachable Supabase service. Keep the build independent
-  // of external database availability; production builds still prerender the cache.
+  // CI builds do not have a reachable Supabase service. The isolated discoverability
+  // test opts in explicitly; production rendering is deferred to the incoming request.
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if ((process.env.CI === "true" && process.env.PLAYTESTED_CI_CATALOGUE_SEED !== "true") || !supabaseUrl) {
     return { rows: [], total: 0, error: true };

@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const page = readFileSync(
+  fileURLToPath(new URL("../app/page.tsx", import.meta.url)),
+  "utf8"
+);
+const homepageSeed = readFileSync(
+  fileURLToPath(new URL("../lib/homepage-catalogue.ts", import.meta.url)),
+  "utf8"
+);
+const catalogue = readFileSync(
+  fileURLToPath(new URL("../app/components/GameCatalogue.tsx", import.meta.url)),
+  "utf8"
+);
+
+assert(page.includes('import { connection } from "next/server"'), "Homepage must use Next.js request-time rendering.");
+const homeStart = page.indexOf("export default async function Home(");
+const connectionCall = page.indexOf("await connection();", homeStart);
+const seedCall = page.indexOf("homepageCatalogueSeed()", homeStart);
+assert(homeStart >= 0 && connectionCall > homeStart && seedCall > connectionCall, "The request boundary must be awaited before querying the cached catalogue.");
+assert(page.includes("<GameCatalogue initialCatalogue={initialCatalogue} />"), "Catalogue must render directly in the page, not behind a streamed Suspense fallback.");
+
+assert(homepageSeed.includes('"use cache"'), "Homepage catalogue should remain cached after the first request.");
+assert(homepageSeed.includes('publicProfileClient().rpc("get_public_catalogue"'), "The initial catalogue must still be loaded server-side.");
+assert(catalogue.includes("initialCatalogue&&!initialCatalogue.error"), "The server-rendered seed must be passed into the catalogue client.");
+assert(catalogue.includes('supabase.rpc("get_public_catalogue",argsFor(pageNumber))'), "Interactive filtering must retain the browser-side catalogue request.");
+
+console.log("PASS homepage catalogue stays server-rendered, is cached at runtime, and is excluded from the production build.");

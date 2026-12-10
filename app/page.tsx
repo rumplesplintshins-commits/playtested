@@ -1,6 +1,7 @@
 import { blueskyLogoPath } from "./components/SocialLinks";
 
 import GameCatalogue from "./components/GameCatalogue";
+import { connection } from "next/server";
 import SiteHeader from "./components/SiteHeader";
 import Link from "next/link";
 import {serializeJsonLd,websiteStructuredData,publicMetadata} from "../lib/seo";
@@ -12,7 +13,9 @@ export const metadata=publicMetadata(
 );
 export const instant = false;
 
+
 export default async function Home({ searchParams }: { searchParams: Promise<{ ref?: string | string[] }> }) {
+  await connection();
   const [{ ref }, initialCatalogue] = await Promise.all([searchParams, homepageCatalogueSeed()]);
   const referralSlug = typeof ref === "string" && /^[a-z0-9][a-z0-9_-]{0,63}$/i.test(ref) ? ref.toLowerCase() : null;
   const testerSignupHref = referralSlug
