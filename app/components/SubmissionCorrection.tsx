@@ -83,7 +83,7 @@ const [platform,setPlatform]=useState<Platform>("steam");const [steamUrl,setStea
    {!!data.submission.review_reason&&<aside className="my-5 rounded-xl border border-white/10 bg-[#0d110f] p-5"><h2 className="font-semibold">Reviewer Notes</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-300">{String(data.submission.review_reason)}</p><p className="mt-3 text-sm leading-6 text-zinc-400">These notes are preserved separately from the automatic check.</p></aside>}
    {approved&&!listingKind?<p className="rounded border border-amber-300/30 p-4">This listing is already approved. Use Edit listing in My Games to save developer-managed details directly.</p>:<form onSubmit={submit} noValidate className="space-y-7">
     {listingKind&&<p className="text-sm leading-6 text-zinc-300">Save developer-supplied listing details directly. Material changes mark the independent assessment for reassessment. Campaign builds, feedback and admission approval are unchanged.</p>}
-    <div className="my-5 rounded-xl border border-white/10 p-5">
+    <div className="my-5 rounded-xl border border-white/10 bg-[#0d110f] p-5">
       <h2 className="break-words [overflow-wrap:anywhere] text-lg font-semibold">Platform</h2>
       <p className="mt-3 text-sm leading-6 text-zinc-400">Choose where your game is available. The link below changes to match the platform.</p>
       <PlatformTiles value={platform} onChange={value=>{setPlatform(value);setDirty(true);}} disabled={busy}/>
