@@ -842,7 +842,7 @@ function TesterPage() {
         behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       });
     };
-    frame = requestAnimationFrame(scrollToFeedbackObjectives);
+    frame = requestAnimationFrame(scrollToFeedbackSection);
     return () => cancelAnimationFrame(frame);
   }, [activeTestId]);
   const [message, setMessage] = useState("");
