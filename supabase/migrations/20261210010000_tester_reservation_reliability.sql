@@ -373,6 +373,24 @@ begin
       continue;
     end if;
 
+    -- Re-check cancellation after acquiring the reservation/capacity locks.
+    if exists (
+      select 1 from public.community_playtests c
+      where c.status = 'closed'
+        and (
+          c.id = v_test.playtest_id
+          or (
+            v_test.playtest_id is null
+            and (
+              c.submission_id in (v_test.submission_id, v_test.legacy_submission_id)
+              or c.approved_game_id in (v_test.submission_id, v_test.legacy_submission_id)
+            )
+          )
+        )
+    ) then
+      continue;
+    end if;
+
     v_now := clock_timestamp();
 
     select c.title into v_title
