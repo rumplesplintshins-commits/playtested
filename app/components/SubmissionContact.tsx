@@ -59,7 +59,7 @@ export default function SubmissionContact({ id, admin = false }: { id: string; a
     } catch { setMessage("Could not save your contact details. Check your sign-in and retry."); }
     finally { setBusy(false); }
   }
-  return <section className="my-5 rounded-xl border border-white/10 p-5">
+  return <section className="my-5 rounded-xl border border-white/10 bg-[#0d110f] p-5">
     <h3 className="font-semibold">Private developer contact</h3>
     <p className="mt-2 text-sm text-zinc-400">Visible only to the submission owner and authorised Playtested administrators. This preference covers contact about this game, submission or playtesting opportunities; it is not marketing consent.</p>
     {!loaded && !message && <p role="status" className="mt-3">Loading contact details…</p>}
