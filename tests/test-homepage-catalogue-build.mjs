@@ -15,13 +15,12 @@ const catalogue = readFileSync(
   "utf8"
 );
 
-assert(page.includes('import { connection } from "next/server"'), "Homepage catalogue must use Next.js request-time rendering.");
-assert(page.includes("<Suspense fallback={<HomepageCatalogueFallback />}>"), "Request-time catalogue must sit inside a Suspense boundary.");
-assert(page.includes("<HomepageCatalogueSection />"), "Homepage must render the request-time server catalogue section.");
-const sectionStart = page.indexOf("async function HomepageCatalogueSection()");
-const connectionCall = page.indexOf("await connection();", sectionStart);
-const seedCall = page.indexOf("await homepageCatalogueSeed();", sectionStart);
-assert(sectionStart >= 0 && connectionCall > sectionStart && seedCall > connectionCall, "The incoming request must be awaited before querying the cached catalogue.");
+assert(page.includes('import { connection } from "next/server"'), "Homepage must use Next.js request-time rendering.");
+const homeStart = page.indexOf("export default async function Home(");
+const connectionCall = page.indexOf("await connection();", homeStart);
+const seedCall = page.indexOf("homepageCatalogueSeed()", homeStart);
+assert(homeStart >= 0 && connectionCall > homeStart && seedCall > connectionCall, "The request boundary must be awaited before querying the cached catalogue.");
+assert(page.includes("<GameCatalogue initialCatalogue={initialCatalogue} />"), "Catalogue must render directly in the page, not behind a streamed Suspense fallback.");
 
 assert(homepageSeed.includes('"use cache"'), "Homepage catalogue should remain cached after the first request.");
 assert(homepageSeed.includes('publicProfileClient().rpc("get_public_catalogue"'), "The initial catalogue must still be loaded server-side.");
