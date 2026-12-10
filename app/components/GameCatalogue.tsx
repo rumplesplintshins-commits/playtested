@@ -376,7 +376,6 @@ function initialGame(row:PublicCatalogueRow):CatalogueGame {
   };
 }
 export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:HomepageCatalogueSeed}) {
-  const hasInitialCatalogue = Boolean(initialCatalogue && !initialCatalogue.error && (initialCatalogue.rows.length > 0 || initialCatalogue.total > 0));
   const [density, setDensity] = useState<"compact" | "comfortable">("comfortable");
 
   const [search, setSearch] = useState(defaultView.search);
@@ -398,10 +397,10 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
     results?.scrollIntoView({ behavior: "instant", block: "start" });
   }, [scrollRevision]);
 
-  const [games, setGames] = useState<CatalogueGame[]>(()=>hasInitialCatalogue?initialCatalogue!.rows.map(initialGame):[]);
-  const [totalCount, setTotalCount] = useState(hasInitialCatalogue?initialCatalogue!.total:0);
-  const [loaded, setLoaded] = useState(hasInitialCatalogue);
-  const [loadError, setLoadError] = useState(false);
+  const [games, setGames] = useState<CatalogueGame[]>(()=>initialCatalogue&&!initialCatalogue.error?initialCatalogue.rows.map(initialGame):[]);
+  const [totalCount, setTotalCount] = useState(initialCatalogue&&!initialCatalogue.error?initialCatalogue.total:0);
+  const [loaded, setLoaded] = useState(Boolean(initialCatalogue&&!initialCatalogue.error));
+  const [loadError, setLoadError] = useState(Boolean(initialCatalogue?.error));
   const [attempt,setAttempt]=useState(0);
 
   useEffect(() => {
@@ -413,7 +412,7 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
       return pages.get(keyFor(pageNumber),async()=>{
       const supabase = publicProfileClient();
 
-      const useInitialCatalogue=Boolean(hasInitialCatalogue&&attempt===0&&pageNumber===1&&search.trim()===""&&genre==="All genres"&&platform==="all"&&verificationFilter==="All verification statuses"&&aiType==="All AI types"&&!includeNsfw&&sort==="Featured");
+      const useInitialCatalogue=Boolean(initialCatalogue&&!initialCatalogue.error&&attempt===0&&pageNumber===1&&search.trim()===""&&genre==="All genres"&&platform==="all"&&verificationFilter==="All verification statuses"&&aiType==="All AI types"&&!includeNsfw&&sort==="Featured");
       const seedPage=useInitialCatalogue?initialCatalogue:null;
 
       const [catalogueResult, receptionResult] = await Promise.all([
