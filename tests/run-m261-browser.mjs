@@ -12,4 +12,5 @@ try{
  await run('tests/test-m261-browser.mjs');await run('tests/test-m261-admin-browser.mjs');
  await run('tests/test-tester-browser.mjs',{TEST_APP_URL:origin});
  await run('tests/test-tester-card-layout.mjs',{TEST_APP_URL:origin});
+ await run('tests/test-developer-workspace-mobile.mjs',{TEST_APP_URL:origin});
 }finally{if(child)child.kill('SIGTERM');}

@@ -130,14 +130,22 @@ export default async function Fixture({searchParams}:{searchParams:Promise<{scen
 {id:'alpha',title:'Alpha',status:'Playtest open',active:true,hasPlaytest:true,hasFeedback:true,feedback:'2 accepted Tester Hub reports',content:<section style={{minHeight:2200}}><h2>Alpha detail</h2><label>Unsaved instructions<input defaultValue="Original task"/></label><div data-build-feedback style={{marginTop:650}}>Alpha build feedback</div></section>},
 {id:'beta',title:'Beta',status:'No playtest',content:<section style={{minHeight:2200}}><h2>Beta detail</h2><div data-build-feedback>Beta build feedback</div></section>} ]}
 submissions={[{id:'sub',title:'Gamma',status:'Needs More Information',content:<article><h2>Gamma review</h2><p>Add a browser build</p></article>}]}
-claims={[{id:'claim',title:'Delta',status:'Pending',content:<article><h2>Delta claim</h2><p>Awaiting admin review</p></article>}]} diagnostics={[{id:'run-alpha',title:'Alpha',status:'FAILED',context:'Build AAA',content:<article><h2>Alpha diagnostics</h2><p>Build AAA could not launch</p></article>},{id:'run-beta',title:'Beta',status:'COMPLETE',context:'Build BBB',content:<article><h2>Beta diagnostics</h2><p>Build BBB completed</p></article>}]}/></main>}`);
+claims={[{id:'claim',title:'Delta',status:'Pending',content:<article><h2>Delta claim</h2><p>Awaiting admin review</p></article>}]} diagnostics={[{id:'run-alpha',title:'Alpha',status:'FAILED',context:'Build AAA',content:<article><h2>Alpha diagnostics</h2><p>Build AAA could not launch</p></article>},{id:'run-beta',title:'Beta',status:'COMPLETE',context:'Build BBB',content:<article><h2>Beta diagnostics</h2><p>Build BBB completed</p></article>}] } studios={[{id:'studio',name:'Test studio',role:'owner'}]}/></main>}`);
 const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:1280,height:900}});
- await page.route('**/*',route=>new URL(route.request().url()).hostname==='localhost'?route.continue():route.abort());
+ await page.route('**/*',route=>new URL(route.request().url()).hostname===new URL(testOrigin).hostname?route.continue():route.abort());
  await page.goto(testOrigin+'/workspace-review-fixture');
  await expect(page.getByRole('tab',{name:'My games 2'})).toHaveAttribute('aria-selected','true');
+ await page.getByRole('button',{name:/Alpha Playtest open/}).click();
  await expect(page.getByRole('heading',{name:'Alpha detail'})).toBeVisible();
+ await page.setViewportSize({width:390,height:844});
+ await expect(page.getByRole('link',{name:'Manage Team'})).toBeVisible();
+ await expect(page.locator('label').filter({hasText:'Workspace'}).locator('select')).toBeVisible();
+ const workspaceGap=await page.evaluate(()=>{const team=[...document.querySelectorAll('a')].find(link=>link.textContent?.includes('Manage Team'));const select=document.querySelector('label select');return team&&select?select.parentElement.getBoundingClientRect().top-team.getBoundingClientRect().bottom:0;});
+ assert(workspaceGap>=12,`Mobile Workspace selector should have visible separation from Manage Team (actual ${workspaceGap}px)`);
+ await expect(page.getByRole('status').first()).toContainText('2 of 2 games shown. Select a game card below to manage its playtests and feedback.');
+ await page.setViewportSize({width:1280,height:900});
  await page.getByLabel('Unsaved instructions').fill('Keep my edited task');
  await page.getByRole('tab',{name:'My games 2'}).focus();await page.keyboard.press('ArrowRight');
  await expect(page.getByRole('tab',{name:'Game submissions 1'})).toBeFocused();
