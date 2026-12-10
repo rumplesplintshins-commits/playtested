@@ -101,5 +101,12 @@ for (const phrase of [
 }
 assert(developerGuide.includes('<blockquote'));
 assert(developerGuide.includes('<figcaption'));
+assert(developerGuide.includes("Looking for playtesters for your Steam, PC, Roblox or browser game?"));
+const organicGuideComponent = readFileSync(
+  fileURLToPath(new URL("../app/components/OrganicGuide.tsx", import.meta.url)),
+  "utf8"
+);
+assert(organicGuideComponent.includes("Have a playable Steam, PC, Roblox or browser build?"));
+
 
 console.log("PASS SEO regressions: connected Organization/WebSite entities, canonical VideoGame identity, locale, safe images, game breadcrumbs, and crawlable static sitemap coverage.");
