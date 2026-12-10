@@ -54,6 +54,9 @@ try {
     ) returns bigint language plpgsql security definer set search_path='' as $$
     declare v_id bigint;
     begin
+      if p_kind <> 'tester_reservation_update' then
+        raise exception 'Unsupported notification type.';
+      end if;
       insert into public.notifications(recipient_id,kind,title,message,href,entity_type,entity_id,dedupe_key)
       values(p_recipient,p_kind,p_title,p_message,p_href,p_entity_type,p_entity_id,p_dedupe_key)
       on conflict do nothing returning id into v_id;
@@ -80,6 +83,9 @@ try {
 
   const migrationPath = "supabase/migrations/20261210010000_tester_reservation_reliability.sql";
   const migration = fs.readFileSync(migrationPath,"utf8");
+  const notificationHelperMigration = fs.readFileSync("supabase/migrations/20261210011000_allow_tester_reservation_update_notifications.sql","utf8");
+  assert.match(notificationHelperMigration,/create or replace function public\._create_notification/,"The shared notification helper is updated");
+  assert.match(notificationHelperMigration,/'tester_reservation_update'/,"The helper explicitly permits reservation notifications");
   const schedulerStart = migration.indexOf("-- Reservations are 48 hours; run every five minutes");
   assert(schedulerStart > 0,"Migration includes the recurring reservation processor schedule");
   assert.match(migration,/cron\.schedule\([\s\S]*?'\*\/5 \* \* \* \*'/,"Reservation processor is scheduled every five minutes");
