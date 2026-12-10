@@ -20,7 +20,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
     : "/login?mode=signup&role=tester&next=/tester";
 
   return (
-    <main className="min-h-screen bg-[#090b0a] text-zinc-100">
+    <main className="explore-page-background min-h-screen bg-[#090b0a] text-zinc-100">
       <SiteHeader />
       <script type="application/ld+json" dangerouslySetInnerHTML={{__html:serializeJsonLd(websiteStructuredData())}}/>
 

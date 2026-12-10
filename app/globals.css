@@ -106,3 +106,20 @@ body {
   .feedback-print dt { font-weight: bold; break-after: avoid; }
   .feedback-print dd { white-space: pre-wrap; }
 }
+
+
+/* Lightweight atmospheric background used only on the Explore homepage. */
+.explore-page-background {
+  background-color: #090b0a;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(9, 11, 10, 0.02) 0%,
+      rgba(9, 11, 10, 0.12) 42%,
+      #090b0a 100%
+    ),
+    url("/images/playtested-explore-background.webp");
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-size: 100% auto;
+}

@@ -8,7 +8,7 @@ import { currentJourney, subscribeJourney, carryJourney } from "@/lib/share-link
 import NotificationBell from "./NotificationBell";
 
 const navLinks = [
-  { label: "Home", href: "/" },
+  { label: "Explore", href: "/" },
   { label: "Community", href: "/community" },
 ];
 
