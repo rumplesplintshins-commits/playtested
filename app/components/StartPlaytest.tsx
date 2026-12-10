@@ -1175,25 +1175,23 @@ function ResultsDashboard({
           </div>
 
 
-          <div className="mt-3 grid grid-cols-1 items-start gap-3 sm:grid-cols-[max-content_max-content_minmax(0,1fr)]">
-            <div className="w-full rounded-xl border border-white/10 bg-white/[0.025] p-3 sm:w-fit">
+          <div className="mt-3 flex flex-wrap items-stretch gap-2">
+            <div className="min-w-[112px] rounded-xl border border-white/10 bg-white/[0.025] px-3 py-2.5">
               <p className="text-xs text-zinc-500">Gameplay</p>
               <p className="mt-1 text-lg font-semibold text-zinc-100">
                 {score(averageGameplay)}
               </p>
             </div>
-            <div className="w-full rounded-xl border border-white/10 bg-white/[0.025] p-3 sm:w-fit">
+            <div className="min-w-[112px] rounded-xl border border-white/10 bg-white/[0.025] px-3 py-2.5">
               <p className="text-xs text-zinc-500">Performance</p>
               <p className="mt-1 text-lg font-semibold text-zinc-100">
                 {score(averagePerformance)}
               </p>
             </div>
-            <div className="rounded-xl border border-red-300/15 bg-red-300/[0.025] p-4">
-              <p className="text-xs text-zinc-500">Bugs &amp; Technical Issues</p>
-              <p className="mt-1 text-lg font-semibold text-red-200">
-                {bugReportCount}
-              </p>
-              <p className="mt-1 text-[11px] text-zinc-500">
+            <div className="flex min-w-[190px] max-w-[280px] flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-red-300/15 bg-red-300/[0.025] px-3 py-2.5">
+              <p className="w-full text-xs text-zinc-500">Bugs &amp; Technical Issues</p>
+              <p className="text-lg font-semibold text-red-200">{bugReportCount}</p>
+              <p className="min-w-0 flex-1 text-[11px] text-zinc-500">
                 {totalResponses === 0
                   ? "No feedback yet"
                   : `${bugReportCount} of ${totalResponses} reports include issue notes`}
@@ -1203,7 +1201,7 @@ function ResultsDashboard({
                   type="button"
                   aria-controls={issueResponsesId}
                   onClick={() => revealFeedback("issues")}
-                  className="mt-3 inline-flex min-h-9 items-center rounded-lg border border-red-300/20 bg-red-300/[0.04] px-3 py-2 text-xs font-semibold text-red-200 transition-colors hover:border-red-300/40 hover:bg-red-300/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-red-200"
+                  className="inline-flex min-h-8 items-center rounded-lg border border-red-300/20 bg-red-300/[0.04] px-2.5 py-1.5 text-xs font-semibold text-red-200 transition-colors hover:border-red-300/40 hover:bg-red-300/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-red-200"
                 >
                   View bug reports
                 </button>
@@ -1609,12 +1607,20 @@ function BuildResultsPanel({
   currentPlaytest: ExistingPlaytest;
   playtests: ExistingPlaytest[];
 }) {
-  const allBuilds = [currentPlaytest, ...playtests.filter((p) => p.id !== currentPlaytest.id)]
+  const historicalBuilds = playtests
+    .filter((playtest) => playtest.id !== currentPlaytest.id)
     .filter((playtest, index, items) => items.findIndex((item) => item.id === playtest.id) === index)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const allBuilds = [currentPlaytest, ...historicalBuilds];
 
   const [selectedId, setSelectedId] = useState(currentPlaytest.id);
+  const [showAllBuilds, setShowAllBuilds] = useState(false);
   const selectedPlaytest = allBuilds.find((playtest) => playtest.id === selectedId) ?? currentPlaytest;
+  const recentBuilds = allBuilds.slice(0, 3);
+  const visibleBuilds = showAllBuilds || recentBuilds.some((playtest) => playtest.id === selectedPlaytest.id)
+    ? (showAllBuilds ? allBuilds : recentBuilds)
+    : [...recentBuilds.slice(0, 2), selectedPlaytest];
+  const hiddenBuildCount = allBuilds.length - visibleBuilds.length;
   const defaultFeedbackTab:FeedbackTab="individual";
   const [feedbackTab,setFeedbackTab]=useState<FeedbackTab>("individual");
   const [feedbackTabManuallySelected,setFeedbackTabManuallySelected]=useState(false);
@@ -1766,7 +1772,7 @@ function BuildResultsPanel({
 
         <div className="mt-4 flex flex-wrap items-center gap-2" data-build-selection-row>
           <div className="flex min-w-0 flex-wrap gap-2">
-            {allBuilds.map((playtest) => {
+            {visibleBuilds.map((playtest) => {
               const selected = playtest.id === selectedPlaytest.id;
               const current = playtest.id === currentPlaytest.id;
               return (
@@ -1792,6 +1798,25 @@ function BuildResultsPanel({
               );
             })}
           </div>
+          {hiddenBuildCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowAllBuilds(true)}
+              className="rounded-lg border border-white/10 bg-white/[0.025] px-3 py-2 text-xs font-semibold text-zinc-400 transition hover:border-white/20 hover:text-zinc-200"
+              aria-label={`Show ${hiddenBuildCount} more builds`}
+            >
+              More builds ({hiddenBuildCount})
+            </button>
+          )}
+          {showAllBuilds && allBuilds.length > 3 && (
+            <button
+              type="button"
+              onClick={() => setShowAllBuilds(false)}
+              className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-zinc-400 transition hover:border-white/20 hover:text-zinc-200"
+            >
+              Show less
+            </button>
+          )}
           {canPrint&&<div ref={setPrintTarget} className="ml-auto max-w-full">
             {(!resultsReady || !printTarget) && <PrintFeedbackButton disabled />}
           </div>}
