@@ -6,16 +6,21 @@ const source = readFileSync(
   fileURLToPath(new URL("../app/components/StartPlaytest.tsx", import.meta.url)),
   "utf8"
 );
-const start = source.indexOf("grid grid-cols-1 items-start gap-3 sm:grid-cols-[max-content_max-content_minmax(0,1fr)]");
-assert.notEqual(start, -1, "Build feedback metrics should use compact content-sized columns.");
 
-const end = source.indexOf("{includesPlaytestedTesters(playtest.audience)", start);
-assert.notEqual(end, -1, "Build feedback metrics section should have a clear end.");
-const metrics = source.slice(start, end);
+const metricsStart = source.indexOf('className="mt-3 flex flex-wrap items-stretch gap-2"');
+assert.notEqual(metricsStart, -1, "Feedback metrics should use a compact wrapping row.");
+const metricsEnd = source.indexOf('{includesPlaytestedTesters(playtest.audience)', metricsStart);
+assert.notEqual(metricsEnd, -1, "Feedback metrics section should have a clear end.");
+const metrics = source.slice(metricsStart, metricsEnd);
 
-assert(metrics.includes("items-start"), "Metric cards should not stretch to the height of the bug-report card.");
-assert.equal((metrics.match(/sm:w-fit/g) || []).length, 2, "Gameplay and Performance should be content-sized on wider screens.");
-assert(metrics.includes("Bugs &amp; Technical Issues"), "The wider technical-issues card must remain present.");
+assert.equal((metrics.match(/min-w-\[112px\]/g) || []).length, 2, "Gameplay and Performance should be compact, consistently sized cards.");
+assert(metrics.includes("min-w-[190px] max-w-[280px]"), "Technical issues should be a compact card, not a full-width panel.");
 assert(metrics.includes("View bug reports"), "The bug-report action must remain available.");
 
-console.log("PASS compact build feedback layout: gameplay/performance cards use compact widths, avoid row-height stretching, and preserve the full technical-issues card.");
+assert(source.includes("const allBuilds = [currentPlaytest, ...historicalBuilds]"), "Current build must always be first.");
+assert(source.includes("const recentBuilds = allBuilds.slice(0, 3)"), "Only the current and two most recent builds should show initially.");
+assert(source.includes("More builds ({hiddenBuildCount})"), "Older builds must remain accessible through More builds.");
+assert(source.includes("visibleBuilds.map((playtest)"), "The selector must render the visible build list.");
+assert(source.includes("selectedPlaytest.id"), "A selected older build must remain visible when the list is collapsed.");
+
+console.log("PASS compact feedback cards and current-first build history selector.");
