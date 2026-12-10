@@ -47,7 +47,6 @@ export async function GET(request: NextRequest) {
     await updateZohoDisplayName(
       tokens.access_token,
       mailbox.accountId,
-      "support@playtested.co.uk",
       "Playtested",
     );
 
