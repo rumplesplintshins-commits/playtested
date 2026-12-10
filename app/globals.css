@@ -5,6 +5,12 @@
   --background: #0b0e0c;
   --foreground: #f1f4f1;
   --accent: #77f29b;
+  --pt-surface-card: #111714;
+  --pt-surface-panel: #151d18;
+  --pt-surface-input: #101311;
+  --pt-border: #293b30;
+  --pt-radius-card: 12px;
+  --pt-radius-control: 8px;
 }
 
 @theme inline {
@@ -144,7 +150,9 @@ body {
   select,
   textarea
 ) {
-  background-color: #101311 !important;
+  background-color: var(--pt-surface-input) !important;
+  border-color: var(--pt-border);
+  border-radius: var(--pt-radius-control);
   color-scheme: dark;
 }
 
@@ -161,4 +169,53 @@ select option {
 /* Grouped controls should read as deliberate panels, not transparent cut-outs. */
 fieldset {
   background-color: #0d110f;
+}
+
+
+/* Shared Playtested surface system. Prefer these classes for new UI panels. */
+.pt-card {
+  background: var(--pt-surface-card);
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-card);
+}
+
+.pt-panel {
+  background: var(--pt-surface-panel);
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-card);
+}
+
+.pt-input {
+  background: var(--pt-surface-input) !important;
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-control);
+}
+
+.pt-card-selected {
+  background: #14251c;
+  border: 1px solid rgba(119, 242, 155, 0.55);
+  border-radius: var(--pt-radius-card);
+}
+
+/* Older Tailwind dark-surface utilities were translucent. Keep their existing
+   layouts and borders, but make the actual content surfaces fully opaque. */
+:where(
+  [class~="bg-zinc-900/40"],
+  [class~="bg-zinc-900/50"],
+  [class~="bg-zinc-900/60"],
+  [class~="bg-zinc-900/70"],
+  [class~="bg-zinc-950/40"],
+  [class~="bg-zinc-950/50"],
+  [class~="bg-zinc-950/60"]
+) {
+  background-color: var(--pt-surface-card) !important;
+}
+
+/* Shared navigation treatment: a dark glass surface that remains readable
+   over the page atmosphere while content scrolls beneath it. */
+.pt-nav {
+  background: rgba(8, 13, 10, 0.88);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(16px) saturate(125%);
+  backdrop-filter: blur(16px) saturate(125%);
 }
