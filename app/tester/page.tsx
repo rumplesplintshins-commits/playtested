@@ -2012,7 +2012,7 @@ function TesterPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#090b0a] text-white">
+    <main className="site-atmosphere-page min-h-screen text-white">
       <SiteHeader />
       <ShareJourneyBanner />
 

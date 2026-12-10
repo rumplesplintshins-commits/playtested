@@ -98,7 +98,7 @@ export default function AccountPage() {
   const developerProgress = getLevelProgress(developerXp);
 
   return (
-    <main className="min-h-screen bg-[#090b0a] text-white">
+    <main className="site-atmosphere-page min-h-screen text-white">
       <SiteHeader />
       <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
         <header>

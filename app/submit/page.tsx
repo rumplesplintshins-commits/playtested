@@ -2065,7 +2065,7 @@ export default function SubmitGamePage() {
   if(correctionId){const kind=new URLSearchParams(window.location.search).get("listing");return <SubmissionCorrection key={correctionId} id={correctionId} listingKind={kind==="imported"||kind==="approved"||kind==="submission"?kind:undefined}/>;}
   return (
 
-    <main className="min-h-screen bg-[#090b0a] text-zinc-100">
+    <main className="site-atmosphere-page min-h-screen text-zinc-100">
 
       <SiteHeader />
 
