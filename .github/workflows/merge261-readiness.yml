@@ -46,6 +46,7 @@ jobs:
           node tests/test-developer-workspace.mjs --server-only
           node tests/test-merge26-pc.mjs
           node tests/test-merge26-48-hours.mjs
+          node tests/test-tester-reservation-reliability.mjs
           node tests/test-merge26-privacy-controls.mjs
           node tests/test-merge26-tester-identity.mjs
           node tests/test-merge26-feedback-approval.mjs
