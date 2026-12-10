@@ -82,6 +82,11 @@ begin
     raise exception 'A complete reservation identity is required.';
   end if;
 
+  -- Account deletion/cascades must not be converted into a tester strike.
+  if not exists (select 1 from public.profiles where id = p_tester_id) then
+    return false;
+  end if;
+
   insert into public.tester_reservation_events(
     tester_id, test_id, reservation_round, event_kind, event_at
   ) values (
@@ -388,7 +393,7 @@ begin
         'tester_reservation_update',
         'Final playtest reminder',
         coalesce(nullif(btrim(v_title),''),'Your playtest')
-          || ' expires in 6 hours. Submit your feedback before the deadline to keep the place.',
+          || ' expires within 6 hours. Submit your feedback before the deadline to keep the place.',
         '/tester',
         case when v_test.playtest_id is null then null else 'playtest' end,
         v_test.playtest_id,
@@ -400,7 +405,7 @@ begin
         'tester_reservation_update',
         'Playtest reminder',
         coalesce(nullif(btrim(v_title),''),'Your playtest')
-          || ' expires in 24 hours. Please submit your feedback or release the place before the deadline.',
+          || ' expires within 24 hours. Please submit your feedback or release the place before the deadline.',
         '/tester',
         case when v_test.playtest_id is null then null else 'playtest' end,
         v_test.playtest_id,
