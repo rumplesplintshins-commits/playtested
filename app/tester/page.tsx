@@ -828,20 +828,18 @@ function TesterPage() {
     if (!activeTestId) return;
     let frame = 0;
     let attempts = 0;
-    const scrollToFeedbackObjectives = () => {
-      const form = document.querySelector<HTMLFormElement>('form[data-playtested-feedback-form="true"]');
-      if (!form) {
-        if (attempts++ < 60) frame = requestAnimationFrame(scrollToFeedbackObjectives);
+    const scrollToFeedbackSection = () => {
+      // The feedback section renders before the account/draft lookup finishes.
+      // Scroll to that stable container instead of waiting for the form, which
+      // may mount more than a second later on a cold or slow session.
+      const section = document.getElementById("active-feedback-section");
+      if (!section) {
+        if (attempts++ < 120) frame = requestAnimationFrame(scrollToFeedbackSection);
         return;
       }
-      const card = form.closest('article');
-      const heading = card ? Array.from(card.querySelectorAll<HTMLElement>('h2,h3,h4,h5,p,span,div'))
-        .find(node => node.children.length === 0 && /^testing objectives$/i.test(node.textContent?.trim() || '')) : null;
-      const target = heading || form;
-      target.style.scrollMarginTop = '110px';
-      target.scrollIntoView({
-        block: 'start',
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      section.scrollIntoView({
+        block: "start",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       });
     };
     frame = requestAnimationFrame(scrollToFeedbackObjectives);
@@ -2166,7 +2164,7 @@ function TesterPage() {
                       : null}
                   </div>
                   {activeTestId && activeFeedbackClaim && activeFeedbackGame && (
-                    <section className="mt-8 w-full min-w-0" aria-label="Playtest feedback form">
+                    <section id="active-feedback-section" tabIndex={-1} className="mt-8 w-full min-w-0 scroll-mt-28" aria-label="Playtest feedback form">
                       {draftOwnerId ? (
                         <FeedbackForm
                           key={`${draftOwnerId}:${activeFeedbackClaim.id}`}
