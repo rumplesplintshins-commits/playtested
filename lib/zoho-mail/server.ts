@@ -101,6 +101,32 @@ export async function getZohoAccounts(accessToken: string) {
   }>;
 }
 
+export async function updateZohoDisplayName(accessToken: string, accountId: string | number, emailAddress: string, displayName: string) {
+  const response = await fetch(`${MAIL_API}/api/accounts/${encodeURIComponent(String(accountId))}`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Zoho-oauthtoken ${accessToken}`,
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      mode: "displaynameemailupdate",
+      emailAddress,
+      displayName,
+    }),
+    cache: "no-store",
+  });
+  let result: { status?: { code?: number; description?: string } } | null = null;
+  try {
+    result = await response.json() as { status?: { code?: number; description?: string } };
+  } catch {
+    // A non-JSON response is treated as a failed update, not success.
+  }
+  if (!response.ok || result?.status?.code !== 200) {
+    throw new Error(`Zoho sender display name update failed (HTTP ${response.status}; code: ${result?.status?.code ?? "unknown"}).`);
+  }
+}
+
 export async function refreshZohoAccessToken(refreshToken: string) {
   const clientId = process.env.ZOHO_OAUTH_CLIENT_ID;
   const clientSecret = process.env.ZOHO_OAUTH_CLIENT_SECRET;
