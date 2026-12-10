@@ -15,11 +15,13 @@ try {
     create schema auth;
     create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
     create table public.profiles(id uuid primary key,roles text[] not null default array['tester']);
-    create table public.community_playtests(id uuid primary key,title text not null);
+    create table public.community_playtests(id uuid primary key,title text not null,status text not null default 'open',submission_id uuid,approved_game_id uuid);
     create table public.community_game_tests(
       id uuid primary key,
       tester_id uuid not null,
       playtest_id uuid,
+      submission_id uuid,
+      legacy_submission_id uuid,
       status text not null,
       submitted_at timestamptz,
       reservation_started_at timestamptz,
@@ -62,7 +64,10 @@ try {
     end;
     $$;
     insert into profiles(id) values('82000000-0000-4000-8000-000000000001'),('82000000-0000-4000-8000-000000000002'),('82000000-0000-4000-8000-000000000003'),('82000000-0000-4000-8000-000000000004');
-    insert into community_playtests(id,title) values('82000000-0000-4000-8000-000000000101','Reminder fixture'),('82000000-0000-4000-8000-000000000102','Missed fixture');
+    insert into community_playtests(id,title,status,submission_id) values
+      ('82000000-0000-4000-8000-000000000101','Reminder fixture','open',null),
+      ('82000000-0000-4000-8000-000000000102','Missed fixture','open',null),
+      ('82000000-0000-4000-8000-000000000103','Cancelled fixture','closed','82000000-0000-4000-8000-000000001103');
   `);
 
   const availabilityUi = fs.readFileSync("app/components/AvailabilityPreference.tsx","utf8");
@@ -133,6 +138,16 @@ try {
   await insertClaim(id(206),id(3),id(101),new Date(Date.now()-1000).toISOString());
   await db.query("delete from community_game_tests where id=$1",[id(206)]);
   assert.equal(await one("select count(*)::int n from tester_reservation_events where test_id=$1 and event_kind='expired'",[id(206)]).then(x=>x.n),1);
+
+  // A developer-closed campaign never creates a tester strike, even when its
+  // stale active row is cleaned up after the deadline.
+  await db.query(
+    "insert into community_game_tests(id,tester_id,playtest_id,submission_id,status,reservation_expires_at,reservation_round) values($1,$2,null,$3,'claimed',clock_timestamp()-interval '1 minute',1)",
+    [id(208),id(3),id(1103)]
+  );
+  await db.query("select public.process_tester_reservation_reliability()");
+  await db.query("delete from community_game_tests where id=$1",[id(208)]);
+  assert.equal(await one("select count(*)::int n from tester_reservation_events where test_id=$1 and event_kind='expired'",[id(208)]).then(x=>x.n),0,"Developer cancellations are not tester strikes");
 
   const kinds = (await db.query("select distinct kind from notifications order by kind")).rows.map(x=>x.kind);
   assert.deepEqual(kinds,["tester_reservation_update"]);
