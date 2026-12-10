@@ -101,7 +101,7 @@ export async function getZohoAccounts(accessToken: string) {
   }>;
 }
 
-export async function updateZohoDisplayName(accessToken: string, accountId: string | number, emailAddress: string, displayName: string) {
+export async function updateZohoDisplayName(accessToken: string, accountId: string | number, displayName: string) {
   const response = await fetch(`${MAIL_API}/api/accounts/${encodeURIComponent(String(accountId))}`, {
     method: "PUT",
     headers: {
@@ -110,8 +110,7 @@ export async function updateZohoDisplayName(accessToken: string, accountId: stri
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      mode: "displaynameemailupdate",
-      emailAddress,
+      mode: "updateDisplayName",
       displayName,
     }),
     cache: "no-store",
