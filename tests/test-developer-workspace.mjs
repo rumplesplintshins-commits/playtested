@@ -141,7 +141,7 @@ try{
  await expect(page.getByRole('heading',{name:'Alpha detail'})).toBeVisible();
  await page.setViewportSize({width:390,height:844});
  await expect(page.getByRole('link',{name:'Manage Team'})).toBeVisible();
- await expect(page.getByLabel('Workspace')).toBeVisible();
+ await expect(page.locator('label').filter({hasText:'Workspace'}).locator('select')).toBeVisible();
  const workspaceGap=await page.evaluate(()=>{const team=[...document.querySelectorAll('a')].find(link=>link.textContent?.includes('Manage Team'));const select=document.querySelector('label select');return team&&select?select.parentElement.getBoundingClientRect().top-team.getBoundingClientRect().bottom:0;});
  assert(workspaceGap>=12,`Mobile Workspace selector should have visible separation from Manage Team (actual ${workspaceGap}px)`);
  await expect(page.getByRole('status').first()).toContainText('2 of 2 games shown. Select a game card below to manage its playtests and feedback.');
