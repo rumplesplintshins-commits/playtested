@@ -68,6 +68,10 @@ try {
       ('82000000-0000-4000-8000-000000000101','Reminder fixture','open',null),
       ('82000000-0000-4000-8000-000000000102','Missed fixture','open',null),
       ('82000000-0000-4000-8000-000000000103','Cancelled fixture','closed','82000000-0000-4000-8000-000000001103');
+    -- These already-expired reservations predate activation and are grandfathered.
+    insert into community_game_tests(id,tester_id,playtest_id,status,reservation_expires_at,reservation_round) values
+      ('82000000-0000-4000-8000-000000000210','82000000-0000-4000-8000-000000000005','82000000-0000-4000-8000-000000000101','claimed',clock_timestamp()-interval '48 hours',1),
+      ('82000000-0000-4000-8000-000000000211','82000000-0000-4000-8000-000000000005','82000000-0000-4000-8000-000000000101','claimed',clock_timestamp()-interval '36 hours',1);
   `);
 
   const availabilityUi = fs.readFileSync("app/components/AvailabilityPreference.tsx","utf8");
@@ -88,6 +92,13 @@ try {
 
   await insertClaim(id(201),id(1),id(101),new Date(Date.now()+23*3600000).toISOString());
   await db.query("select public.process_tester_reservation_reliability()");
+  assert.equal(await one("select count(*)::int n from tester_reservation_events where tester_id=$1 and event_kind='expired'",[id(5)]).then(x=>x.n),0,"Pre-activation expiries never count as missed reservations");
+  assert.equal(await one("select count(*)::int n from tester_reservation_events where tester_id=$1 and event_kind='expired_before_activation'",[id(5)]).then(x=>x.n),2,"Pre-activation expiries are marked processed exactly once");
+  assert.equal(await count("recipient_id=$1",[id(5)]),0,"Pre-activation expiries do not send warnings");
+  await db.query("update community_game_tests set reservation_round=2, reservation_started_at=clock_timestamp(), reservation_expires_at=clock_timestamp()+interval '48 hours' where id=$1",[id(211)]);
+  assert.equal(await one("select count(*)::int n from tester_reservation_events where test_id=$1 and reservation_round=1 and event_kind='expired'",[id(211)]).then(x=>x.n),0,"Reclaiming a pre-activation expiry creates no strike");
+  assert.equal(await one("select count(*)::int n from tester_reservation_events where tester_id=$1 and event_kind='expired'",[id(5)]).then(x=>x.n),0,"Grandfathered misses remain excluded after reclaim");
+  await db.query("select public.process_tester_reservation_reliability()");
   assert.equal(await count("recipient_id=$1",[id(1)]),1,"A 24-hour reminder is delivered");
   await db.query("select public.process_tester_reservation_reliability()");
   assert.equal(await count("recipient_id=$1",[id(1)]),1,"Repeated processing does not duplicate the reminder");
@@ -97,6 +108,7 @@ try {
   await insertClaim(id(209),id(5),id(101),new Date(Date.now()-60000).toISOString());
   await db.query("update community_game_tests set status='claimed', reservation_round=2, reservation_expires_at=clock_timestamp()+interval '48 hours' where id=$1",[id(209)]);
   assert.equal(await one("select count(*)::int n from tester_reservation_events where test_id=$1 and reservation_round=1 and event_kind='expired'",[id(209)]).then(x=>x.n),1,"Reclaim records the missed prior reservation round");
+  assert.equal(await one("select count(*)::int n from tester_reservation_events where tester_id=$1 and event_kind='expired'",[id(5)]).then(x=>x.n),1,"Only the new post-activation miss counts after grandfathering");
 
   await db.query("update community_game_tests set reservation_expires_at=clock_timestamp()+interval '5 hours' where id=$1",[id(201)]);
   await db.query("select public.process_tester_reservation_reliability()");
