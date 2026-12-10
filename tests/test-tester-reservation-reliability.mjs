@@ -104,8 +104,11 @@ try {
   assert.equal(await count("recipient_id=$1 and title='Playtest reservation expired'",[id(2)]),1,"The first expiry sends a warning");
   assert((await one("select message from notifications where recipient_id=$1",[id(2)])).message.includes("second missed reservation"),"First warning explains the repeat policy");
 
-  await insertClaim(id(203),id(2),id(102),new Date(Date.now()-30000).toISOString());
+  // Reclaim the same game: its row ID stays stable and the reservation round increments.
+  await db.query("update community_game_tests set reservation_expires_at=clock_timestamp()+interval '48 hours', reservation_round=2 where id=$1",[id(202)]);
+  await db.query("update community_game_tests set reservation_expires_at=clock_timestamp()-interval '30 seconds' where id=$1",[id(202)]);
   await db.query("select public.process_tester_reservation_reliability()");
+  assert.equal(await one("select count(*)::int n from tester_reservation_events where test_id=$1 and event_kind='expired'",[id(202)]).then(x=>x.n),2,"Each reclaimed reservation round is counted once");
   const suspension = await one("select suspended_until from tester_reservation_suspensions where tester_id=$1",[id(2)]);
   assert(suspension,"The second missed reservation creates a suspension");
   const remaining = Date.parse(suspension.suspended_until)-Date.now();
