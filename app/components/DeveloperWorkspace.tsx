@@ -87,7 +87,7 @@ export default function DeveloperWorkspace({games,submissions,claims,diagnostics
    {emptyDiagnostics&&<div className="mt-5 flex min-h-40 items-center justify-center rounded-xl border-2 border-dashed border-white/25 px-5 py-10 text-center text-lg font-semibold text-zinc-300">No diagnostics yet</div>}
    {visible.length===0&&selection.tab!=="diagnostics"&&<div className="rounded-xl border border-white/10 p-7"><h2 className="font-semibold">{items.length?"No matching results":`No ${labels[selection.tab].toLowerCase()} yet`}</h2><p className="mt-2 text-sm text-zinc-400">{items.length?"Try another game name or status filter.":selection.tab==="games"?"Approved developer relationships appear here. Check submissions and claims for review progress.":"Add or claim a game to get started. Review reasons will appear with your records."}</p>{items.length>0&&<button className="mt-4 rounded-lg border border-white/20 px-4 py-2 text-sm" onClick={()=>choose({...selection,filter:"All",search:"",item:""})}>Clear search and filters</button>}</div>}
   {emptyDiagnostics ? null : selection.tab==="games" ? <div className="space-y-3" aria-label="My games">
-   {visible.map(item=><article key={item.id} className={`overflow-hidden rounded-2xl border transition-colors ${selected?.id===item.id?"border-emerald-300/50 bg-emerald-300/[0.035] shadow-[0_0_0_1px_rgba(110,231,183,0.06)]":"border-white/10 bg-white/[0.025] hover:border-white/20"}`}>
+   {visible.map(item=><article key={item.id} className={`overflow-hidden rounded-2xl border transition-colors ${selected?.id===item.id?"border-emerald-300/50 bg-[#101b14] shadow-[0_0_0_1px_rgba(110,231,183,0.06)]":"border-white/10 bg-[#0d110f] hover:border-white/20"}`}>
     <button type="button" onClick={()=>selected?.id===item.id?choose({...selection,item:""}):selectItem(item.id)} aria-expanded={selected?.id===item.id} aria-controls={`workspace-game-panel-${item.id}`} aria-current={selected?.id===item.id?"true":undefined} className="flex w-full min-w-0 items-center gap-4 p-4 text-left transition-colors hover:bg-white/[0.025] focus-visible:outline-2 focus-visible:outline-emerald-300 sm:gap-5 sm:p-5">
      <div className="size-16 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-black/40 sm:size-20">{item.image?<img src={item.image} alt="" className="h-full w-full object-cover"/>:<div className="flex h-full items-center justify-center text-xs text-zinc-500">No cover</div>}</div>
      <div className="min-w-0 flex-1">
@@ -101,7 +101,7 @@ export default function DeveloperWorkspace({games,submissions,claims,diagnostics
      </div>
      <div className="flex shrink-0 items-center"><DisclosureControl expanded={selected?.id===item.id}/></div>
     </button>
-    {selected?.id===item.id&&<div id={`workspace-game-panel-${item.id}`} ref={panel} role="tabpanel" aria-labelledby={`workspace-tab-games`} tabIndex={-1} data-workspace-item={item.id} className="border-t border-emerald-300/15 bg-black/10 px-3 py-4 outline-none sm:px-5 sm:py-6">
+    {selected?.id===item.id&&<div id={`workspace-game-panel-${item.id}`} ref={panel} role="tabpanel" aria-labelledby={`workspace-tab-games`} tabIndex={-1} data-workspace-item={item.id} className="border-t border-emerald-300/15 bg-[#0a0e0c] px-3 py-4 outline-none sm:px-5 sm:py-6">
      <div className="min-w-0 [overflow-wrap:anywhere]">{item.content}</div>
     </div>}
    </article>)}

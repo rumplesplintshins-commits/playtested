@@ -1710,7 +1710,7 @@ function TesterPage() {
                   <article
                     key={claim?.id||game.submission_id}
                     id={claim?.status==="claimed"||claim?.status==="in_progress"?"active-test-"+game.submission_id:"tester-campaign-"+game.submission_id}
-                    className={`flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] ${
+                    className={`flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-white/10 ${claim && (claim.status === "claimed" || claim.status === "in_progress") ? "bg-[#0d110f]" : "bg-white/[0.03]"} ${
                       activeTestId
                         ? claim?.id === activeTestId
                           ? "w-full"

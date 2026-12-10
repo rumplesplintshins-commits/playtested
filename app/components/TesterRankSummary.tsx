@@ -11,7 +11,7 @@ export function TesterRankSummary({ data, ranks }: { data: TesterProgress; ranks
   const qualityRequired = data.reviewed >= 5;
   const rank=testerRankPresentation(data.rank), nextRank=testerRankPresentation(next);
   if(!rank.known)return <section aria-label="Your tester rank" className="my-5 rounded-2xl border border-white/10 p-5"><p role="status" className={rank.text}>{rank.label}</p></section>;
-  return <section aria-label="Your tester rank" className="my-5 overflow-hidden rounded-2xl border border-white/[0.09] bg-gradient-to-br from-white/[0.035] to-transparent">
+  return <section aria-label="Your tester rank" className="my-5 overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0d110f]">
     <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[1fr_1.1fr] lg:items-center">
       <div className="flex items-center gap-4">
         <div aria-hidden="true" className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border ${rank.badge}`}><svg width="34" height="38" viewBox="0 0 34 38" fill="none"><path d="M17 2 31 8v11c0 8-7 13-14 17C10 32 3 27 3 19V8L17 2Z" stroke="currentColor" strokeWidth="1.5"/><path d="m17 10 2.3 4.7 5.2.8-3.8 3.6.9 5.2-4.6-2.5-4.6 2.5.9-5.2-3.8-3.6 5.2-.8L17 10Z" fill="currentColor"/></svg></div>

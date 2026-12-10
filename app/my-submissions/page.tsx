@@ -1142,7 +1142,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
               return (
               <article
                 key={game.linkId}
-                className="group overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]"
+                className="group overflow-hidden rounded-xl border border-white/10 bg-[#0d110f]"
               >
                 <div className="px-5 py-4 sm:px-6" aria-label="Game feedback summary">
                   <div className="flex flex-wrap items-center gap-2">
