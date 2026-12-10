@@ -191,6 +191,11 @@ try {
   assert.equal(allCompletions[1].dedupe_key, `campaign:completed:${id(41)}`);
   assert.match(allCompletions[1].href, new RegExp(`^/my-submissions\\?tab=games&game=${id(50)}&campaign=${id(41)}$`), 'developer link row wins in the second completion deep link');
 
+  // The operator can queue one existing accepted response for the fixed test mailbox.
+  const testEmail = (await one(`select public.queue_developer_feedback_email_test() test_id`)).test_id;
+  assert.ok(testEmail, 'test email hook finds an existing accepted report from a multi-slot campaign');
+  assert.equal((await one(`select status from developer_feedback_emails where test_id='${testEmail}'`)).status, 'pending', 'test email hook queues one pending test message');
+
   // ---- A one-slot campaign uses only the existing completion email ----
   await sql(`update testing_policy set places=1`);
   await sql(`insert into community_playtests(id,developer_id,submission_id,title,access_link,instructions,status,audience,target_testers) values
