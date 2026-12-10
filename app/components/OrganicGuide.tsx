@@ -4,7 +4,7 @@ import { organicBreadcrumb, organicPages, safeStructuredData } from "@/lib/organ
 export default function OrganicGuide({ path, eyebrow, title, intro, children }: {
   path: string; eyebrow: string; title: string; intro: string; children: React.ReactNode;
 }) {
-  return <div className="min-h-screen bg-[#090b0a] text-zinc-100">
+  return <div className="site-atmosphere-page min-h-screen text-zinc-100">
     <a className="sr-only focus:not-sr-only focus:block focus:bg-[#77f29b] focus:p-3 focus:text-black" href="#guide-content">Skip to guide</a>
     <header className="border-b border-white/10"><nav aria-label="Main navigation" className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-5">
       <Link href="/" className="mr-auto text-xl font-bold text-[#77f29b]">PLAYTESTED_</Link>

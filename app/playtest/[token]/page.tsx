@@ -58,7 +58,7 @@ function formatEstimatedTime(minutes: number | null) {
 
 function UnavailablePlaytest() {
   return (
-    <main className="min-h-screen bg-[#090b0a] text-zinc-100">
+    <main className="site-atmosphere-page min-h-screen text-zinc-100">
       <SiteHeader />
 
       <section className="mx-auto max-w-3xl px-6 py-16">
@@ -132,7 +132,7 @@ export default async function CommunityPlaytestPage({
   const encodedReturnPath = encodeURIComponent(returnPath);
 
   return (
-    <main className="min-h-screen bg-[#090b0a] text-zinc-100">
+    <main className="site-atmosphere-page min-h-screen text-zinc-100">
       <SiteHeader />
 
       <section className="mx-auto max-w-4xl px-6 py-12 sm:py-16">

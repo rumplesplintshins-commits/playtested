@@ -181,7 +181,7 @@ export default async function GamePage({
 
     if (importedGameError || !importedGame) {
       return (
-        <main className="min-h-screen bg-[#090b0a] text-zinc-100">
+        <main className="site-atmosphere-page min-h-screen text-zinc-100">
           <SiteHeader />
           <ShareJourneyBanner />
           <section className="mx-auto max-w-6xl px-6 py-20">
@@ -210,7 +210,7 @@ export default async function GamePage({
     // Unlinked Steam imports remain catalogue listings, not claimed developer profiles.
     if (!developerLink) {
       return (
-        <main className="min-h-screen bg-[#090b0a] text-zinc-100">
+        <main className="site-atmosphere-page min-h-screen text-zinc-100">
           <SiteHeader />
           <ShareJourneyBanner />
           <GameProfileBreadcrumb
@@ -545,7 +545,7 @@ export default async function GamePage({
         : null);
 
     return (
-      <main className="min-h-screen bg-[#090b0a] text-zinc-100">
+      <main className="site-atmosphere-page min-h-screen text-zinc-100">
         <SiteHeader />
           <ShareJourneyBanner />
         <GameProfileBreadcrumb
@@ -1134,7 +1134,7 @@ export default async function GamePage({
 
   if (!game) {
     return (
-      <main className="min-h-screen bg-[#090b0a] text-zinc-100">
+      <main className="site-atmosphere-page min-h-screen text-zinc-100">
         <SiteHeader />
           <ShareJourneyBanner />
         <section className="mx-auto max-w-6xl px-6 py-20">
@@ -1151,7 +1151,7 @@ export default async function GamePage({
   const score = game.score;
 
   return (
-    <main className="min-h-screen bg-[#090b0a] text-zinc-100">
+    <main className="site-atmosphere-page min-h-screen text-zinc-100">
       <SiteHeader />
           <ShareJourneyBanner />
 

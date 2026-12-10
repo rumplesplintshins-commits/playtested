@@ -7,7 +7,7 @@ import {LEGAL_REVIEW_DATE,LEGAL_VERSION,privacySections,termsSections} from "@/l
 export default function SiteInformation({kind}:{kind:"terms"|"privacy"|"contact"}) {
   const contact=kind==="contact";
   const title=contact?"Contact/Support":kind==="terms"?"Terms of Use":"Privacy Notice";
-  return <main className="min-h-screen bg-[#090b0a] text-zinc-100">
+  return <main className="site-atmosphere-page min-h-screen text-zinc-100">
     <SiteHeader/>
     <article className="mx-auto max-w-3xl px-5 py-10 text-base leading-7 sm:px-6 sm:py-14">
       <h1 className="wrap-anywhere text-3xl font-bold sm:text-4xl">{title}</h1>

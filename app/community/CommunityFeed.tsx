@@ -400,7 +400,7 @@ export default function CommunityPage() {
   const visiblePostIds = useMemo(() => filteredPosts.filter(post => post.id > 0).map(post => post.id), [filteredPosts]);
 
   return (
-    <main className="min-h-screen bg-[#090b0f] text-white">
+    <main className="site-atmosphere-page min-h-screen text-white">
       <SiteHeader />
 
       <div className="mx-auto max-w-7xl px-5 py-10">
