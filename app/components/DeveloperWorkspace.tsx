@@ -111,7 +111,7 @@ export default function DeveloperWorkspace({games,submissions,claims,diagnostics
     {(Object.keys(groups) as Tab[]).map(tab=><section key={tab} role="tabpanel" id={`workspace-panel-${tab}`} aria-labelledby={`workspace-tab-${tab}`} hidden={selection.tab!==tab}>{groups[tab].map(item=><div key={item.id} data-workspace-item={item.id} hidden={selected?.id!==item.id}>{item.content}</div>)}</section>)}
    </div>
   </div>}
-  {showPlan&&selection.tab==="games"&&<DeveloperPlanSummary/>}
+  {showPlan&&selection.tab==="games"&&<div className="mt-6"><DeveloperPlanSummary/></div>}
   {extras&&<section aria-label="Developer experience" className="mt-8 rounded-xl border border-white/10 bg-[#0d110f] p-4"><h2 className="text-base font-semibold text-zinc-100">Developer experience</h2><p className="mt-1 text-sm text-zinc-400">Account-wide developer XP and progress. Game diagnostics are in the Diagnostics tab.</p>{extras}</section>}
  </div></DeveloperPlanProvider>;
 }
