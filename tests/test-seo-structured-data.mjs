@@ -84,4 +84,22 @@ for (const path of [
 }
 assert(staticSitemapUrls.every(url => url.startsWith("https://playtested.co.uk/")));
 
+const developerGuide = readFileSync(
+  fileURLToPath(new URL("../app/find-playtesters/page.tsx", import.meta.url)),
+  "utf8"
+);
+for (const phrase of [
+  "We used Playtested for our Roblox game Invent a Gadget: Lab.",
+  "All three reports were useful, and one was so detailed",
+  "our workbench controls",
+  "too much happening at once in the first few minutes",
+  "with re-invite we can get the same tester back for the next build.",
+  "Voltix Labs",
+  "Invent a Gadget: Lab",
+]) {
+  assert(developerGuide.includes(phrase), `Developer testimonial should include: ${phrase}`);
+}
+assert(developerGuide.includes('<blockquote'));
+assert(developerGuide.includes('<figcaption'));
+
 console.log("PASS SEO regressions: connected Organization/WebSite entities, canonical VideoGame identity, locale, safe images, game breadcrumbs, and crawlable static sitemap coverage.");
