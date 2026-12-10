@@ -27,7 +27,7 @@
     "maintenance:seed-demos": "node scripts/maintenance/seed-demo-playtests.mjs",
     "recovery:readiness": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/recovery/check-backup-readiness.ps1",
     "recovery:export": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/recovery/backup-database.ps1",
-    "test:reservations": "node tests/test-testing-policy.mjs --reservations-only",
+    "test:reservations": "node tests/test-testing-policy.mjs --reservations-only && node tests/test-tester-reservation-reliability.mjs",
     "test:campaign-completion": "node tests/test-campaign-completion.mjs && node tests/test-campaign-completion-email.mjs",
     "test:reservations:concurrency": "node tests/test-testing-policy.mjs --reservations-concurrency",
     "test:feedback-quality": "node tests/test-testing-policy.mjs --graded-quality",
