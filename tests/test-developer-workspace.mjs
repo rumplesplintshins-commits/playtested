@@ -137,6 +137,7 @@ try{
  await page.route('**/*',route=>new URL(route.request().url()).hostname===new URL(testOrigin).hostname?route.continue():route.abort());
  await page.goto(testOrigin+'/workspace-review-fixture');
  await expect(page.getByRole('tab',{name:'My games 2'})).toHaveAttribute('aria-selected','true');
+ await page.getByRole('button',{name:/Alpha Playtest open/}).click();
  await expect(page.getByRole('heading',{name:'Alpha detail'})).toBeVisible();
  await page.setViewportSize({width:390,height:844});
  await expect(page.getByRole('link',{name:'Manage Team'})).toBeVisible();
