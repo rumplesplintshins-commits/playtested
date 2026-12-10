@@ -18,7 +18,7 @@ export default function DeveloperXpHistory(){
   const firstRecord=awards.length===0?0:safePage*PAGE_SIZE+1;
   const lastRecord=Math.min((safePage+1)*PAGE_SIZE,awards.length);
   return <section id="developer-xp-history" className="mt-6 scroll-mt-8">
-    <CompactDetails title={<span className="flex flex-col gap-2"><span className="text-xs font-bold uppercase tracking-[0.2em] text-[#77f29b]">DEVELOPER REWARDS</span><span className="text-lg font-semibold text-white">Developer XP history</span></span>}>
+    <CompactDetails surface="solid" title={<span className="flex flex-col gap-2"><span className="text-xs font-bold uppercase tracking-[0.2em] text-[#77f29b]">DEVELOPER REWARDS</span><span className="text-lg font-semibold text-white">Developer XP history</span></span>}>
       <div className="space-y-3 border-t border-white/10 p-4 sm:p-5">
         {loading?<p className="p-2 text-sm text-zinc-400">Loading XP history...</p>:error?<p role="alert" className="p-2 text-sm text-zinc-400">Developer XP history is unavailable.</p>:awards.length===0?<p className="p-2 text-sm text-zinc-400">No Developer XP awards yet.</p>:<>
           <ol className="space-y-2" aria-label={`Developer XP history, page ${safePage+1} of ${pageCount}`}>{visibleAwards.map(award=><li key={award.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-white/10 bg-[#090b0a] p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4">
