@@ -92,7 +92,7 @@ export async function POST(request: Request) {
           Accept: "application/json",
         },
         body: JSON.stringify({
-          fromAddress: "support@playtested.co.uk",
+          fromAddress: "Playtested <support@playtested.co.uk>",
           toAddress: to,
           subject,
           content,
