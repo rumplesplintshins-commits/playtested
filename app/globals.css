@@ -114,21 +114,19 @@ body {
 }
 
 
-/* Static Playtested atmosphere shared by public discovery and information pages. */
+/* Smooth, resolution-independent Playtested atmosphere.
+   CSS gradients replace the small raster backdrop to prevent visible blocks,
+   compression artefacts and pixelation on high-density/mobile displays. */
 body {
-  background-color: #090b0a;
+  background-color: #050b08;
   background-image:
-    linear-gradient(
-      180deg,
-      rgba(5, 11, 8, 0.08) 0%,
-      rgba(5, 11, 8, 0.16) 58%,
-      rgba(5, 11, 8, 0.28) 100%
-    ),
-    url("/images/playtested-atmosphere.webp");
-  background-position: center top, center top;
-  background-size: 100% 100vh, cover;
-  background-repeat: no-repeat, no-repeat;
-  background-attachment: fixed, fixed;
+    radial-gradient(ellipse 88% 72% at 50% -8%, rgba(0, 116, 66, 0.48) 0%, rgba(0, 91, 53, 0.25) 38%, transparent 76%),
+    radial-gradient(ellipse 58% 48% at 16% 8%, rgba(0, 76, 48, 0.18) 0%, transparent 78%),
+    linear-gradient(180deg, #06140d 0%, #07110c 48%, #050907 100%);
+  background-position: center top, left top, center top;
+  background-size: 100% 100vh, 100% 100vh, 100% 100vh;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
 }
 
 /* Public page shells reveal the shared body atmosphere; cards keep their own fills. */
@@ -138,8 +136,11 @@ body {
 
 @media (max-width: 640px) {
   body {
-    background-position: center top, 14% top;
-    background-size: 100% 100vh, auto 100vh;
+    background-image:
+      radial-gradient(ellipse 112% 66% at 50% -4%, rgba(0, 116, 66, 0.43) 0%, rgba(0, 91, 53, 0.22) 40%, transparent 78%),
+      linear-gradient(180deg, #06140d 0%, #07110c 48%, #050907 100%);
+    background-size: 100% 100vh, 100% 100vh;
+    background-position: center top, center top;
   }
 }
 
