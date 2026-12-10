@@ -120,7 +120,7 @@ assert.match(successfulApi.calls[0].options.body.toString(), /grant_type=refresh
 assert.equal(successfulApi.calls[1].url, "https://mail.zoho.uk/api/accounts/123456789/messages");
 assert.equal(successfulApi.calls[1].options.headers.Authorization, "Zoho-oauthtoken fresh-access-token");
 const apiPayload = JSON.parse(successfulApi.calls[1].options.body);
-assert.equal(apiPayload.fromAddress, "support@playtested.co.uk");
+assert.equal(apiPayload.fromAddress, "Playtested <support@playtested.co.uk>");
 assert.equal(apiPayload.toAddress, TEST_RECIPIENT);
 assert.equal(apiPayload.subject, COMPLETION_EMAIL_SUBJECT);
 assert.equal(apiPayload.mailFormat, "html");
