@@ -204,7 +204,7 @@ export default function SiteHeader() {
 
   return (
     <header className="relative z-40 border-b border-white/[0.08]">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
+      <div className="relative z-10 mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
         <Link href="/" className="shrink-0 font-[family-name:var(--font-display)] text-xl font-bold tracking-wider sm:text-2xl">
           PLAYTESTED<span className="text-[#77f29b]">_</span>
         </Link>
@@ -235,14 +235,18 @@ export default function SiteHeader() {
         </div>
       </div>
 
-      <nav aria-label="Main navigation" aria-busy={!navigationReady} className="mx-auto hidden min-h-[42px] max-w-7xl flex-wrap gap-x-6 gap-y-2 px-6 pb-4 text-sm text-zinc-400 sm:flex">
+      <nav aria-label="Main navigation" aria-busy={!navigationReady} className="relative z-10 mx-auto hidden min-h-[42px] max-w-7xl flex-wrap gap-x-6 gap-y-2 px-6 pb-4 text-sm text-zinc-400 sm:flex">
         {navigationReady
           ? allNavLinks.map((link) => <Link key={link.href} href={link.href} prefetch={false} className="shrink-0 transition hover:text-white">{link.label}</Link>)
           : <span className="sr-only">Loading navigation</span>}
       </nav>
 
       {mobileMenuOpen && (
-        <nav id="mobile-navigation" aria-label="Mobile navigation" className="border-t border-white/[0.08] bg-[#0e110f] px-4 py-3 sm:hidden">
+        <button type="button" aria-label="Close mobile navigation" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-0 bg-black/20 backdrop-blur-[2px] sm:hidden" />
+      )}
+
+      {mobileMenuOpen && (
+        <nav id="mobile-navigation" aria-label="Mobile navigation" className="relative z-10 border-t border-white/[0.08] bg-[#0e110f] px-4 py-3 sm:hidden">
           <div className="mx-auto flex max-w-7xl flex-col gap-1">
             {navigationReady ? allNavLinks.map((link) => <Link key={link.href} href={link.href} prefetch={false} onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>{link.label}</Link>) : <p className="px-3 py-2 text-sm text-zinc-500">Loading navigation…</p>}
             {loggedIn && (
