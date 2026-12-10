@@ -77,7 +77,8 @@ begin
     join public.community_playtests cp on cp.id=gt.playtest_id
     where cp.target_testers>1 and gt.status='reviewed' and gt.review_outcome='accepted'
       and gt.replacement_at is null
-    order by gt.created_at desc limit 1;
+      and not exists(select 1 from public.developer_feedback_emails sent where sent.test_id=gt.id)
+    order by gt.submitted_at desc nulls last,gt.created_at desc limit 1;
   if not found then return null; end if;
   select * into campaign from public.community_playtests where id=t.playtest_id;
   v_game_id:=coalesce(campaign.submission_id,campaign.approved_game_id,campaign.imported_game_id);
