@@ -13,6 +13,7 @@ import {PLATFORM_INFO,PLATFORMS,platformBadge,platformOf,type Platform} from "@/
 import {publicIntentCounts,type IntentCounts} from "@/lib/intent-counts";
 import IntentSummary from "./IntentSummary";
 import {publicProfileClient,publicLinkedImportedIds,steamStoreUrl} from "@/lib/public-profile-links";
+import {publicRecruitment} from "@/lib/public-recruitment";
 import type { HomepageCatalogueSeed, PublicCatalogueRow } from "@/lib/public-catalogue-types";
 
 type VerificationStatus = "Verified" | "Assessed" | "Not yet verified";
