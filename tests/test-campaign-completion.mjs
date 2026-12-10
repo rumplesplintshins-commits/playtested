@@ -50,6 +50,7 @@ try {
   await sql(await readFile('supabase/migrations/202611080100_campaign_completion_notifications.sql', 'utf8'));
   await sql(await readFile('supabase/migrations/20261130000748_campaign_completion_emails.sql', 'utf8'));
   await sql(await readFile('supabase/migrations/20261201220000_align_completion_email_accepted_feedback.sql', 'utf8'));
+  await sql(await readFile('supabase/migrations/20261210230000_developer_feedback_emails.sql', 'utf8'));
   await sql(await readFile('supabase/migrations/20261201132500_campaign_completion_launch_window.sql', 'utf8'));
   // Campaign capacity era: current policy places apply to fresh launches.
   await sql(await readFile('supabase/migrations/202611050121_merge26_new_campaign_capacity.sql', 'utf8'));
@@ -60,7 +61,7 @@ try {
    ('${id(1)}','user',array['developer'],0),('${id(2)}','user',array['developer'],0),('${id(3)}','user',array['developer'],0),
    ('${id(8)}','admin',array['admin'],0),('${id(9)}','admin',array['admin'],0),
    ('${id(11)}','user',array['tester'],0),('${id(12)}','user',array['tester'],0),
-   ('${id(13)}','user',array['tester'],0),('${id(14)}','user',array['tester'],0)`);
+   ('${id(13)}','user',array['tester'],0),('${id(14)}','user',array['tester'],0),('${id(15)}','user',array['tester'],0)`);
   const adminCount = (await one(`select count(*)::int n from profiles where role='admin'`)).n;
 
   // Games (one per developer) and campaigns:
@@ -132,7 +133,8 @@ try {
   // ---- Accepted reports below the target: no completion ----
   await reviewAs(8, aTests[12], 'accepted', 'Useful concrete observations');
   assert.equal(await counts("kind='campaign_completed'"), 0, 'accepted feedback below target does not complete');
-  assert.equal((await one(`select count(*)::int n from campaign_completion_emails where campaign_id='${id(40)}'`)).n, 0, 'partially accepted campaign does not queue email');
+  assert.equal((await one(`select count(*)::int n from campaign_completion_emails where campaign_id='${id(40)}'`)).n, 0, 'partially accepted campaign does not queue completion email');
+  assert.equal((await one(`select count(*)::int n from developer_feedback_emails where campaign_id='${id(40)}'`)).n, 1, 'first of three accepted reports queues a progress email');
 
   // ---- The rejected report is replaced (audited exception), freeing a place ----
   await as(8); await sql(`select replace_unusable_test('${aTests[11]}','Fraudulent spam report')`);
@@ -146,10 +148,12 @@ try {
   await reviewAs(8, aTests[13], 'accepted', 'Specific build observations');
   assert.equal(await counts("kind='campaign_completed'"), 0, 'accepted two of three does not complete');
   await reviewAs(8, aTest14, 'accepted', 'Useful controls observations');
+  assert.equal((await one(`select count(*)::int n from developer_feedback_emails where campaign_id='${id(40)}'`)).n, 2, 'second of three accepted reports queues a progress email');
   assert.equal(await counts("kind='campaign_completed'"), 1, 'reaching the target completes the campaign');
   assert.equal((await one(`select status from community_playtests where id='${id(40)}'`)).status, 'closed', 'completed campaign is closed');
   assert.equal((await one(`select completed_at is not null ok from community_playtests where id='${id(40)}'`)).ok, true, 'completed_at is recorded');
   assert.equal((await one(`select count(*)::int n from campaign_completion_emails where campaign_id='${id(40)}'`)).n, 1, 'one email outbox record is created at completion');
+  assert.equal((await one(`select count(*)::int n from developer_feedback_emails where campaign_id='${id(40)}'`)).n, 2, 'final accepted report does not queue a progress email');
   const completion = (await db.query(`select kind,title,href,dedupe_key from notifications where kind='campaign_completed'`)).rows;
   assert.match(completion[0].href, new RegExp(`^/my-submissions\\?tab=submissions&game=${id(30)}&campaign=${id(40)}$`), 'fallback deep link opens the correct game submission and campaign');
   assert.equal(await counts(`kind='campaign_completed' and recipient_id='${id(1)}'`), 1, 'only the developer is notified once');
@@ -177,13 +181,28 @@ try {
   // ---- Campaign B: preserved target 2 completes independently with its own deep link ----
   await reviewAs(9, bTests[13], 'accepted', 'Concrete action feedback');
   assert.equal(await counts("kind='campaign_completed'"), 1, 'first accepted report on the preserved-target campaign does not complete');
+  assert.equal((await one(`select count(*)::int n from developer_feedback_emails where campaign_id='${id(41)}'`)).n, 1, 'first of two accepted reports queues a progress email');
   await reviewAs(9, bTests[14], 'accepted', 'Concrete action feedback');
   const allCompletions = (await db.query(`select href,entity_id,dedupe_key from notifications where kind='campaign_completed' order by created_at,id`)).rows;
   assert.equal(allCompletions.length, 2, 'second campaign completes independently');
   assert.equal((await one(`select count(*)::int n from campaign_completion_emails`)).n, 2, 'each completed campaign has exactly one outbox record');
+  assert.equal((await one(`select count(*)::int n from developer_feedback_emails where campaign_id='${id(41)}'`)).n, 1, 'final accepted report on the two-slot campaign does not queue a progress email');
   assert.equal(allCompletions[0].dedupe_key, `campaign:completed:${id(40)}`);
   assert.equal(allCompletions[1].dedupe_key, `campaign:completed:${id(41)}`);
   assert.match(allCompletions[1].href, new RegExp(`^/my-submissions\\?tab=games&game=${id(50)}&campaign=${id(41)}$`), 'developer link row wins in the second completion deep link');
+
+  // ---- A one-slot campaign uses only the existing completion email ----
+  await sql(`update testing_policy set places=1`);
+  await sql(`insert into community_playtests(id,developer_id,submission_id,title,access_link,instructions,status,audience,target_testers) values
+   ('${id(42)}','${id(1)}','${id(30)}','Single-slot campaign','https://example.test/single','Test the movement','draft','both',99)`);
+  await sql(`update testing_policy set places=${DEFAULT_PLACES}`);
+  await sql(`update community_playtests set status='open' where id='${id(42)}'`);
+  await as(15);
+  const singleSlotTest = (await one(`select claim_community_game_test('${id(42)}') r`)).r;
+  await sql(`select start_community_game_test('${singleSlotTest}');select submit_community_game_test('${singleSlotTest}',8,8,'No bugs','',0,8,'definitely','definitely','Puzzles','None','None','{}')`);
+  await reviewAs(8, singleSlotTest, 'accepted', 'Single-slot campaign feedback');
+  assert.equal((await one(`select count(*)::int n from developer_feedback_emails where campaign_id='${id(42)}'`)).n, 0, 'one-slot campaign never queues a progress email');
+  assert.equal((await one(`select count(*)::int n from campaign_completion_emails where campaign_id='${id(42)}'`)).n, 1, 'one-slot campaign still queues its normal completion email');
 
   // ---- Existing notification kinds keep their behaviour ----
   await sql(`insert into game_submissions(id,title,status,genre,developer_id,developer_name,description,game_link,ai_type,release_status) values('${id(32)}','Regression game','Pending Review','Action','${id(1)}','Dev One','Description','https://example.test/c','No AI disclosed','Not announced')`);

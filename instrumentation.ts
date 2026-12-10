@@ -2,4 +2,6 @@ export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   const { startCampaignCompletionEmailWorker } = await import("./scripts/workers/campaign-completion-email-worker.mjs");
   startCampaignCompletionEmailWorker();
+  const { startDeveloperFeedbackEmailWorker } = await import("./scripts/workers/developer-feedback-email-worker.mjs");
+  startDeveloperFeedbackEmailWorker();
 }
