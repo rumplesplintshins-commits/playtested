@@ -211,6 +211,63 @@ create trigger zzzz_capture_expired_tester_reservation_delete
 before delete on public.community_game_tests
 for each row execute function public._capture_expired_tester_reservation_delete();
 
+-- Reclaiming an expired reservation must not erase a missed round just
+-- because the periodic processor has not reached it yet.
+create function public.capture_expired_tester_reservation_reclaim()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_title text;
+begin
+  if old.status in ('claimed','in_progress')
+     and new.status = 'claimed'
+     and old.submitted_at is null
+     and old.reservation_expires_at is not null
+     and old.reservation_expires_at <= clock_timestamp()
+     and new.reservation_round > old.reservation_round
+     and not exists (
+       select 1 from public.community_playtests c
+       where c.status = 'closed'
+         and (
+           c.id = old.playtest_id
+           or (
+             old.playtest_id is null
+             and (
+               c.submission_id in (old.submission_id, old.legacy_submission_id)
+               or c.approved_game_id in (old.submission_id, old.legacy_submission_id)
+             )
+           )
+         )
+     ) then
+    select c.title into v_title
+    from public.community_playtests c
+    where c.id = old.playtest_id;
+
+    perform public._record_tester_reservation_miss(
+      old.tester_id,
+      old.id,
+      greatest(coalesce(old.reservation_round,1),1),
+      old.playtest_id,
+      v_title,
+      old.reservation_expires_at
+    );
+  end if;
+
+  return new;
+end;
+$;
+
+revoke all on function public.capture_expired_tester_reservation_reclaim()
+  from public, anon, authenticated;
+
+drop trigger if exists a0_capture_expired_tester_reservation_reclaim on public.community_game_tests;
+create trigger a0_capture_expired_tester_reservation_reclaim
+before update on public.community_game_tests
+for each row execute function public.capture_expired_tester_reservation_reclaim();
+
 -- Runs after the existing reservation and independent-testing guards. This
 -- covers new claims, same-ID reclaims, and accepted invitations that create a
 -- community_game_tests row, while leaving active work and submissions alone.
@@ -223,6 +280,7 @@ as $$
 declare
   v_is_new_reservation boolean := false;
   v_suspended_until timestamptz;
+  v_recent_misses integer := 0;
 begin
   if new.status not in ('claimed','in_progress') then
     return new;
@@ -251,6 +309,49 @@ begin
   if v_suspended_until is not null and v_suspended_until > clock_timestamp() then
     raise exception 'New playtest claims are paused until % because two reservations expired without feedback within 30 days.',
       to_char(v_suspended_until at time zone 'UTC', 'DD Mon YYYY HH24:MI') || ' UTC'
+      using errcode = '42501';
+  end if;
+
+  -- Fail closed during the brief interval before the scheduled processor
+  -- persists a second expiry. Count recorded misses plus due, unrecorded rows.
+  select
+    (select count(*)::integer
+     from public.tester_reservation_events e
+     where e.tester_id = new.tester_id
+       and e.event_kind = 'expired'
+       and e.event_at > clock_timestamp() - interval '30 days')
+    +
+    (select count(*)::integer
+     from public.community_game_tests t
+     where t.tester_id = new.tester_id
+       and t.status in ('claimed','in_progress')
+       and t.submitted_at is null
+       and t.reservation_expires_at > clock_timestamp() - interval '30 days'
+       and t.reservation_expires_at <= clock_timestamp()
+       and not exists (
+         select 1 from public.tester_reservation_events e
+         where e.test_id = t.id
+           and e.reservation_round = t.reservation_round
+           and e.event_kind = 'expired'
+       )
+       and not exists (
+         select 1 from public.community_playtests c
+         where c.status = 'closed'
+           and (
+             c.id = t.playtest_id
+             or (
+               t.playtest_id is null
+               and (
+                 c.submission_id in (t.submission_id, t.legacy_submission_id)
+                 or c.approved_game_id in (t.submission_id, t.legacy_submission_id)
+               )
+             )
+           )
+       ))
+  into v_recent_misses;
+
+  if v_recent_misses >= 2 then
+    raise exception 'New playtest claims are paused because at least two reservations expired without feedback within 30 days. Check your Tester Hub notifications for the 72-hour pause.'
       using errcode = '42501';
   end if;
 
