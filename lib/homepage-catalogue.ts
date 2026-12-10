@@ -1,47 +1,10 @@
-import "server-only";
-import { cacheLife } from "next/cache";
-import { publicProfileClient } from "./public-profile-links";
-import type { HomepageCatalogueSeed, PublicCatalogueRow } from "./public-catalogue-types";
+import type { HomepageCatalogueSeed } from "./public-catalogue-types";
 
-async function loadHomepageCatalogue(): Promise<Omit<HomepageCatalogueSeed, "error">> {
-  "use cache";
-  cacheLife("minutes");
-
-  const { data, error } = await publicProfileClient().rpc("get_public_catalogue", {
-    p_page: 1,
-    p_page_size: 24,
-    p_search: "",
-    p_genre: "All genres",
-    p_verification: "All verification statuses",
-    p_ai_type: "All AI types",
-    p_include_nsfw: false,
-    p_sort: "Featured",
-    p_platform: "all",
-  });
-
-  if (error) {
-    throw new Error("Homepage public catalogue unavailable", { cause: error });
-  }
-
-  const rows = (data ?? []) as PublicCatalogueRow[];
-  return {
-    rows,
-    total: rows.length ? Number(rows[0].total_count ?? 0) : 0,
-  };
-}
-
+/**
+ * The public catalogue is fetched by the browser after the homepage mounts.
+ * Do not query Supabase while Next.js prerenders the homepage on Render:
+ * production builds must not depend on database availability or query latency.
+ */
 export async function homepageCatalogueSeed(): Promise<HomepageCatalogueSeed> {
-  // CI builds do not have a reachable Supabase service. Keep the build independent
-  // of external database availability; production builds still prerender the cache.
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if ((process.env.CI === "true" && process.env.PLAYTESTED_CI_CATALOGUE_SEED !== "true") || !supabaseUrl) {
-    return { rows: [], total: 0, error: true };
-  }
-
-  try {
-    return { ...(await loadHomepageCatalogue()), error: false };
-  } catch (error) {
-    console.error("Could not load the server-rendered public catalogue:", error);
-    return { rows: [], total: 0, error: true };
-  }
+  return { rows: [], total: 0, error: false };
 }
