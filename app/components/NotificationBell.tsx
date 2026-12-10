@@ -19,7 +19,8 @@ type Payload = { unread_count: number; notifications: NotificationItem[] };
 const BELL_LIMIT = 8;
 const CLEARED_AT_KEY = "playtested-bell-cleared-at-v2";
 const NOTIFICATIONS_CHANGED_EVENT = "playtested-notifications-changed";
-export const NOTIFICATION_POLL_MS=15000;
+// Event/focus refresh remains immediate; background polling is deliberately less frequent to reduce API and log traffic.
+export const NOTIFICATION_POLL_MS=60_000;
 
 function timeAgo(value: string) {
   const created = new Date(value);

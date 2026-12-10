@@ -13,6 +13,7 @@ import {PLATFORM_INFO,PLATFORMS,platformBadge,platformOf,type Platform} from "@/
 import {publicIntentCounts,type IntentCounts} from "@/lib/intent-counts";
 import IntentSummary from "./IntentSummary";
 import {publicProfileClient,publicLinkedImportedIds,steamStoreUrl} from "@/lib/public-profile-links";
+import {publicRecruitment} from "@/lib/public-recruitment";
 import type { HomepageCatalogueSeed, PublicCatalogueRow } from "@/lib/public-catalogue-types";
 
 type VerificationStatus = "Verified" | "Assessed" | "Not yet verified";
@@ -341,8 +342,10 @@ function gameHref(game:CatalogueGame){
 }
 
 type CataloguePage={games:CatalogueGame[];total:number};
-const pages=publicRequestCache<CataloguePage>();
-const receptionCache=publicRequestCache<CommunityReceptionRow[]>(30000,1);
+// Catalogue data is anonymous/public; a two-minute tab cache removes repeated
+// database round-trips while keeping new games and listing changes reasonably fresh.
+const pages=publicRequestCache<CataloguePage>(120_000,16);
+const receptionCache=publicRequestCache<CommunityReceptionRow[]>(120_000,1);
 const defaultView={search:"",genre:"All genres",platform:"all" as const,verificationFilter:"All verification statuses",aiType:"All AI types",includeNsfw:false,sort:"Featured",page:1};
 function initialGame(row:PublicCatalogueRow):CatalogueGame {
   const isImportedSteam = row.source_type === "steam";
@@ -429,7 +432,7 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
       const gameKeys=rows.map(row=>({kind:row.source_type==="steam"?"imported":"approved",id:row.game_id}));
       const [publicLinks,recruitment,listingChanges,intentData]=await Promise.all([
         publicLinkedImportedIds(rows.filter(row=>row.source_type==="steam").map(row=>row.game_id),supabase),
-        rows.length?supabase.rpc("get_public_recruitment",{p_games:rows.map(row=>({source_type:row.source_type,game_id:row.game_id}))}).then(r=>r.error?[]:r.data??[]):Promise.resolve([]),
+        publicRecruitment(supabase,rows.map(row=>({source_type:row.source_type,game_id:row.game_id}))),
         listingUpdates(supabase,gameKeys),publicIntentCounts(supabase,gameKeys),
       ]);
       const recruiting=new Set<string>((recruitment as {source_type:string;game_id:string;recruiting:boolean}[]).filter(r=>r.recruiting).map(r=>r.source_type+':'+r.game_id));
