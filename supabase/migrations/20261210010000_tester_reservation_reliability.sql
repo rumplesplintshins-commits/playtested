@@ -110,15 +110,15 @@ begin
     insert into public.tester_reservation_suspensions(
       tester_id, suspended_until, last_missed_at, updated_at
     ) values (
-      p_tester_id, p_missed_at + interval '72 hours', p_missed_at, p_missed_at
+      p_tester_id, clock_timestamp() + interval '72 hours', p_missed_at, clock_timestamp()
     )
     on conflict (tester_id) do update
     set suspended_until = greatest(
           public.tester_reservation_suspensions.suspended_until,
-          excluded.suspended_until
+          clock_timestamp() + interval '72 hours'
         ),
         last_missed_at = excluded.last_missed_at,
-        updated_at = excluded.updated_at
+        updated_at = clock_timestamp()
     returning suspended_until into v_suspended_until;
 
     perform public._create_notification(
@@ -195,7 +195,7 @@ begin
       greatest(coalesce(old.reservation_round,1),1),
       old.playtest_id,
       v_title,
-      clock_timestamp()
+      old.reservation_expires_at
     );
   end if;
 
@@ -404,7 +404,7 @@ begin
         greatest(coalesce(v_test.reservation_round,1),1),
         v_test.playtest_id,
         v_title,
-        v_now
+        v_test.reservation_expires_at
       ) then
         v_processed := v_processed + 1;
       end if;
