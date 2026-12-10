@@ -430,7 +430,7 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
       const gameKeys=rows.map(row=>({kind:row.source_type==="steam"?"imported":"approved",id:row.game_id}));
       const [publicLinks,recruitment,listingChanges,intentData]=await Promise.all([
         publicLinkedImportedIds(rows.filter(row=>row.source_type==="steam").map(row=>row.game_id),supabase),
-        rows.length?supabase.rpc("get_public_recruitment",{p_games:rows.map(row=>({source_type:row.source_type,game_id:row.game_id}))}).then(r=>r.error?[]:r.data??[]):Promise.resolve([]),
+        publicRecruitment(supabase,rows.map(row=>({source_type:row.source_type,game_id:row.game_id}))),
         listingUpdates(supabase,gameKeys),publicIntentCounts(supabase,gameKeys),
       ]);
       const recruiting=new Set<string>((recruitment as {source_type:string;game_id:string;recruiting:boolean}[]).filter(r=>r.recruiting).map(r=>r.source_type+':'+r.game_id));
