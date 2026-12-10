@@ -37,6 +37,7 @@ try{
      else if(url.pathname.endsWith('/community_game_tests'))data=req.headers().accept?.includes('object')?claim:(claim?[claim]:[]);
      else if(url.pathname.endsWith('/get_testing_capacity_policy'))data={places:4,reservation_hours:72,server_now:new Date().toISOString(),activated_at:new Date().toISOString()};
      else if(url.pathname.endsWith('/get_my_test_reservations'))data={server_now:new Date().toISOString(),claims:claim?[claim]:[]};
+     else if(url.pathname.endsWith('/get_my_reservation_reliability'))data={missed_reservations_30d:0,suspended_until:null,server_now:new Date().toISOString()};
      else if(url.pathname.endsWith('/claim_community_game_test')){reclaims++;if(failReclaim){failReclaim=false;status=400;data={message:'This campaign is full',code:'P0001'};}else{claim={...claim,status:'in_progress',reservation_expires_at:new Date(Date.now()+72*3600000).toISOString()};data=test;}}
      else if(url.pathname.endsWith('/start_community_game_test')){claim={...claim,status:'in_progress'};data=null;}
      else if(url.pathname.endsWith('/test_review_events'))data=reviewEvents;
@@ -46,7 +47,8 @@ try{
       else if(url.pathname.endsWith('/get_game_pc_requirements')){const request=req.postDataJSON()?.p_games||[];data=request.filter(game=>game.kind==='campaign'&&game.id===campaign).map(game=>({...game,minimum:{os:'Windows 11'},recommended:{ram_gb:16}}));}
       else if(url.pathname.endsWith('/tester_availability_preferences'))data=[];
       else if(url.pathname.endsWith('/account_pc_specs'))data={specs:null};
-      else if(url.pathname.endsWith('/get_my_testing_activity_media'))data=[];
+      else if(url.pathname.endsWith('/get_my_steam_access_key'))data=null;
+     else if(url.pathname.endsWith('/get_my_testing_activity_media'))data=[];
       else if(url.pathname.endsWith('/get_my_private_playtest_evidence'))data=[{document_url:'https://docs.google.com/document/d/LOCAL_DOC_TEST/edit',recording_url:'https://drive.google.com/file/d/LOCAL_VIDEO_TEST/view'}];
      else if(url.pathname.endsWith('/submit_community_game_test_with_evidence')){
         submittedPayloads.push(req.postDataJSON()||{});
@@ -57,7 +59,9 @@ try{
        if(claim.status==='submitted'){assert.equal(claim.review_outcome,'pending');claim={...claim,feedback_edit_count:(claim.feedback_edit_count||0)+1};}
        else{assert.equal(claim.status,'reviewed');assert.equal(claim.review_outcome,'accepted');claim={...claim,feedback_edit_count:(claim.feedback_edit_count||0)+1};reviewEvents.push({id:2,test_id:test,kind:'tester_feedback_edited',reason:'Tester edited feedback after administrator reopening.',xp_delta:0});}
        data=claim.feedback_edit_count;
-     } else if(url.pathname.endsWith('/release_community_game_test')){
+     } else if(url.pathname.endsWith('/release_my_community_game_test')){
+       const releasePayload=req.postDataJSON()||{};
+       assert.equal(releasePayload.p_test_id,test,'release uses the exact tester reservation ID');
        if(failRelease){status=400;data={message:'Simulated release failure',code:'P0001'};failRelease=false;}
        else claim=null;
      } else throw new Error(`Unmocked Supabase path: ${url.pathname}`);
@@ -155,10 +159,14 @@ try{
  await page.reload();await page.getByRole('button',{name:'Finish feedback'}).click();
  await page.locator('form textarea').nth(0).fill('Keep this draft until release succeeds');
  await page.getByRole('button',{name:'Back to your active tests'}).click();
- page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Release game',exact:true}).click();
+ await page.getByRole('button',{name:'Release game',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:/Release Browser fixture\?/})).toBeVisible();
+ await page.getByRole('button',{name:'Release my place'}).click();
  await expect(page.getByText('Simulated release failure',{exact:false})).toBeVisible();
  assert.ok(await page.evaluate(k=>localStorage.getItem(k),key),'failed release preserves draft');
- page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Release game',exact:true}).click();
+ await page.getByRole('button',{name:'Release game',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:/Release Browser fixture\?/})).toBeVisible();
+ await page.getByRole('button',{name:'Release my place'}).click();
  await expect.poll(()=>page.evaluate(k=>localStorage.getItem(k),key)).toBe(null);
 
  await page.getByLabel('Filter test games by game genre',{exact:true}).selectOption('all');

@@ -25,7 +25,7 @@ import {pageCount,pagedItems,safePage} from "@/lib/pagination";
 import {sortTesterGamesOldestFirst} from "@/lib/tester-game-order";
 import {ASHEN_HOLLOW_FEEDBACK_TEST_ID} from "@/lib/tester-feedback-edit";
 
-import { TesterRankPanel, QualityGuidance, Reconsideration, CampaignPlaces, PlacesRules, ReservationNotice, useTestingCapacityPolicy } from "../components/TestingPolicy";
+import { TesterRankPanel, QualityGuidance, Reconsideration, CampaignPlaces, PlacesRules, ReservationNotice, ReservationReliabilityNotice, useTestingCapacityPolicy } from "../components/TestingPolicy";
 
 function receivedReservationClock(serverNow:string){return {server:Date.parse(serverNow),local:Date.now()};}
 
@@ -65,6 +65,7 @@ type TestClaim = FeedbackQualityRecord & {
   reservation_started_at?:string|null;
   game_title?:string;
   reclaim_campaign_id?:string|null;
+  steam_access_key?: string | null;
   review_outcome: "pending" | "accepted" | "rejected";
   review_reason: string | null;
   xp_awarded: boolean;
@@ -455,6 +456,17 @@ function FeedbackForm({
                                   <p className="mt-2 text-xs leading-5 text-zinc-400">
                                     Please consider the developer&apos;s testing objectives and, where relevant, focus your feedback on the areas they&apos;ve asked testers to explore.
                                   </p>
+                                  <div className="mt-4 rounded-lg border border-[#77f29b]/20 bg-black/20 p-3">
+                                    <p className="text-sm font-semibold text-[#b9f9ca]">
+                                      Show the developers your full first playthrough
+                                    </p>
+                                    <p className="mt-1 text-xs leading-5 text-zinc-300">
+                                      A full recording of your first playthrough is a great way to accompany your written feedback. It lets the developers see how the game unfolds for someone experiencing it for the first time. No voice or commentary is needed — just the gameplay.
+                                    </p>
+                                    <p className="mt-2 text-xs leading-5 text-zinc-400">
+                                      For example, use OBS on a second monitor to record the game while you play. When you finish, add a share link in the optional Gameplay recording field below. Recording and sharing are entirely optional. Before sharing, check for personal information and file permissions.
+                                    </p>
+                                  </div>
                                 </div>
 
                                 <div className="space-y-4">
@@ -658,7 +670,7 @@ function FeedbackForm({
                 </label>
                 <label className="text-sm font-semibold">Gameplay recording <span className="font-normal text-zinc-400">(optional)</span>
                   <input type="url" maxLength={2048} value={gameplayRecordingUrl} onChange={event=>updateField("gameplayRecordingUrl",event.target.value)} placeholder="https://drive.google.com/file/d/..." className={inputClass} />
-                  <span className="mt-1 block text-xs font-normal text-zinc-400">A recording of a fresh playthrough helps developers see how someone experiences their game, including what feels clear, confusing or unexpected. It can also help them spot bugs and put your feedback into context. Sharing is optional. Check access settings and personal information before sharing.</span>
+                  <span className="mt-1 block text-xs font-normal text-zinc-400">A full recording of your first playthrough is especially helpful. No voice or commentary is needed; video of the gameplay alone lets developers see what a new player notices, finds confusing or discovers. Sharing is optional. Check access settings and personal information before sharing.</span>
                 </label>
               </div>
               <p className="text-xs text-amber-200">Before sharing, check the document owner, filename, access permissions and any personal details visible in the recording. Only link files you have permission to share.</p>
@@ -806,6 +818,7 @@ function TesterPage() {
   const [loading, setLoading] = useState(true);
   const [claimingId, setClaimingId] = useState<string | null>(null);
   const [releasingId, setReleasingId] = useState<string | null>(null);
+  const [releaseConfirmation, setReleaseConfirmation] = useState<{ game: TestGame; claim: TestClaim } | null>(null);
   const [startingId, setStartingId] = useState<string | null>(null);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [activeTestId, setActiveTestId] = useState<string | null>(null);
@@ -815,23 +828,21 @@ function TesterPage() {
     if (!activeTestId) return;
     let frame = 0;
     let attempts = 0;
-    const scrollToFeedbackObjectives = () => {
-      const form = document.querySelector<HTMLFormElement>('form[data-playtested-feedback-form="true"]');
-      if (!form) {
-        if (attempts++ < 60) frame = requestAnimationFrame(scrollToFeedbackObjectives);
+    const scrollToFeedbackSection = () => {
+      // The feedback section renders before the account/draft lookup finishes.
+      // Scroll to that stable container instead of waiting for the form, which
+      // may mount more than a second later on a cold or slow session.
+      const section = document.getElementById("active-feedback-section");
+      if (!section) {
+        if (attempts++ < 120) frame = requestAnimationFrame(scrollToFeedbackSection);
         return;
       }
-      const card = form.closest('article');
-      const heading = card ? Array.from(card.querySelectorAll<HTMLElement>('h2,h3,h4,h5,p,span,div'))
-        .find(node => node.children.length === 0 && /^testing objectives$/i.test(node.textContent?.trim() || '')) : null;
-      const target = heading || form;
-      target.style.scrollMarginTop = '110px';
-      target.scrollIntoView({
-        block: 'start',
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      section.scrollIntoView({
+        block: "start",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       });
     };
-    frame = requestAnimationFrame(scrollToFeedbackObjectives);
+    frame = requestAnimationFrame(scrollToFeedbackSection);
     return () => cancelAnimationFrame(frame);
   }, [activeTestId]);
   const [message, setMessage] = useState("");
@@ -950,7 +961,18 @@ function TesterPage() {
     if(!loadedAccountRef.current)return;
     const client=createClient();const result=await client.rpc("get_my_test_reservations");
     if(result.error||!result.data?.claims)return;
-    setClaims(result.data.claims);if(result.data.server_now)setClock(receivedReservationClock(result.data.server_now));
+    const refreshedClaims = result.data.claims as TestClaim[];
+    const activeClaims = refreshedClaims.filter(claim => claim.status === "in_progress");
+    const steamKeyResults = await Promise.all(activeClaims.map(async claim => {
+      const keyResult = await client.rpc("get_my_steam_access_key", { p_test_id: claim.id });
+      return { testId: claim.id, key: keyResult.error ? null : keyResult.data as string | null };
+    }));
+    const steamKeysByTest = new Map(steamKeyResults.map(item => [item.testId, item.key]));
+    setClaims(refreshedClaims.map(claim => ({
+      ...claim,
+      steam_access_key: steamKeysByTest.get(claim.id) ?? null,
+    })));
+    if(result.data.server_now)setClock(receivedReservationClock(result.data.server_now));
     setReviewRevision(value=>value+1);
     const catalogue=await client.rpc("get_discoverable_community_test_games");if(!catalogue.error)setGamesWithPlatforms((catalogue.data || []) as TestGame[]);
     const ids=result.data.claims.map((claim:TestClaim)=>claim.id);if(ids.length){const history=await client.from("test_review_events").select("*").in("test_id",ids).order("created_at",{ascending:false}).order("id",{ascending:false});if(!history.error)setReviewHistory(history.data||[]);}
@@ -1104,7 +1126,14 @@ function TesterPage() {
       const mediaResult=await supabase.rpc("get_my_testing_activity_media");
       if(!active)return;
       const mediaByTest=new Map<string,ActivityMedia>((mediaResult.error?[]:mediaResult.data??[]).filter(Boolean).map((row:ActivityMedia)=>[row.test_id,row]));
-      setClaims((claimsData ?? []).map((claim:TestClaim)=>({...claim,activity_media:mediaByTest.get(claim.id)})) as TestClaim[]);
+      const claimRows = (claimsData ?? []) as TestClaim[];
+      const activeClaims = claimRows.filter(claim => claim.status === "in_progress");
+      const steamKeyResults = await Promise.all(activeClaims.map(async claim => {
+        const result = await supabase.rpc("get_my_steam_access_key", { p_test_id: claim.id });
+        return { testId: claim.id, key: result.error ? null : (result.data as string | null) };
+      }));
+      const steamKeysByTest = new Map(steamKeyResults.map(result => [result.testId, result.key]));
+      setClaims(claimRows.map(claim => ({ ...claim, activity_media: mediaByTest.get(claim.id), steam_access_key: steamKeysByTest.get(claim.id) ?? null })));
       const usefulness=await supabase.rpc("get_my_feedback_usefulness");
       if(active&&!usefulness.error){
         const mapped:Record<string,"useful"|"not_useful">={};
@@ -1237,49 +1266,46 @@ function TesterPage() {
     setClaimingId(null);
   }
 
-  async function releaseGame(game: TestGame, claim: TestClaim) {
-    const confirmed = window.confirm(
-      `Release "${game.title}"? Your saved feedback draft for this test will be discarded after release succeeds. No feedback will be submitted and there is no XP penalty.`
-    );
+  function requestReleaseGame(game: TestGame, claim: TestClaim) {
+    if (releasingId) return;
+    setReleaseConfirmation({ game, claim });
+  }
 
-    if (!confirmed) return;
+  async function releaseGame(game: TestGame, claim: TestClaim) {
+    if (releasingId) return;
 
     setMessage("");
-    setReleasingId(game.submission_id);
+    setReleasingId(claim.id);
 
     const supabase = createClient();
-
     let error: { message: string } | null = null;
     try {
-      const result = await supabase.rpc("release_community_game_test", { p_submission_id: game.submission_id });
+      const result = await supabase.rpc("release_my_community_game_test", {
+        p_test_id: claim.id,
+      });
       error = result.error;
     } catch {
-      error = { message: "Release could not be confirmed. Your draft has been kept. Refresh the page to check the test before trying again." };
+      error = { message: "The release could not be confirmed. Your test is still shown until the reservation status can be checked. Refresh and try again." };
     }
 
     if (error) {
-      showMessage(
-        "Could not release this game: " + error.message,
-        "error"
-      );
+      setReleaseConfirmation(null);
+      showMessage("Could not release this test: " + error.message, "error");
     } else {
-      const draftCleared = draftOwnerId ? removeFeedbackDraft(draftOwnerId, claim.id) : false;
-      setClaims((previous) =>
-        previous.filter((item) => item.id !== claim.id)
-      );
+      const draftCleared = draftOwnerId ? removeFeedbackDraft(draftOwnerId, claim.id) : true;
+      setClaims(previous => previous.filter(item => item.id !== claim.id));
 
-      if (activeTestId === claim.id) {
-        setActiveTestId(null);
-      }
+      if (activeTestId === claim.id) setActiveTestId(null);
 
-      setFormErrors((previous) => {
+      setFormErrors(previous => {
         const next = { ...previous };
         delete next[claim.id];
         return next;
       });
 
+      setReleaseConfirmation(null);
       showMessage(
-        `You've released "${game.title}". You can claim it again later.${draftCleared ? "" : " The test was released, but this browser could not remove its local draft."}`,
+        `You've released "${game.title}". ${claim.steam_access_key ? "Your Steam key remains reserved to your Playtested account if you reclaim this test later. " : ""}You can claim an available place again later.${draftCleared ? "" : " Your test was released, but this browser could not remove its local draft."}`,
         "success"
       );
     }
@@ -1307,18 +1333,21 @@ function TesterPage() {
         "error"
       );
     } else {
-      setJustClaimedId(game.submission_id);
+      const keyResult = await supabase.rpc("get_my_steam_access_key", { p_test_id: claim.id });
       setClaims((previous) =>
         previous.map((item) =>
           item.id === claim.id
-            ? { ...item, status: "in_progress" }
+            ? { ...item, status: "in_progress", steam_access_key: keyResult.error ? null : (keyResult.data as string | null) }
             : item
         )
       );
+      setJustClaimedId(game.submission_id);
 
       showMessage(
-        `Testing started for "${game.title}".`,
-        "success"
+        keyResult.error
+          ? `Testing started for "${game.title}", but the access key could not be loaded. Refresh the page to retry.`
+          : `Testing started for "${game.title}".`,
+        keyResult.error ? "error" : "success"
       );
     }
 
@@ -1446,6 +1475,28 @@ function TesterPage() {
   const expiredEditorClaim=claims.find(claim=>claim.id===activeTestId&&claim.status==="expired");
   const editorGame=expiredEditorClaim?(games.find(game=>claimMatchesGame(expiredEditorClaim,game))??{submission_id:expiredEditorClaim.playtest_id??expiredEditorClaim.submission_id!,title:expiredEditorClaim.game_title??"Historical test",developer_name:"Developer",genre:"",description:"The campaign is not currently available. Your saved draft is still accessible.",game_link:null,access_type:"other",image_url:null,ai_type:null,focus_areas:[]} as TestGame):undefined;
   const displayedActiveGames=editorGame&&!activeGames.includes(editorGame)?[...activeGames,editorGame]:activeGames;
+  const activeTestSteamClaim = activeTestId
+    ? claims.find(claim => claim.id === activeTestId && claim.status === "in_progress")
+    : claims.find(claim => claim.status === "in_progress");
+  const activeTestSteamGame = activeTestSteamClaim
+    ? displayedActiveGames.find(game => claimMatchesGame(activeTestSteamClaim, game))
+    : undefined;
+  const activeTestSteamAccess = activeTestSteamGame
+    ? resolveTestAccess(activeTestSteamGame)
+    : null;
+  const activeFeedbackClaim = activeTestId
+    ? claims.find(claim => claim.id === activeTestId && (claim.status === "in_progress" || claim.status === "expired"))
+    : undefined;
+  const activeFeedbackGame = activeFeedbackClaim
+    ? displayedActiveGames.find(game => claimMatchesGame(activeFeedbackClaim, game))
+    : undefined;
+  const showSteamActivationGuide = Boolean(
+    activeTestSteamClaim &&
+    activeTestSteamGame &&
+    platformOf(activeTestSteamGame.platform) === "steam" &&
+    activeTestSteamAccess &&
+    ["steam_demo", "steam_game"].includes(activeTestSteamAccess.type)
+  );
 
   const historyClaims=useMemo(()=>claims.filter(claim=>
     claim.status==="submitted"||claim.status==="reviewed"||claim.status==="expired"
@@ -1471,7 +1522,26 @@ function TesterPage() {
   };
   const minimisedAvailableGames = pageAvailableGames.filter(game => expandedAvailableGames[game.submission_id] === false);
   const expandedAvailableList = pageAvailableGames.filter(game => expandedAvailableGames[game.submission_id] !== false);
-  useEffect(()=>{if(!justClaimedId)return;const target=document.getElementById("active-test-"+justClaimedId);if(!target)return;target.scrollIntoView({behavior:"smooth",block:"center"});const t=setTimeout(()=>setJustClaimedId(null),0);return () => clearTimeout(t);},[justClaimedId,displayedActiveGames]);
+  useEffect(() => {
+    if (!justClaimedId) return;
+    let frame = 0;
+    let timer = 0;
+    frame = requestAnimationFrame(() => {
+      const target = document.getElementById("active-tests-heading");
+      if (target) {
+        target.style.scrollMarginTop = "100px";
+        target.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+          block: "start",
+        });
+      }
+      timer = window.setTimeout(() => setJustClaimedId(null), 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [justClaimedId, displayedActiveGames]);
   const unmetRequirementsCount = availableGames.filter(game => game.can_claim === false).length;
   const testableGamesCount = availableGames.length - unmetRequirementsCount;
   function getStatusLabel(claim: TestClaim) {
@@ -1516,6 +1586,116 @@ function TesterPage() {
       </div>
     </section>;
   }
+  function renderSteamActivationGuide(game: TestGame, claim: TestClaim) {
+    const { link: accessLink, type: accessType } = resolveTestAccess(game);
+    const key = claim.steam_access_key?.trim() || "";
+
+    return (
+      <aside
+        aria-labelledby={`steam-activation-heading-${claim.id}`}
+        className="h-fit min-w-0 overflow-hidden rounded-2xl border border-[#77f29b]/25 bg-gradient-to-b from-[#102018] via-[#0d1511] to-[#0b0e0c] shadow-[0_18px_60px_rgba(0,0,0,0.22)]"
+      >
+        <div className="border-b border-[#77f29b]/15 px-5 py-5 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#77f29b]/25 bg-[#77f29b]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#b9f9ca]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#77f29b]" />
+              Steam setup
+            </span>
+            <span className="text-xs text-zinc-500">One-time product activation</span>
+          </div>
+          <h3 id={`steam-activation-heading-${claim.id}`} className="mt-4 text-xl font-bold text-white sm:text-2xl">
+            Get {game.title} ready to play
+          </h3>
+          <p className="mt-2 text-sm leading-6 text-zinc-400">
+            Your game key and the activation steps are here while you complete this test.
+          </p>
+        </div>
+
+        <div className="space-y-5 p-5 sm:p-6">
+          {key ? (
+            <section className="rounded-xl border border-[#77f29b]/35 bg-black/30 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#77f29b]">Your reserved Steam key</p>
+                <span className="rounded-full bg-[#77f29b]/10 px-2 py-1 text-[10px] font-semibold text-[#b9f9ca]">Assigned to you</span>
+              </div>
+              <p className="mt-3 break-all font-mono text-lg font-semibold tracking-wider text-white">
+                {key}
+              </p>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(key);
+                    showMessage("Steam key copied to clipboard.", "success");
+                  } catch {
+                    showMessage("Clipboard access was blocked. Select and copy the key manually.", "error");
+                  }
+                }}
+                className="mt-4 inline-flex min-h-10 items-center justify-center rounded-lg bg-[#77f29b] px-4 py-2 text-sm font-bold text-[#071009] transition hover:bg-[#9af8b4]"
+              >
+                Copy Steam key
+              </button>
+              <p className="mt-2 text-[11px] leading-5 text-zinc-500">
+                Keep this key private. It is assigned to your Playtested account and must not be shared.
+              </p>
+            </section>
+          ) : (
+            <section className="rounded-xl border border-amber-300/25 bg-amber-300/[0.05] p-4">
+              <p className="text-sm font-semibold text-amber-100">No Steam key is attached to this test</p>
+              <p className="mt-1 text-xs leading-5 text-zinc-400">
+                You can still open the game page. Contact the developer if you were expecting a key.
+              </p>
+            </section>
+          )}
+
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-zinc-400">Activate your key in Steam</p>
+            <ol className="mt-4 space-y-4">
+              {[
+                ["1", "Open Steam", "Launch the Steam desktop app and sign in to the account where you want the game."],
+                ["2", "Open Library / Store", "Select “Games” in the top toolbar, then choose “Activate a Product on Steam”."],
+                ["3", "Enter your key", "Follow the activation prompts, paste the key above and confirm."],
+                ["4", "Install the game", `Find ${game.title} in your Steam Library, then select Install.`],
+              ].map(([number, title, description]) => (
+                <li key={number} className="flex gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#77f29b]/30 bg-[#77f29b]/10 text-sm font-bold text-[#b9f9ca]">
+                    {number}
+                  </span>
+                  <div className="min-w-0 pt-0.5">
+                    <p className="text-sm font-semibold text-zinc-100">{title}</p>
+                    <p className="mt-1 text-xs leading-5 text-zinc-400">{description}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          {accessLink ? (
+            <a
+              href={accessLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-4 py-3 text-sm font-semibold text-[#b9f9ca] transition hover:bg-[#77f29b]/15"
+            >
+              {getAccessButtonLabel(accessType)}
+            </a>
+          ) : (
+            <p className="rounded-lg border border-white/10 bg-black/20 p-3 text-xs leading-5 text-zinc-500">
+              The Steam Store link is not available in this campaign. Use Steam Library search after activation.
+            </p>
+          )}
+
+          <div className="rounded-lg border border-white/[0.08] bg-black/20 p-3">
+            <p className="text-xs font-semibold text-zinc-200">After installation</p>
+            <p className="mt-1 text-xs leading-5 text-zinc-500">
+              Play for the requested test time, explore the areas listed by the developer, then return here to submit your feedback. Your key will remain available on this active test.
+            </p>
+          </div>
+        </div>
+      </aside>
+    );
+  }
+
   function renderGameCard(game: TestGame) {
     const { link: accessLink, type: accessType } = resolveTestAccess(game);
 
@@ -1593,26 +1773,26 @@ function TesterPage() {
                     >
                       {activeTestId === claim?.id ? (
                         <div className="rounded-2xl border border-white/10 bg-black/20 p-5 sm:p-6">
-                          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.7fr)] lg:items-start">
-                            <div className="flex min-w-0 flex-col gap-4 sm:flex-row">
+                          <div className="flex min-w-0 flex-col gap-5">
+                            <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
                               {game.image_url && (
                                 <img
                                   src={game.image_url}
                                   alt=""
-                                  className="h-28 w-full max-w-48 shrink-0 rounded-xl border border-white/10 object-cover sm:w-40"
+                                  className="h-28 w-full max-w-56 shrink-0 rounded-xl border border-white/10 object-cover sm:w-44"
                                 />
                               )}
-
-                              <div className="min-w-0">
+                              <div className="min-w-0 flex-1">
                                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#77f29b]">
                                   {game.genre || "Uncategorised"}
                                 </p>
-                                <h3 title={game.title} className="mt-2 line-clamp-2 break-words text-2xl font-bold text-white [overflow-wrap:anywhere]">
+                                <h3 title={game.title} className="mt-2 break-words text-2xl font-bold leading-tight text-white [overflow-wrap:anywhere] sm:text-3xl">
                                   {game.title}
                                 </h3>
-
-                                <div className="mt-2 flex min-h-6 min-w-0 flex-wrap items-center gap-2">{testerPlatformLabel(game.platform)}</div>
-                                <p title={game.developer_name} className="mt-1 truncate text-sm text-zinc-400">
+                                <div className="mt-2 flex min-h-6 min-w-0 flex-wrap items-center gap-2">
+                                  {testerPlatformLabel(game.platform)}
+                                </div>
+                                <p title={game.developer_name} className="mt-1 text-sm text-zinc-400">
                                   By {game.developer_name}
                                 </p>
                                 {game.tester_tip_budget_available === true ? (
@@ -1620,15 +1800,12 @@ function TesterPage() {
                                 ) : game.tester_tip_budget_available === false ? (
                                   <span className="mt-2 inline-flex w-fit rounded-full border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-zinc-300">No tip budget</span>
                                 ) : null}
-
                               </div>
                             </div>
-
                             <div className="rounded-xl border border-[#77f29b]/20 bg-[#77f29b]/5 p-4">
                               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#77f29b]">
                                 Developer wants feedback on
                               </p>
-
                               {game.focus_areas?.length ? (
                                 <div className="mt-3 flex flex-wrap gap-2">
                                   {game.focus_areas.map((area) => (
@@ -1647,7 +1824,6 @@ function TesterPage() {
                               )}
                             </div>
                           </div>
-
                         </div>
                       ) : (
                         <>
@@ -1675,7 +1851,7 @@ function TesterPage() {
 
                       <div className="mt-3 min-w-0 shrink-0 border-t border-white/10 pt-2 [&>section]:my-0 [&_summary]:px-3 [&_summary]:py-2">
                         <GamePcRequirements id={game.submission_id} kind="campaign" compact/>
-                        <CampaignPlaces id={game.submission_id} showRules={false} availabilityOptIn canRequestAvailability={!hasActiveTest&&(!claim||claim.status==="expired")} refreshKey={claims.map(c=>c.id+c.status+c.reservation_expires_at).join("|")} />
+                        <CampaignPlaces id={game.submission_id} showRules={false} testerHubLayout={Boolean(claim && (claim.status === "claimed" || claim.status === "in_progress"))} availabilityOptIn canRequestAvailability={!hasActiveTest&&(!claim||claim.status==="expired")} refreshKey={claims.map(c=>c.id+c.status+c.reservation_expires_at).join("|")} />
                         {claim && <ReservationNotice claimed expiresAt={claim.reservation_expires_at} now={now??(capacityPolicy?Date.parse(capacityPolicy.server_now):null)} hours={capacityPolicy?.reservation_hours}/>}
                         {claim?.status==="expired"&&<button type="button" disabled={claimingId!==null||hasActiveTest||!(claim.playtest_id||claim.reclaim_campaign_id)} onClick={()=>void claimGame({...game,submission_id:claim.playtest_id||claim.reclaim_campaign_id!})} className="mt-2 rounded-lg border border-amber-200/30 px-3 py-2 text-sm text-amber-200">Reclaim place</button>}
                         {!claim && game.can_claim === false && <div className="text-sm text-amber-200"><p>{game.restriction_reason || "Testing requirements not met"}</p>{/^Requires .+ interest$/.test(game.restriction_reason || "") && <p className="mt-1 text-zinc-400">If this genre genuinely suits you, <a href="/account#testing-interests" className="underline underline-offset-2 hover:text-white">Edit interests</a>.</p>}</div>}
@@ -1729,21 +1905,21 @@ function TesterPage() {
                             <button
                               type="button"
                               disabled={
-                                releasingId === game.submission_id
+                                releasingId === claim.id
                               }
                               onClick={() =>
-                                void releaseGame(game, claim)
+                                requestReleaseGame(game, claim)
                               }
                               className="w-full rounded-lg border border-red-400/40 px-4 py-3 text-sm font-semibold text-red-300 hover:bg-red-400/10 disabled:opacity-50"
                             >
-                              {releasingId === game.submission_id
+                              {releasingId === claim.id
                                 ? "Releasing..."
                                 : "Release game"}
                             </button>
                           </>
                         ) : (
                           <>
-                            <p className="text-center text-sm font-medium text-amber-300">
+                            <p className="text-center text-base font-semibold text-amber-300">
                               Testing in progress
                             </p>
 
@@ -1758,17 +1934,22 @@ function TesterPage() {
                                 </p>
 
                                 <p className="mt-2 text-sm leading-6 text-zinc-400">
-                                  {getAccessInstructions(accessType)}
+                                  {claim.steam_access_key && (accessType === "steam_demo" || accessType === "steam_game")
+                                    ? "A Steam key has been reserved for you. Follow the activation guide beside this test."
+                                    : getAccessInstructions(accessType)}
                                 </p>
 
-                                <TrackedAccessLink campaignId={game.submission_id}
-                                  href={accessLink}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="mt-4 block w-full rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-4 py-3 text-center text-sm font-semibold text-[#b9f9ca] hover:bg-[#77f29b]/15"
-                                >
-                                  {getAccessButtonLabel(accessType)}
-                                </TrackedAccessLink>
+
+                                {!(showSteamActivationGuide && activeTestSteamClaim?.id === claim.id) && (
+                                  <TrackedAccessLink campaignId={game.submission_id}
+                                    href={accessLink}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="mt-4 block w-full rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-4 py-3 text-center text-sm font-semibold text-[#b9f9ca] hover:bg-[#77f29b]/15"
+                                  >
+                                    {getAccessButtonLabel(accessType)}
+                                  </TrackedAccessLink>
+                                )}
                               </div>
                             ) : (
                               <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
@@ -1809,37 +1990,19 @@ function TesterPage() {
                               <button
                                 type="button"
                                 disabled={
-                                  releasingId === game.submission_id
+                                  releasingId === claim.id
                                 }
                                 onClick={() =>
-                                  void releaseGame(game, claim)
+                                  requestReleaseGame(game, claim)
                                 }
                                 className="w-full rounded-lg border border-red-400/40 px-4 py-3 text-sm font-semibold text-red-300 hover:bg-red-400/10 disabled:opacity-50"
                               >
-                                {releasingId === game.submission_id
+                                {releasingId === claim.id
                                   ? "Releasing..."
                                   : "Release game"}
                               </button>
                             )}
 
-                            {activeTestId === claim.id && (
-                              <div className="mt-6">
-                                {draftOwnerId ? (
-                                  <FeedbackForm
-                                    key={`${draftOwnerId}:${claim.id}`}
-                                    accountId={draftOwnerId}
-                                    game={game}
-                                    claim={claim}
-                                    busy={submittingId === claim.id}
-                                    serverError={formErrors[claim.id] || ""}
-                                    onClearError={() => setFormErrors((previous) => ({ ...previous, [claim.id]: "" }))}
-                                    onClose={closeFeedback}
-                                    onSubmit={(values) => submitTest(game, claim, values)}
-                                    controllerRef={feedbackDraftControllerRef}
-                                  />
-                                ) : <p className="text-sm text-zinc-400">Checking your account before opening feedback…</p>}
-                              </div>
-                            )}
                           </>
                         )}
                       </div>
@@ -1865,6 +2028,8 @@ function TesterPage() {
         </p>
 
         <TesterTipsPrompt />
+
+        <ReservationReliabilityNotice />
 
         <TesterRankPanel onProgress={onTestingProgress} revision={reviewRevision} />
         <QualityGuidance collapsible title="Feedback, XP and Reservation guide">
@@ -1903,6 +2068,71 @@ function TesterPage() {
             </div>
           )}
 
+          {releaseConfirmation && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+              <section
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="release-test-title"
+                aria-describedby="release-test-description"
+                className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#77f29b]/25 bg-[#101612] shadow-2xl"
+              >
+                <div className="border-b border-[#77f29b]/15 bg-gradient-to-r from-[#14271b] to-[#111814] px-6 py-5">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[#77f29b]/25 bg-[#77f29b]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#b9f9ca]">
+                    {releaseConfirmation.claim.steam_access_key ? "A key has been set aside for you" : "Release test"}
+                  </span>
+                  <h2 id="release-test-title" className="mt-3 text-xl font-bold text-white">
+                    {releaseConfirmation.claim.steam_access_key
+                      ? "Before you give up your game key..."
+                      : `Release ${releaseConfirmation.game.title}?`}
+                  </h2>
+                </div>
+
+                <div id="release-test-description" className="space-y-4 px-6 py-5">
+                  {releaseConfirmation.claim.steam_access_key ? (
+                    <>
+                      <p className="text-sm leading-6 text-zinc-200">
+                        The developer has provided a Steam game key for you, reserved to your Playtested account.
+                      </p>
+                      <p className="text-sm leading-6 text-zinc-300">
+                        This is more than temporary playtest access. Once activated, the game will be added to your Steam Library. It is a generous way for an indie developer to share their game with you.
+                      </p>
+                      <p className="rounded-xl border border-[#77f29b]/20 bg-[#77f29b]/[0.06] p-4 text-sm font-medium leading-6 text-[#c6f8d3]">
+                        Please consider keeping your place, activating the key and giving the game a proper try. Your honest feedback can make a real difference to the developer.
+                      </p>
+                      <p className="text-xs leading-5 text-zinc-500">
+                        You are still free to leave. If you release this place, the key remains reserved to your account and will be reattached if you reclaim this campaign later. Your saved feedback draft will be discarded, and no feedback or XP will be submitted.
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-sm leading-6 text-zinc-300">
+                      Releasing removes your reservation. Your saved feedback draft will be discarded after the release succeeds. No feedback will be submitted and there is no XP penalty.
+                    </p>
+                  )}
+
+                  <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+                    <button
+                      type="button"
+                      disabled={releasingId !== null}
+                      onClick={() => setReleaseConfirmation(null)}
+                      className="min-h-11 rounded-lg border border-white/15 px-4 py-2.5 text-sm font-semibold text-zinc-200 hover:bg-white/[0.05] disabled:opacity-50"
+                    >
+                      Keep my place
+                    </button>
+                    <button
+                      type="button"
+                      disabled={releasingId !== null}
+                      onClick={() => void releaseGame(releaseConfirmation.game, releaseConfirmation.claim)}
+                      className="min-h-11 rounded-lg border border-red-300/30 bg-red-400/10 px-4 py-2.5 text-sm font-semibold text-red-200 hover:bg-red-400/15 disabled:opacity-50"
+                    >
+                      {releasingId !== null ? "Releasing..." : "Release my place"}
+                    </button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          )}
+
         {loading ? (
           <p className="mt-10 text-zinc-400">Loading your tests and available games...</p>
         ) : (
@@ -1927,9 +2157,34 @@ function TesterPage() {
               ) : (
                 <>
                   {!activeTestId && renderMinimisedGames(displayedActiveGames.filter(game => minimisedActiveGames[game.submission_id]), "active")}
-                  <div className={`mt-6 grid items-stretch gap-6 ${activeTestId ? "grid-cols-1" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
+                  <div className={`mt-6 grid items-start gap-6 ${showSteamActivationGuide ? "grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(340px,0.95fr)]" : activeTestId ? "grid-cols-1" : displayedActiveGames.filter(game => !minimisedActiveGames[game.submission_id]).length === 1 ? "grid-cols-1 sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
                     {displayedActiveGames.filter(game => activeTestId || !minimisedActiveGames[game.submission_id]).map(renderGameCard)}
+                    {showSteamActivationGuide && activeTestSteamGame && activeTestSteamClaim
+                      ? renderSteamActivationGuide(activeTestSteamGame, activeTestSteamClaim)
+                      : null}
                   </div>
+                  {activeTestId && activeFeedbackClaim && activeFeedbackGame && (
+                    <section id="active-feedback-section" tabIndex={-1} className="mt-8 w-full min-w-0 scroll-mt-28" aria-label="Playtest feedback form">
+                      {draftOwnerId ? (
+                        <FeedbackForm
+                          key={`${draftOwnerId}:${activeFeedbackClaim.id}`}
+                          accountId={draftOwnerId}
+                          game={activeFeedbackGame}
+                          claim={activeFeedbackClaim}
+                          busy={submittingId === activeFeedbackClaim.id}
+                          serverError={formErrors[activeFeedbackClaim.id] || ""}
+                          onClearError={() => setFormErrors(previous => ({ ...previous, [activeFeedbackClaim.id]: "" }))}
+                          onClose={closeFeedback}
+                          onSubmit={values => submitTest(activeFeedbackGame, activeFeedbackClaim, values)}
+                          controllerRef={feedbackDraftControllerRef}
+                        />
+                      ) : (
+                        <p className="rounded-xl border border-white/10 bg-white/[0.02] p-5 text-sm text-zinc-400">
+                          Checking your account before opening feedback…
+                        </p>
+                      )}
+                    </section>
+                  )}
                   {!activeTestId && unavailableActiveClaims.length > 0 && (
                     <div className="mt-4 space-y-3">
                       {unavailableActiveClaims.map((claim) => (

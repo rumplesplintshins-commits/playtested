@@ -17,6 +17,10 @@ try{
  await db.exec("alter table community_game_tests disable trigger aa_testing_reservation;update community_game_tests set reservation_expires_at=clock_timestamp()+interval '1 hour' where tester_id='"+id(2)+"';alter table community_game_tests enable trigger aa_testing_reservation;");assert.equal((await db.query('select available from campaign_places($1)',[id(21)])).rows[0].available,0,'A future or extended deadline is not expired');
  await db.exec("alter table community_game_tests disable trigger aa_testing_reservation;update community_game_tests set reservation_expires_at=clock_timestamp() where tester_id='"+id(2)+"';alter table community_game_tests enable trigger aa_testing_reservation;");assert.equal((await db.query('select available from campaign_places($1)',[id(21)])).rows[0].available,1,'At/past expiry capacity is released server-side');
  await db.query('select process_tester_availability()');await db.query('select process_tester_availability()');assert.equal((await db.query('select status from community_game_tests where tester_id=$1',[id(2)])).rows[0].status,'claimed','Processor does not rewrite drafts/reports');
- const active=fs.readFileSync('app/components/TestingPolicy.tsx','utf8');assert(!/72[ -]hour/.test(active),'Active reservation help must not advertise the old duration');
+ const active=fs.readFileSync('app/components/TestingPolicy.tsx','utf8');
+ const rulesStart=active.indexOf('export function PlacesRules(');
+ const rulesEnd=active.indexOf('export function ReservationReliabilityNotice',rulesStart);
+ assert(rulesStart>=0&&rulesEnd>rulesStart,'Reservation rules section is present');
+ assert(!/72[ -]hour/.test(active.slice(rulesStart,rulesEnd)),'Reservation rules must not advertise a 72-hour reservation duration');
  console.log('PASS 48-hour reservations: new claims use exact server-issued 48-hour deadlines; issued 72-hour deadlines and capacity survive cutover; future/extended deadlines protected; expiry boundary and repeated server processing preserve drafts and one-active enforcement.');
 }catch(e){console.error(e.message,e.where||'');process.exitCode=1;}finally{await db.close();}
