@@ -8,10 +8,24 @@ create table public.tester_reservation_events (
   tester_id uuid not null references public.profiles(id) on delete cascade,
   test_id uuid not null,
   reservation_round integer not null check (reservation_round > 0),
-  event_kind text not null check (event_kind in ('reminder_24h','reminder_6h','expired')),
+  event_kind text not null check (event_kind in ('reminder_24h','reminder_6h','expired','expired_before_activation')),
   event_at timestamptz not null default clock_timestamp(),
   unique (test_id, reservation_round, event_kind)
 );
+
+-- The feature's activation instant is persisted once. Reservations whose
+-- deadlines were already reached at cutover are grandfathered, never strikes.
+create table public.tester_reservation_reliability_config (
+  singleton boolean primary key default true check (singleton),
+  activated_at timestamptz not null default clock_timestamp()
+);
+insert into public.tester_reservation_reliability_config(singleton)
+values (true)
+on conflict (singleton) do nothing;
+
+alter table public.tester_reservation_reliability_config enable row level security;
+revoke all on public.tester_reservation_reliability_config from public, anon, authenticated;
+grant all on public.tester_reservation_reliability_config to service_role;
 
 create index tester_reservation_events_recent_misses_idx
   on public.tester_reservation_events(tester_id, event_at desc)
@@ -76,6 +90,7 @@ declare
   v_event_id bigint;
   v_misses integer;
   v_suspended_until timestamptz;
+  v_activated_at timestamptz;
   v_title text := coalesce(nullif(btrim(p_game_title), ''), 'Your playtest');
 begin
   if p_tester_id is null or p_test_id is null or p_reservation_round is null or p_reservation_round < 1 then
@@ -84,6 +99,26 @@ begin
 
   -- Account deletion/cascades must not be converted into a tester strike.
   if not exists (select 1 from public.profiles where id = p_tester_id) then
+    return false;
+  end if;
+
+  select c.activated_at into v_activated_at
+  from public.tester_reservation_reliability_config c
+  where c.singleton;
+
+  if v_activated_at is null then
+    raise exception 'Tester reservation reliability activation time is unavailable.';
+  end if;
+
+  -- Expiries at or before cutover are only marked processed. They do not
+  -- notify the tester, enter the rolling strike count, or trigger a pause.
+  if p_missed_at <= v_activated_at then
+    insert into public.tester_reservation_events(
+      tester_id, test_id, reservation_round, event_kind, event_at
+    ) values (
+      p_tester_id, p_test_id, p_reservation_round, 'expired_before_activation', p_missed_at
+    )
+    on conflict (test_id, reservation_round, event_kind) do nothing;
     return false;
   end if;
 
@@ -218,7 +253,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_title text;
 begin
@@ -258,7 +293,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.capture_expired_tester_reservation_reclaim()
   from public, anon, authenticated;
@@ -327,6 +362,11 @@ begin
        and t.status in ('claimed','in_progress')
        and t.submitted_at is null
        and t.reservation_expires_at > clock_timestamp() - interval '30 days'
+       and t.reservation_expires_at > (
+         select c.activated_at
+         from public.tester_reservation_reliability_config c
+         where c.singleton
+       )
        and t.reservation_expires_at <= clock_timestamp()
        and not exists (
          select 1 from public.tester_reservation_events e
@@ -442,7 +482,7 @@ begin
             select 1 from public.tester_reservation_events e
             where e.test_id = t.id
               and e.reservation_round = t.reservation_round
-              and e.event_kind = 'expired'
+              and e.event_kind in ('expired','expired_before_activation')
           )
         )
         or (
