@@ -69,7 +69,7 @@ for each row execute function public.enqueue_developer_feedback_email();
 -- recipient without waiting for another tester. The worker's TEST mode is
 -- hard-locked to the operator's address; this does not send to the developer.
 create function public.queue_developer_feedback_email_test() returns uuid
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 declare t public.community_game_tests%rowtype; campaign public.community_playtests%rowtype;
   v_title text; v_game_id uuid; v_game_kind text;
 begin
@@ -94,7 +94,7 @@ begin
   on conflict(test_id) do nothing;
   return t.id;
 end;
-$;
+$$;
 revoke all on function public.queue_developer_feedback_email_test() from public,anon,authenticated;
 grant execute on function public.queue_developer_feedback_email_test() to service_role;
 
