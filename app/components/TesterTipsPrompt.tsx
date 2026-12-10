@@ -23,7 +23,7 @@ export default function TesterTipsPrompt() {
   if (!show) return null;
 
   return (
-    <section className="mt-6 flex flex-col gap-4 rounded-xl border border-[#77f29b]/25 bg-[#77f29b]/[0.05] p-5 sm:flex-row sm:items-center sm:justify-between">
+    <section className="mt-6 flex flex-col gap-4 rounded-xl border border-[#77f29b]/25 bg-[#0d110f] p-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="max-w-2xl">
         <p className="text-sm font-semibold text-[#aef8c2]">Developers can now tip useful feedback</p>
         <p className="mt-1 text-sm leading-6 text-zinc-300">

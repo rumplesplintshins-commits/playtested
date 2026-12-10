@@ -10,7 +10,7 @@ export function TesterRankSummary({ data, ranks }: { data: TesterProgress; ranks
   const acceptanceRate = data.reviewed ? data.passed / data.reviewed * 100 : 0;
   const qualityRequired = data.reviewed >= 5;
   const rank=testerRankPresentation(data.rank), nextRank=testerRankPresentation(next);
-  if(!rank.known)return <section aria-label="Your tester rank" className="my-5 rounded-2xl border border-white/10 p-5"><p role="status" className={rank.text}>{rank.label}</p></section>;
+  if(!rank.known)return <section aria-label="Your tester rank" className="my-5 rounded-2xl border border-white/10 bg-[#0d110f] p-5"><p role="status" className={rank.text}>{rank.label}</p></section>;
   return <section aria-label="Your tester rank" className="my-5 overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0d110f]">
     <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[1fr_1.1fr] lg:items-center">
       <div className="flex items-center gap-4">

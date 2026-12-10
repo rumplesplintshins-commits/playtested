@@ -15,7 +15,7 @@ export function QualityGuidance({ collapsible = false, title = "Feedback and XP 
       <p>Useful praise and honest criticism earn equal treatment. An admin first assesses credible originality/non-spam and relevance, then awards 0 to 100 XP for feedback quality in 20 XP steps. This is an assessment of usefulness, not automated originality verification or proof of subjective opinions. Finding no bugs is valid.</p>
       <p>Game scores, positivity, polished English, length and time played do not determine admin quality XP. A developer marking accepted feedback Useful adds a separate one-time +5 Tester XP bonus; Not useful adds none. Do not invent bugs or criticism.</p>
     </div>;
-    if (collapsible) return <details className="group my-4 rounded-xl border border-white/[0.08] bg-white/[0.015]">
+    if (collapsible) return <details className="group my-4 rounded-xl border border-white/[0.08] bg-[#0d110f]">
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm [&::-webkit-details-marker]:hidden"><span className="font-medium text-zinc-300">{title} <span className="ml-2 font-normal text-zinc-500">Up to 100 quality XP per report</span></span><span className="text-xs text-zinc-500"><span className="group-open:hidden">Show guide +</span><span className="hidden group-open:inline">Hide guide −</span></span></summary>
       <div className="border-t border-white/[0.06] px-5 py-4">{content}{children}</div>
     </details>;

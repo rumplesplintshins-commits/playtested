@@ -1161,7 +1161,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
 
                 <div className="border-t border-white/10 p-5 sm:p-6">
                   <div className="grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
-                  <div className="rounded-lg border border-white/10 bg-black/20 p-4">
+                  <div className="rounded-lg border border-white/10 bg-[#101512] p-4">
                     <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
                       Relationship
                     </p>
@@ -1171,7 +1171,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
                     </p>
                   </div>
 
-                  <div className="rounded-lg border border-white/10 bg-black/20 p-4">
+                  <div className="rounded-lg border border-white/10 bg-[#101512] p-4">
                     <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
                       Added to My Games
                     </p>
@@ -1223,7 +1223,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
  submissions={games.map(game=>({id:game.id,title:game.title,status:game.status,missingCount:submissionIssues(game as unknown as Record<string,unknown>,game.title).length,correctionHref:submissionReviewPresentation(game.status).action?`/submit?edit=${encodeURIComponent(game.id)}`:undefined,context:formatDate(game.submitted_at),content:<><SubmissionContact id={game.id}/><GameplayEditor id={game.id}/>{((game) => (
               <article
                 key={game.id}
-                className="rounded-lg border border-white/[0.08] bg-black/20 p-4 transition hover:border-white/15 hover:bg-white/[0.025]"
+                className="rounded-lg border border-white/[0.08] bg-[#101512] p-4 transition hover:border-white/15 hover:bg-[#141b17]"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
@@ -1250,11 +1250,11 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
                   </span>
                 </div>
               </article>
-            ))(game)}<section className={game.status==="Rejected"?"mt-3 rounded-xl border border-red-400/40 bg-red-400/5 p-4 text-sm text-zinc-300":"mt-3 rounded-xl border border-white/10 p-4 text-sm text-zinc-300"}><h3 className="font-semibold">{game.status==="Rejected"?"Rejection reason":game.status==="Needs More Information"?"Information requested":"Reviewer Notes"}</h3><p className="mt-2 whitespace-pre-wrap">{game.review_reason||"No review reason recorded."}</p><p className="mt-2">{submissionReviewPresentation(game.status).summary}</p>{submissionReviewPresentation(game.status).action&&<a className="mt-4 inline-block rounded-lg bg-emerald-400 px-4 py-3 font-semibold text-black" href={`/submit?edit=${encodeURIComponent(game.id)}`}>{submissionReviewPresentation(game.status).action}</a>}</section><aside className="mt-3 rounded-xl border border-amber-300/20 p-4 text-sm text-zinc-300"><h3 className="font-semibold">Automatic completeness check</h3><p className="mt-2 whitespace-pre-wrap">{submissionReviewPresentation(game.status,submissionIssues(game as unknown as Record<string,unknown>,game.title)).completeness}</p></aside><ListingControls id={game.id} title={game.title} approved={game.status==="Approved"} collapsed/></>}))}
+            ))(game)}<section className={game.status==="Rejected"?"mt-3 rounded-xl border border-red-400/40 bg-[#211313] p-4 text-sm text-zinc-300":"mt-3 rounded-xl border border-white/10 bg-[#0d110f] p-4 text-sm text-zinc-300"}><h3 className="font-semibold">{game.status==="Rejected"?"Rejection reason":game.status==="Needs More Information"?"Information requested":"Reviewer Notes"}</h3><p className="mt-2 whitespace-pre-wrap">{game.review_reason||"No review reason recorded."}</p><p className="mt-2">{submissionReviewPresentation(game.status).summary}</p>{submissionReviewPresentation(game.status).action&&<a className="mt-4 inline-block rounded-lg bg-emerald-400 px-4 py-3 font-semibold text-black" href={`/submit?edit=${encodeURIComponent(game.id)}`}>{submissionReviewPresentation(game.status).action}</a>}</section><aside className="mt-3 rounded-xl border border-amber-300/20 bg-[#0d110f] p-4 text-sm text-zinc-300"><h3 className="font-semibold">Automatic completeness check</h3><p className="mt-2 whitespace-pre-wrap">{submissionReviewPresentation(game.status,submissionIssues(game as unknown as Record<string,unknown>,game.title)).completeness}</p></aside><ListingControls id={game.id} title={game.title} approved={game.status==="Approved"} collapsed/></>}))}
  claims={claims.map(claim=>({id:claim.id,title:claim.gameTitle,status:claim.status,context:claim.relationship,content:((claim) => (
               <article
                 key={claim.id}
-                className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]"
+                className="overflow-hidden rounded-xl border border-white/10 bg-[#0d110f]"
               >
                 <div className="p-5 sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-4">
@@ -1289,7 +1289,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
                   </div>
 
                   <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                    <div className="rounded-lg border border-white/10 bg-black/20 p-4">
+                    <div className="rounded-lg border border-white/10 bg-[#101512] p-4">
                       <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
                         Relationship
                       </p>
@@ -1299,7 +1299,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
                       </p>
                     </div>
 
-                    <div className="rounded-lg border border-white/10 bg-black/20 p-4">
+                    <div className="rounded-lg border border-white/10 bg-[#101512] p-4">
                       <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
                         Claim reason
                       </p>
@@ -1392,7 +1392,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
  const latestPulseSummary=getPulseReportSummary(job.report_json);
  const completedPulseRuns=pulseJobs.filter(run=>run.submission_id===job.submission_id&&run.status==="COMPLETE");
  const gameJobs=pulseJobs.filter(run=>run.submission_id===job.submission_id);
- return {id:job.id,title:submissionTitleById.get(job.submission_id)||"Submitted game unavailable",status:job.status,context:pulseMessage("existing",job)+"\n"+formatDate(job.created_at)+(job.build_sha256?` | Build ${job.build_sha256.slice(0,12)}`:" | Build identifier not recorded"),content:(()=>{const pulseJobs=gameJobs;return (<details open className="group mt-8 overflow-hidden rounded-xl border border-[#77f29b]/20 bg-[#77f29b]/[0.025]">
+ return {id:job.id,title:submissionTitleById.get(job.submission_id)||"Submitted game unavailable",status:job.status,context:pulseMessage("existing",job)+"\n"+formatDate(job.created_at)+(job.build_sha256?` | Build ${job.build_sha256.slice(0,12)}`:" | Build identifier not recorded"),content:(()=>{const pulseJobs=gameJobs;return (<details open className="group mt-8 overflow-hidden rounded-xl border border-[#77f29b]/20 bg-[#0d110f]">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-5 px-5 py-4 sm:px-6">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -1513,7 +1513,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
                       </p>
                     </div>
 
-                    <div className="rounded-lg border border-white/[0.08] bg-black/20 p-3">
+                    <div className="rounded-lg border border-white/[0.08] bg-[#101512] p-3">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                         Package
                       </p>
@@ -1522,7 +1522,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
                       </p>
                     </div>
 
-                    <div className="rounded-lg border border-white/[0.08] bg-black/20 p-3">
+                    <div className="rounded-lg border border-white/[0.08] bg-[#101512] p-3">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                         Entry point
                       </p>
@@ -1531,7 +1531,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
                       </p>
                     </div>
 
-                    <div className="rounded-lg border border-white/[0.08] bg-black/20 p-3">
+                    <div className="rounded-lg border border-white/[0.08] bg-[#101512] p-3">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                         Immediate crashes
                       </p>
@@ -1540,7 +1540,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
                       </p>
                     </div>
 
-                    <div className="rounded-lg border border-white/[0.08] bg-black/20 p-3">
+                    <div className="rounded-lg border border-white/[0.08] bg-[#101512] p-3">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
                         Median load
                       </p>
@@ -1560,7 +1560,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
                   </p>
                 </>
               ) : (
-                <div className="mt-5 rounded-lg border border-white/10 bg-black/20 p-4 text-sm text-zinc-500">
+                <div className="mt-5 rounded-lg border border-white/10 bg-[#101512] p-4 text-sm text-zinc-500">
                   {latestPulseRun.status === "COMPLETE" ? "This run completed, but a detailed report is not stored." : "A completed report is not available for this run. Check its status and any error below."}
                 </div>
               )}
@@ -1568,7 +1568,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
 
             </>
           ) : (
-            <div className="rounded-lg border border-white/10 bg-black/20 p-5">
+            <div className="rounded-lg border border-white/10 bg-[#101512] p-5">
               <p className="font-semibold text-zinc-200">No PULSE diagnostics yet</p>
               <p className="mt-2 text-sm leading-6 text-zinc-500">
                 PULSE runs will appear here after you submit a build for technical diagnostics.
@@ -1579,7 +1579,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
       </details>);})()};
  })}
  diagnosticsReady={!pulseJobsError}
- extras={<><details id="developer-experience" open className="group mt-5 scroll-mt-24 overflow-hidden rounded-xl border border-white/10 bg-gradient-to-r from-white/[0.025] to-[#77f29b]/[0.025]">
+ extras={<><details id="developer-experience" open className="group mt-5 scroll-mt-24 overflow-hidden rounded-xl border border-white/10 bg-[#0d110f]">
         <summary className="cursor-pointer list-none px-5 py-5 sm:px-6 sm:py-6">
           <div className="flex items-start justify-between gap-5">
             <div className="min-w-0">
@@ -1607,7 +1607,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
             </span>
           </div>
 
-          <div className="mt-6 rounded-lg border border-white/[0.07] bg-black/20 p-4">
+          <div className="mt-6 rounded-lg border border-white/[0.07] bg-[#101512] p-4">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold text-zinc-300">
@@ -1643,7 +1643,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
         </summary>
 
         <div className="grid gap-3 border-t border-white/10 px-5 py-5 sm:grid-cols-3 sm:px-6">
-          <div className="rounded-lg bg-black/20 p-4">
+          <div className="rounded-lg bg-[#101512] p-4">
             <p className="text-[10px] uppercase tracking-wider text-zinc-400">
               Current level
             </p>
@@ -1652,7 +1652,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
             </p>
           </div>
 
-          <div className="rounded-lg bg-black/20 p-4">
+          <div className="rounded-lg bg-[#101512] p-4">
             <p className="text-[10px] uppercase tracking-wider text-zinc-400">
               Total experience
             </p>
@@ -1661,7 +1661,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<{st
             </p>
           </div>
 
-          <div className="rounded-lg bg-black/20 p-4">
+          <div className="rounded-lg bg-[#101512] p-4">
             <p className="text-[10px] uppercase tracking-wider text-zinc-400">
               Next milestone
             </p>
