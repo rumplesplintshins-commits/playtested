@@ -31,10 +31,11 @@ try{
    else if(rpc==='get_discoverable_community_test_games')data=games;
    else if(rpc==='get_testing_capacity_policy')data={places:4,reservation_hours:72,server_now:new Date().toISOString(),activated_at:new Date().toISOString()};
    else if(rpc==='get_my_test_reservations')data={server_now:new Date().toISOString(),claims};
+   else if(rpc==='get_my_reservation_reliability')data={missed_reservations_30d:0,suspended_until:null,server_now:new Date().toISOString()};
    else if(rpc==='community_game_tests')data=req.headers().accept?.includes('object')?claims[0]:claims;
    else if(rpc==='claim_community_game_test'){active=true;activeStatus='claimed';data=claimId;}
    else if(rpc==='start_community_game_test'){activeStatus='in_progress';starts++;data=null;}
-   else if(rpc==='release_community_game_test'){active=false;releases++;data=null;}
+   else if(rpc==='release_my_community_game_test'||rpc==='release_community_game_test'){active=false;releases++;data=null;}
    else if(rpc==='get_my_testing_progress')data={rank:0,xp:0,accepted:0,reviewed:0,passed:0,genres:['Action']};
    else if(rpc==='get_my_notifications')data={notifications:[],unread_count:0};
    else if(rpc==='get_campaign_testing_details'){refreshes++;data={minimum_rank:0,testing_genre:'Action',genre_restricted:false,capacity:4,accepted:1,submitted:1,testing:1,available:2};}
