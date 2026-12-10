@@ -105,7 +105,8 @@ try {
 
   // Reclaiming an expired reservation before the periodic worker runs must
   // record the old round before its deadline is overwritten.
-  await insertClaim(id(209),id(5),id(101),new Date(Date.now()-60000).toISOString());
+  await insertClaim(id(209),id(5),id(101),new Date(Date.now()+3600000).toISOString());
+  await db.query("update community_game_tests set reservation_expires_at=clock_timestamp()-interval '1 minute' where id=$1",[id(209)]);
   await db.query("update community_game_tests set status='claimed', reservation_round=2, reservation_expires_at=clock_timestamp()+interval '48 hours' where id=$1",[id(209)]);
   assert.equal(await one("select count(*)::int n from tester_reservation_events where test_id=$1 and reservation_round=1 and event_kind='expired'",[id(209)]).then(x=>x.n),1,"Reclaim records the missed prior reservation round");
   assert.equal(await one("select count(*)::int n from tester_reservation_events where tester_id=$1 and event_kind='expired'",[id(5)]).then(x=>x.n),1,"Only the new post-activation miss counts after grandfathering");
@@ -156,7 +157,8 @@ try {
 
   // Releasing after expiry still records a miss if the five-minute processor
   // has not reached the reservation yet.
-  await insertClaim(id(206),id(3),id(101),new Date(Date.now()-1000).toISOString());
+  await insertClaim(id(206),id(3),id(101),new Date(Date.now()+3600000).toISOString());
+  await db.query("update community_game_tests set reservation_expires_at=clock_timestamp()-interval '1 second' where id=$1",[id(206)]);
   await db.query("delete from community_game_tests where id=$1",[id(206)]);
   assert.equal(await one("select count(*)::int n from tester_reservation_events where test_id=$1 and event_kind='expired'",[id(206)]).then(x=>x.n),1);
 
