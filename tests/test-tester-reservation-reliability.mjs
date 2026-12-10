@@ -69,7 +69,7 @@ try {
   const migration = fs.readFileSync(migrationPath,"utf8");
   const schedulerStart = migration.indexOf("-- Reservations are 48 hours; run every five minutes");
   assert(schedulerStart > 0,"Migration includes the recurring reservation processor schedule");
-  assert.match(migration,/cron\\.schedule\\([\\s\\S]*?'\\*\\/5 \\* \\* \\* \\*'/,"Reservation processor is scheduled every five minutes");
+  assert.match(migration,/cron\.schedule\([\s\S]*?'\*\/5 \* \* \* \*'/,"Reservation processor is scheduled every five minutes");
   await db.exec(migration.slice(0,schedulerStart)+"notify pgrst,'reload schema';commit;");
 
   const insertClaim = async (testId,testerId,campaignId,expiry) => db.query(
