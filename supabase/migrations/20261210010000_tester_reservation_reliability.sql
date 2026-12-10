@@ -435,6 +435,36 @@ begin
       and t.submitted_at is null
       and t.reservation_expires_at is not null
       and t.reservation_expires_at <= clock_timestamp() + interval '24 hours'
+      and (
+        (
+          t.reservation_expires_at <= clock_timestamp()
+          and not exists (
+            select 1 from public.tester_reservation_events e
+            where e.test_id = t.id
+              and e.reservation_round = t.reservation_round
+              and e.event_kind = 'expired'
+          )
+        )
+        or (
+          t.reservation_expires_at > clock_timestamp()
+          and t.reservation_expires_at <= clock_timestamp() + interval '6 hours'
+          and not exists (
+            select 1 from public.tester_reservation_events e
+            where e.test_id = t.id
+              and e.reservation_round = t.reservation_round
+              and e.event_kind = 'reminder_6h'
+          )
+        )
+        or (
+          t.reservation_expires_at > clock_timestamp() + interval '6 hours'
+          and not exists (
+            select 1 from public.tester_reservation_events e
+            where e.test_id = t.id
+              and e.reservation_round = t.reservation_round
+              and e.event_kind = 'reminder_24h'
+          )
+        )
+      )
       and not exists (
         select 1 from public.community_playtests c
         where c.status = 'closed'
