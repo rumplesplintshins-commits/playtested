@@ -34,7 +34,7 @@ export function websiteStructuredData() {
         "@type": "WebSite",
         "@id": `${SITE_ORIGIN}/#website`,
         name: "Playtested",
-        alternateName: SITE_TITLE,
+        alternateName: ["Playtested Indie Games", "playtested.co.uk"],
         url: `${SITE_ORIGIN}/`,
         description: SITE_DESCRIPTION,
         inLanguage: "en-GB",
