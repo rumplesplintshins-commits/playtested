@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, analyticsService } from "@/lib/admin-server";
-import { encryptZohoToken, exchangeZohoCode, getZohoAccounts } from "@/lib/zoho-mail/server";
+import { encryptZohoToken, exchangeZohoCode, getZohoAccounts, updateZohoDisplayName } from "@/lib/zoho-mail/server";
 
 export async function GET(request: NextRequest) {
   const { status } = await requireAdmin();
@@ -42,6 +42,14 @@ export async function GET(request: NextRequest) {
     if (!mailbox) {
       return jsonError("The authorised Zoho account did not contain support@playtested.co.uk.", 403);
     }
+
+    stage = "sender_display_name";
+    await updateZohoDisplayName(
+      tokens.access_token,
+      mailbox.accountId,
+      "support@playtested.co.uk",
+      "Playtested",
+    );
 
     stage = "database_storage";
     const admin = analyticsService();
