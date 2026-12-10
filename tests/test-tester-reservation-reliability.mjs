@@ -90,6 +90,10 @@ try {
   assert(schedulerStart > 0,"Migration includes the recurring reservation processor schedule");
   assert.match(migration,/cron\.schedule\([\s\S]*?'\*\/5 \* \* \* \*'/,"Reservation processor is scheduled every five minutes");
   await db.exec(migration.slice(0,schedulerStart)+"notify pgrst,'reload schema';commit;");
+  // Move the fixture cutover ten minutes into the past. This leaves the two
+  // seeded historical expiries grandfathered while allowing subsequent
+  // expired-deadline fixtures to represent genuine post-activation misses.
+  await db.query("update tester_reservation_reliability_config set activated_at=clock_timestamp()-interval '10 minutes' where singleton");
 
   const insertClaim = async (testId,testerId,campaignId,expiry) => db.query(
     "insert into community_game_tests(id,tester_id,playtest_id,status,reservation_started_at,reservation_expires_at,reservation_round) values($1,$2,$3,'claimed',clock_timestamp(),$4,1)",
