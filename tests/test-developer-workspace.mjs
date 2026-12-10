@@ -134,7 +134,7 @@ claims={[{id:'claim',title:'Delta',status:'Pending',content:<article><h2>Delta c
 const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage({viewport:{width:1280,height:900}});
- await page.route('**/*',route=>new URL(route.request().url()).hostname==='localhost'?route.continue():route.abort());
+ await page.route('**/*',route=>new URL(route.request().url()).hostname===new URL(testOrigin).hostname?route.continue():route.abort());
  await page.goto(testOrigin+'/workspace-review-fixture');
  await expect(page.getByRole('region',{name:'Needs your attention'})).toBeVisible();
  await expect(page.getByRole('button',{name:'1 submission needs information'})).toBeVisible();
