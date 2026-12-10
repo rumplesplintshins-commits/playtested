@@ -136,6 +136,16 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:900}});
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='localhost'?route.continue():route.abort());
  await page.goto(testOrigin+'/workspace-review-fixture');
+ await expect(page.getByRole('region',{name:'Needs your attention'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'1 submission needs information'})).toBeVisible();
+ await page.getByRole('button',{name:'1 submission needs information'}).click();
+ await expect(page.getByRole('tab',{name:'Game submissions 1'})).toHaveAttribute('aria-selected','true');
+ assert.equal(new URL(page.url()).searchParams.get('filter'),'Needs More Information');
+ await expect(page.getByRole('region',{name:'Needs your attention'})).toHaveCount(0);
+ await expect(page.getByText('Add a browser build',{exact:true})).toBeVisible();
+ await page.goto(testOrigin+'/workspace-review-fixture?scenario=empty');
+ await expect(page.getByRole('region',{name:'Needs your attention'})).toHaveCount(0);
+ await page.goto(testOrigin+'/workspace-review-fixture');
  await expect(page.getByRole('tab',{name:'My games 2'})).toHaveAttribute('aria-selected','true');
  await expect(page.getByRole('heading',{name:'Alpha detail'})).toBeVisible();
  await page.getByLabel('Unsaved instructions').fill('Keep my edited task');
