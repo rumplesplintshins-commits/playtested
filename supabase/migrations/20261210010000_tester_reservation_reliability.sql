@@ -170,7 +170,21 @@ begin
   if old.status in ('claimed','in_progress')
      and old.submitted_at is null
      and old.reservation_expires_at is not null
-     and old.reservation_expires_at <= clock_timestamp() then
+     and old.reservation_expires_at <= clock_timestamp()
+     and not exists (
+       select 1 from public.community_playtests c
+       where c.status = 'closed'
+         and (
+           c.id = old.playtest_id
+           or (
+             old.playtest_id is null
+             and (
+               c.submission_id in (old.submission_id, old.legacy_submission_id)
+               or c.approved_game_id in (old.submission_id, old.legacy_submission_id)
+             )
+           )
+         )
+     ) then
     select c.title into v_title
     from public.community_playtests c
     where c.id = old.playtest_id;
@@ -320,6 +334,20 @@ begin
       and t.submitted_at is null
       and t.reservation_expires_at is not null
       and t.reservation_expires_at <= clock_timestamp() + interval '24 hours'
+      and not exists (
+        select 1 from public.community_playtests c
+        where c.status = 'closed'
+          and (
+            c.id = t.playtest_id
+            or (
+              t.playtest_id is null
+              and (
+                c.submission_id in (t.submission_id, t.legacy_submission_id)
+                or c.approved_game_id in (t.submission_id, t.legacy_submission_id)
+              )
+            )
+          )
+      )
     order by t.reservation_expires_at, t.id
   loop
     perform pg_advisory_xact_lock(
