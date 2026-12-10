@@ -93,7 +93,7 @@ export function startCampaignCompletionEmailWorker() {
   }
   const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   globalThis.__campaignCompletionEmailWorker = true;
-  console.info(`Campaign completion email worker started in ${mode} mode; polling every 60 seconds.`);
+  console.info(`Campaign completion email worker started in ${mode} mode; polling every 300 seconds.`);
   let running = false;
   const tick = async () => {
     if (running) return;
