@@ -110,7 +110,7 @@ export function startCampaignCompletionEmailWorker() {
       running = false;
     }
   };
-  const timer = setInterval(() => { void tick(); }, 60_000);
+  const timer = setInterval(() => { void tick(); }, 300_000);
   timer.unref?.();
   void tick();
 }
