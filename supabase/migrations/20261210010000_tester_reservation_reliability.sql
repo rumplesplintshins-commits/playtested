@@ -227,7 +227,7 @@ begin
      and old.submitted_at is null
      and old.reservation_expires_at is not null
      and old.reservation_expires_at <= clock_timestamp()
-     and new.reservation_round > old.reservation_round
+     and current_setting('playtested.reclaim_test', true) is not distinct from old.id::text
      and not exists (
        select 1 from public.community_playtests c
        where c.status = 'closed'
