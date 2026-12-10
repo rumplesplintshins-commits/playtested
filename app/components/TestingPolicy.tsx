@@ -140,7 +140,7 @@ export function ReservationReliabilityNotice() {
   if (Number.isFinite(suspendedUntil) && Number.isFinite(now) && suspendedUntil > now) {
     return (
       <div role="alert" className="mt-4 rounded-lg border border-amber-300/25 bg-amber-300/[0.06] px-3 py-2 text-xs leading-5 text-amber-100">
-        **New playtest claims are paused until {new Date(suspendedUntil).toLocaleString("en-GB")}.**
+        <strong>New playtest claims are paused until {new Date(suspendedUntil).toLocaleString("en-GB")}.</strong>
         <span className="block text-amber-100/75">Two reservations expired without feedback within 30 days. You can still finish existing work and submit saved feedback.</span>
       </div>
     );
