@@ -6,7 +6,7 @@ const source = readFileSync(
   fileURLToPath(new URL("../app/components/StartPlaytest.tsx", import.meta.url)),
   "utf8"
 );
-const start = source.indexOf("sm:grid-cols-[max-content_max-content_minmax(0,1fr)]");
+const start = source.indexOf("grid grid-cols-1 items-start gap-3 sm:grid-cols-[max-content_max-content_minmax(0,1fr)]");
 assert.notEqual(start, -1, "Build feedback metrics should use compact content-sized columns.");
 
 const end = source.indexOf("{includesPlaytestedTesters(playtest.audience)", start);
