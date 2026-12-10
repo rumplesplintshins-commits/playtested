@@ -1175,14 +1175,14 @@ function ResultsDashboard({
           </div>
 
 
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
+          <div className="mt-3 grid grid-cols-1 items-start gap-3 sm:grid-cols-[max-content_max-content_minmax(0,1fr)]">
+            <div className="w-full rounded-xl border border-white/10 bg-white/[0.025] p-3 sm:w-fit">
               <p className="text-xs text-zinc-500">Gameplay</p>
               <p className="mt-1 text-lg font-semibold text-zinc-100">
                 {score(averageGameplay)}
               </p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
+            <div className="w-full rounded-xl border border-white/10 bg-white/[0.025] p-3 sm:w-fit">
               <p className="text-xs text-zinc-500">Performance</p>
               <p className="mt-1 text-lg font-semibold text-zinc-100">
                 {score(averagePerformance)}
