@@ -227,7 +227,7 @@ begin
      and old.submitted_at is null
      and old.reservation_expires_at is not null
      and old.reservation_expires_at <= clock_timestamp()
-     and current_setting('playtested.reclaim_test', true) is not distinct from old.id::text
+     and new.reservation_round > old.reservation_round
      and not exists (
        select 1 from public.community_playtests c
        where c.status = 'closed'
@@ -263,8 +263,8 @@ $;
 revoke all on function public.capture_expired_tester_reservation_reclaim()
   from public, anon, authenticated;
 
-drop trigger if exists a0_capture_expired_tester_reservation_reclaim on public.community_game_tests;
-create trigger a0_capture_expired_tester_reservation_reclaim
+drop trigger if exists ab_capture_expired_tester_reservation_reclaim on public.community_game_tests;
+create trigger ab_capture_expired_tester_reservation_reclaim
 before update on public.community_game_tests
 for each row execute function public.capture_expired_tester_reservation_reclaim();
 
