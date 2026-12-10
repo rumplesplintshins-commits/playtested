@@ -141,6 +141,7 @@ try{
  await page.getByRole('button',{name:'1 submission needs information'}).click();
  await expect(page.getByRole('tab',{name:'Game submissions 1'})).toHaveAttribute('aria-selected','true');
  assert.equal(new URL(page.url()).searchParams.get('filter'),'Needs More Information');
+ await expect(page.getByRole('region',{name:'Needs your attention'})).toHaveCount(0);
  await expect(page.getByText('Add a browser build',{exact:true})).toBeVisible();
  await page.goto(testOrigin+'/workspace-review-fixture?scenario=empty');
  await expect(page.getByRole('region',{name:'Needs your attention'})).toHaveCount(0);
