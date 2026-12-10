@@ -65,6 +65,39 @@ create trigger ab_enqueue_developer_feedback_email
 after insert or update on public.community_game_tests
 for each row execute function public.enqueue_developer_feedback_email();
 
+-- One-off test hook: queue an already accepted report for the fixed test
+-- recipient without waiting for another tester. The worker's TEST mode is
+-- hard-locked to the operator's address; this does not send to the developer.
+create function public.queue_developer_feedback_email_test() returns uuid
+language plpgsql security definer set search_path='' as $
+declare t public.community_game_tests%rowtype; campaign public.community_playtests%rowtype;
+  v_title text; v_game_id uuid; v_game_kind text;
+begin
+  select gt.* into t from public.community_game_tests gt
+    join public.community_playtests cp on cp.id=gt.playtest_id
+    where cp.target_testers>1 and gt.status='reviewed' and gt.review_outcome='accepted'
+      and gt.replacement_at is null
+    order by gt.created_at desc limit 1;
+  if not found then return null; end if;
+  select * into campaign from public.community_playtests where id=t.playtest_id;
+  v_game_id:=coalesce(campaign.submission_id,campaign.approved_game_id,campaign.imported_game_id);
+  v_game_kind:=case when campaign.imported_game_id is not null then 'imported' else 'submission' end;
+  if v_game_kind='imported' then
+    select title into v_title from public.imported_games where id=v_game_id;
+  else
+    select title into v_title from public.game_submissions where id=v_game_id;
+  end if;
+  v_title:=left(coalesce((select published->>'title' from public.listing_states
+    where game_key=public._share_key(v_game_kind,v_game_id)),v_title,campaign.title,'your game'),100);
+  insert into public.developer_feedback_emails(test_id,campaign_id,developer_id,game_title,review_href)
+  values(t.id,campaign.id,campaign.developer_id,v_title,public._campaign_my_games_href(campaign.id))
+  on conflict(test_id) do nothing;
+  return t.id;
+end;
+$;
+revoke all on function public.queue_developer_feedback_email_test() from public,anon,authenticated;
+grant execute on function public.queue_developer_feedback_email_test() to service_role;
+
 create function public.claim_developer_feedback_email() returns table(
   test_id uuid,campaign_id uuid,developer_id uuid,game_title text,review_href text,
   attempt_token uuid,attempt_count integer
