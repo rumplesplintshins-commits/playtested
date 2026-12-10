@@ -21,8 +21,8 @@ const googleAnalyticsPages = new Set([
 
 function googleAnalyticsPage(pathname: string): string | null {
   if (googleAnalyticsPages.has(pathname)) return pathname;
-  if (/^\\/submissions\\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(pathname)) return "/submissions/detail";
-  if (/^\\/games\\/steam-\\d+$/.test(pathname)) return "/games/detail";
+  if (/^\/submissions\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(pathname)) return "/submissions/detail";
+  if (/^\/games\/steam-\d+$/.test(pathname)) return "/games/detail";
   return null;
 }
 
@@ -100,7 +100,9 @@ export default function PrivacyAnalytics() {
   const path = usePathname();
   const enabled = useSyncExternalStore(subscribePreference, analyticsAllowed, () => false);
   const referralsEnabled=useSyncExternalStore(subscribePreference,steamReferralsAllowed,()=>false);
-  const proEnabled = useSyncExternalStore(subscribePreference, () => purposeAllowed("pro"), () => false);\n  const googleEnabled = useSyncExternalStore(subscribePreference, () => purposeAllowed("google"), () => false);\n  const lastGoogleRoute = useRef<string | null>(null);
+  const proEnabled = useSyncExternalStore(subscribePreference, () => purposeAllowed("pro"), () => false);
+  const googleEnabled = useSyncExternalStore(subscribePreference, () => purposeAllowed("google"), () => false);
+  const lastGoogleRoute = useRef<string | null>(null);
   const [notice, setNotice] = useState("");
   useEffect(() => {
     if (!analyticsAllowed() || navigator.doNotTrack === "1" || (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl) return;
@@ -168,12 +170,14 @@ export default function PrivacyAnalytics() {
   }
   return <details className="mx-auto mb-6 max-w-3xl px-5 text-sm text-zinc-400"><summary className="cursor-pointer py-3">Privacy &amp; optional analytics</summary>
     <p className="mt-3">Optional first-party analytics are off until you allow them. With permission, we count page views and approximate visits using a random identifier in this tab for up to 30 minutes of inactivity, plus campaign labels and a broad referral category. No fingerprinting, advertising pixels or analytics cookies. We remember your choice for 180 days in browser storage. You can withdraw here at any time. Privacy signals may suppress collection even when enabled.</p>
-    <p className="mt-2">Google Analytics is a separate optional service and stays off until you explicitly allow it below. If allowed, Google receives page-view statistics from public page categories, a normalised page URL and limited browser/device and referral information. Query strings are omitted except validated UTM source, medium and campaign labels. Account IDs, report IDs, form contents and search terms are not sent. Google advertising signals and ad personalisation are disabled. Google may use first-party measurement cookies. You can reject or withdraw this choice independently; see the <a href="/privacy" className="underline">Privacy Notice</a> for details.</p>\n    <p className="mt-2">Google Analytics: {googleEnabled ? "Allowed" : "Off"}.</p>\n    <p className="mt-2">Separately, Steam referral measurement counts intentional View Steam Page clicks from Testing Activity for aggregate game reporting, without account, report or session identifiers. Events are kept for 90 days. Steam opens normally if you decline. Earlier permissions are not carried into these new choices.</p>
+    <p className="mt-2">Google Analytics is a separate optional service and stays off until you explicitly allow it below. If allowed, Google receives page-view statistics from public page categories, a normalised page URL and limited browser/device and referral information. Query strings are omitted except validated UTM source, medium and campaign labels. Account IDs, report IDs, form contents and search terms are not sent. Google advertising signals and ad personalisation are disabled. Google may use first-party measurement cookies. You can reject or withdraw this choice independently; see the <a href="/privacy" className="underline">Privacy Notice</a> for details.</p>
+    <p className="mt-2">Google Analytics: {googleEnabled ? "Allowed" : "Off"}.</p>
+    <p className="mt-2">Separately, Steam referral measurement counts intentional View Steam Page clicks from Testing Activity for aggregate game reporting, without account, report or session identifiers. Events are kept for 90 days. Steam opens normally if you decline. Earlier permissions are not carried into these new choices.</p>
     <p className="mt-2">Steam referral measurement: {referralsEnabled?'Allowed':'Off'}.</p>
     <p className="mt-2">Separately, optional Pro interest measurement records Ask about Pro clicks with your account ID and time for up to 90 days to count unique developers. Only admins see aggregate counts. It does not record email enquiries or payments. Existing permissions do not enable it. Contact opens normally if you decline.</p>
     <p className="mt-2">Pro interest measurement: {proEnabled ? "Allowed" : "Off"}.</p>
     <p className="mt-2">Current choice: {enabled ? "Allowed" : "Off"}. See the <a href="/privacy" className="underline">Privacy Notice</a>.</p>
-    {([['pages', 'page analytics'], ['steam', 'Steam referrals'], ['pro', 'Pro interest measurement']] as const).map(([purpose, label]) => <fieldset key={purpose} className="mt-3 rounded border border-zinc-700 p-3"><legend className="px-1 capitalize">{label}</legend><div className="flex flex-wrap gap-3"><button onClick={() => choose(purpose, true)} className="rounded border border-zinc-600 px-4 py-2">Allow {label}</button><button onClick={() => choose(purpose, false)} className="rounded border border-zinc-600 px-4 py-2">Reject {label}</button></div></fieldset>)}
+    {([['pages', 'page analytics'], ['google', 'Google Analytics'], ['steam', 'Steam referrals'], ['pro', 'Pro interest measurement']] as const).map(([purpose, label]) => <fieldset key={purpose} className="mt-3 rounded border border-zinc-700 p-3"><legend className="px-1 capitalize">{label}</legend><div className="flex flex-wrap gap-3"><button onClick={() => choose(purpose, true)} className="rounded border border-zinc-600 px-4 py-2">Allow {label}</button><button onClick={() => choose(purpose, false)} className="rounded border border-zinc-600 px-4 py-2">Reject {label}</button></div></fieldset>)}
     {notice && <p role="status" className="mt-3">{notice}</p>}
   </details>;
 }
