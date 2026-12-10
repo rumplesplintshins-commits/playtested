@@ -61,7 +61,7 @@ try {
    ('${id(1)}','user',array['developer'],0),('${id(2)}','user',array['developer'],0),('${id(3)}','user',array['developer'],0),
    ('${id(8)}','admin',array['admin'],0),('${id(9)}','admin',array['admin'],0),
    ('${id(11)}','user',array['tester'],0),('${id(12)}','user',array['tester'],0),
-   ('${id(13)}','user',array['tester'],0),('${id(14)}','user',array['tester'],0)`);
+   ('${id(13)}','user',array['tester'],0),('${id(14)}','user',array['tester'],0),('${id(15)}','user',array['tester'],0)`);
   const adminCount = (await one(`select count(*)::int n from profiles where role='admin'`)).n;
 
   // Games (one per developer) and campaigns:
@@ -190,6 +190,17 @@ try {
   assert.equal(allCompletions[0].dedupe_key, `campaign:completed:${id(40)}`);
   assert.equal(allCompletions[1].dedupe_key, `campaign:completed:${id(41)}`);
   assert.match(allCompletions[1].href, new RegExp(`^/my-submissions\\?tab=games&game=${id(50)}&campaign=${id(41)}$`), 'developer link row wins in the second completion deep link');
+
+  // ---- A one-slot campaign uses only the existing completion email ----
+  await sql(`insert into community_playtests(id,developer_id,submission_id,title,access_link,instructions,status,audience,target_testers) values
+   ('${id(42)}','${id(1)}','${id(30)}','Single-slot campaign','https://example.test/single','Test the movement','draft','both',1)`);
+  await sql(`update community_playtests set target_testers=1,status='open' where id='${id(42)}'`);
+  await as(15);
+  const singleSlotTest = (await one(`select claim_community_game_test('${id(42)}') r`)).r;
+  await sql(`select start_community_game_test('${singleSlotTest}');select submit_community_game_test('${singleSlotTest}',8,8,'No bugs','',0,8,'definitely','definitely','Puzzles','None','None','{}')`);
+  await reviewAs(8, singleSlotTest, 'accepted', 'Single-slot campaign feedback');
+  assert.equal((await one(`select count(*)::int n from developer_feedback_emails where campaign_id='${id(42)}'`)).n, 0, 'one-slot campaign never queues a progress email');
+  assert.equal((await one(`select count(*)::int n from campaign_completion_emails where campaign_id='${id(42)}'`)).n, 1, 'one-slot campaign still queues its normal completion email');
 
   // ---- Existing notification kinds keep their behaviour ----
   await sql(`insert into game_submissions(id,title,status,genre,developer_id,developer_name,description,game_link,ai_type,release_status) values('${id(32)}','Regression game','Pending Review','Action','${id(1)}','Dev One','Description','https://example.test/c','No AI disclosed','Not announced')`);
