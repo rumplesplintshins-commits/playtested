@@ -65,6 +65,10 @@ try {
     insert into community_playtests(id,title) values('82000000-0000-4000-8000-000000000101','Reminder fixture'),('82000000-0000-4000-8000-000000000102','Missed fixture');
   `);
 
+  const availabilityUi = fs.readFileSync("app/components/AvailabilityPreference.tsx","utf8");
+  assert.match(availabilityUi,/Notify me when a place opens/,"Keep the useful availability action");
+  assert.doesNotMatch(availabilityUi,/All places taken|Finish or release your current reservation|Optional bell alerts only|Requests expire after 30 days/,"Avoid repeating reservation explanations inside the game card");
+
   const migrationPath = "supabase/migrations/20261210010000_tester_reservation_reliability.sql";
   const migration = fs.readFileSync(migrationPath,"utf8");
   const schedulerStart = migration.indexOf("-- Reservations are 48 hours; run every five minutes");
