@@ -2236,7 +2236,7 @@ function TesterPage() {
                 </div>
                 <label className="mt-4 block text-sm">Search games <input aria-label="Search available games" type="search" value={availableSearch} onChange={e=>{setAvailableSearch(e.target.value);setAvailablePage(1);}} className="mt-2 block w-full max-w-md rounded-lg border border-white/15 bg-black p-3" placeholder="Title, developer, genre or description" /></label>
                 {hasActiveTest && (
-                  <div id="one-active-test-note" className="mt-5 rounded-xl border border-white/10 bg-white/[0.025] p-4 text-sm leading-6 text-zinc-400">
+                  <div id="one-active-test-note" className="mt-5 rounded-xl border border-zinc-700 bg-[#111714] p-4 text-sm leading-6 text-zinc-400">
                     <p className="font-semibold text-zinc-200">One test at a time</p>
                     <p className="mt-1">
                       {activeClaimCount > 1
@@ -2324,7 +2324,7 @@ function TesterPage() {
                   <article
                     id={`testing-activity-${claim.id}`}
                     key={claim.id}
-                    className="scroll-mt-24 min-w-0 rounded-xl border border-white/10 bg-white/[0.03] p-4 cursor-pointer"
+                    className="scroll-mt-24 min-w-0 cursor-pointer rounded-xl border border-zinc-700 bg-[#111714] p-4"
                     onClick={(event) => { if (!(event.target as HTMLElement).closest("button, a, input, select, textarea, summary, details")) toggleCard(); }}
                   >
                     <div className="flex items-start justify-between gap-3">

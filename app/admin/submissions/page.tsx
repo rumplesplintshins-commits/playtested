@@ -163,7 +163,7 @@ const labelClass =
   "mb-1 block text-xs font-semibold uppercase tracking-wider text-zinc-500";
 
 const panelClass =
-  "rounded-xl border border-zinc-800 bg-zinc-900/60";
+  "rounded-xl border border-zinc-700 bg-[#111714]";
 
 const inputClass =
   "w-full rounded-lg border border-zinc-700 bg-[#090b0a] px-3 py-3 text-sm text-zinc-100 outline-none focus:border-emerald-400";
@@ -255,7 +255,7 @@ function CollapsibleSection({
   return (
     <details
       open={defaultOpen}
-      className="group rounded-xl border border-zinc-800 bg-zinc-900/40"
+      className="group rounded-xl border border-zinc-700 bg-[#101512]"
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4">
         <div>
@@ -1793,8 +1793,8 @@ export default function AdminSubmissionsPage() {
                             }
                             className={`w-full rounded-xl border p-4 text-left transition ${
                               selectedId === submission.id
-                                ? "border-emerald-400 bg-emerald-400/5"
-                                : "border-zinc-800 bg-zinc-900/60 hover:border-zinc-600"
+                                ? "border-emerald-400 bg-[#14251c]"
+                                : "border-zinc-700 bg-[#101512] hover:border-zinc-500"
                             }`}
                           >
                             <div className="flex flex-wrap items-start gap-3">
@@ -2409,7 +2409,7 @@ Developer&apos;s AI
                               </select>
                             </div>
 
-                            <div className="rounded-xl border border-zinc-800 p-4">
+                            <div className="rounded-xl border border-zinc-700 bg-[#101512] p-4">
                               <h3 className="font-semibold">
                                 Verification
                                 checklist
@@ -2771,8 +2771,8 @@ Developer&apos;s AI
                         }
                         className={`w-full rounded-xl border p-4 text-left transition ${
                           selectedClaimId === claim.id
-                            ? "border-emerald-400 bg-emerald-400/5"
-                            : "border-zinc-800 bg-zinc-900/60 hover:border-zinc-600"
+                            ? "border-emerald-400 bg-[#14251c]"
+                            : "border-zinc-700 bg-[#101512] hover:border-zinc-500"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-3">

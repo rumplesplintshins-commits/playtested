@@ -203,7 +203,7 @@ export default function SiteHeader() {
   const navLinkClass = "block rounded-md px-3 py-3 text-sm text-zinc-300 transition hover:bg-white/[0.05] hover:text-white sm:py-2";
 
   return (
-    <header className="relative z-40 border-b border-white/[0.08]">
+    <header className="sticky top-0 z-50 pt-nav">
       <div className="relative z-10 mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
         <Link href="/" className="shrink-0 font-[family-name:var(--font-display)] text-xl font-bold tracking-wider sm:text-2xl">
           PLAYTESTED<span className="text-[#77f29b]">_</span>
