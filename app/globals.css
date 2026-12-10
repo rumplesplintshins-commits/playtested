@@ -136,3 +136,29 @@ body {
     background-size: 100% 100vh, auto 100vh;
   }
 }
+
+/* Consistent, opaque form surfaces across Playtested. Keep choice controls
+   (checkboxes/radios) and action buttons on their component-specific styling. */
+:where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="color"]),
+  select,
+  textarea
+) {
+  background-color: #101311 !important;
+  color-scheme: dark;
+}
+
+:where(input, textarea)::placeholder {
+  color: #858e87;
+  opacity: 1;
+}
+
+select option {
+  background-color: #101311;
+  color: #f4f4f5;
+}
+
+/* Grouped controls should read as deliberate panels, not transparent cut-outs. */
+fieldset {
+  background-color: #0d110f;
+}
