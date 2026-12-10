@@ -342,8 +342,10 @@ function gameHref(game:CatalogueGame){
 }
 
 type CataloguePage={games:CatalogueGame[];total:number};
-const pages=publicRequestCache<CataloguePage>();
-const receptionCache=publicRequestCache<CommunityReceptionRow[]>(30000,1);
+// Catalogue data is anonymous/public; a two-minute tab cache removes repeated
+// database round-trips while keeping new games and listing changes reasonably fresh.
+const pages=publicRequestCache<CataloguePage>(120_000,16);
+const receptionCache=publicRequestCache<CommunityReceptionRow[]>(120_000,1);
 const defaultView={search:"",genre:"All genres",platform:"all" as const,verificationFilter:"All verification statuses",aiType:"All AI types",includeNsfw:false,sort:"Featured",page:1};
 function initialGame(row:PublicCatalogueRow):CatalogueGame {
   const isImportedSteam = row.source_type === "steam";
