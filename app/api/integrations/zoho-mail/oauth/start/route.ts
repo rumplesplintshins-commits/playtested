@@ -17,7 +17,7 @@ export async function GET() {
   url.searchParams.set("client_id", clientId);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("redirect_uri", redirectUri);
-  url.searchParams.set("scope", "ZohoMail.accounts.READ,ZohoMail.messages.CREATE");
+  url.searchParams.set("scope", "ZohoMail.accounts.READ,ZohoMail.accounts.UPDATE,ZohoMail.messages.CREATE");
   url.searchParams.set("access_type", "offline");
   url.searchParams.set("prompt", "consent");
   url.searchParams.set("state", state);
