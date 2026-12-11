@@ -240,7 +240,7 @@ export default function NotificationBell() {
       <BellIcon/>
       {unreadTotal > 0 && <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#77f29b] px-1 text-[10px] font-bold leading-none text-[#09100b] ring-2 ring-[#0e110f]">{unreadTotal > 9 ? "9+" : unreadTotal}</span>}
     </button>
-    {open && placement && <div ref={panelRef} id="notification-bell-panel" role="region" aria-label="Notifications" tabIndex={-1} style={{ left: placement.left, top: placement.top, width: placement.width, maxHeight: placement.maxHeight }} className="fixed z-50 flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#111512] shadow-2xl shadow-black/50 focus-visible:outline-2 focus-visible:outline-emerald-300">
+    {open && placement && <div ref={panelRef} id="notification-bell-panel" role="region" aria-label="Notifications" tabIndex={-1} style={{ left: placement.left, top: placement.top, width: placement.width, maxHeight: placement.maxHeight, backgroundColor: "#111512", opacity: 1, isolation: "isolate", backdropFilter: "none", WebkitBackdropFilter: "none" }} className="fixed z-50 flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#111512] shadow-2xl shadow-black/50 focus-visible:outline-2 focus-visible:outline-emerald-300">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] px-4 py-3.5">
         <div><p className="font-semibold text-white">Notifications</p><p className="mt-0.5 text-xs text-zinc-500">{unreadTotal === 0 ? "No unread notifications" : `${unreadTotal} unread`}</p></div>
         <div className="flex flex-wrap justify-end gap-x-3 gap-y-1">
