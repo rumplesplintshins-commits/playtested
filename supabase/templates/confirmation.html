@@ -21,10 +21,7 @@
           <p style="margin:0 0 14px;color:#26352b;font-size:15px;line-height:1.7;">Thanks for signing up to Playtested. You are one step away from joining a community built around discovering great indie games and sharing useful feedback.</p>
           <p style="margin:0 0 22px;color:#26352b;font-size:15px;line-height:1.7;">Confirm your email address to activate your account and get started.</p>
           <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px;"><tr><td bgcolor="#278548" style="border-radius:9px;">
-            <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 22px;color:#ffffff;text-decoration:none;font-size:15px;font-weight:700;border-radius:9px;">Confirm my email address &rarr;</a>
-          </td></tr></table>
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f4f8f5;border:1px solid #e2ebe4;border-radius:12px;"><tr><td style="padding:17px 19px;">
-            <p style="margin:0;color:#56645a;font-size:13px;line-height:1.7;">If the button does not work, copy and paste this link into your browser:<br><a href="{{ .ConfirmationURL }}" style="color:#267844;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+            <a href="https://playtested.co.uk/auth/confirm?token_hash={{ .TokenHash }}&type=signup{{ if .RedirectTo }}&redirect_to={{ urlquery .RedirectTo }}{{ end }}" style="display:inline-block;padding:14px 22px;color:#ffffff;text-decoration:none;font-size:15px;font-weight:700;border-radius:9px;">Confirm my email address &rarr;</a>
           </td></tr></table>
           <p style="margin:22px 0 0;color:#77837a;font-size:13px;line-height:1.7;">If you did not create a Playtested account, you can safely ignore this email.</p>
         </td></tr>
