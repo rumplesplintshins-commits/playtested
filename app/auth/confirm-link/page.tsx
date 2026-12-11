@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import ConfirmLinkHandler from "./ConfirmLinkHandler";
 
 export const metadata = {
@@ -11,6 +12,7 @@ export default async function ConfirmEmailPage({
 }: {
   searchParams: Promise<{ token_hash?: string; redirect_to?: string }>;
 }) {
+  await connection();
   const params = await searchParams;
   return <ConfirmLinkHandler tokenHash={params.token_hash || ""} redirectTo={params.redirect_to || null} />;
 }
