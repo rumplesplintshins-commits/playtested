@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Session } from "@supabase/supabase-js";
 import PasswordSettings from "../../components/PasswordSettings";
@@ -12,6 +12,7 @@ export default function RecoveryLinkHandler() {
   const [checkingLink, setCheckingLink] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const submitting = useRef(false);
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -24,7 +25,8 @@ export default function RecoveryLinkHandler() {
   }, []);
 
   async function continueToReset() {
-    if (!tokenHash || busy || session) return;
+    if (!tokenHash || busy || session || submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setError("");
 
@@ -42,6 +44,7 @@ export default function RecoveryLinkHandler() {
     } catch {
       setError("We couldn't verify this password-reset link right now. Please request a fresh email and try again.");
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
