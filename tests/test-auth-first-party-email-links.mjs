@@ -26,6 +26,7 @@ assert.match(confirmHandler, /submitting\.current/);
 assert.match(confirmHandler, /record_streamer_signup/);
 assert.match(confirmHandler, /getSafeConfirmationDestination/);
 assert.match(confirmPage, /searchParams: Promise</);
+assert.match(confirmPage, /await connection\(\)/);
 assert.match(confirmPage, /tokenHash=\{params\.token_hash \|\| ""\}/);
 assert.match(confirmHandler, /history\.replaceState\(null, "", "\/auth\/confirm-link"\)/);
 assert.match(confirmPage, /referrer: "no-referrer"/);
@@ -38,6 +39,7 @@ assert.match(recoveryHandler, /<PasswordSettings mode="reset" initialRecoverySes
 assert.match(recoveryHandler, /history\.replaceState\(null, "", "\/auth\/recovery"\)/);
 assert.match(recoveryPage, /referrer: "no-referrer"/);
 assert.match(recoveryPage, /searchParams: Promise</);
+assert.match(recoveryPage, /await connection\(\)/);
 assert.match(recoveryPage, /tokenHash=\{params\.token_hash \|\| ""\}/);
 assert.match(passwordSettings, /initialRecoverySession\?:Session\|null/);
 assert.match(passwordSettings, /useRef<Session\|null>\(initialRecoverySession\)/);
