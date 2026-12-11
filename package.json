@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test:auth-first-party-email-links": "node tests/test-auth-first-party-email-links.mjs",
     "test:testing-policy": "node tests/test-testing-policy.mjs && node tests/test-tester-regressions.mjs",
     "test:tester-browser": "node tests/test-tester-browser.mjs",
     "typecheck:testing-policy": "tsc --noEmit -p tsconfig.policy-check.json",

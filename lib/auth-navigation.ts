@@ -26,3 +26,14 @@ export function confirmationFailurePath(next: string): string {
   if (safe !== "/") params.set("next",safe);
   return `/login?${params}`;
 }
+
+export function getSafeConfirmationDestination(value: string | null, origin: string): string {
+  if (!value) return "/";
+  try {
+    const redirectUrl = new URL(value);
+    if (redirectUrl.origin !== origin || redirectUrl.pathname !== "/auth/callback") return "/";
+    return getSafeNextPath(redirectUrl.searchParams.get("next"));
+  } catch {
+    return "/";
+  }
+}

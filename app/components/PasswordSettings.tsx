@@ -14,13 +14,13 @@ function recoveryFailure(error:{code?:string;status?:number}|null,hasCode:boolea
  if(error)return "Recovery could not be verified because the service is temporarily unavailable. Wait and try again; if needed, request a fresh email. This does not establish that your link expired.";
  return hasCode?"This link could not be verified in this browser. Open the newest link in the same browser and device where you requested it. If it still fails, request a fresh recovery email.":invalidLink;
 }
-export default function PasswordSettings({mode}:{mode:"request"|"reset"|"change"}){
- const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[confirm,setConfirm]=useState(""),[current,setCurrent]=useState(""),[nonce,setNonce]=useState("");
- const [visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(""),[ready,setReady]=useState(false),[done,setDone]=useState(false),[verify,setVerify]=useState(false),[cooldown,setCooldown]=useState(false);
- const recovery=useRef<Session|null>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null),submitting=useRef(false);
- const [checking,setChecking]=useState(mode==="reset");
+export default function PasswordSettings({mode,initialRecoverySession=null}:{mode:"request"|"reset"|"change";initialRecoverySession?:Session|null}){
+ const [email,setEmail]=useState(initialRecoverySession?.user.email||""),[password,setPassword]=useState(""),[confirm,setConfirm]=useState(""),[current,setCurrent]=useState(""),[nonce,setNonce]=useState("");
+ const [visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(""),[ready,setReady]=useState(Boolean(initialRecoverySession)),[done,setDone]=useState(false),[verify,setVerify]=useState(false),[cooldown,setCooldown]=useState(false);
+ const recovery=useRef<Session|null>(initialRecoverySession),timer=useRef<ReturnType<typeof setTimeout>|null>(null),submitting=useRef(false);
+ const [checking,setChecking]=useState(mode==="reset"&&!initialRecoverySession);
  useEffect(()=>{
-  if(mode!=="reset")return;
+  if(mode!=="reset" || initialRecoverySession)return;
   let active=true;
   const params=new URLSearchParams(window.location.search),fragment=new URLSearchParams(window.location.hash.slice(1));
   const hasCode=params.has("code"),redirectError=params.get("error_code")||fragment.get("error_code");
@@ -41,7 +41,7 @@ export default function PasswordSettings({mode}:{mode:"request"|"reset"|"change"
    if(!recovery.current)setError(recoveryFailure(error||(redirectError?{code:redirectError}:null),hasCode));
   }).catch(()=>{if(active){window.history.replaceState(null,"","/reset-password");setChecking(false);setError(recoveryFailure({status:503},hasCode));}});
   return()=>{active=false;subscription.unsubscribe();};
- },[mode]);
+ },[mode,initialRecoverySession]);
  useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current);},[]);
  useEffect(()=>{
   if(mode!=="request")return;

@@ -25,6 +25,7 @@ jobs:
       - name: TypeScript and changed-code lint baseline
         run: |
           npx tsc --noEmit
+          npm run test:auth-first-party-email-links
           node tests/test-m261-lint.mjs
           node tests/test-browser-security.mjs
           node tests/test-start-playtest-layout.mjs
