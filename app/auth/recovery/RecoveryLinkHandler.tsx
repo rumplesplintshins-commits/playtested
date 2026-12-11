@@ -51,7 +51,7 @@ export default function RecoveryLinkHandler({ tokenHash }: { tokenHash: string }
   return (
     <section className="space-y-4" aria-live="polite">
       <h1 className="text-2xl font-semibold">Reset password</h1>
-      <p className="text-sm leading-6 text-zinc-300">Continue to verify your secure Playtested recovery link. You'll then be able to choose a new password.</p>
+      <p className="text-sm leading-6 text-zinc-300">Continue to verify your secure Playtested recovery link. You will then be able to choose a new password.</p>
       {!tokenHash && <p role="alert" className="rounded-lg bg-amber-300/10 p-3 text-sm text-amber-100">This recovery link is missing its one-time token. Request a fresh recovery email.</p>}
       {error && <p role="alert" className="rounded-lg bg-amber-300/10 p-3 text-sm text-amber-100">{error}</p>}
       <button type="button" onClick={() => void continueToReset()} disabled={!tokenHash || busy} className="rounded-lg border border-emerald-300/40 px-4 py-3 text-sm font-semibold text-emerald-200 disabled:opacity-50">
