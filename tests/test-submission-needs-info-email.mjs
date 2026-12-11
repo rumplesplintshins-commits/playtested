@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import {
   SUBMISSION_NEEDS_INFO_EMAIL_SUBJECT,
   submissionNeedsInfoEmailHtml,
+  sendSubmissionNeedsInfoEmail,
 } from "../lib/submission-needs-info-email.mjs";
 import { deliverOneSubmissionNeedsInfoEmail } from "../scripts/workers/submission-needs-info-email-worker.mjs";
+import { createZohoIdempotencyKey } from "../lib/zoho-mail-api.mjs";
 
 const TEST_RECIPIENT = "rumplesplintshins@gmail.com";
 const row = {
@@ -22,6 +24,21 @@ const row = {
   attempt_count: 1,
 };
 assert.equal(SUBMISSION_NEEDS_INFO_EMAIL_SUBJECT, "Action needed: update your Playtested game submission");
+const needsInfoKey = createZohoIdempotencyKey("submission-needs-info", row.submission_id + ":" + row.submission_revision);
+assert.match(needsInfoKey, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+let needsInfoPayload;
+const apiResult = await sendSubmissionNeedsInfoEmail({
+  env: { ZOHO_CPAAS_API_KEY: "test-key", PLAYTESTED_SITE_URL: "https://playtested.co.uk" },
+  row,
+  recipient: TEST_RECIPIENT,
+  fetchImpl: async (_url, options) => {
+    needsInfoPayload = JSON.parse(options.body);
+    return new Response(JSON.stringify({ request_id: "needs-info-request-1", message: "OK", data: [{ code: "EM_104", message: "OK" }] }), { status: 201, headers: { "Content-Type": "application/json" } });
+  },
+});
+assert.equal(apiResult.kind, "sent");
+assert.equal(needsInfoPayload.idempotency_key, needsInfoKey);
+
 const html = submissionNeedsInfoEmailHtml({
   gameTitle: row.game_title,
   reviewUrl: "https://playtested.co.uk/my-submissions",
