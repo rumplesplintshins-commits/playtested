@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import SiteHeader from "@/app/components/SiteHeader";
 import { analyticsService, requireAdmin } from "@/lib/admin-server";
 
@@ -94,6 +95,7 @@ export default async function CampaignEmailAdminPage({
 }: {
   searchParams: Promise<{ page?: string; zoho?: string }>;
 }) {
+  await connection();
   const access = await requireAdmin();
   if (access.status !== 200) {
     return (
