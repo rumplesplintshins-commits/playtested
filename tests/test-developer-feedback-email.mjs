@@ -1,10 +1,26 @@
 import assert from "node:assert/strict";
-import { DEVELOPER_FEEDBACK_EMAIL_SUBJECT, developerFeedbackEmailHtml } from "../lib/developer-feedback-email.mjs";
+import { DEVELOPER_FEEDBACK_EMAIL_SUBJECT, developerFeedbackEmailHtml, sendDeveloperFeedbackEmail } from "../lib/developer-feedback-email.mjs";
+import { createZohoIdempotencyKey } from "../lib/zoho-mail-api.mjs";
 import { deliverOneDeveloperFeedbackEmail } from "../scripts/workers/developer-feedback-email-worker.mjs";
 
 const TEST_RECIPIENT = "rumplesplintshins@gmail.com";
 const row = { test_id: "test-1", campaign_id: "campaign-1", developer_id: "dev-1", game_title: "Every Castle Needs a Wizard", review_href: "/my-submissions?tab=games&game=game-1&campaign=campaign-1", attempt_token: "token-1", attempt_count: 1 };
 assert.equal(DEVELOPER_FEEDBACK_EMAIL_SUBJECT, "New playtest feedback is ready to review");
+const feedbackKey = createZohoIdempotencyKey("developer-feedback", row.test_id);
+assert.match(feedbackKey, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+let feedbackPayload;
+const apiResult = await sendDeveloperFeedbackEmail({
+  env: { ZOHO_CPAAS_API_KEY: "test-key", PLAYTESTED_SITE_URL: "https://playtested.co.uk" },
+  row,
+  recipient: TEST_RECIPIENT,
+  fetchImpl: async (_url, options) => {
+    feedbackPayload = JSON.parse(options.body);
+    return new Response(JSON.stringify({ request_id: "feedback-request-1", message: "OK", data: [{ code: "EM_104", message: "OK" }] }), { status: 201, headers: { "Content-Type": "application/json" } });
+  },
+});
+assert.equal(apiResult.kind, "sent");
+assert.equal(feedbackPayload.idempotency_key, feedbackKey);
+
 const html = developerFeedbackEmailHtml({ gameTitle: row.game_title, reviewUrl: `https://playtested.co.uk${row.review_href}` });
 assert.match(html, /Every Castle Needs a Wizard/);
 assert.match(html, /mark it useful or not useful/);
