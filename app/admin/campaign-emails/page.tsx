@@ -42,9 +42,22 @@ type ApprovalEmail = {
   last_error: string | null;
 };
 
+type NeedsInfoEmail = {
+  submission_id: string;
+  submission_revision: number;
+  developer_id: string;
+  game_title: string;
+  status: string;
+  attempt_count: number;
+  created_at: string;
+  attempted_at: string | null;
+  sent_at: string | null;
+  last_error: string | null;
+};
+
 type Delivery = {
   id: string;
-  kind: "campaign_complete" | "feedback_received" | "game_approved";
+  kind: "campaign_complete" | "feedback_received" | "game_approved" | "needs_more_information";
   label: string;
   title: string;
   campaign_id: string | null;
@@ -111,7 +124,7 @@ export default async function CampaignEmailAdminPage({
   let rows: Delivery[] = [];
 
   if (admin) {
-    const [completionResult, feedbackResult, approvalResult] = await Promise.all([
+    const [completionResult, feedbackResult, approvalResult, needsInfoResult] = await Promise.all([
       admin
         .from("campaign_completion_emails")
         .select(
@@ -136,15 +149,24 @@ export default async function CampaignEmailAdminPage({
         )
         .order("created_at", { ascending: false })
         .range(0, fetchThrough - 1),
+      admin
+        .from("submission_needs_info_emails")
+        .select(
+          "submission_id,submission_revision,developer_id,game_title,status,attempt_count,created_at,attempted_at,sent_at,last_error",
+          { count: "exact" },
+        )
+        .order("created_at", { ascending: false })
+        .range(0, fetchThrough - 1),
     ]);
 
-    queryError = Boolean(completionResult.error || feedbackResult.error || approvalResult.error);
+    queryError = Boolean(completionResult.error || feedbackResult.error || approvalResult.error || needsInfoResult.error);
     if (!queryError) {
       const completions = (completionResult.data || []) as CompletionEmail[];
       const feedback = (feedbackResult.data || []) as FeedbackEmail[];
       const approvals = (approvalResult.data || []) as ApprovalEmail[];
+      const needsInfo = (needsInfoResult.data || []) as NeedsInfoEmail[];
       totalCount =
-        (completionResult.count || 0) + (feedbackResult.count || 0) + (approvalResult.count || 0);
+        (completionResult.count || 0) + (feedbackResult.count || 0) + (approvalResult.count || 0) + (needsInfoResult.count || 0);
 
       const campaignIds = Array.from(
         new Set([
@@ -211,7 +233,22 @@ export default async function CampaignEmailAdminPage({
           last_error: item.last_error,
         }));
 
-        rows = [...completionRows, ...feedbackRows, ...approvalRows]
+        const needsInfoRows: Delivery[] = needsInfo.map((item) => ({
+          id: `needs-info:${item.submission_id}:${item.submission_revision}`,
+          kind: "needs_more_information",
+          label: "Needs more information",
+          title: item.game_title || "Submission update",
+          campaign_id: null,
+          detail: `Submission ${item.submission_id} · revision ${item.submission_revision}`,
+          status: item.status,
+          attempt_count: item.attempt_count,
+          created_at: item.created_at,
+          attempted_at: item.attempted_at,
+          sent_at: item.sent_at,
+          last_error: item.last_error,
+        }));
+
+        rows = [...completionRows, ...feedbackRows, ...approvalRows, ...needsInfoRows]
           .sort(
             (a, b) =>
               new Date(b.created_at).getTime() -
@@ -258,8 +295,8 @@ export default async function CampaignEmailAdminPage({
           </p>
         )}
         <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-400">
-          Delivery status for game approvals, new-feedback notifications and
-          campaign-completion emails. Test-only deliveries are clearly marked.
+          Delivery status for game approvals, needs-information requests, new-feedback
+          notifications and campaign-completion emails. Test-only deliveries are clearly marked.
           Uncertain outcomes are held for manual checking to avoid duplicate mail.
         </p>
         {queryError ? (
@@ -272,7 +309,7 @@ export default async function CampaignEmailAdminPage({
           </p>
         ) : !totalCount ? (
           <p className="mt-6 rounded-xl border border-white/10 bg-[#101210] p-5 text-sm text-zinc-400">
-            No approval, feedback or campaign emails have been queued.
+            No approval, needs-information, feedback or campaign emails have been queued.
           </p>
         ) : (
           <>
@@ -300,7 +337,9 @@ export default async function CampaignEmailAdminPage({
                               ? "rounded-full border border-sky-300/30 px-2.5 py-1 text-xs font-medium text-sky-200"
                               : row.kind === "game_approved"
                                 ? "rounded-full border border-emerald-300/30 px-2.5 py-1 text-xs font-medium text-emerald-200"
-                                : "rounded-full border border-violet-300/30 px-2.5 py-1 text-xs font-medium text-violet-200"
+                                : row.kind === "needs_more_information"
+                                  ? "rounded-full border border-amber-300/30 px-2.5 py-1 text-xs font-medium text-amber-200"
+                                  : "rounded-full border border-violet-300/30 px-2.5 py-1 text-xs font-medium text-violet-200"
                           }
                         >
                           {row.label}

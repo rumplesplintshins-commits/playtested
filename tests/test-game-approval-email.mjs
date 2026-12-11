@@ -23,9 +23,10 @@ assert.match(html, /follow each community's self-promotion rules/);
 assert.match(html, /support@playtested\.co\.uk/);
 assert.match(html, /mailto:support@playtested\.co\.uk/);
 assert.match(html, /https:\/\/playtested\.co\.uk/);
-assert.match(html, /one-time confirmation/);
+assert.match(html, /one-time transactional email/);
 assert.match(html, /not a newsletter/);
 assert.match(html, /does not subscribe you to marketing emails/);
+assert.match(html, /submission or playtest on Playtested/);
 assert.match(html, /https:\\/\\/playtested\\.co\\.uk\\/my-submissions/);
 
 let recipient, finish;

@@ -11,6 +11,10 @@ assert.match(html, /mark it useful or not useful/);
 assert.match(html, /Share this playtest/);
 assert.match(html, /campaign-1/);
 assert.match(html, /Review feedback in My Games/);
+assert.match(html, /Questions\\?/);
+assert.match(html, /mailto:support@playtested\\.co\\.uk/);
+assert.match(html, /one-time transactional email/);
+assert.match(html, /not a newsletter/);
 
 let recipient, finish;
 const client = { rpc: async (name,args) => {
