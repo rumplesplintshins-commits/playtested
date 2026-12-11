@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase";
 
@@ -142,7 +143,8 @@ export default function NotificationBell() {
 
   useEffect(() => {
     function down(event: MouseEvent | TouchEvent) {
-      if (open && ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (open && !ref.current?.contains(target) && !panelRef.current?.contains(target)) setOpen(false);
     }
     function key(event: KeyboardEvent) {
       if (event.key === "Escape" && open) {
@@ -235,38 +237,79 @@ export default function NotificationBell() {
 
   const hasRead = items.some((item) => item.read_at);
 
-  return <div ref={ref} onKeyDown={onKeyDown} className="relative">
+  const notificationPanel = open && placement
+    ? createPortal(
+        <div
+          ref={panelRef}
+          id="notification-bell-panel"
+          role="region"
+          aria-label="Notifications"
+          tabIndex={-1}
+          onKeyDown={onKeyDown}
+          style={{
+            position: "fixed",
+            left: placement.left,
+            top: placement.top,
+            width: placement.width,
+            maxHeight: placement.maxHeight,
+            zIndex: 10000,
+            backgroundColor: "#0b100d",
+            opacity: 1,
+            isolation: "isolate",
+            backdropFilter: "none",
+            WebkitBackdropFilter: "none",
+            colorScheme: "dark",
+            contain: "paint",
+          }}
+          className="fixed z-[10000] flex flex-col overflow-hidden rounded-xl border border-white/10 !bg-[#0b100d] text-zinc-100 shadow-2xl shadow-black/60 focus-visible:outline-2 focus-visible:outline-emerald-300"
+        >
+          <div
+            style={{ backgroundColor: "#0b100d" }}
+            className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] bg-[#0b100d] px-4 py-3.5"
+          >
+            <div><p className="font-semibold text-white">Notifications</p><p className="mt-0.5 text-xs text-zinc-400">{unreadTotal === 0 ? "No unread notifications" : `${unreadTotal} unread`}</p></div>
+            <div className="flex flex-wrap justify-end gap-x-3 gap-y-1">
+              {unreadTotal > 0 && <button type="button" onClick={() => void markAll()} className="text-xs font-medium text-[#77f29b] hover:text-[#9af8b4]">Mark all read</button>}
+              {hasRead && <button type="button" title="Hide read notifications from this popup" onClick={clearReadFromBell} className="text-xs font-medium text-zinc-300 hover:text-white">Clear read</button>}
+            </div>
+          </div>
+          <div
+            style={{ maxHeight: placement.maxHeight, backgroundColor: "#0f1511" }}
+            className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[#0f1511]"
+          >
+            {loading && items.length === 0 ? <div className="bg-[#0f1511] px-5 py-10 text-center text-sm text-zinc-300">Loading notifications...</div> : error && items.length === 0 ? <div className="bg-[#0f1511] px-5 py-10 text-center text-sm text-zinc-300">{error}</div> : items.length === 0 ? <div className="bg-[#0f1511] px-5 py-10 text-center"><p className="text-sm text-zinc-200">No recent notifications</p><p className="mt-1 text-xs text-zinc-400">Older notifications remain in your notification history.</p></div> : items.map((item) => {
+              const unread = !item.read_at;
+              const invitation = item.kind === "studio_invitation" ? item.href?.match(/^\\/my-team\\?invite=([0-9a-f-]{36})$/i)?.[1] : undefined;
+              return <div
+                key={item.id}
+                style={{ backgroundColor: unread ? "#142018" : "#0f1511" }}
+                className={`group flex gap-3 border-b border-white/[0.06] px-4 py-3.5 last:border-b-0 ${unread ? "bg-[#142018]" : "bg-[#0f1511]"}`}
+              >
+                {unread ? <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#77f29b]"/> : <span className="w-2 shrink-0"/>}
+                <div className="min-w-0 flex-1"><button type="button" onClick={() => void openItem(item)} className="w-full text-left"><div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:justify-between sm:gap-3"><p className={`min-w-0 break-words [overflow-wrap:anywhere] text-sm ${unread ? "font-semibold text-white" : "font-medium text-zinc-200"}`}>{item.title}</p><span className="shrink-0 text-[11px] text-zinc-400">{timeAgo(item.created_at)}</span></div><p className="mt-1 break-words [overflow-wrap:anywhere] text-xs leading-5 text-zinc-300">{item.message}</p></button>
+                {invitation&&<div className="mt-2 flex flex-wrap gap-2">
+                  <button type="button" disabled={responding} className="rounded border border-emerald-300/30 px-2 py-1 text-xs text-emerald-200 focus-visible:outline-2 disabled:opacity-50" onClick={()=>void respond(invitation,"accept")}>Accept</button>
+                  <button type="button" disabled={responding} className="rounded border border-white/20 px-2 py-1 text-xs focus-visible:outline-2 disabled:opacity-50" onClick={()=>void respond(invitation,"decline")}>Decline</button>
+                </div>}</div>
+                <button type="button" aria-label={`Dismiss ${item.title}`} title="Delete notification" onClick={() => void dismiss(item)} className="shrink-0 self-start rounded px-2 py-2 text-lg leading-none text-zinc-400 hover:bg-white/[0.08] hover:text-white">×</button>
+              </div>;
+            })}
+          </div>
+          {invitationError&&<p role="alert" style={{ backgroundColor: "#0b100d" }} className="bg-[#0b100d] px-4 py-2 text-xs text-amber-200">{invitationError}</p>}
+          <a href="/notifications" style={{ backgroundColor: "#0b100d" }} className="block shrink-0 border-t border-white/[0.08] bg-[#0b100d] px-4 py-3 text-center text-xs font-semibold text-[#77f29b] transition hover:bg-[#152019] hover:text-[#9af8b4]">View all notifications</a>
+        </div>,
+        document.body
+      )
+    : null;
+
+  return <>
+    <div ref={ref} className="relative">
     <button ref={buttonRef} type="button" aria-label={`Notifications${unreadTotal ? `, ${unreadTotal} unread` : ""}`} aria-expanded={open} aria-controls="notification-bell-panel" aria-haspopup="true" onClick={toggle} className={`relative inline-flex h-9 w-9 items-center justify-center rounded-md border transition ${open ? "border-[#77f29b]/60 bg-[#77f29b]/10 text-[#77f29b]" : "border-white/15 text-zinc-300 hover:border-white/30 hover:bg-white/[0.04] hover:text-white"}`}>
       <BellIcon/>
       {unreadTotal > 0 && <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#77f29b] px-1 text-[10px] font-bold leading-none text-[#09100b] ring-2 ring-[#0e110f]">{unreadTotal > 9 ? "9+" : unreadTotal}</span>}
     </button>
-    {open && placement && <div ref={panelRef} id="notification-bell-panel" role="region" aria-label="Notifications" tabIndex={-1} style={{ left: placement.left, top: placement.top, width: placement.width, maxHeight: placement.maxHeight, backgroundColor: "#111512", opacity: 1, isolation: "isolate", backdropFilter: "none", WebkitBackdropFilter: "none" }} className="fixed z-50 flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#111512] shadow-2xl shadow-black/50 focus-visible:outline-2 focus-visible:outline-emerald-300">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] px-4 py-3.5">
-        <div><p className="font-semibold text-white">Notifications</p><p className="mt-0.5 text-xs text-zinc-500">{unreadTotal === 0 ? "No unread notifications" : `${unreadTotal} unread`}</p></div>
-        <div className="flex flex-wrap justify-end gap-x-3 gap-y-1">
-          {unreadTotal > 0 && <button type="button" onClick={() => void markAll()} className="text-xs font-medium text-[#77f29b] hover:text-[#9af8b4]">Mark all read</button>}
-          {hasRead && <button type="button" title="Hide read notifications from this popup" onClick={clearReadFromBell} className="text-xs font-medium text-zinc-400 hover:text-white">Clear read</button>}
-        </div>
-      </div>
-      <div style={{ maxHeight: placement ? Math.max(120, placement.maxHeight) : undefined }} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-        {loading && items.length === 0 ? <div className="px-5 py-10 text-center text-sm text-zinc-400">Loading notifications...</div> : error && items.length === 0 ? <div className="px-5 py-10 text-center text-sm text-zinc-300">{error}</div> : items.length === 0 ? <div className="px-5 py-10 text-center"><p className="text-sm text-zinc-300">No recent notifications</p><p className="mt-1 text-xs text-zinc-500">Older notifications remain in your notification history.</p></div> : items.map((item) => {
-          const unread = !item.read_at;
-          const invitation = item.kind === "studio_invitation" ? item.href?.match(/^\/my-team\?invite=([0-9a-f-]{36})$/i)?.[1] : undefined;
-          return <div key={item.id} className={`group flex gap-3 border-b border-white/[0.06] px-4 py-3.5 last:border-b-0 ${unread ? "bg-[#77f29b]/[0.035]" : ""}`}>
-            {unread ? <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#77f29b]"/> : <span className="w-2 shrink-0"/>}
-            <div className="min-w-0 flex-1"><button type="button" onClick={() => void openItem(item)} className="w-full text-left"><div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:justify-between sm:gap-3"><p className={`min-w-0 break-words [overflow-wrap:anywhere] text-sm ${unread ? "font-semibold text-white" : "font-medium text-zinc-300"}`}>{item.title}</p><span className="shrink-0 text-[11px] text-zinc-600">{timeAgo(item.created_at)}</span></div><p className="mt-1 break-words [overflow-wrap:anywhere] text-xs leading-5 text-zinc-400">{item.message}</p></button>
-            {invitation&&<div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" disabled={responding} className="rounded border border-emerald-300/30 px-2 py-1 text-xs text-emerald-200 focus-visible:outline-2 disabled:opacity-50" onClick={()=>void respond(invitation,"accept")}>Accept</button>
-              <button type="button" disabled={responding} className="rounded border border-white/20 px-2 py-1 text-xs focus-visible:outline-2 disabled:opacity-50" onClick={()=>void respond(invitation,"decline")}>Decline</button>
-            </div>}</div>
-            <button type="button" aria-label={`Dismiss ${item.title}`} title="Delete notification" onClick={() => void dismiss(item)} className="shrink-0 self-start rounded px-2 py-2 text-lg leading-none text-zinc-600 hover:bg-white/[0.06] hover:text-white">×</button>
-          </div>;
-        })}
-      </div>
-      {invitationError&&<p role="alert" className="px-4 py-2 text-xs text-amber-200">{invitationError}</p>}
-      <a href="/notifications" className="block border-t border-white/[0.08] px-4 py-3 text-center text-xs font-semibold text-[#77f29b] transition hover:bg-white/[0.03] hover:text-[#9af8b4]">View all notifications</a>
-    </div>}
-  </div>;
+    </div>
+    </div>
+    {notificationPanel}
+  </>;
 }
-
-export const __bellPlacementForTest = { computePlacement };
