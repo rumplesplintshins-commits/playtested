@@ -1188,10 +1188,10 @@ function ResultsDashboard({
                 {score(averagePerformance)}
               </p>
             </div>
-            <div className="grid min-w-[190px] max-w-[280px] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-xl border border-red-300/15 bg-red-300/[0.025] px-3 py-2.5">
+            <div className="grid w-full min-w-0 max-w-none flex-[1_1_100%] grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-xl border border-red-300/15 bg-red-300/[0.025] px-3 py-2.5 sm:w-auto sm:min-w-[220px] sm:max-w-[280px] sm:flex-none">
               <p className="col-span-2 text-xs text-zinc-500">Bugs &amp; Technical Issues</p>
               <p className="text-lg font-semibold text-red-200">{bugReportCount}</p>
-              <p className="min-w-0 text-[11px] leading-4 text-zinc-500">
+              <p className="min-w-0 break-normal text-[11px] leading-4 text-zinc-500 [overflow-wrap:normal]">
                 {totalResponses === 0
                   ? "No feedback yet"
                   : `${bugReportCount} of ${totalResponses} reports include issue notes`}
