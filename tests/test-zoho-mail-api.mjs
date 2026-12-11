@@ -6,7 +6,7 @@ const env = {
   ZOHO_CPAAS_FROM_EMAIL: "support@playtested.co.uk",
   ZOHO_CPAAS_FROM_NAME: "Playtested Support",
 };
-const idempotencyKey = "10000000-0000-0000-0000-000000000001";
+const idempotencyKey = "10000000-0000-4000-8000-000000000001";
 
 const stableKey = createZohoIdempotencyKey("developer-feedback", "test-event-1");
 assert.match(stableKey, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
