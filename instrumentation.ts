@@ -4,4 +4,6 @@ export async function register() {
   startCampaignCompletionEmailWorker();
   const { startDeveloperFeedbackEmailWorker } = await import("./scripts/workers/developer-feedback-email-worker.mjs");
   startDeveloperFeedbackEmailWorker();
+  const { startGameApprovalEmailWorker } = await import("./scripts/workers/game-approval-email-worker.mjs");
+  startGameApprovalEmailWorker();
 }

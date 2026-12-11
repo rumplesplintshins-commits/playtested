@@ -31,6 +31,7 @@
     "test:reservations": "node tests/test-testing-policy.mjs --reservations-only && node tests/test-tester-reservation-reliability.mjs",
     "test:campaign-completion": "node tests/test-campaign-completion.mjs && node tests/test-campaign-completion-email.mjs",
     "test:developer-feedback-email": "node tests/test-developer-feedback-email.mjs",
+    "test:game-approval-email": "node tests/test-game-approval-email.mjs",
     "test:reservations:concurrency": "node tests/test-testing-policy.mjs --reservations-concurrency",
     "test:feedback-quality": "node tests/test-testing-policy.mjs --graded-quality",
     "test:feedback-quality:concurrency": "node tests/test-testing-policy.mjs --quality-concurrency",
