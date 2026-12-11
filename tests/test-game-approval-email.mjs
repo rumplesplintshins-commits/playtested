@@ -7,7 +7,7 @@ const row = {
   submission_id: "submission-1",
   developer_id: "developer-1",
   game_title: "The Lantern Below",
-  review_href: "/my-submissions",
+assert.match(html, /https:\/\/playtested\.co\.uk\/my-submissions/);
   attempt_token: "token-1",
   attempt_count: 1,
 };
