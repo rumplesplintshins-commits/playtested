@@ -6,6 +6,7 @@ import {
   validEmail,
 } from "../lib/campaign-completion-email.mjs";
 import { deliverOne } from "../scripts/workers/campaign-completion-email-worker.mjs";
+import { createZohoIdempotencyKey } from "../lib/zoho-mail-api.mjs";
 
 const TEST_RECIPIENT = "support.playtested@gmail.com";
 const developerEmail = "developer@example.test";
@@ -98,7 +99,7 @@ assert.equal(apiPayload.from.address, "support@playtested.co.uk");
 assert.equal(apiPayload.from.name, "Playtested Support");
 assert.equal(apiPayload.to[0].email_address.address, TEST_RECIPIENT);
 assert.equal(apiPayload.subject, COMPLETION_EMAIL_SUBJECT);
-assert.equal(apiPayload.idempotency_key, "campaign-completion:" + row.campaign_id);
+assert.equal(apiPayload.idempotency_key, createZohoIdempotencyKey("campaign-completion", row.campaign_id));
 assert.match(apiPayload.htmlbody, /15 December 2026 at 00:30 GMT/);
 assert.match(apiPayload.htmlbody, /https:\\/\\/playtested\\.co\\.uk\\/my-submissions\\?tab=games&amp;game=game-7&amp;campaign=c-1/);
 

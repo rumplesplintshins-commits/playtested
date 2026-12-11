@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { sendZohoCompletionEmail, validEmail } from "../../lib/campaign-completion-email.mjs";
+import { getTransactionalEmailProvider, hasTransactionalEmailProviderConfig } from "../../lib/transactional-email-api.mjs";
 
 const TEST_RECIPIENT = "support.playtested@gmail.com";
 
@@ -87,8 +88,8 @@ export function startCampaignCompletionEmailWorker() {
     console.warn("Campaign email worker TEST mode requires a local Supabase URL.");
     return;
   }
-  if (!process.env.ZOHO_CPAAS_API_KEY?.trim()) {
-    console.warn("Campaign email worker is waiting for Zoho CPaaS API configuration.");
+  if (!hasTransactionalEmailProviderConfig(process.env)) {
+    console.warn(`Campaign completion email worker is waiting for ${getTransactionalEmailProvider(process.env)} API configuration.`);
     return;
   }
   const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
