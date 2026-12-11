@@ -7,6 +7,9 @@ export const metadata = {
   referrer: "no-referrer",
 };
 
+// Email confirmation depends on a one-time token in request search params.
+export const instant = false;
+
 export default async function ConfirmEmailPage({
   searchParams,
 }: {
