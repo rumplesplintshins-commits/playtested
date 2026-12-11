@@ -91,7 +91,7 @@ const delivered = await sendZohoCompletionEmail({
 assert.deepEqual(delivered, { kind: "sent", providerMessageId: "zoho-cpaas-message-1" });
 assert.deepEqual(eligibilityDeveloper, [row.developer_id]);
 assert.equal(successfulApi.calls.length, 1);
-assert.equal(successfulApi.calls[0].url, "https://cpaas.zoho.eu/v1.1/email");
+assert.equal(successfulApi.calls[0].url, "https://cpaas.zoho.uk/v1.1/email");
 assert.equal(successfulApi.calls[0].options.headers.Authorization, "Zoho-enczapikey test-cpaas-agent-key");
 const apiPayload = JSON.parse(successfulApi.calls[0].options.body);
 assert.equal(apiPayload.from.address, "support@playtested.co.uk");
