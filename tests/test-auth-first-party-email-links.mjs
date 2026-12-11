@@ -41,7 +41,7 @@ assert.match(recoveryPage, /searchParams: Promise</);
 assert.match(recoveryPage, /tokenHash=\{params\.token_hash \|\| ""\}/);
 assert.match(passwordSettings, /initialRecoverySession\?:Session\|null/);
 assert.match(passwordSettings, /useRef<Session\|null>\(initialRecoverySession\)/);
-assert.match(passwordSettings, /useState\(initialRecoverySession\?\.user\?\.email\|\|""\)/);
+assert.match(passwordSettings, /useState\(initialRecoverySession\?\.user\.email\|\|""\)/);
 assert.match(passwordSettings, /event==="PASSWORD_RECOVERY"&&session/);
 
 const nodeRequire = createRequire(import.meta.url);
