@@ -71,7 +71,7 @@ export function startGameApprovalEmailWorker() {
   }
   const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   globalThis.__gameApprovalEmailWorker = true;
-  console.info(\`Game approval email worker started in \${mode} mode; polling every 300 seconds.\`);
+  console.info(`Game approval email worker started in ${mode} mode; polling every 300 seconds.`);
   let running = false;
   const tick = async () => {
     if (running) return;
