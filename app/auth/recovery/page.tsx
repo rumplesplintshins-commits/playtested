@@ -6,6 +6,15 @@ export const metadata = {
   referrer: "no-referrer",
 };
 
-export default function AuthRecoveryPage() {
-  return <RecoveryLinkHandler />;
+export default async function AuthRecoveryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ token_hash?: string }>;
+}) {
+  const params = await searchParams;
+  return (
+    <main className="mx-auto min-h-screen max-w-lg px-5 py-12">
+      <RecoveryLinkHandler tokenHash={params.token_hash || ""} />
+    </main>
+  );
 }
