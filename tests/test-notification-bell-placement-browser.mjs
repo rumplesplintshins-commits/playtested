@@ -22,9 +22,13 @@ try{
  const panel=page.getByRole('region',{name:'Notifications'});
  await expect(panel).toBeVisible();
  const panelSurface=await panel.evaluate(node=>({background:getComputedStyle(node).backgroundColor,opacity:getComputedStyle(node).opacity,backdrop:getComputedStyle(node).backdropFilter}));
- assert.equal(panelSurface.background,"rgb(17, 21, 18)","Notification panel uses a solid dark surface");
+ assert.equal(panelSurface.background,"rgb(11, 16, 13)","Notification panel uses a solid dark surface");
  assert.equal(panelSurface.opacity,"1","Notification panel is fully opaque");
  assert.equal(panelSurface.backdrop,"none","Notification panel does not blur or blend with content behind it");
+ const portalRoot=await panel.evaluate(node=>node.parentElement===document.body);
+ assert.equal(portalRoot,true,"Notification panel is portalled outside the header stacking context");
+ const headerSurface=await panel.locator("div").first().evaluate(node=>getComputedStyle(node).backgroundColor);
+ assert.equal(headerSurface,"rgb(11, 16, 13)","Notification header has an opaque background");
  // Desktop: the panel sits under the bell, right aligned and inside the margin.
  const box=await panel.evaluate(node=>{const r=node.getBoundingClientRect();return{left:r.left,top:r.top,width:r.width,right:r.right};});
  const buttonBox=await bell.evaluate(node=>({bottom:node.getBoundingClientRect().bottom,right:node.getBoundingClientRect().right}));
