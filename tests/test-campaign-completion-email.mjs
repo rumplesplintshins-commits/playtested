@@ -16,9 +16,9 @@ const row = {
   attempt_token: "token-1", attempt_count: 1,
 };
 const env = {
-  ZOHO_OAUTH_CLIENT_ID: "client-id",
-  ZOHO_OAUTH_CLIENT_SECRET: "client-secret",
-  ZOHO_OAUTH_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
+  ZOHO_CPAAS_API_KEY: "test-cpaas-agent-key",
+  ZOHO_CPAAS_FROM_EMAIL: "support@playtested.co.uk",
+  ZOHO_CPAAS_FROM_NAME: "Playtested Support",
   CAMPAIGN_COMPLETION_EMAIL_MODE: "test",
   CAMPAIGN_COMPLETION_TEST_RECIPIENT: TEST_RECIPIENT,
   NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
@@ -63,84 +63,57 @@ const summerHtml = completionEmailHtml({
 assert.match(summerHtml, /15 July 2026 at 01:30 BST/);
 assert.match(completionEmailHtml({ campaignTitle: "Test", reviewUrl: "https://playtested.co.uk/my-submissions", nextLaunchAt: null }), /You can launch another Tester Hub campaign now/);
 
-function mailClient(connection = {
-  account_id: "123456789", email_address: "support@playtested.co.uk",
-  refresh_token_ciphertext: "cipher", refresh_token_iv: "iv", refresh_token_tag: "tag",
-}) {
-  return { from: table => {
-    assert.equal(table, "zoho_mail_connections");
-    return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: connection, error: null }) }) }) };
-  } };
-}
-function jsonResponse(body, status = 200) {
+function jsonResponse(body, status = 201) {
   return { ok: status >= 200 && status < 300, status, json: async () => body };
 }
 function apiFetchSequence(mailResponse = jsonResponse({
-  status: { code: 200 }, data: { messageId: "zoho-message-1" },
+  data: [{ code: "EM_104", message: "OK" }],
+  message: "OK",
+  request_id: "zoho-cpaas-message-1",
 })) {
   const calls = [];
   const fetchImpl = async (url, options) => {
     calls.push({ url: String(url), options });
-    if (calls.length === 1) return jsonResponse({ access_token: "fresh-access-token" });
     return mailResponse;
   };
   return { calls, fetchImpl };
 }
-const decryptableClient = mailClient();
-let eligibilityDeveloper;
-const { calls, fetchImpl } = apiFetchSequence();
-const sent = await sendZohoCompletionEmail({
-  env, row, recipient: TEST_RECIPIENT, client: decryptableClient, fetchImpl,
+
+const eligibilityDeveloper = [];
+const successfulApi = apiFetchSequence();
+const delivered = await sendZohoCompletionEmail({
+  env, row, recipient: TEST_RECIPIENT, fetchImpl: successfulApi.fetchImpl,
   getNextLaunchAt: async developerId => {
-    eligibilityDeveloper = developerId;
+    eligibilityDeveloper.push(developerId);
     return "2026-12-15T00:30:00.000Z";
   },
 });
-// The helper decrypts the persisted token. Supply a deterministic valid encrypted token below.
-assert.equal(sent.kind, "failed", "invalid encrypted test fixture is rejected without sending");
-assert.equal(eligibilityDeveloper, row.developer_id);
-assert.equal(calls.length, 0, "invalid encrypted token prevents outbound requests");
-
-import { createCipheriv, randomBytes } from "node:crypto";
-const key = Buffer.from(env.ZOHO_OAUTH_ENCRYPTION_KEY, "base64");
-const iv = randomBytes(12);
-const cipher = createCipheriv("aes-256-gcm", key, iv);
-const ciphertext = Buffer.concat([cipher.update("refresh-token", "utf8"), cipher.final()]);
-const validClient = mailClient({
-  account_id: "123456789", email_address: "support@playtested.co.uk",
-  refresh_token_ciphertext: ciphertext.toString("base64"),
-  refresh_token_iv: iv.toString("base64"),
-  refresh_token_tag: cipher.getAuthTag().toString("base64"),
-});
-const successfulApi = apiFetchSequence();
-const delivered = await sendZohoCompletionEmail({
-  env, row, recipient: TEST_RECIPIENT, client: validClient, fetchImpl: successfulApi.fetchImpl,
-  getNextLaunchAt: async () => "2026-12-15T00:30:00.000Z",
-});
-assert.deepEqual(delivered, { kind: "sent", providerMessageId: "zoho-message-1" });
-assert.equal(successfulApi.calls.length, 2);
-assert.equal(successfulApi.calls[0].url, "https://accounts.zoho.uk/oauth/v2/token");
-assert.match(successfulApi.calls[0].options.body.toString(), /grant_type=refresh_token/);
-assert.equal(successfulApi.calls[1].url, "https://mail.zoho.uk/api/accounts/123456789/messages");
-assert.equal(successfulApi.calls[1].options.headers.Authorization, "Zoho-oauthtoken fresh-access-token");
-const apiPayload = JSON.parse(successfulApi.calls[1].options.body);
-assert.equal(apiPayload.fromAddress, "Playtested <support@playtested.co.uk>");
-assert.equal(apiPayload.toAddress, TEST_RECIPIENT);
+assert.deepEqual(delivered, { kind: "sent", providerMessageId: "zoho-cpaas-message-1" });
+assert.deepEqual(eligibilityDeveloper, [row.developer_id]);
+assert.equal(successfulApi.calls.length, 1);
+assert.equal(successfulApi.calls[0].url, "https://cpaas.zoho.eu/v1.1/email");
+assert.equal(successfulApi.calls[0].options.headers.Authorization, "Zoho-enczapikey test-cpaas-agent-key");
+const apiPayload = JSON.parse(successfulApi.calls[0].options.body);
+assert.equal(apiPayload.from.address, "support@playtested.co.uk");
+assert.equal(apiPayload.from.name, "Playtested Support");
+assert.equal(apiPayload.to[0].email_address.address, TEST_RECIPIENT);
 assert.equal(apiPayload.subject, COMPLETION_EMAIL_SUBJECT);
-assert.equal(apiPayload.mailFormat, "html");
-assert.match(apiPayload.content, /15 December 2026 at 00:30 GMT/);
-assert.match(apiPayload.content, /https:\/\/playtested\.co\.uk\/my-submissions\?tab=games&amp;game=game-7&amp;campaign=c-1/);
+assert.equal(apiPayload.idempotency_key, "campaign-completion:" + row.campaign_id);
+assert.match(apiPayload.htmlbody, /15 December 2026 at 00:30 GMT/);
+assert.match(apiPayload.htmlbody, /https:\\/\\/playtested\\.co\\.uk\\/my-submissions\\?tab=games&amp;game=game-7&amp;campaign=c-1/);
 
 let noSendCalls = 0;
-const noConnection = await sendZohoCompletionEmail({
-  env, row, recipient: TEST_RECIPIENT, client: mailClient(null), getNextLaunchAt: async () => null,
+const noCpaasConfiguration = await sendZohoCompletionEmail({
+  env: { PLAYTESTED_SITE_URL: "https://playtested.co.uk" }, row, recipient: TEST_RECIPIENT,
+  getNextLaunchAt: async () => null,
   fetchImpl: async () => { noSendCalls++; throw new Error("must not fetch"); },
 });
-assert.equal(noConnection.kind, "retry");
+assert.equal(noCpaasConfiguration.kind, "failed");
+assert.match(noCpaasConfiguration.error, /Zoho CPaaS is not configured/);
 assert.equal(noSendCalls, 0);
 
 const failedEligibility = await sendZohoCompletionEmail({
-  env, row, recipient: TEST_RECIPIENT, client: validClient,
+  env, row, recipient: TEST_RECIPIENT,
   getNextLaunchAt: async () => { throw new Error("database unavailable"); },
   fetchImpl: async () => { noSendCalls++; },
 });
@@ -148,11 +121,8 @@ assert.deepEqual(failedEligibility, { kind: "retry", error: "Campaign launch eli
 assert.equal(noSendCalls, 0);
 
 const ambiguousApi = await sendZohoCompletionEmail({
-  env, row, recipient: TEST_RECIPIENT, client: validClient, getNextLaunchAt: async () => null,
-  fetchImpl: async url => {
-    if (String(url).includes("oauth")) return jsonResponse({ access_token: "fresh" });
-    throw new Error("socket closed after POST");
-  },
+  env, row, recipient: TEST_RECIPIENT, getNextLaunchAt: async () => null,
+  fetchImpl: async () => { throw new Error("socket closed after POST"); },
 });
 assert.equal(ambiguousApi.kind, "unknown", "an interrupted send request is never automatically retried");
 
