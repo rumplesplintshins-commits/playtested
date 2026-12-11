@@ -279,7 +279,7 @@ export default function NotificationBell() {
           >
             {loading && items.length === 0 ? <div className="bg-[#0f1511] px-5 py-10 text-center text-sm text-zinc-300">Loading notifications...</div> : error && items.length === 0 ? <div className="bg-[#0f1511] px-5 py-10 text-center text-sm text-zinc-300">{error}</div> : items.length === 0 ? <div className="bg-[#0f1511] px-5 py-10 text-center"><p className="text-sm text-zinc-200">No recent notifications</p><p className="mt-1 text-xs text-zinc-400">Older notifications remain in your notification history.</p></div> : items.map((item) => {
               const unread = !item.read_at;
-              const invitation = item.kind === "studio_invitation" ? item.href?.match(/^\\/my-team\\?invite=([0-9a-f-]{36})$/i)?.[1] : undefined;
+              const invitation = item.kind === "studio_invitation" ? item.href?.match(/^\/my-team\?invite=([0-9a-f-]{36})$/i)?.[1] : undefined;
               return <div
                 key={item.id}
                 style={{ backgroundColor: unread ? "#142018" : "#0f1511" }}
@@ -308,7 +308,6 @@ export default function NotificationBell() {
       <BellIcon/>
       {unreadTotal > 0 && <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#77f29b] px-1 text-[10px] font-bold leading-none text-[#09100b] ring-2 ring-[#0e110f]">{unreadTotal > 9 ? "9+" : unreadTotal}</span>}
     </button>
-    </div>
     </div>
     {notificationPanel}
   </>;
