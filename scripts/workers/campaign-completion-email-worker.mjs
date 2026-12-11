@@ -87,8 +87,8 @@ export function startCampaignCompletionEmailWorker() {
     console.warn("Campaign email worker TEST mode requires a local Supabase URL.");
     return;
   }
-  if (["ZOHO_OAUTH_CLIENT_ID", "ZOHO_OAUTH_CLIENT_SECRET", "ZOHO_OAUTH_ENCRYPTION_KEY"].some(name => !process.env[name]?.trim())) {
-    console.warn("Campaign email worker is waiting for Zoho Mail API configuration.");
+  if (!process.env.ZOHO_CPAAS_API_KEY?.trim()) {
+    console.warn("Campaign email worker is waiting for Zoho CPaaS API configuration.");
     return;
   }
   const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
