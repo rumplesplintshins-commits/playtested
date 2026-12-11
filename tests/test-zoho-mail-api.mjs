@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { sendZohoMailApi } from "../lib/zoho-mail-api.mjs";
+import { createZohoIdempotencyKey, sendZohoMailApi } from "../lib/zoho-mail-api.mjs";
 
 const env = {
   ZOHO_CPAAS_API_KEY: "test-cpaas-agent-key",
@@ -7,6 +7,12 @@ const env = {
   ZOHO_CPAAS_FROM_NAME: "Playtested Support",
 };
 const idempotencyKey = "10000000-0000-0000-0000-000000000001";
+
+const stableKey = createZohoIdempotencyKey("developer-feedback", "test-event-1");
+assert.match(stableKey, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+assert.equal(stableKey, createZohoIdempotencyKey("developer-feedback", "test-event-1"));
+assert.notEqual(stableKey, createZohoIdempotencyKey("campaign-completion", "test-event-1"));
+assert.notEqual(stableKey, createZohoIdempotencyKey("developer-feedback", "test-event-2"));
 
 function jsonResponse(payload, status = 201) {
   return new Response(JSON.stringify(payload), {
