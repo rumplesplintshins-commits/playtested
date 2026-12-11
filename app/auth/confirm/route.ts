@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const tokenHash = url.searchParams.get("token_hash");
   const rawType = url.searchParams.get("type");
-  const type: EmailOtpType | null = rawType === "email" ? "email" : null;
+  const type: EmailOtpType | null = rawType === "signup" || rawType === "email" ? rawType : null;
   const next = getSafeDestination(url.searchParams.get("next"), url.origin);
 
   if (!tokenHash || !type) {
