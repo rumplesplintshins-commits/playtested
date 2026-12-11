@@ -20,8 +20,8 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const tokenHash = url.searchParams.get("token_hash");
   const rawType = url.searchParams.get("type");
-  const type: EmailOtpType | null = rawType === "signup" || rawType === "email" ? rawType : null;
-  const next = getSafeDestination(url.searchParams.get("redirect_to") || url.searchParams.get("next"), url.origin);
+  const type: EmailOtpType | null = rawType === "email" ? "email" : null;
+  const next = getSafeDestination(url.searchParams.get("next"), url.origin);
 
   if (!tokenHash || !type) {
     return NextResponse.redirect(new URL(confirmationFailurePath(next), url.origin));
