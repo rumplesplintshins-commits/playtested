@@ -14,7 +14,8 @@ assert.notEqual(metricsEnd, -1, "Feedback metrics section should have a clear en
 const metrics = source.slice(metricsStart, metricsEnd);
 
 assert.equal((metrics.match(/min-w-\[112px\]/g) || []).length, 2, "Gameplay and Performance should be compact, consistently sized cards.");
-assert(metrics.includes("min-w-[190px] max-w-[280px]"), "Technical issues should be a compact card, not a full-width panel.");
+assert(metrics.includes("grid min-w-[190px] max-w-[280px] grid-cols-[auto_minmax(0,1fr)]"), "Technical issues should use a two-column layout that protects the explanatory text.");
+assert(metrics.includes("col-span-2 inline-flex min-h-8 w-fit"), "The bug-report action should sit on its own row instead of squeezing the explanatory text.");
 assert(metrics.includes("View bug reports"), "The bug-report action must remain available.");
 
 assert(source.includes("const allBuilds = [currentPlaytest, ...historicalBuilds]"), "Current build must always be first.");
