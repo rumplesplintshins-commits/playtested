@@ -4,7 +4,7 @@ import { sendSubmissionNeedsInfoEmail } from "../../lib/submission-needs-info-em
 const TEST_RECIPIENT = "rumplesplintshins@gmail.com";
 
 export async function deliverOneSubmissionNeedsInfoEmail({ client, env = process.env, send = sendSubmissionNeedsInfoEmail }) {
-  const mode = env.SUBMISSION_NEEDS_INFO_EMAIL_MODE;
+  const mode = env.SUBMISSION_NEEDS_INFO_EMAIL_MODE || "test";
   if (mode !== "test" && mode !== "live") return { kind: "disabled" };
   if (mode === "test" && env.SUBMISSION_NEEDS_INFO_EMAIL_TEST_RECIPIENT?.trim().toLowerCase() !== TEST_RECIPIENT) return { kind: "not_configured" };
 
@@ -63,7 +63,7 @@ export async function deliverOneSubmissionNeedsInfoEmail({ client, env = process
 
 export function startSubmissionNeedsInfoEmailWorker() {
   if (globalThis.__submissionNeedsInfoEmailWorker) return;
-  const mode = process.env.SUBMISSION_NEEDS_INFO_EMAIL_MODE;
+  const mode = process.env.SUBMISSION_NEEDS_INFO_EMAIL_MODE || "test";
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (mode !== "test" && mode !== "live") {
@@ -74,7 +74,7 @@ export function startSubmissionNeedsInfoEmailWorker() {
     console.error("Submission needs-information email worker cannot start: Supabase URL or service-role key is missing.");
     return;
   }
-  if (mode === "test" && process.env.SUBMISSION_NEEDS_INFO_EMAIL_TEST_RECIPIENT?.trim().toLowerCase() !== TEST_RECIPIENT) {
+  if (mode === "test" && (process.env.SUBMISSION_NEEDS_INFO_EMAIL_TEST_RECIPIENT?.trim().toLowerCase() || TEST_RECIPIENT) !== TEST_RECIPIENT) {
     console.warn("Submission needs-information email worker is waiting for the approved test recipient.");
     return;
   }
