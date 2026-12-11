@@ -3,18 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase";
-import { getSafeNextPath } from "@/lib/auth-navigation";
-
-function safePostConfirmationPath(value: string | null): string {
-  if (!value) return "/";
-  try {
-    const redirect = new URL(value);
-    if (redirect.origin !== window.location.origin || redirect.pathname !== "/auth/callback") return "/";
-    return getSafeNextPath(redirect.searchParams.get("next"));
-  } catch {
-    return "/";
-  }
-}
+import { getSafeConfirmationDestination } from "@/lib/auth-navigation";
 
 export default function ConfirmLinkHandler() {
   const [tokenHash, setTokenHash] = useState("");
@@ -22,11 +11,12 @@ export default function ConfirmLinkHandler() {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const submitting = useRef(false);
 
   useEffect(() => {
     const url = new URL(window.location.href);
     setTokenHash(url.searchParams.get("token_hash") || "");
-    setNextPath(safePostConfirmationPath(url.searchParams.get("redirect_to")));
+    setNextPath(getSafeConfirmationDestination(url.searchParams.get("redirect_to"), url.origin));
 
     // Keep the one-time token out of the visible address bar and browser history.
     window.history.replaceState(null, "", "/auth/confirm-link");
@@ -34,7 +24,8 @@ export default function ConfirmLinkHandler() {
   }, []);
 
   async function confirmEmail() {
-    if (!ready || !tokenHash || busy) return;
+    if (!ready || !tokenHash || busy || submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setError("");
 
@@ -47,6 +38,7 @@ export default function ConfirmLinkHandler() {
 
       if (verificationError || !data.user) {
         setError("This confirmation link is invalid, expired or already used. Request a fresh confirmation email and open the newest link.");
+        submitting.current = false;
         setBusy(false);
         return;
       }
@@ -59,6 +51,7 @@ export default function ConfirmLinkHandler() {
       window.location.replace(nextPath);
     } catch {
       setError("We couldn't confirm your email right now. Please try again or request a fresh confirmation email.");
+      submitting.current = false;
       setBusy(false);
     }
   }
