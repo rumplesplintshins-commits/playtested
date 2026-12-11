@@ -7,7 +7,7 @@ const row = {
   submission_id: "submission-1",
   developer_id: "developer-1",
   game_title: "The Lantern Below",
-assert.match(html, /https:\/\/playtested\.co\.uk\/my-submissions/);
+  review_href: "/my-submissions",
   attempt_token: "token-1",
   attempt_count: 1,
 };
@@ -27,7 +27,7 @@ assert.match(html, /one-time transactional email/);
 assert.match(html, /not a newsletter/);
 assert.match(html, /does not subscribe you to marketing emails/);
 assert.match(html, /submission or playtest on Playtested/);
-assert.match(html, /https:\\/\\/playtested\\.co\\.uk\\/my-submissions/);
+assert.match(html, /https:\/\/playtested\.co\.uk\/my-submissions/);
 
 let recipient, finish;
 const client = { rpc: async (name, args) => {
