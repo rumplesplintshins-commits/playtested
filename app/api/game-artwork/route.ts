@@ -10,7 +10,9 @@ const ALLOWED_IMAGE_TYPES = new Set(["image/webp", "image/png", "image/jpeg", "i
 export async function GET(request: NextRequest) {
   const objectPath = request.nextUrl.searchParams.get("path")?.trim() ?? "";
   const [owner, filename, extra] = objectPath.split("/");
-  if (extra !== undefined || !OWNER_ID.test(owner ?? "") || !FILE_NAME.test(filename ?? "") || filename.includes("..")) {
+  const ownerId = owner ?? "";
+  const objectFilename = filename ?? "";
+  if (extra !== undefined || !OWNER_ID.test(ownerId) || !FILE_NAME.test(objectFilename) || objectFilename.includes("..")) {
     return new Response("Invalid artwork path.", { status: 400, headers: { "Cache-Control": "no-store" } });
   }
 
@@ -23,7 +25,7 @@ export async function GET(request: NextRequest) {
   }
 
   const assetUrl = new URL(
-    `/storage/v1/object/public/game-thumbnails/${encodeURIComponent(owner)}/${encodeURIComponent(filename)}`,
+    `/storage/v1/object/public/game-thumbnails/${encodeURIComponent(ownerId)}/${encodeURIComponent(objectFilename)}`,
     backend.origin
   );
 
