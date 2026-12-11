@@ -7,6 +7,9 @@ const backend=new URL(process.env.NEXT_PUBLIC_SUPABASE_URL);
 const uid='10000000-0000-0000-0000-000000000001';
 const campaign='20000000-0000-0000-0000-000000000001';
 const test='cf92325c-2378-4c41-a0fc-8f09794b0806';
+const activityImageUrl=new URL('/storage/v1/object/public/game-thumbnails/10000000-0000-0000-0000-000000000001/history-fixture.webp',backend);
+activityImageUrl.protocol='https:';
+const activitySvg='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><rect width="640" height="320" fill="#153426"/><text x="24" y="170" fill="#77f29b" font-size="32">Playtested artwork test</text></svg>';
 const user={id:uid,aud:'authenticated',role:'authenticated',email:'fixture@example.test',app_metadata:{provider:'email'},user_metadata:{},created_at:'2026-01-01T00:00:00Z'};
 const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
 const token=`${encode({alg:'HS256',typ:'JWT'})}.${encode({sub:uid,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})}.fixture-signature`;
@@ -48,7 +51,7 @@ try{
       else if(url.pathname.endsWith('/tester_availability_preferences'))data=[];
       else if(url.pathname.endsWith('/account_pc_specs'))data={specs:null};
       else if(url.pathname.endsWith('/get_my_steam_access_key'))data=null;
-     else if(url.pathname.endsWith('/get_my_testing_activity_media'))data=[];
+     else if(url.pathname.endsWith('/get_my_testing_activity_media'))data=claim?.status==='reviewed'?[{test_id:test,title:'Browser fixture',developer_name:'Fixture developer',image_url:activityImageUrl.href}]:[];
       else if(url.pathname.endsWith('/get_my_private_playtest_evidence'))data=[{document_url:'https://docs.google.com/document/d/LOCAL_DOC_TEST/edit',recording_url:'https://drive.google.com/file/d/LOCAL_VIDEO_TEST/view'}];
      else if(url.pathname.endsWith('/submit_community_game_test_with_evidence')){
         submittedPayloads.push(req.postDataJSON()||{});
@@ -67,7 +70,14 @@ try{
      } else throw new Error(`Unmocked Supabase path: ${url.pathname}`);
      return route.fulfill({status,headers,json:data});
    }
-   if(url.origin===new URL(origin).origin){const headers={...req.headers()};delete headers.cookie;return route.continue({headers});}
+   if(url.host===backend.host&&url.pathname.startsWith('/storage/v1/object/public/game-thumbnails/'))return route.abort();
+   if(url.origin===new URL(origin).origin){
+     if(url.pathname==='/api/game-artwork'){
+       assert.equal(url.searchParams.get('path'),'10000000-0000-0000-0000-000000000001/history-fixture.webp','Artwork fallback requests only the validated public thumbnail path');
+       return route.fulfill({status:200,contentType:'image/svg+xml',body:activitySvg});
+     }
+     const headers={...req.headers()};delete headers.cookie;return route.continue({headers});
+   }
    return route.abort();
  });
  const page=await context.newPage();
@@ -190,6 +200,11 @@ try{
  claim={...claim,status:'reviewed',review_outcome:'accepted',xp_awarded:true,base_xp_amount:60,quality_rubric_version:2,feedback_quality_score:60,review_reason:'Approved',submitted_at:new Date().toISOString(),hours_played:1,overall_score:8,gameplay_score:7,performance_score:6,continue_playing:'definitely',recommend_game:'probably_not',enjoyed_most:'Great movement',frustrations:'Slow menu',bugs_found:'Missing audio cue',biggest_improvement:'Improve tutorial',feedback:'More levels',feedback_edit_count:0};reviewEvents=[{id:1,test_id:test,kind:'accepted',reason:'Approved',xp_delta:60,rubric_version:2,quality_score:60,actual_xp_award:60}];await page.reload();
  const history=page.locator('#testing-activity-'+test);
  await expect(history).toBeVisible();await expect(history.getByText('Overall: 8/10',{exact:true})).toBeVisible();
+  const historyArtwork=history.locator('img');
+  await expect(historyArtwork).toBeVisible();
+  await expect(historyArtwork).toHaveAttribute('src',/\\/api\\/game-artwork\\?path=/);
+  await expect.poll(()=>historyArtwork.evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
+  await expect(history.getByText('Artwork unavailable',{exact:true})).toHaveCount(0);
  await expect(history.getByText(/Submitted .*\d{1,2}:\d{2}/)).toBeVisible();await expect(history.getByText('Time played: 1 hours',{exact:true})).toBeVisible();
  await expect(history.getByText(/Not yet rated|Waiting|Not useful|Admin reason:|Quality review reason:/i)).toHaveCount(0);
  await history.locator('h3').click();await expect(history.getByRole('button',{name:'Collapse testing history'})).toHaveAttribute('aria-expanded','true');
