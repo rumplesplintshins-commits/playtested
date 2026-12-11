@@ -7,6 +7,9 @@ export const metadata = {
   referrer: "no-referrer",
 };
 
+// Password recovery depends on a one-time token in request search params.
+export const instant = false;
+
 export default async function AuthRecoveryPage({
   searchParams,
 }: {
