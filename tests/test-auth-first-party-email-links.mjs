@@ -25,6 +25,8 @@ assert.match(confirmHandler, /onClick=\{\(\) => void confirmEmail\(\)\}/);
 assert.match(confirmHandler, /submitting\.current/);
 assert.match(confirmHandler, /record_streamer_signup/);
 assert.match(confirmHandler, /getSafeConfirmationDestination/);
+assert.match(confirmPage, /searchParams: Promise</);
+assert.match(confirmPage, /tokenHash=\{params\.token_hash \|\| ""\}/);
 assert.match(confirmHandler, /history\.replaceState\(null, "", "\/auth\/confirm-link"\)/);
 assert.match(confirmPage, /referrer: "no-referrer"/);
 
@@ -35,6 +37,8 @@ assert.match(recoveryHandler, /onClick=\{\(\) => void continueToReset\(\)\}/);
 assert.match(recoveryHandler, /<PasswordSettings mode="reset" initialRecoverySession=\{session\} \/>/);
 assert.match(recoveryHandler, /history\.replaceState\(null, "", "\/auth\/recovery"\)/);
 assert.match(recoveryPage, /referrer: "no-referrer"/);
+assert.match(recoveryPage, /searchParams: Promise</);
+assert.match(recoveryPage, /tokenHash=\{params\.token_hash \|\| ""\}/);
 assert.match(passwordSettings, /initialRecoverySession\?:Session\|null/);
 assert.match(passwordSettings, /recovery\.current=initialRecoverySession/);
 assert.match(passwordSettings, /event==="PASSWORD_RECOVERY"&&session/);
