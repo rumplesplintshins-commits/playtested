@@ -6,6 +6,11 @@ export const metadata = {
   referrer: "no-referrer",
 };
 
-export default function ConfirmEmailPage() {
-  return <ConfirmLinkHandler />;
+export default async function ConfirmEmailPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ token_hash?: string; redirect_to?: string }>;
+}) {
+  const params = await searchParams;
+  return <ConfirmLinkHandler tokenHash={params.token_hash || ""} redirectTo={params.redirect_to || null} />;
 }
