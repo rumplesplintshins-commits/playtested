@@ -1,34 +1,30 @@
 "use client";
-import {useEffect,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import {activityArtworkProxy,safeActivityImage} from '@/lib/testing-activity';
 import DeveloperUsefulnessBadge from './DeveloperUsefulnessBadge';
 
-export default function TestingActivityHeader({title,developer,image,usefulness,status,usefulOnly=false}:{title:string;developer?:string|null;image?:string|null;usefulness?:string|null;status:string;usefulOnly?:boolean}){
- const [failed,setFailed]=useState<string|null>(null);
- const [useProxy,setUseProxy]=useState(false);
+export default function TestingActivityHeader({title,developer,image,fallbackImage,usefulness,status,usefulOnly=false}:{title:string;developer?:string|null;image?:string|null;fallbackImage?:string|null;usefulness?:string|null;status:string;usefulOnly?:boolean}){
+ const [attemptIndex,setAttemptIndex]=useState(0);
  const src=safeActivityImage(image);
  const proxySrc=activityArtworkProxy(image);
- const displaySrc=useProxy&&proxySrc?proxySrc:src;
+ const fallbackSrc=safeActivityImage(fallbackImage);
+ const fallbackProxySrc=activityArtworkProxy(fallbackImage);
+ const candidates=useMemo(()=>Array.from(new Set([src,proxySrc,fallbackSrc,fallbackProxySrc].filter((value):value is string=>Boolean(value)))),[src,proxySrc,fallbackSrc,fallbackProxySrc]);
 
- useEffect(()=>{
-  setFailed(null);
-  setUseProxy(false);
- },[src,proxySrc]);
+ useEffect(()=>{setAttemptIndex(0);},[src,proxySrc,fallbackSrc,fallbackProxySrc]);
 
+ const displaySrc=candidates[attemptIndex]??null;
  return <div className="flex min-w-0 flex-col gap-3 sm:flex-row">
   <div className="w-28 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/20">
-   {displaySrc&&failed!==displaySrc
+   {displaySrc
     ?<img
+      key={displaySrc}
       src={displaySrc}
       alt=""
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
-      onLoad={()=>setFailed(null)}
-      onError={()=>{
-       if(!useProxy&&proxySrc){setUseProxy(true);return;}
-       setFailed(displaySrc);
-      }}
+      onError={()=>setAttemptIndex(index=>Math.min(index+1,candidates.length))}
       className="aspect-video w-full object-contain"
      />
     :<span className="flex aspect-video items-center justify-center px-2 text-center text-xs text-zinc-500">Artwork unavailable</span>}
