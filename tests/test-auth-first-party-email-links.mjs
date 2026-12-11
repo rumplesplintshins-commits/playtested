@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import ts from "typescript";
+import { createRequire } from "node:module";
+const nodeRequire = createRequire(import.meta.url);
 
 const confirmation = fs.readFileSync("supabase/templates/confirmation.html", "utf8");
 const recovery = fs.readFileSync("supabase/templates/recovery.html", "utf8");
@@ -32,7 +34,7 @@ const navigation = (() => {
   const source = fs.readFileSync("lib/auth-navigation.ts", "utf8");
   new Function("exports", "require", ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText)(exports, require);
+  }).outputText)(exports, nodeRequire);
   return exports;
 })();
 const require = (name) => {
