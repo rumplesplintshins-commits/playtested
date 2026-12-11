@@ -76,8 +76,9 @@ const textOnly = await sendZohoMailApi({
 assert.equal(textOnly.kind, "sent");
 
 const duplicate = await scenario(jsonResponse({
-  message: "error",
-  data: { error_code: "TM_7001", message: "Duplicate idempotency key found" },
+  code: "TM_7001",
+  details: [{ code: "SM_158", message: "Duplicate idempotency key found." }],
+  message: "Request Denied",
 }, 400));
 assert.equal(duplicate.result.kind, "sent");
 assert.equal(duplicate.result.providerMessageId, "duplicate-idempotency:" + idempotencyKey);
