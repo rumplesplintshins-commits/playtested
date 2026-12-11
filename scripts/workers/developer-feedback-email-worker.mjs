@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { sendDeveloperFeedbackEmail } from "../../lib/developer-feedback-email.mjs";
+import { getTransactionalEmailProvider, hasTransactionalEmailProviderConfig } from "../../lib/transactional-email-api.mjs";
 
 const TEST_RECIPIENT = "rumplesplintshins@gmail.com";
 
@@ -70,8 +71,8 @@ export function startDeveloperFeedbackEmailWorker() {
     console.warn("Developer feedback email worker is waiting for the approved test recipient.");
     return;
   }
-  if (!process.env.ZOHO_CPAAS_API_KEY?.trim()) {
-    console.warn("Developer feedback email worker is waiting for Zoho CPaaS API configuration.");
+  if (!hasTransactionalEmailProviderConfig(process.env)) {
+    console.warn(`Developer feedback email worker is waiting for ${getTransactionalEmailProvider(process.env)} API configuration.`);
     return;
   }
   const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
