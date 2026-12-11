@@ -202,7 +202,7 @@ try{
  await expect(history).toBeVisible();await expect(history.getByText('Overall: 8/10',{exact:true})).toBeVisible();
   const historyArtwork=history.locator('img');
   await expect(historyArtwork).toBeVisible();
-  await expect(historyArtwork).toHaveAttribute('src',/\\/api\\/game-artwork\\?path=/);
+   await expect(historyArtwork).toHaveAttribute('src',/\/api\/game-artwork\?path=/);
   await expect.poll(()=>historyArtwork.evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
   await expect(history.getByText('Artwork unavailable',{exact:true})).toHaveCount(0);
  await expect(history.getByText(/Submitted .*\d{1,2}:\d{2}/)).toBeVisible();await expect(history.getByText('Time played: 1 hours',{exact:true})).toBeVisible();
