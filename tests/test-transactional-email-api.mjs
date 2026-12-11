@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { sendResendEmail, sendTransactionalEmail } from "../lib/transactional-email-api.mjs";
+import { getTransactionalEmailProvider, hasTransactionalEmailProviderConfig, sendResendEmail, sendTransactionalEmail } from "../lib/transactional-email-api.mjs";
 
 const idempotencyKey = "5d5d5d5d-1111-5111-8111-555555555555";
 const env = {
@@ -8,6 +8,13 @@ const env = {
   TRANSACTIONAL_EMAIL_FROM_EMAIL: "support@playtested.co.uk",
   TRANSACTIONAL_EMAIL_FROM_NAME: "Playtested Support",
 };
+
+assert.equal(getTransactionalEmailProvider(env), "resend");
+assert.equal(hasTransactionalEmailProviderConfig(env), true);
+assert.equal(hasTransactionalEmailProviderConfig({ TRANSACTIONAL_EMAIL_PROVIDER: "resend" }), false);
+assert.equal(getTransactionalEmailProvider({ ZOHO_CPAAS_API_KEY: "legacy-key" }), "zoho_cpaas");
+assert.equal(hasTransactionalEmailProviderConfig({ ZOHO_CPAAS_API_KEY: "legacy-key" }), true);
+assert.equal(hasTransactionalEmailProviderConfig({ TRANSACTIONAL_EMAIL_PROVIDER: "unsupported", RESEND_API_KEY: "key" }), false);
 
 function response(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
