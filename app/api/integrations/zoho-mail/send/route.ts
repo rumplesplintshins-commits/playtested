@@ -77,6 +77,7 @@ export async function POST(request: Request) {
       env: process.env,
       recipient: to,
       subject,
+      html: "",
       text: content,
       idempotencyKey: key,
     });
