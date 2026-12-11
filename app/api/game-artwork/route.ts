@@ -1,8 +1,6 @@
 import { NextRequest } from "next/server";
 
 export const runtime = "nodejs";
-export const revalidate = 86_400;
-
 const OWNER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FILE_NAME = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,199}$/;
 const ALLOWED_IMAGE_TYPES = new Set(["image/webp", "image/png", "image/jpeg", "image/avif", "image/gif"]);
@@ -31,7 +29,7 @@ export async function GET(request: NextRequest) {
 
   let upstream: Response;
   try {
-    upstream = await fetch(assetUrl, { next: { revalidate: 86_400 }, redirect: "error" });
+    upstream = await fetch(assetUrl, { redirect: "error" });
   } catch {
     return new Response("Artwork could not be loaded.", { status: 502, headers: { "Cache-Control": "no-store" } });
   }
