@@ -45,7 +45,7 @@ const accepted = await scenario(jsonResponse({
 }));
 assert.equal(accepted.result.kind, "sent");
 assert.equal(accepted.result.providerMessageId, "req-zoho-cpaas-123");
-assert.equal(accepted.requestUrl, "https://cpaas.zoho.eu/v1.1/email");
+assert.equal(accepted.requestUrl, "https://cpaas.zoho.uk/v1.1/email");
 assert.equal(accepted.requestOptions.method, "POST");
 assert.equal(accepted.requestOptions.headers.Authorization, "Zoho-enczapikey test-cpaas-agent-key");
 assert.equal(accepted.body.from.address, "support@playtested.co.uk");
