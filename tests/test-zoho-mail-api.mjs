@@ -6,7 +6,7 @@ const env = {
   ZOHO_CPAAS_FROM_EMAIL: "support@playtested.co.uk",
   ZOHO_CPAAS_FROM_NAME: "Playtested Support",
 };
-const idempotencyKey = "game-approval:10000000-0000-0000-0000-000000000001";
+const idempotencyKey = "10000000-0000-0000-0000-000000000001";
 
 function jsonResponse(payload, status = 201) {
   return new Response(JSON.stringify(payload), {
@@ -61,7 +61,7 @@ const textOnly = await sendZohoMailApi({
   recipient: "developer@example.com",
   subject: "Plain text check",
   text: "A plain text notification.",
-  idempotencyKey: "direct-message:123456789012",
+  idempotencyKey: "20000000-0000-4000-8000-000000000002",
   fetchImpl: async (_url, options) => {
     const body = JSON.parse(options.body);
     assert.equal(body.textbody, "A plain text notification.");
@@ -117,7 +117,7 @@ const networkFailure = await sendZohoMailApi({
   recipient: "developer@example.com",
   subject: "Network failure",
   html: "<p>Network failure test</p>",
-  idempotencyKey: "network-failure:123456789",
+  idempotencyKey: "30000000-0000-4000-8000-000000000003",
   fetchImpl: async () => {
     networkCalls += 1;
     throw new Error("Connection dropped after request started");
@@ -132,7 +132,7 @@ const missingKey = await sendZohoMailApi({
   recipient: "developer@example.com",
   subject: "Missing configuration",
   text: "This must not send.",
-  idempotencyKey: "missing-key:123456789",
+  idempotencyKey: "40000000-0000-4000-8000-000000000004",
   fetchImpl: async () => {
     missingKeyFetches += 1;
     return jsonResponse({ request_id: "unexpected" });
@@ -146,7 +146,7 @@ const invalidEndpoint = await sendZohoMailApi({
   recipient: "developer@example.com",
   subject: "Invalid endpoint",
   text: "This must not send.",
-  idempotencyKey: "invalid-url:123456789",
+  idempotencyKey: "50000000-0000-4000-8000-000000000005",
   fetchImpl: async () => {
     throw new Error("Must not be called");
   },
