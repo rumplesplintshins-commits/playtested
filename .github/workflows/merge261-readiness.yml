@@ -58,6 +58,8 @@ jobs:
           node tests/test-private-playtest-evidence.mjs
           node tests/test-notification-routing.mjs
           node tests/test-game-share.mjs
+      - name: Zoho Mail transactional delivery regressions
+        run: npm run test:game-approval-email
       - name: Production build
         run: npm run build
       - run: npx playwright install chromium
