@@ -1,114 +1,156 @@
 import assert from "node:assert/strict";
-import { createCipheriv } from "node:crypto";
 import { sendZohoMailApi } from "../lib/zoho-mail-api.mjs";
 
-const encryptionKey = Buffer.alloc(32, 7);
-const iv = Buffer.alloc(12, 3);
-const cipher = createCipheriv("aes-256-gcm", encryptionKey, iv);
-const encrypted = Buffer.concat([cipher.update("test-refresh-token", "utf8"), cipher.final()]);
-const connection = {
-  account_id: "63818000000002002",
-  email_address: "support@playtested.co.uk",
-  refresh_token_ciphertext: encrypted.toString("base64"),
-  refresh_token_iv: iv.toString("base64"),
-  refresh_token_tag: cipher.getAuthTag().toString("base64"),
-};
 const env = {
-  ZOHO_OAUTH_ENCRYPTION_KEY: encryptionKey.toString("base64"),
-  ZOHO_OAUTH_CLIENT_ID: "test-client",
-  ZOHO_OAUTH_CLIENT_SECRET: "test-secret",
+  ZOHO_CPAAS_API_KEY: "test-cpaas-agent-key",
+  ZOHO_CPAAS_FROM_EMAIL: "support@playtested.co.uk",
+  ZOHO_CPAAS_FROM_NAME: "Playtested Support",
 };
+const idempotencyKey = "game-approval:10000000-0000-0000-0000-000000000001";
 
-function makeClient() {
-  return {
-    from(table) {
-      assert.equal(table, "zoho_mail_connections");
-      const query = {
-        select() { return query; },
-        eq(column, value) { assert.equal(column, "id"); assert.equal(value, true); return query; },
-        async maybeSingle() { return { data: connection, error: null }; },
-      };
-      return query;
-    },
-  };
-}
-
-function jsonResponse(payload, status = 200) {
+function jsonResponse(payload, status = 201) {
   return new Response(JSON.stringify(payload), {
     status,
     headers: { "Content-Type": "application/json" },
   });
 }
 
-async function scenario(mailResponse) {
-  let mailRequest;
+async function scenario(response, overrides = {}) {
+  let requestUrl;
+  let requestOptions;
   const result = await sendZohoMailApi({
-    client: makeClient(),
-    env,
+    env: { ...env, ...(overrides.env || {}) },
     recipient: "developer@example.com",
-    subject: "Playtested delivery test",
-    html: "<p>Test</p>",
+    subject: "Your game has been approved on Playtested",
+    html: "<p>Your game is approved.</p>",
+    idempotencyKey,
     fetchImpl: async (url, options) => {
-      if (url === "https://accounts.zoho.uk/oauth/v2/token") {
-        assert.equal(options.method, "POST");
-        return jsonResponse({ access_token: "test-access-token" });
-      }
-      assert.match(url, /^https:\/\/mail\.zoho\.uk\/api\/accounts\/63818000000002002\/messages$/);
-      mailRequest = JSON.parse(options.body);
-      assert.equal(options.headers.Authorization, "Zoho-oauthtoken test-access-token");
-      return mailResponse;
+      requestUrl = url;
+      requestOptions = options;
+      return typeof response === "function" ? response(url, options) : response;
     },
   });
-  return { result, mailRequest };
+  return {
+    result,
+    requestUrl,
+    requestOptions,
+    body: requestOptions?.body ? JSON.parse(requestOptions.body) : null,
+  };
 }
 
-const success = await scenario(jsonResponse({
-  status: { code: 200, description: "success" },
-  data: { messageId: "zoho-message-123" },
+const accepted = await scenario(jsonResponse({
+  request_id: "req-zoho-cpaas-123",
+  message: "OK",
+  data: [{ code: "EM_104", message: "OK" }],
 }));
-assert.equal(success.result.kind, "sent");
-assert.equal(success.result.providerMessageId, "zoho-message-123");
-assert.equal(success.mailRequest.fromAddress, "support@playtested.co.uk");
-assert.equal(success.mailRequest.toAddress, "developer@example.com");
-assert.equal(success.mailRequest.mailFormat, "html");
+assert.equal(accepted.result.kind, "sent");
+assert.equal(accepted.result.providerMessageId, "req-zoho-cpaas-123");
+assert.equal(accepted.requestUrl, "https://cpaas.zoho.eu/v1.1/email");
+assert.equal(accepted.requestOptions.method, "POST");
+assert.equal(accepted.requestOptions.headers.Authorization, "Zoho-enczapikey test-cpaas-agent-key");
+assert.equal(accepted.body.from.address, "support@playtested.co.uk");
+assert.equal(accepted.body.from.name, "Playtested Support");
+assert.equal(accepted.body.to[0].email_address.address, "developer@example.com");
+assert.equal(accepted.body.subject, "Your game has been approved on Playtested");
+assert.equal(accepted.body.htmlbody, "<p>Your game is approved.</p>");
+assert.equal(accepted.body.idempotency_key, idempotencyKey);
+assert.equal(accepted.body.reply_to[0].address, "support@playtested.co.uk");
 
-const httpServerError = await scenario(jsonResponse({
-  status: { code: 500, description: "Internal Error" },
-  data: { moreInfo: "Provider internal error" },
-}, 503));
-assert.equal(httpServerError.result.kind, "unknown");
-assert.match(httpServerError.result.error, /HTTP 503/);
-assert.match(httpServerError.result.error, /Zoho code 500/);
-assert.match(httpServerError.result.error, /Provider internal error/);
-
-const providerServerError = await scenario(jsonResponse({
-  status: { code: 500, description: "Internal Error" },
-  data: { moreInfo: "Provider internal error" },
-}, 200));
-assert.equal(providerServerError.result.kind, "unknown");
-assert.match(providerServerError.result.error, /Zoho code 500/);
-
-const rateLimited = await scenario(jsonResponse({
-  status: { code: 429, description: "Rate limit exceeded" },
-}, 429));
-assert.equal(rateLimited.result.kind, "retry");
-
-let callCount = 0;
-const networkFailure = await sendZohoMailApi({
-  client: makeClient(),
+const textOnly = await sendZohoMailApi({
   env,
   recipient: "developer@example.com",
-  subject: "Playtested delivery test",
-  html: "<p>Test</p>",
-  fetchImpl: async url => {
-    callCount += 1;
-    if (String(url).startsWith("https://accounts.zoho.uk/")) {
-      return jsonResponse({ access_token: "test-access-token" });
-    }
-    throw new Error("Connection reset after POST began");
+  subject: "Plain text check",
+  text: "A plain text notification.",
+  idempotencyKey: "direct-message:123456789012",
+  fetchImpl: async (_url, options) => {
+    const body = JSON.parse(options.body);
+    assert.equal(body.textbody, "A plain text notification.");
+    assert.equal(body.htmlbody, undefined);
+    return jsonResponse({
+      request_id: "req-plain-text",
+      message: "OK",
+      data: [{ code: "EM_104", message: "OK" }],
+    });
   },
 });
-assert.equal(callCount, 2);
+assert.equal(textOnly.kind, "sent");
+
+const duplicate = await scenario(jsonResponse({
+  message: "error",
+  data: { error_code: "TM_7001", message: "Duplicate idempotency key found" },
+}, 400));
+assert.equal(duplicate.result.kind, "sent");
+assert.equal(duplicate.result.providerMessageId, "duplicate-idempotency:" + idempotencyKey);
+
+const throttled = await scenario(jsonResponse({
+  message: "Too many requests",
+  data: { error_code: "SMI_115", message: "Per day limit exhausted" },
+}, 429));
+assert.equal(throttled.result.kind, "retry");
+
+const serverError = await scenario(jsonResponse({
+  message: "Internal error",
+  data: { message: "Temporary provider error" },
+}, 503));
+assert.equal(serverError.result.kind, "unknown");
+assert.match(serverError.result.error, /HTTP 503/);
+
+const unverifiedSender = await scenario(jsonResponse({
+  message: "error",
+  data: { error_code: "TM_4001", message: "Sender address domain is not verified in your Agent" },
+}, 400));
+assert.equal(unverifiedSender.result.kind, "failed");
+assert.match(unverifiedSender.result.error, /TM_4001/);
+assert.match(unverifiedSender.result.error, /Sender address domain is not verified/);
+
+const missingRequestId = await scenario(jsonResponse({
+  message: "OK",
+  data: [{ code: "EM_104", message: "OK" }],
+}, 201));
+assert.equal(missingRequestId.result.kind, "unknown");
+assert.match(missingRequestId.result.error, /without a request ID/);
+
+let networkCalls = 0;
+const networkFailure = await sendZohoMailApi({
+  env,
+  recipient: "developer@example.com",
+  subject: "Network failure",
+  html: "<p>Network failure test</p>",
+  idempotencyKey: "network-failure:123456789",
+  fetchImpl: async () => {
+    networkCalls += 1;
+    throw new Error("Connection dropped after request started");
+  },
+});
+assert.equal(networkCalls, 1);
 assert.equal(networkFailure.kind, "unknown");
 
-console.log("PASS Zoho Mail send contract, diagnostics and ambiguous-delivery handling");
+let missingKeyFetches = 0;
+const missingKey = await sendZohoMailApi({
+  env: {},
+  recipient: "developer@example.com",
+  subject: "Missing configuration",
+  text: "This must not send.",
+  idempotencyKey: "missing-key:123456789",
+  fetchImpl: async () => {
+    missingKeyFetches += 1;
+    return jsonResponse({ request_id: "unexpected" });
+  },
+});
+assert.equal(missingKey.kind, "failed");
+assert.equal(missingKeyFetches, 0);
+
+const invalidEndpoint = await sendZohoMailApi({
+  env: { ...env, ZOHO_CPAAS_API_BASE_URL: "https://attacker.example" },
+  recipient: "developer@example.com",
+  subject: "Invalid endpoint",
+  text: "This must not send.",
+  idempotencyKey: "invalid-url:123456789",
+  fetchImpl: async () => {
+    throw new Error("Must not be called");
+  },
+});
+assert.equal(invalidEndpoint.kind, "failed");
+assert.match(invalidEndpoint.error, /endpoint configuration is invalid/);
+
+console.log("PASS Zoho CPaaS EU API contract, sender verification diagnostics, idempotency and ambiguous-delivery handling");
