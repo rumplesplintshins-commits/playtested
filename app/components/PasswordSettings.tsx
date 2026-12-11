@@ -15,20 +15,12 @@ function recoveryFailure(error:{code?:string;status?:number}|null,hasCode:boolea
  return hasCode?"This link could not be verified in this browser. Open the newest link in the same browser and device where you requested it. If it still fails, request a fresh recovery email.":invalidLink;
 }
 export default function PasswordSettings({mode,initialRecoverySession=null}:{mode:"request"|"reset"|"change";initialRecoverySession?:Session|null}){
- const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[confirm,setConfirm]=useState(""),[current,setCurrent]=useState(""),[nonce,setNonce]=useState("");
- const [visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(""),[ready,setReady]=useState(false),[done,setDone]=useState(false),[verify,setVerify]=useState(false),[cooldown,setCooldown]=useState(false);
- const recovery=useRef<Session|null>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null),submitting=useRef(false);
- const [checking,setChecking]=useState(mode==="reset");
+ const [email,setEmail]=useState(initialRecoverySession?.user.email||""),[password,setPassword]=useState(""),[confirm,setConfirm]=useState(""),[current,setCurrent]=useState(""),[nonce,setNonce]=useState("");
+ const [visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(""),[ready,setReady]=useState(Boolean(initialRecoverySession)),[done,setDone]=useState(false),[verify,setVerify]=useState(false),[cooldown,setCooldown]=useState(false);
+ const recovery=useRef<Session|null>(initialRecoverySession),timer=useRef<ReturnType<typeof setTimeout>|null>(null),submitting=useRef(false);
+ const [checking,setChecking]=useState(mode==="reset"&&!initialRecoverySession);
  useEffect(()=>{
-  if(mode!=="reset")return;
-  if(initialRecoverySession){
-   recovery.current=initialRecoverySession;
-   setEmail(initialRecoverySession.user.email||"");
-   setReady(true);
-   setChecking(false);
-   setError("");
-   return;
-  }
+  if(mode!=="reset" || initialRecoverySession)return;
   let active=true;
   const params=new URLSearchParams(window.location.search),fragment=new URLSearchParams(window.location.hash.slice(1));
   const hasCode=params.has("code"),redirectError=params.get("error_code")||fragment.get("error_code");
