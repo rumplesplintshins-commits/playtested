@@ -63,6 +63,22 @@ assert.equal(testResult.kind, "test_sent");
 assert.equal(recipient, TEST_RECIPIENT);
 assert.equal(finish.p_status, "test_sent");
 assert.equal(finish.p_submission_revision, 0);
+let defaultRecipient, defaultStatus;
+const defaultModeResult = await deliverOneSubmissionNeedsInfoEmail({
+  client: {
+    rpc: async (name, args) => {
+      if (name === "claim_submission_needs_info_email") return { data: [row], error: null };
+      defaultStatus = args.p_status;
+      return { data: true, error: null };
+    },
+  },
+  env: {},
+  send: async args => { defaultRecipient = args.recipient; return { kind: "sent" }; },
+});
+assert.equal(defaultModeResult.kind, "test_sent");
+assert.equal(defaultRecipient, TEST_RECIPIENT);
+assert.equal(defaultStatus, "test_sent");
+
 
 let claims = 0;
 const wrongRecipient = await deliverOneSubmissionNeedsInfoEmail({
