@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
           Accept: "application/json",
         },
         body: JSON.stringify({
-          fromAddress: "Playtested <support@playtested.co.uk>",
+          fromAddress: "support@playtested.co.uk",
           toAddress: TEST_RECIPIENT,
           subject: "Playtested Zoho Mail API formatted sender test",
           content: '<p>Hello,</p><p>This is a test of Playtested direct Zoho Mail API sending.</p><p><a href="https://playtested.co.uk/">Visit Playtested</a></p><p>Kind regards,<br>Playtested Support<br>Playtested | Indie Game Playtesting<br><a href="https://playtested.co.uk/">https://playtested.co.uk/</a><br>support@playtested.co.uk</p>',

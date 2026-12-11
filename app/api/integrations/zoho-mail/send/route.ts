@@ -92,7 +92,7 @@ export async function POST(request: Request) {
           Accept: "application/json",
         },
         body: JSON.stringify({
-          fromAddress: "Playtested <support@playtested.co.uk>",
+          fromAddress: "support@playtested.co.uk",
           toAddress: to,
           subject,
           content,
@@ -101,12 +101,29 @@ export async function POST(request: Request) {
         cache: "no-store",
       },
     );
-    const result = await response.json();
-    if (!response.ok || result?.status?.code !== 200) {
-      await admin.from("zoho_mail_send_ledger").update({ status: "failed" }).eq("idempotency_key", key);
-      return json(502, { error: "Zoho did not confirm delivery. Check the Zoho sent folder before retrying." });
+    const result = await response.json().catch(() => null);
+    const providerCode = Number(result?.status?.code || 0);
+    const providerDescription = typeof result?.status?.description === "string"
+      ? result.status.description.replace(/[\r\n\t]+/g, " ").trim().slice(0, 160)
+      : "";
+    const providerInfo = typeof result?.data?.moreInfo === "string"
+      ? result.data.moreInfo.replace(/[\r\n\t]+/g, " ").trim().slice(0, 160)
+      : "";
+    const providerDetail = [providerDescription, providerInfo].filter(Boolean).join("; ").slice(0, 240);
+    if (!response.ok || providerCode !== 200 || typeof result?.data?.messageId !== "string") {
+      const ambiguous = response.status >= 500 || providerCode >= 500 ||
+        (response.ok && providerCode === 200 && typeof result?.data?.messageId !== "string");
+      await admin.from("zoho_mail_send_ledger").update({
+        status: ambiguous ? "unknown" : "failed",
+      }).eq("idempotency_key", key);
+      const diagnostic = "HTTP " + response.status + (providerCode ? "; Zoho code " + providerCode : "") +
+        (providerDetail ? "; " + providerDetail : "");
+      if (ambiguous) {
+        return json(502, { error: "Delivery outcome is unknown (" + diagnostic + "). Check Zoho Sent before retrying." });
+      }
+      return json(502, { error: "Zoho did not accept the message (" + diagnostic + ")." });
     }
-    const messageId = typeof result?.data?.messageId === "string" ? result.data.messageId : null;
+    const messageId = result.data.messageId;
     await admin.from("zoho_mail_send_ledger").update({
       status: "sent",
       provider_message_id: messageId,

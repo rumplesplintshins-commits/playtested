@@ -27,6 +27,7 @@ try{
  // request so the Next proxy cannot make a real Supabase auth request.
  await context.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
+   if(url.host===backend.host&&url.pathname.startsWith('/storage/v1/object/public/game-thumbnails/'))return route.abort();
    if(url.origin===backend.origin){
      const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*'};
      if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
@@ -70,7 +71,6 @@ try{
      } else throw new Error(`Unmocked Supabase path: ${url.pathname}`);
      return route.fulfill({status,headers,json:data});
    }
-   if(url.host===backend.host&&url.pathname.startsWith('/storage/v1/object/public/game-thumbnails/'))return route.abort();
    if(url.origin===new URL(origin).origin){
      if(url.pathname==='/api/game-artwork'){
        assert.equal(url.searchParams.get('path'),'10000000-0000-0000-0000-000000000001/history-fixture.webp','Artwork fallback requests only the validated public thumbnail path');
@@ -202,7 +202,7 @@ try{
  await expect(history).toBeVisible();await expect(history.getByText('Overall: 8/10',{exact:true})).toBeVisible();
   const historyArtwork=history.locator('img');
   await expect(historyArtwork).toBeVisible();
-  await expect(historyArtwork).toHaveAttribute('src',/\\/api\\/game-artwork\\?path=/);
+   await expect(historyArtwork).toHaveAttribute('src',/\/api\/game-artwork\?path=/);
   await expect.poll(()=>historyArtwork.evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
   await expect(history.getByText('Artwork unavailable',{exact:true})).toHaveCount(0);
  await expect(history.getByText(/Submitted .*\d{1,2}:\d{2}/)).toBeVisible();await expect(history.getByText('Time played: 1 hours',{exact:true})).toBeVisible();
