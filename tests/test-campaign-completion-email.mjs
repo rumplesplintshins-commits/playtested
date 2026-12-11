@@ -129,7 +129,6 @@ assert.equal(ambiguousApi.kind, "unknown", "an interrupted send request is never
 const rpcCalls = [];
 let finishArgs;
 const workerClient = {
-  ...validClient,
   rpc: async (name, args) => {
     rpcCalls.push({ name, args });
     if (name === "claim_campaign_completion_email") return { data: [row], error: null };
