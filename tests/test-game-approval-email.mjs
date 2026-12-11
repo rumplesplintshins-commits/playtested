@@ -12,7 +12,7 @@ const row = {
   attempt_count: 1,
 };
 assert.equal(GAME_APPROVAL_EMAIL_SUBJECT, "Your game has been approved on Playtested");
-const html = gameApprovalEmailHtml({ gameTitle: row.game_title, reviewUrl: \`https://playtested.co.uk\${row.review_href}\` });
+const html = gameApprovalEmailHtml({ gameTitle: row.game_title, reviewUrl: `https://playtested.co.uk${row.review_href}` });
 assert.match(html, /The Lantern Below/);
 assert.match(html, /approved and added to the Playtested catalogue/);
 assert.match(html, /Open My Games/);
