@@ -78,8 +78,8 @@ export function startSubmissionNeedsInfoEmailWorker() {
     console.warn("Submission needs-information email worker is waiting for the approved test recipient.");
     return;
   }
-  if (["ZOHO_OAUTH_CLIENT_ID", "ZOHO_OAUTH_CLIENT_SECRET", "ZOHO_OAUTH_ENCRYPTION_KEY"].some(name => !process.env[name]?.trim())) {
-    console.warn("Submission needs-information email worker is waiting for Zoho Mail API configuration.");
+  if (!process.env.ZOHO_CPAAS_API_KEY?.trim()) {
+    console.warn("Submission needs-information email worker is waiting for Zoho CPaaS API configuration.");
     return;
   }
   const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
