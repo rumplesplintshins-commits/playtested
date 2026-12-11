@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { analyticsService } from "@/lib/admin-server";
-import { decryptZohoToken, refreshZohoAccessToken } from "@/lib/zoho-mail/server";
+import { sendZohoMailApi } from "@/lib/zoho-mail-api.mjs";
 
 const TEST_RECIPIENT = "rumplesplintshins@gmail.com";
 
@@ -19,83 +19,31 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
   }
 
-  const admin = analyticsService();
-  if (!admin) {
-    return NextResponse.json({ error: "Mail service is not configured." }, { status: 503 });
+  if (!analyticsService() || !process.env.ZOHO_CPAAS_API_KEY?.trim()) {
+    return NextResponse.json({ error: "Zoho CPaaS is not configured." }, { status: 503 });
   }
 
-  const { data: connection, error } = await admin
-    .from("zoho_mail_connections")
-    .select("account_id,refresh_token_ciphertext,refresh_token_iv,refresh_token_tag")
-    .eq("id", true)
-    .maybeSingle();
+  const idempotencyKey = "playtested-test:" + randomUUID();
+  const result = await sendZohoMailApi({
+    env: process.env,
+    recipient: TEST_RECIPIENT,
+    subject: "Playtested Zoho CPaaS transactional email test",
+    html: '<p>Hello,</p><p>This is a test of Playtested transactional email through Zoho CPaaS.</p><p><a href="https://playtested.co.uk/">Visit Playtested</a></p><p>Kind regards,<br>Playtested Support<br>Playtested | Indie Game Playtesting<br><a href="https://playtested.co.uk/">https://playtested.co.uk/</a><br>support@playtested.co.uk</p>',
+    text: "Hello, this is a test of Playtested transactional email through Zoho CPaaS. Visit https://playtested.co.uk/. Kind regards, Playtested Support.",
+    idempotencyKey,
+  });
 
-  if (error || !connection) {
-    return NextResponse.json({ error: "Zoho Mail is not connected. Reconnect Zoho Mail in the admin settings." }, { status: 503 });
-  }
-
-  try {
-    const refreshToken = decryptZohoToken({
-      ciphertext: connection.refresh_token_ciphertext,
-      iv: connection.refresh_token_iv,
-      tag: connection.refresh_token_tag,
-    });
-    const accessToken = await refreshZohoAccessToken(refreshToken);
-    const accountResponse = await fetch(
-      `https://mail.zoho.uk/api/accounts/${encodeURIComponent(connection.account_id)}`,
-      {
-        headers: {
-          Authorization: `Zoho-oauthtoken ${accessToken}`,
-          Accept: "application/json",
-        },
-        cache: "no-store",
-      },
-    );
-    const accountResult = await accountResponse.json();
-    const sendMailDetails = Array.isArray(accountResult?.data?.sendMailDetails)
-      ? accountResult.data.sendMailDetails
-      : [];
-    const configuredSender = sendMailDetails.find(
-      (item: { fromAddress?: string }) =>
-        item.fromAddress?.toLowerCase() === "support@playtested.co.uk",
-    );
-    const response = await fetch(
-      `https://mail.zoho.uk/api/accounts/${encodeURIComponent(connection.account_id)}/messages`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Zoho-oauthtoken ${accessToken}`,
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          fromAddress: "support@playtested.co.uk",
-          toAddress: TEST_RECIPIENT,
-          subject: "Playtested Zoho Mail API formatted sender test",
-          content: '<p>Hello,</p><p>This is a test of Playtested direct Zoho Mail API sending.</p><p><a href="https://playtested.co.uk/">Visit Playtested</a></p><p>Kind regards,<br>Playtested Support<br>Playtested | Indie Game Playtesting<br><a href="https://playtested.co.uk/">https://playtested.co.uk/</a><br>support@playtested.co.uk</p>',
-          mailFormat: "html",
-        }),
-        cache: "no-store",
-      },
-    );
-    const result = await response.json();
-    if (!response.ok || result?.status?.code !== 200) {
-      console.error("[zoho-mail-api-test] Provider rejected test:", response.status, result?.status);
-      return NextResponse.json({ error: "Zoho Mail API rejected the test email.", providerStatus: response.status, providerCode: result?.status?.code ?? null }, { status: 502 });
-    }
-
+  if (result.kind !== "sent") {
     return NextResponse.json({
-      success: true,
-      recipient: TEST_RECIPIENT,
-      messageId: typeof result?.data?.messageId === "string" ? result.data.messageId : null,
-      configuredDisplayName: typeof configuredSender?.displayName === "string"
-        ? configuredSender.displayName
-        : null,
-      senderConfigurationFound: Boolean(configuredSender),
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Unknown Zoho API error";
-    console.error("[zoho-mail-api-test] Sending failed:", message);
-    return NextResponse.json({ error: "Zoho Mail API test failed.", detail: message }, { status: 502 });
+      error: result.error || "Zoho CPaaS rejected the test email.",
+      status: result.kind,
+    }, { status: 502 });
   }
+
+  return NextResponse.json({
+    success: true,
+    recipient: TEST_RECIPIENT,
+    requestId: result.providerMessageId,
+    provider: "Zoho CPaaS EU",
+  });
 }
