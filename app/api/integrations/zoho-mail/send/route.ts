@@ -104,10 +104,10 @@ export async function POST(request: Request) {
     const result = await response.json().catch(() => null);
     const providerCode = Number(result?.status?.code || 0);
     const providerDescription = typeof result?.status?.description === "string"
-      ? result.status.description.replace(/[\\r\\n\\t]+/g, " ").trim().slice(0, 160)
+      ? result.status.description.replace(/[\r\n\t]+/g, " ").trim().slice(0, 160)
       : "";
     const providerInfo = typeof result?.data?.moreInfo === "string"
-      ? result.data.moreInfo.replace(/[\\r\\n\\t]+/g, " ").trim().slice(0, 160)
+      ? result.data.moreInfo.replace(/[\r\n\t]+/g, " ").trim().slice(0, 160)
       : "";
     const providerDetail = [providerDescription, providerInfo].filter(Boolean).join("; ").slice(0, 240);
     if (!response.ok || providerCode !== 200 || typeof result?.data?.messageId !== "string") {
