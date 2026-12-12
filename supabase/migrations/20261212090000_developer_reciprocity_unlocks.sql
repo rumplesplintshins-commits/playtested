@@ -13,13 +13,25 @@ create table if not exists private.developer_reciprocity_credits (
   source_type text not null check (source_type in ('tester_tip','accepted_test','paid_unlock')),
   source_id uuid not null,
   created_at timestamptz not null default now(),
-  consumed_campaign_id uuid references public.community_playtests(id) on delete set null,
+  consumed_campaign_id uuid,
   unique (user_id, source_type, source_id)
 );
 
 create index if not exists developer_reciprocity_credits_available_idx
   on private.developer_reciprocity_credits(user_id, created_at)
   where consumed_campaign_id is null;
+
+create table if not exists private.developer_reciprocity_launches (
+  campaign_id uuid primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  launched_at timestamptz not null default now(),
+  first_free boolean not null default false,
+  unlock_credit_id uuid,
+  unique (user_id, campaign_id)
+);
+
+alter table private.developer_reciprocity_launches enable row level security;
+revoke all on private.developer_reciprocity_launches from public, anon, authenticated;
 
 alter table private.developer_reciprocity_test_accounts enable row level security;
 alter table private.developer_reciprocity_credits enable row level security;
@@ -106,9 +118,9 @@ begin
   perform private.sync_developer_reciprocity_credits(v_user_id);
 
   select count(*) into v_campaign_count
-  from public.community_playtests cp
-  where cp.developer_id = v_user_id
-    and cp.published_at >= v_activation;
+  from private.developer_reciprocity_launches l
+  where l.user_id = v_user_id
+    and l.launched_at >= v_activation;
 
   select count(*) into v_unlock_count
   from private.developer_reciprocity_credits c
@@ -148,13 +160,21 @@ begin
     return new;
   end if;
 
+  if exists (
+    select 1 from private.developer_reciprocity_launches l
+    where l.campaign_id = new.id
+  ) then
+    return new;
+  end if;
+
   select count(*) into v_campaign_count
-  from public.community_playtests cp
-  where cp.developer_id = v_user_id
-    and cp.published_at >= v_activation
-    and (tg_op = 'INSERT' or cp.id <> new.id);
+  from private.developer_reciprocity_launches l
+  where l.user_id = v_user_id
+    and l.launched_at >= v_activation;
 
   if v_campaign_count = 0 then
+    insert into private.developer_reciprocity_launches(campaign_id, user_id, first_free)
+    values (new.id, v_user_id, true);
     return new;
   end if;
 
@@ -175,6 +195,9 @@ begin
   update private.developer_reciprocity_credits
   set consumed_campaign_id = new.id
   where id = v_credit_id;
+
+  insert into private.developer_reciprocity_launches(campaign_id, user_id, first_free, unlock_credit_id)
+  values (new.id, v_user_id, false, v_credit_id);
 
   return new;
 end;
