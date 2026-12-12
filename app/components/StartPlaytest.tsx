@@ -2177,9 +2177,8 @@ function PlaytestManager({
           <span className="font-semibold">Want to launch without completing an action?</span> Pay £6.99 for a one-time unlock of one campaign. Playtested covers the Stripe processing fee.
         </p>
         <button type="button" onClick={startReciprocityUnlockCheckout} className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-violet-300/40 bg-violet-300/15 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/20">
-          Preview £6.99 checkout
+          Continue to payment
         </button>
-        <p className="mt-2 text-xs leading-5 text-zinc-400">Preview only. No payment will be taken and no campaign credit will be added.</p>
       </div>
       {showUnlockPreview && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-labelledby="reciprocity-checkout-title">
@@ -2189,7 +2188,7 @@ function PlaytestManager({
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-300">Playtested checkout</p>
                 <h2 id="reciprocity-checkout-title" className="mt-2 text-xl font-semibold text-white">One campaign unlock</h2>
               </div>
-              <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2.5 py-1 text-xs font-semibold text-amber-200">Preview only</span>
+
             </div>
             <div className="mt-5 rounded-xl border border-white/10 bg-black/25 p-4">
               <div className="flex items-center justify-between gap-3">
