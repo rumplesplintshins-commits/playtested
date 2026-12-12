@@ -13,6 +13,10 @@ export async function POST(request: Request) {
   if (authError || !user) return reply(401, { error: "Please sign in first." });
 
   try {
+    const testStripeSecret = process.env.STRIPE_RECIPROCITY_TEST_SECRET_KEY;
+    if (!testStripeSecret || !testStripeSecret.startsWith("sk_test_")) {
+      return reply(503, { error: "Campaign unlock test payments are not configured yet. No payment has been started." });
+    }
     const admin = createAdminClient();
     const { data: unlockId, error: createError } = await admin.rpc(
       "create_developer_reciprocity_unlock_payment", { p_user_id: user.id },
@@ -49,7 +53,7 @@ export async function POST(request: Request) {
       expires_at: String(Math.floor(Date.now() / 1000) + 30 * 60),
       success_url: successUrl.toString(),
       cancel_url: cancelUrl.toString(),
-    }, `playtested-reciprocity-unlock-${unlockId}`);
+    }, `playtested-reciprocity-unlock-${unlockId}`, undefined, testStripeSecret);
 
     if (typeof session.id !== "string" || typeof session.url !== "string") {
       throw new Error("Stripe did not return a valid Checkout Session.");
