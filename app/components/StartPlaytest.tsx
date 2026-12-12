@@ -1964,6 +1964,8 @@ function PlaytestManager({
   } | null>(null);
   const [reciprocityLoading, setReciprocityLoading] = useState(true);
   const [reciprocityError, setReciprocityError] = useState("");
+  const [hasTesterRole, setHasTesterRole] = useState(false);
+  const [testerRoleLoading, setTesterRoleLoading] = useState(true);
 
   const [evidenceLocked,setEvidenceLocked] = useState(false);
   const buildLocked = evidenceLocked || acceptedIndependentFeedback.length > 0;
@@ -1981,6 +1983,45 @@ function PlaytestManager({
       eligibility === null ||
       !eligibility.tester_hub_eligible
     );
+
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+    async function refreshTesterRole() {
+      try {
+        const { data: userData, error: userError } = await supabase.auth.getUser();
+        if (userError || !userData.user) {
+          if (active) setHasTesterRole(false);
+          return;
+        }
+        const { data: profile, error } = await supabase
+          .from("profiles")
+          .select("roles")
+          .eq("id", userData.user.id)
+          .maybeSingle();
+        if (!active) return;
+        setHasTesterRole(!error && Array.isArray(profile?.roles) && profile.roles.includes("tester"));
+      } catch {
+        if (active) setHasTesterRole(false);
+      } finally {
+        if (active) setTesterRoleLoading(false);
+      }
+    }
+    const handleRoleUpdate = () => { void refreshTesterRole(); };
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") void refreshTesterRole();
+    };
+    void refreshTesterRole();
+    window.addEventListener("playtested-roles-updated", handleRoleUpdate);
+    window.addEventListener("focus", handleRoleUpdate);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      active = false;
+      window.removeEventListener("playtested-roles-updated", handleRoleUpdate);
+      window.removeEventListener("focus", handleRoleUpdate);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
 
   useEffect(()=>{if(!existingPlaytest || existingPlaytest.status === "closed")return; let active=true;void createClient().rpc("get_campaign_testing_details",{p_id:existingPlaytest.id}).then(({data,error})=>{if(active){setSettingsError(error?.message||(!data?"Campaign eligibility settings unavailable.":""));if(data){setSavedAudienceKey(audienceSelectionKey(0,gameGenre,false));setEvidenceLocked(data.build_locked);setTestingGenre(gameGenre);setTesterTipBudgetAvailable(data.tester_tip_budget_available ?? null);setSettingsCampaignId(existingPlaytest.id);}}});return()=>{active=false;};},[existingPlaytest,gameGenre]);
 
@@ -2111,13 +2152,21 @@ function PlaytestManager({
         <a href={(() => { const feedbackCampaignId = existingPlaytest?.id ?? playtests[0]?.id; return feedbackCampaignId ? `/my-submissions?campaign=${encodeURIComponent(feedbackCampaignId)}&responses=individual` : "/my-submissions"; })()} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-violet-300/35 bg-violet-300/10 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/15">
           View individual feedback and tip a tester
         </a>
-        <a href="/account#roles" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-center text-sm font-semibold text-zinc-100 transition hover:border-violet-300/40 hover:bg-white/[0.05]">
-          Become a tester or manage roles
-        </a>
+        {testerRoleLoading ? (
+          <span className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-center text-sm text-zinc-500">Checking tester access…</span>
+        ) : hasTesterRole ? (
+          <a href="/tester" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-violet-300/35 bg-violet-300/10 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/15">
+            Open Tester Hub
+          </a>
+        ) : (
+          <a href="/account#roles" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-center text-sm font-semibold text-zinc-100 transition hover:border-violet-300/40 hover:bg-white/[0.05]">
+            Become a tester or manage roles
+          </a>
+        )}
       </div>
-      <p className="mt-2 text-xs leading-5 text-zinc-400">
+      {!testerRoleLoading && !hasTesterRole && <p className="mt-2 text-xs leading-5 text-zinc-400">
         To test another game, add the Tester role to your existing account. Your Developer role and games will remain unchanged.
-      </p>
+      </p>}
       <p className="mt-3 rounded-lg border border-violet-300/25 bg-black/20 px-3 py-2 text-sm leading-6 text-violet-100">
         <span className="font-semibold">Want to launch without completing an action?</span> A one-time £6.99 payment will let you bypass this requirement. <span className="font-semibold text-violet-200">Coming soon.</span>
       </p>
