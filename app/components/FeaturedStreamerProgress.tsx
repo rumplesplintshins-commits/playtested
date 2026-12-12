@@ -5,7 +5,7 @@ import {createClient} from "@/lib/supabase";
 
 type Progress={display_name:string;slug:string;xp:number;level:number;next_level_xp:number;is_preview?:boolean;awards:{xp_amount:number;description:string;created_at:string}[]};
 
-export default function FeaturedStreamerProgress(){
+export default function FeaturedStreamerProgress({slug}:{slug:string}){
   const [progress,setProgress]=useState<Progress|null>(null);
   const [loading,setLoading]=useState(true);
   useEffect(()=>{
@@ -17,7 +17,7 @@ export default function FeaturedStreamerProgress(){
     });
     return()=>{active=false;};
   },[]);
-  if(loading||!progress)return null;
+  if(loading||!progress||(!progress.is_preview&&progress.slug!==slug))return null;
   const currentLevelFloor=progress.level===1?0:progress.level===2?25:progress.level===3?125:progress.level===4?275:progress.level===5?475:725+(progress.level-6)*250;
   const span=Math.max(1,progress.next_level_xp-currentLevelFloor);
   const percent=Math.max(0,Math.min(100,((progress.xp-currentLevelFloor)/span)*100));

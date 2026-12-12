@@ -4,11 +4,10 @@ import SiteHeader from "../components/SiteHeader";
 import FeaturedStreamerProgress from "../components/FeaturedStreamerProgress";
 import FeaturedStreamerReactions from "../components/FeaturedStreamerReactions";
 
-const twitchUrl = "https://www.twitch.tv/thedukeof_spook";
-const artwork = {
-  avatar: "/api/streamer-artwork/avatar",
-  banner: "/api/streamer-artwork/banner",
-};
+const artwork = (streamer: "dukeofspook" | "sunf1tch") => ({
+  avatar: `/api/streamer-artwork/avatar?streamer=${streamer}`,
+  banner: `/api/streamer-artwork/banner?streamer=${streamer}`,
+});
 
 export const metadata: Metadata = publicMetadata(
   "Featured Streamers | Playtested",
@@ -34,7 +33,7 @@ export default function FeaturedStreamersPage() {
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
             <div className="relative mx-auto aspect-square w-40 shrink-0 overflow-hidden rounded-2xl border-2 border-violet-500 sm:mx-0 sm:w-48">
               <img
-                src={artwork.avatar}
+                src={artwork("dukeofspook").avatar}
                 alt="Duke of Spook Twitch profile picture"
                 className="h-full w-full object-contain"
                 referrerPolicy="no-referrer"
@@ -55,12 +54,12 @@ export default function FeaturedStreamersPage() {
             </div>
           </div>
 
-          <FeaturedStreamerProgress />
+          <FeaturedStreamerProgress slug="dukeofspook" />
 
           <div className="mt-7 overflow-hidden rounded-xl border border-violet-500/60">
             <div className="relative aspect-[2.5/1] w-full">
               <img
-                src={artwork.banner}
+                src={artwork("dukeofspook").banner}
                 alt="Duke of Spook Twitch channel banner"
                 className="h-full w-full object-cover"
                 referrerPolicy="no-referrer"
@@ -76,13 +75,73 @@ export default function FeaturedStreamersPage() {
               <p className="mt-1 text-sm text-zinc-400">twitch.tv/thedukeof_spook</p>
             </div>
             <a
-              href={twitchUrl}
+              href="https://www.twitch.tv/thedukeof_spook"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-violet-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-300"
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 fill-current"><path d="M4.5 2 2 6.5V21h5v2h3l2-2h4l6-6V2H4.5Zm15.2 12-3.5 3.5h-4l-2 2v-2H6V4h13.7v10ZM15 7h2v5h-2V7Zm-5 0h2v5h-2V7Z" /></svg>
               Watch Duke of Spook on Twitch
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-6 overflow-hidden rounded-2xl border border-[#77f29b]/70 bg-gradient-to-br from-[#101a14] via-[#0c110e] to-[#100b18] shadow-[0_0_35px_rgba(119,242,155,0.06)]">
+        <div className="p-5 sm:p-8">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+            <div className="relative mx-auto aspect-square w-40 shrink-0 overflow-hidden rounded-2xl border-2 border-violet-500 sm:mx-0 sm:w-48">
+              <img
+                src={artwork("sunf1tch").avatar}
+                alt="Sunnie (sunf1tch) Twitch profile picture"
+                className="h-full w-full object-contain"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+            <div className="min-w-0">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/50 bg-violet-500/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-violet-200">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">
+                  <path d="m2 7 5 5 5-7 5 7 5-5-2 13H4L2 7Z" />
+                  <path d="M8 21h8" />
+                </svg>
+                Featured streamer
+              </span>
+              <h2 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-bold text-white sm:text-4xl">Sunnie | sunf1tch</h2>
+              <p className="mt-3 max-w-3xl text-base leading-7 text-zinc-300">
+                Canadian indie horror creator exploring psychological horror, atmospheric indie games and smaller independent releases. Sunnie also hosts What Lurks North, a podcast exploring Canadian folklore, hauntings and all things wonderfully weird.
+              </p>
+            </div>
+          </div>
+
+          <FeaturedStreamerProgress slug="sunf1tch" />
+
+          <div className="mt-7 overflow-hidden rounded-xl border border-violet-500/60">
+            <div className="relative aspect-[2.5/1] w-full">
+              <img
+                src={artwork("sunf1tch").banner}
+                alt="Sunnie (sunf1tch) Twitch channel banner"
+                className="h-full w-full object-cover"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+          </div>
+
+          <FeaturedStreamerReactions slug="sunf1tch" />
+
+          <div className="mt-6 flex flex-col gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-semibold text-white">Find Sunnie on Twitch</p>
+              <p className="mt-1 text-sm text-zinc-400">twitch.tv/sunf1tch</p>
+            </div>
+            <a
+              href="https://www.twitch.tv/sunf1tch"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-violet-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-300"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 fill-current"><path d="M4.5 2 2 6.5V21h5v2h3l2-2h4l6-6V2H4.5Zm15.2 12-3.5 3.5h-4l-2 2v-2H6V4h13.7v10ZM15 7h2v5h-2V7Zm-5 0h2v5h-2V7Z" /></svg>
+              Watch Sunnie on Twitch
               <span aria-hidden="true">↗</span>
             </a>
           </div>
