@@ -21,7 +21,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid event payload." }, { status: 400 });
   }
 
-  const webhookSecret = event.type === "application_fee.created"
+  const eventDataForRouting = isRecord(event.data) ? event.data : {};
+  const eventObjectForRouting = isRecord(eventDataForRouting.object) ? eventDataForRouting.object : {};
+  const eventMetadataForRouting = isRecord(eventObjectForRouting.metadata) ? eventObjectForRouting.metadata : {};
+  const isPlatformUnlockEvent = typeof eventMetadataForRouting.developer_reciprocity_unlock_id === "string";
+  const webhookSecret = event.type === "application_fee.created" || isPlatformUnlockEvent
     ? process.env.STRIPE_WEBHOOK_SECRET
     : process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
   if (!webhookSecret) {
@@ -38,6 +42,8 @@ export async function POST(request: Request) {
     const object = isRecord(data.object) ? data.object : {};
     const metadata = isRecord(object.metadata) ? object.metadata : {};
     const metadataTipId = typeof metadata.tester_tip_id === "string" ? metadata.tester_tip_id : null;
+    const metadataUnlockId = typeof metadata.developer_reciprocity_unlock_id === "string"
+      ? metadata.developer_reciprocity_unlock_id : null;
     const objectId = typeof object.id === "string" ? object.id : null;
     const paymentIntentId = typeof object.payment_intent === "string"
       ? object.payment_intent
@@ -50,7 +56,22 @@ export async function POST(request: Request) {
     // bills processing, FX and Radar fees to the platform in this configuration;
     // never refund the application fee to the tester to offset those platform costs.
 
-    if (event.type === "checkout.session.completed" && object.payment_status === "paid" && metadataTipId && objectId) {
+    if (event.type === "checkout.session.completed" && object.payment_status === "paid" && metadataUnlockId && objectId) {
+      const { error } = await admin.rpc("complete_developer_reciprocity_unlock_payment", {
+        p_unlock_id: metadataUnlockId, p_session_id: objectId, p_payment_intent_id: paymentIntentId,
+      });
+      if (error) throw error;
+    } else if (event.type === "checkout.session.expired" && metadataUnlockId && objectId) {
+      const { error } = await admin.rpc("expire_developer_reciprocity_unlock_payment", {
+        p_unlock_id: metadataUnlockId, p_session_id: objectId, p_status: "expired",
+      });
+      if (error) throw error;
+    } else if (event.type === "checkout.session.async_payment_failed" && metadataUnlockId && objectId) {
+      const { error } = await admin.rpc("expire_developer_reciprocity_unlock_payment", {
+        p_unlock_id: metadataUnlockId, p_session_id: objectId, p_status: "failed",
+      });
+      if (error) throw error;
+    } else if (event.type === "checkout.session.completed" && object.payment_status === "paid" && metadataTipId && objectId) {
       const { error } = await admin.rpc("tester_tip_mark_paid", {
         p_tip_id: metadataTipId, p_session_id: objectId, p_payment_intent_id: paymentIntentId,
       });
