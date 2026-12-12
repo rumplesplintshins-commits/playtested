@@ -1953,6 +1953,17 @@ function PlaytestManager({
   const [eligibilityLoading, setEligibilityLoading] = useState(true);
   const [eligibilityError, setEligibilityError] = useState("");
 
+  const [reciprocityStatus, setReciprocityStatus] = useState<{
+    enabled: boolean;
+    published_campaigns_since_activation: number;
+    free_campaign_remaining: boolean;
+    available_unlock_count: number;
+    eligible_to_publish: boolean;
+    activation_at: string | null;
+  } | null>(null);
+  const [reciprocityLoading, setReciprocityLoading] = useState(true);
+  const [reciprocityError, setReciprocityError] = useState("");
+
   const [evidenceLocked,setEvidenceLocked] = useState(false);
   const buildLocked = evidenceLocked || acceptedIndependentFeedback.length > 0;
   const testerHubSelected = includesPlaytestedTesters(audience);
@@ -2018,7 +2029,60 @@ function PlaytestManager({
   }, [editing, existingPlaytest?.id]);
   useEffect(() => {
     let active = true;
+    async function loadReciprocityStatus() {
+      setReciprocityLoading(true);
+      setReciprocityError("");
+      const { data, error } = await createClient().rpc("get_my_developer_reciprocity_status");
+      if (!active) return;
+      if (error) {
+        setReciprocityStatus(null);
+        setReciprocityError(error.message);
+      } else {
+        const row = Array.isArray(data) ? data[0] : data;
+        if (row && typeof row.enabled === "boolean") {
+          setReciprocityStatus(row);
+        } else {
+          setReciprocityStatus(null);
+          setReciprocityError("Unexpected reciprocity status response.");
+        }
+      }
+      setReciprocityLoading(false);
+    }
+    void loadReciprocityStatus();
+    return () => { active = false; };
+  }, [existingPlaytest?.id, existingPlaytest?.status, open, editing]);
 
+  async function refreshReciprocityStatus() {
+    const { data, error } = await createClient().rpc("get_my_developer_reciprocity_status");
+    if (error) {
+      setReciprocityError(error.message);
+      return;
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (row && typeof row.enabled === "boolean") setReciprocityStatus(row);
+  }
+
+  const reciprocityPanel = reciprocityStatus?.enabled ? (
+    <div className="rounded-xl border border-emerald-300/20 bg-emerald-300/[0.04] p-4">
+      <p className="text-sm font-semibold text-zinc-100">Community reciprocity</p>
+      <p className="mt-1 text-sm leading-6 text-zinc-300">
+        {reciprocityStatus.free_campaign_remaining
+          ? "Your first campaign after activation is free."
+          : reciprocityStatus.available_unlock_count > 0
+            ? `${reciprocityStatus.available_unlock_count} campaign unlock${reciprocityStatus.available_unlock_count === 1 ? "" : "s"} available.`
+            : "Your next campaign needs one fresh qualifying action."}
+      </p>
+      <p className="mt-2 text-xs leading-5 text-zinc-400">
+        Unlock one campaign by tipping a tester or completing another developer&apos;s playtest with feedback accepted. The £6.99 one-time unlock is coming soon.
+      </p>
+      {reciprocityError && <p className="mt-2 text-xs text-amber-200">Status refresh issue: {reciprocityError}</p>}
+    </div>
+  ) : reciprocityLoading ? (
+    <p className="text-xs text-zinc-500">Checking community reciprocity…</p>
+  ) : null;
+
+  useEffect(() => {
+    let active = true;
     async function loadEligibility() {
       setEligibilityLoading(true);
       setEligibilityError("");
@@ -2436,6 +2500,11 @@ function PlaytestManager({
       return;
     }
 
+    if (publish && reciprocityStatus?.enabled && !reciprocityStatus.eligible_to_publish) {
+      setMessage("Your next campaign is locked. Tip a tester or complete another developer's playtest and have your feedback accepted. The £6.99 unlock is coming soon.");
+      setMessageType("error");
+      return;
+    }
     if (publish && audienceBlocked) { setMessage(audienceAvailability?.key === selectedAudienceKey ? audienceAvailability.message : "Wait for the tester availability check before publishing."); setMessageType("error"); return; }
     if (publish && includesPlaytestedTesters(audience)) {
       if (developerPlan.loading || developerPlan.error || !developerPlan.data || eligibilityLoading || eligibilityError || !eligibility) {
@@ -2487,6 +2556,7 @@ function PlaytestManager({
     setOpen(false);
     resetNewPlaytestForm();
     await developerPlan.refresh();
+    await refreshReciprocityStatus();
     router.refresh();
   }
 
@@ -2564,6 +2634,11 @@ function PlaytestManager({
   }
 
   async function updatePlaytest(status: PlaytestStatus) {
+    if (status === "open" && existingPlaytest?.status === "draft" && reciprocityStatus?.enabled && !reciprocityStatus.eligible_to_publish) {
+      setMessage("Your next campaign is locked. Tip a tester or complete another developer's playtest and have your feedback accepted. The £6.99 unlock is coming soon.");
+      setMessageType("error");
+      return;
+    }
     if (status === "open" && audienceBlocked) { setMessage(audienceAvailability?.key === selectedAudienceKey ? audienceAvailability.message : "Wait for the tester availability check before publishing."); setMessageType("error"); return; }
     if (existingPlaytest && settingsCampaignId !== existingPlaytest.id) { setMessage(settingsError || "Wait for campaign eligibility settings to load before saving."); setMessageType("error"); return; }
     if (!existingPlaytest) {
@@ -2641,6 +2716,7 @@ function PlaytestManager({
     );
     setMessageType("success");
     await developerPlan.refresh();
+    await refreshReciprocityStatus();
     router.refresh();
   }
 
@@ -3470,6 +3546,7 @@ function PlaytestManager({
           currentPlaytest={existingPlaytest}
           onRetry={retryAllowance}
         />
+        {reciprocityPanel}
         {shareControls}
 
         <label className="block">
