@@ -959,19 +959,31 @@ function TesterPage() {
   }, [loading, claims]);
   const refreshFeedbackState=useCallback(async()=>{
     if(!loadedAccountRef.current)return;
-    const client=createClient();const result=await client.rpc("get_my_test_reservations");
+    const client=createClient();
+    const [result,mediaResult]=await Promise.all([
+      client.rpc("get_my_test_reservations"),
+      client.rpc("get_my_testing_activity_media"),
+    ]);
     if(result.error||!result.data?.claims)return;
     const refreshedClaims = result.data.claims as TestClaim[];
+    const mediaByTest=new Map<string,ActivityMedia>((mediaResult.error?[]:mediaResult.data??[]).filter(Boolean).map((row:ActivityMedia)=>[row.test_id,row]));
     const activeClaims = refreshedClaims.filter(claim => claim.status === "in_progress");
     const steamKeyResults = await Promise.all(activeClaims.map(async claim => {
       const keyResult = await client.rpc("get_my_steam_access_key", { p_test_id: claim.id });
       return { testId: claim.id, key: keyResult.error ? null : keyResult.data as string | null };
     }));
     const steamKeysByTest = new Map(steamKeyResults.map(item => [item.testId, item.key]));
-    setClaims(refreshedClaims.map(claim => ({
-      ...claim,
-      steam_access_key: steamKeysByTest.get(claim.id) ?? null,
-    })));
+    setClaims(previous=>refreshedClaims.map(claim=>{
+      const existingMedia=previous.find(item=>item.id===claim.id)?.activity_media;
+      const refreshedMedia=mediaByTest.get(claim.id);
+      return {
+        ...claim,
+        activity_media:refreshedMedia
+          ? {...existingMedia,...refreshedMedia,image_url:refreshedMedia.image_url??existingMedia?.image_url}
+          : existingMedia,
+        steam_access_key: steamKeysByTest.get(claim.id) ?? null,
+      };
+    }));
     if(result.data.server_now)setClock(receivedReservationClock(result.data.server_now));
     setReviewRevision(value=>value+1);
     const catalogue=await client.rpc("get_discoverable_community_test_games");if(!catalogue.error)setGamesWithPlatforms((catalogue.data || []) as TestGame[]);
