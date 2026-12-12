@@ -26,15 +26,29 @@ export async function GET(request: NextRequest) {
     backend.origin
   );
 
-  let upstream: Response;
-  try {
-    upstream = await fetch(assetUrl, { redirect: "error" });
-  } catch {
-    return new Response("Artwork could not be loaded.", { status: 502, headers: { "Cache-Control": "no-store" } });
+  let upstream: Response | null = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await fetch(assetUrl, { redirect: "error", cache: "no-store" });
+      if (response.ok && response.body) {
+        upstream = response;
+        break;
+      }
+      // Missing files are permanent. Retry only transient upstream failures.
+      if (response.status === 404) {
+        return new Response("Artwork not found.", { status: 404, headers: { "Cache-Control": "no-store" } });
+      }
+      if (response.status < 500 && response.status !== 429) {
+        return new Response("Artwork could not be loaded.", { status: 502, headers: { "Cache-Control": "no-store" } });
+      }
+    } catch {
+      // Retry transient network failures before returning an unavailable response.
+    }
+    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
   }
 
-  if (!upstream.ok || !upstream.body) {
-    return new Response("Artwork not found.", { status: upstream.status === 404 ? 404 : 502, headers: { "Cache-Control": "no-store" } });
+  if (!upstream?.body) {
+    return new Response("Artwork could not be loaded.", { status: 502, headers: { "Cache-Control": "no-store" } });
   }
 
   const contentType = (upstream.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
