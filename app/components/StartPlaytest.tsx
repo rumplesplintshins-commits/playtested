@@ -2063,17 +2063,23 @@ function PlaytestManager({
   }
 
   const reciprocityPanel = reciprocityStatus?.enabled ? (
-    <div className="rounded-xl border border-emerald-300/20 bg-emerald-300/[0.04] p-4">
-      <p className="text-sm font-semibold text-zinc-100">Community reciprocity</p>
-      <p className="mt-1 text-sm leading-6 text-zinc-300">
+    <div className="rounded-xl border border-violet-400/45 bg-violet-500/[0.09] p-4 shadow-[0_0_0_1px_rgba(167,139,250,0.12)]">
+      <div className="flex items-center gap-2">
+        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-violet-300 shadow-[0_0_10px_rgba(196,181,253,0.8)]" />
+        <p className="text-sm font-semibold text-violet-100">Community reciprocity</p>
+      </div>
+      <p className="mt-2 text-sm leading-6 text-zinc-100">
         {reciprocityStatus.free_campaign_remaining
           ? "Your first campaign after activation is free."
           : reciprocityStatus.available_unlock_count > 0
             ? `${reciprocityStatus.available_unlock_count} campaign unlock${reciprocityStatus.available_unlock_count === 1 ? "" : "s"} available.`
             : "Your next campaign needs one fresh qualifying action."}
       </p>
-      <p className="mt-2 text-xs leading-5 text-zinc-400">
-        Unlock one campaign by tipping a tester or completing another developer&apos;s playtest with feedback accepted. The £6.99 one-time unlock is coming soon.
+      <p className="mt-2 text-sm leading-6 text-zinc-300">
+        Unlock your next campaign by tipping a tester or completing another developer&apos;s playtest with feedback accepted.
+      </p>
+      <p className="mt-3 rounded-lg border border-violet-300/25 bg-black/20 px-3 py-2 text-sm leading-6 text-violet-100">
+        <span className="font-semibold">Prefer to skip the reciprocity requirement?</span> You can unlock your next campaign with a one-time £6.99 payment. <span className="font-semibold text-violet-200">Coming soon.</span>
       </p>
       {reciprocityError && <p className="mt-2 text-xs text-amber-200">Status refresh issue: {reciprocityError}</p>}
     </div>
@@ -3798,17 +3804,3 @@ function PlaytestManager({
           >
             {saving ? "Saving..." : "Save draft"}
           </button>
-
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => setOpen(false)}
-            className="px-4 py-3 text-sm text-zinc-400 transition hover:text-white disabled:opacity-50"
-          >
-            Cancel
-          </button>
-        </div>
-      </form>
-    </div>
-  );
-}
