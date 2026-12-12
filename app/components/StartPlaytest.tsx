@@ -3804,3 +3804,16 @@ function PlaytestManager({
           >
             {saving ? "Saving..." : "Save draft"}
           </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => setOpen(false)}
+            className="px-4 py-3 text-sm text-zinc-400 transition hover:text-white disabled:opacity-50"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
