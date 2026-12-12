@@ -92,12 +92,13 @@ export async function stripeV1Get(path: string, connectedAccountId?: string) {
 
 export async function stripePostForm(
   path: string, values: Record<string, string>, idempotencyKey: string, connectedAccountId?: string,
+  secretOverride?: string,
 ) {
   const form = new URLSearchParams(values);
   const response = await fetch(`https://api.stripe.com/v1/${path}`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${stripeSecret()}`,
+      Authorization: `Bearer ${secretOverride ?? stripeSecret()}`,
       "Stripe-Version": STRIPE_API_VERSION,
       "Content-Type": "application/x-www-form-urlencoded",
       "Idempotency-Key": idempotencyKey,
