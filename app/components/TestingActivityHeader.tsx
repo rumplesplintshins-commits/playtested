@@ -6,19 +6,32 @@ import DeveloperUsefulnessBadge from "./DeveloperUsefulnessBadge";
 
 function ActivityArtwork({ candidates }: { candidates: string[] }) {
   const [attemptIndex, setAttemptIndex] = useState(0);
+  const [retryCount, setRetryCount] = useState(0);
   const displaySrc = candidates[attemptIndex] ?? null;
+  const requestSrc = displaySrc
+    ? retryCount === 0
+      ? displaySrc
+      : `${displaySrc}${displaySrc.includes("?") ? "&" : "?"}pt_retry=${retryCount}`
+    : null;
 
   return (
     <div className="w-28 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/20">
       {displaySrc ? (
         <img
           key={displaySrc}
-          src={displaySrc}
+          src={requestSrc ?? undefined}
           alt=""
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
-          onError={() => setAttemptIndex((index) => Math.min(index + 1, candidates.length))}
+          onError={() => {
+            if (retryCount < 2) {
+              setRetryCount((count) => count + 1);
+              return;
+            }
+            setRetryCount(0);
+            setAttemptIndex((index) => Math.min(index + 1, candidates.length));
+          }}
           className="aspect-video w-full object-contain"
         />
       ) : (
