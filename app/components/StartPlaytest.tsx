@@ -920,11 +920,7 @@ function ResultsDashboard({
   useEffect(()=>{
     if(!individualResponsesRequest||individualResponsesRequest===handledIndividualRequest.current)return;
     if(activeTab!=='individual'){changeTab('individual');return;}
-    const target=feedbackPanelRef.current;
-    if(!target)return;
     handledIndividualRequest.current=individualResponsesRequest;
-    target.focus({preventScroll:true});
-    target.scrollIntoView({block:'start',inline:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   },[individualResponsesRequest,activeTab,changeTab,playtest.id]);
 
   const isFeedbackStressTest =
@@ -1220,7 +1216,7 @@ function ResultsDashboard({
       </section>}
 
       <div role="tablist" aria-label="Build feedback" className="grid grid-cols-3 gap-1 border-b border-white/10">{feedbackTabs.map(([tab,label],index)=><button key={tab} ref={node=>{feedbackTabRefs.current[index]=node;}} type="button" role="tab" id={feedbackId+'-tab-'+tab} aria-selected={activeTab===tab} aria-controls={tab==='individual'?individualResponsesId:feedbackId+'-panel-'+tab} tabIndex={activeTab===tab?0:-1} onClick={()=>changeTab(tab)} onKeyDown={event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?2:(index+(event.key==='ArrowRight'?1:2))%3;changeTab(feedbackTabs[next][0]);feedbackTabRefs.current[next]?.focus();}} className={`min-w-0 whitespace-normal border-b-2 px-2 py-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-emerald-300 sm:text-sm ${activeTab===tab?'border-emerald-300 text-emerald-200':'border-transparent text-zinc-400 hover:text-white'}`}>{label}</button>)}</div>
-      <section key={playtest.id+activeTab} ref={feedbackPanelRef} role="tabpanel" id={activeTab==='individual'?individualResponsesId:feedbackId+'-panel-'+activeTab} aria-labelledby={feedbackId+'-tab-'+activeTab} tabIndex={0} className="min-w-0 w-full scroll-mt-6 py-4 focus-visible:outline-2 focus-visible:outline-emerald-300 sm:py-5">
+      <section key={playtest.id+activeTab} ref={feedbackPanelRef} role="tabpanel" id={activeTab==='individual'?individualResponsesId:feedbackId+'-panel-'+activeTab} aria-labelledby={feedbackId+'-tab-'+activeTab} tabIndex={0} className="min-w-0 w-full scroll-mt-6 py-4 outline-none focus:outline-none sm:py-5">
        {activeTab==='said'&&<><p className="text-xs leading-5 text-zinc-400">Verbatim feedback for this build, grouped without rewriting tester responses.</p><div className="mt-4 grid gap-4">
           <div className="rounded-xl border border-[#77f29b]/20 bg-[#77f29b]/[0.035] p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.13em] text-[#77f29b]">
@@ -1627,6 +1623,16 @@ function BuildResultsPanel({
   const [individualResponsesRequest,setIndividualResponsesRequest]=useState(0);
   const handleFeedbackTabChange=(next:FeedbackTab)=>{setFeedbackTab(next);setFeedbackTabManuallySelected(true);};
   const individualResponsesId=useId()+'-panel-individual';
+  const buildFeedbackRef=useRef<HTMLElement>(null);
+  const handledBuildScrollRequest=useRef<number>(0);
+  useEffect(()=>{
+    if(!individualResponsesRequest||individualResponsesRequest===handledBuildScrollRequest.current)return;
+    if(feedbackTab!=="individual")return;
+    const target=buildFeedbackRef.current;
+    if(!target)return;
+    handledBuildScrollRequest.current=individualResponsesRequest;
+    target.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  },[individualResponsesRequest,feedbackTab,selectedPlaytest.id]);
   const [actionFilters,setActionFilters]=useState<Record<string,string>>({});
   useEffect(()=>{if(!feedbackTabManuallySelected)setFeedbackTab(preferredFeedbackTabFor(selectedPlaytest.id,defaultFeedbackTab));},[selectedPlaytest.id,defaultFeedbackTab,feedbackTabManuallySelected]);
   
@@ -1738,7 +1744,7 @@ function BuildResultsPanel({
   }, [selectedId]);
 
   return (
-    <section data-build-feedback tabIndex={-1} className="min-w-0 scroll-mt-6">
+    <section ref={buildFeedbackRef} data-build-feedback className="min-w-0 scroll-mt-6">
       <div className="border-b border-white/10 py-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -2103,8 +2109,8 @@ function PlaytestManager({
       </p>
       <p className="mt-2 text-sm leading-6 text-zinc-300">
         {reciprocityStatus.free_campaign_remaining
-          ? "After your free campaign, unlock each new campaign by tipping a tester or completing another developer's playtest with feedback accepted."
-          : "Unlock your next campaign by tipping a tester or completing another developer's playtest with feedback accepted."}
+          ? "After your free campaign, unlock each new campaign by tipping a tester or completing another developer's playtest with approved feedback."
+          : "Unlock your next campaign by tipping a tester or completing another developer's playtest with approved feedback."}
       </p>
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
         <a href={(() => { const feedbackCampaignId = existingPlaytest?.id ?? playtests[0]?.id; return feedbackCampaignId ? `/my-submissions?campaign=${encodeURIComponent(feedbackCampaignId)}&responses=individual` : "/my-submissions"; })()} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-violet-300/35 bg-violet-300/10 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/15">
