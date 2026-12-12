@@ -25,9 +25,11 @@ export async function POST(request: Request) {
   const eventObjectForRouting = isRecord(eventDataForRouting.object) ? eventDataForRouting.object : {};
   const eventMetadataForRouting = isRecord(eventObjectForRouting.metadata) ? eventObjectForRouting.metadata : {};
   const isPlatformUnlockEvent = typeof eventMetadataForRouting.developer_reciprocity_unlock_id === "string";
-  const webhookSecret = event.type === "application_fee.created" || isPlatformUnlockEvent
-    ? process.env.STRIPE_WEBHOOK_SECRET
-    : process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
+  const webhookSecret = isPlatformUnlockEvent
+    ? process.env.STRIPE_RECIPROCITY_TEST_WEBHOOK_SECRET
+    : event.type === "application_fee.created"
+      ? process.env.STRIPE_WEBHOOK_SECRET
+      : process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
   if (!webhookSecret) {
     return NextResponse.json({ error: "Webhook is not configured." }, { status: 503 });
   }
