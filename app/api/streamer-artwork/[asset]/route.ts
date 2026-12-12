@@ -22,7 +22,7 @@ export async function GET(
   }
 
   const requestedStreamer = new URL(request.url).searchParams.get("streamer") || "dukeofspook";
-  if (!(requestedStreamer in TWITCH_ARTWORK_URLS)) {
+  if (!Object.prototype.hasOwnProperty.call(TWITCH_ARTWORK_URLS, requestedStreamer)) {
     return new Response("Not found", { status: 404 });
   }
 
