@@ -1966,6 +1966,8 @@ function PlaytestManager({
   const [reciprocityError, setReciprocityError] = useState("");
   const [hasTesterRole, setHasTesterRole] = useState(false);
   const [testerRoleLoading, setTesterRoleLoading] = useState(true);
+  const [unlockCheckoutBusy, setUnlockCheckoutBusy] = useState(false);
+  const [unlockCheckoutError, setUnlockCheckoutError] = useState("");
 
   const [evidenceLocked,setEvidenceLocked] = useState(false);
   const buildLocked = evidenceLocked || acceptedIndependentFeedback.length > 0;
@@ -2132,6 +2134,27 @@ function PlaytestManager({
     };
   }, []);
 
+  async function startReciprocityUnlockCheckout() {
+    if (unlockCheckoutBusy) return;
+    setUnlockCheckoutBusy(true);
+    setUnlockCheckoutError("");
+    try {
+      const response = await fetch("/api/developer-reciprocity/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || typeof data.url !== "string") {
+        throw new Error(data.error || "Could not start the campaign unlock payment.");
+      }
+      window.location.assign(data.url);
+    } catch (error) {
+      setUnlockCheckoutError(error instanceof Error ? error.message : "Could not start the campaign unlock payment.");
+      setUnlockCheckoutBusy(false);
+    }
+  }
+
   const reciprocityPanel = reciprocityStatus?.enabled && reciprocityStatus.available_unlock_count === 0 ? (
     <div className="rounded-xl border border-violet-400/45 bg-violet-500/[0.09] p-4 shadow-[0_0_0_1px_rgba(167,139,250,0.12)]">
       <div className="flex items-center gap-2">
@@ -2167,9 +2190,16 @@ function PlaytestManager({
       {!testerRoleLoading && !hasTesterRole && <p className="mt-2 text-xs leading-5 text-zinc-400">
         To test another game, add the Tester role to your existing account. Your Developer role and games will remain unchanged.
       </p>}
-      <p className="mt-3 rounded-lg border border-violet-300/25 bg-black/20 px-3 py-2 text-sm leading-6 text-violet-100">
-        <span className="font-semibold">Want to launch without completing an action?</span> A one-time £6.99 payment will let you bypass this requirement. <span className="font-semibold text-violet-200">Coming soon.</span>
-      </p>
+      <div className="mt-3 rounded-lg border border-violet-300/25 bg-black/20 px-3 py-3">
+        <p className="text-sm leading-6 text-violet-100">
+          <span className="font-semibold">Want to launch without completing an action?</span> Pay £6.99 for a one-time unlock of one campaign. Playtested covers the Stripe processing fee.
+        </p>
+        <button type="button" onClick={startReciprocityUnlockCheckout} disabled={unlockCheckoutBusy} className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-violet-300/40 bg-violet-300/15 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/20 disabled:cursor-not-allowed disabled:opacity-60">
+          {unlockCheckoutBusy ? "Opening secure checkout…" : "Pay £6.99 and unlock one campaign"}
+        </button>
+        <p className="mt-2 text-xs leading-5 text-zinc-400">Your campaign unlock is added only after Stripe confirms successful payment. Cancelled or failed payments do not unlock a campaign.</p>
+        {unlockCheckoutError && <p role="alert" className="mt-2 text-xs text-amber-200">{unlockCheckoutError}</p>}
+      </div>
       {reciprocityError && <p className="mt-2 text-xs text-amber-200">Status refresh issue: {reciprocityError}</p>}
     </div>
   ) : reciprocityLoading ? (
