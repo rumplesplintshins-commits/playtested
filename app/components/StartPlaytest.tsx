@@ -2059,10 +2059,38 @@ function PlaytestManager({
       return;
     }
     const row = Array.isArray(data) ? data[0] : data;
-    if (row && typeof row.enabled === "boolean") setReciprocityStatus(row);
+    if (row && typeof row.enabled === "boolean") {
+      setReciprocityStatus(row);
+      setReciprocityError("");
+    }
   }
 
-  const reciprocityPanel = reciprocityStatus?.enabled ? (
+  // Re-check when the developer returns from tipping or completing another playtest.
+  useEffect(() => {
+    const refreshOnReturn = () => {
+      if (document.visibilityState !== "visible") return;
+      void (async () => {
+        const { data, error } = await createClient().rpc("get_my_developer_reciprocity_status");
+        if (error) {
+          setReciprocityError(error.message);
+          return;
+        }
+        const row = Array.isArray(data) ? data[0] : data;
+        if (row && typeof row.enabled === "boolean") {
+          setReciprocityStatus(row);
+          setReciprocityError("");
+        }
+      })();
+    };
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  }, []);
+
+  const reciprocityPanel = reciprocityStatus?.enabled && reciprocityStatus.available_unlock_count === 0 ? (
     <div className="rounded-xl border border-violet-400/45 bg-violet-500/[0.09] p-4 shadow-[0_0_0_1px_rgba(167,139,250,0.12)]">
       <div className="flex items-center gap-2">
         <span aria-hidden="true" className="h-2 w-2 rounded-full bg-violet-300 shadow-[0_0_10px_rgba(196,181,253,0.8)]" />
@@ -2071,15 +2099,15 @@ function PlaytestManager({
       <p className="mt-2 text-sm leading-6 text-zinc-100">
         {reciprocityStatus.free_campaign_remaining
           ? "Your first campaign after activation is free."
-          : reciprocityStatus.available_unlock_count > 0
-            ? `${reciprocityStatus.available_unlock_count} campaign unlock${reciprocityStatus.available_unlock_count === 1 ? "" : "s"} available.`
-            : "Your next campaign needs one fresh qualifying action."}
+          : "Your next campaign needs one fresh qualifying action."}
       </p>
       <p className="mt-2 text-sm leading-6 text-zinc-300">
-        Unlock your next campaign by tipping a tester or completing another developer&apos;s playtest with feedback accepted.
+        {reciprocityStatus.free_campaign_remaining
+          ? "After your free campaign, unlock each new campaign by tipping a tester or completing another developer's playtest with feedback accepted."
+          : "Unlock your next campaign by tipping a tester or completing another developer's playtest with feedback accepted."}
       </p>
       <p className="mt-3 rounded-lg border border-violet-300/25 bg-black/20 px-3 py-2 text-sm leading-6 text-violet-100">
-        <span className="font-semibold">Prefer to skip the reciprocity requirement?</span> You can unlock your next campaign with a one-time £6.99 payment. <span className="font-semibold text-violet-200">Coming soon.</span>
+        <span className="font-semibold">Want to launch without completing an action?</span> A one-time £6.99 payment will let you bypass this requirement. <span className="font-semibold text-violet-200">Coming soon.</span>
       </p>
       {reciprocityError && <p className="mt-2 text-xs text-amber-200">Status refresh issue: {reciprocityError}</p>}
     </div>
