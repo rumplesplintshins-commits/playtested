@@ -109,7 +109,7 @@ export default function FeaturedStreamersPage() {
               </span>
               <h2 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-bold text-white sm:text-4xl">Sunnie | sunf1tch</h2>
               <p className="mt-3 max-w-3xl text-base leading-7 text-zinc-300">
-                Canadian indie horror creator exploring psychological horror, atmospheric indie games and smaller independent releases. Sunnie also hosts What Lurks North, a podcast exploring Canadian folklore, hauntings and all things wonderfully weird.
+                Canadian indie horror streamer, cozy coworker, and makeup gremlin who dives into folklore on the “What Lurks North” podcast 🔥
               </p>
             </div>
           </div>
