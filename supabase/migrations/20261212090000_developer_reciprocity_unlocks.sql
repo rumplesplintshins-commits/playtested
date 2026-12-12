@@ -184,8 +184,8 @@ begin
   from private.developer_reciprocity_credits c
   where c.user_id = v_user_id and c.consumed_campaign_id is null
   order by c.created_at, c.id
-  for update skip locked
-  limit 1;
+  limit 1
+  for update skip locked;
 
   if v_credit_id is null then
     raise exception 'Your first campaign is free. To publish another campaign, first tip a tester or complete a playtest for another developer and have your feedback accepted. A £6.99 one-time unlock will be available soon.'
