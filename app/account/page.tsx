@@ -124,7 +124,7 @@ export default function AccountPage() {
                 </div>
                 <details className="my-5 border-y border-white/10 py-4"><summary className="cursor-pointer font-semibold">Change password</summary><div className="mt-5"><PasswordSettings mode="change"/></div></details>
                 <div className="my-7 border-t border-white/10" />
-                <div className="flex items-start gap-4 sm:gap-5">
+                <div id="roles" className="flex scroll-mt-24 items-start gap-4 sm:gap-5">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#77f29b]/20 bg-[#77f29b]/10 text-[#77f29b]"><RolesIcon /></div>
                   <div className="min-w-0 flex-1">
                     <h2 className="text-lg font-semibold sm:text-xl">Your roles</h2>
