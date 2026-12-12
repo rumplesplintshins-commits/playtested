@@ -1,24 +1,36 @@
 const TWITCH_ARTWORK_URLS = {
-  avatar: "https://banner.yt/twitch/thedukeof_spook/avatar.webp",
-  banner: "https://banner.yt/twitch/thedukeof_spook.webp",
+  dukeofspook: {
+    avatar: "https://banner.yt/twitch/thedukeof_spook/avatar.webp",
+    banner: "https://banner.yt/twitch/thedukeof_spook.webp",
+  },
+  sunf1tch: {
+    avatar: "https://banner.yt/twitch/sunf1tch/avatar.webp",
+    banner: "https://banner.yt/twitch/sunf1tch.webp",
+  },
 } as const;
 
-type ArtworkAsset = keyof typeof TWITCH_ARTWORK_URLS;
+type StreamerSlug = keyof typeof TWITCH_ARTWORK_URLS;
+type ArtworkAsset = "avatar" | "banner";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ asset: string }> }
 ) {
   const { asset } = await params;
-
   if (asset !== "avatar" && asset !== "banner") {
     return new Response("Not found", { status: 404 });
   }
 
+  const requestedStreamer = new URL(request.url).searchParams.get("streamer") || "dukeofspook";
+  if (!(requestedStreamer in TWITCH_ARTWORK_URLS)) {
+    return new Response("Not found", { status: 404 });
+  }
+
+  const streamer = requestedStreamer as StreamerSlug;
   const artworkAsset = asset as ArtworkAsset;
 
   try {
-    const upstream = await fetch(TWITCH_ARTWORK_URLS[artworkAsset], {
+    const upstream = await fetch(TWITCH_ARTWORK_URLS[streamer][artworkAsset], {
       headers: { Accept: "image/webp" },
       next: { revalidate: 3600 },
     });
