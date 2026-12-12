@@ -1966,6 +1966,7 @@ function PlaytestManager({
   const [reciprocityError, setReciprocityError] = useState("");
   const [hasTesterRole, setHasTesterRole] = useState(false);
   const [testerRoleLoading, setTesterRoleLoading] = useState(true);
+  const [showUnlockPreview, setShowUnlockPreview] = useState(false);
 
   const [evidenceLocked,setEvidenceLocked] = useState(false);
   const buildLocked = evidenceLocked || acceptedIndependentFeedback.length > 0;
@@ -2132,6 +2133,10 @@ function PlaytestManager({
     };
   }, []);
 
+  function startReciprocityUnlockCheckout() {
+    setShowUnlockPreview(true);
+  }
+
   const reciprocityPanel = reciprocityStatus?.enabled && reciprocityStatus.available_unlock_count === 0 ? (
     <div className="rounded-xl border border-violet-400/45 bg-violet-500/[0.09] p-4 shadow-[0_0_0_1px_rgba(167,139,250,0.12)]">
       <div className="flex items-center gap-2">
@@ -2167,9 +2172,45 @@ function PlaytestManager({
       {!testerRoleLoading && !hasTesterRole && <p className="mt-2 text-xs leading-5 text-zinc-400">
         To test another game, add the Tester role to your existing account. Your Developer role and games will remain unchanged.
       </p>}
-      <p className="mt-3 rounded-lg border border-violet-300/25 bg-black/20 px-3 py-2 text-sm leading-6 text-violet-100">
-        <span className="font-semibold">Want to launch without completing an action?</span> A one-time £6.99 payment will let you bypass this requirement. <span className="font-semibold text-violet-200">Coming soon.</span>
-      </p>
+      <div className="mt-3 rounded-lg border border-violet-300/25 bg-black/20 px-3 py-3">
+        <p className="text-sm leading-6 text-violet-100">
+          <span className="font-semibold">Want to launch without completing an action?</span> Pay £6.99 for a one-time unlock of one campaign. Playtested covers the Stripe processing fee.
+        </p>
+        <button type="button" onClick={startReciprocityUnlockCheckout} className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-violet-300/40 bg-violet-300/15 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/20">
+          Preview £6.99 checkout
+        </button>
+        <p className="mt-2 text-xs leading-5 text-zinc-400">Preview only. No payment will be taken and no campaign credit will be added.</p>
+      </div>
+      {showUnlockPreview && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-labelledby="reciprocity-checkout-title">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#111412] p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-300">Playtested checkout</p>
+                <h2 id="reciprocity-checkout-title" className="mt-2 text-xl font-semibold text-white">One campaign unlock</h2>
+              </div>
+              <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2.5 py-1 text-xs font-semibold text-amber-200">Preview only</span>
+            </div>
+            <div className="mt-5 rounded-xl border border-white/10 bg-black/25 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm text-zinc-300">Additional campaign unlock</span>
+                <span className="text-lg font-semibold text-white">£6.99</span>
+              </div>
+              <p className="mt-2 text-xs leading-5 text-zinc-500">A one-time payment that unlocks one additional campaign. No subscription or recurring charge.</p>
+              <div className="mt-4 border-t border-white/10 pt-3">
+                <div className="flex justify-between text-sm"><span className="text-zinc-400">Subtotal</span><span className="text-zinc-200">£6.99</span></div>
+                <div className="mt-2 flex justify-between text-sm"><span className="text-zinc-400">Stripe processing</span><span className="text-emerald-300">Covered by Playtested</span></div>
+                <div className="mt-3 flex justify-between border-t border-white/10 pt-3 text-base font-semibold"><span className="text-white">Total</span><span className="text-white">£6.99 GBP</span></div>
+              </div>
+            </div>
+            <div className="mt-4 rounded-lg border border-amber-300/25 bg-amber-300/[0.07] p-3">
+              <p className="text-sm font-semibold text-amber-100">This is a design preview</p>
+              <p className="mt-1 text-xs leading-5 text-zinc-300">Payment collection is not connected yet. No card details are requested, no charge can be made and no campaign unlock is issued.</p>
+            </div>
+            <button type="button" onClick={() => setShowUnlockPreview(false)} className="mt-5 min-h-11 w-full rounded-lg bg-violet-300 px-4 py-3 text-sm font-semibold text-[#171225] hover:bg-violet-200">Back to campaign</button>
+          </div>
+        </div>
+      )}
       {reciprocityError && <p className="mt-2 text-xs text-amber-200">Status refresh issue: {reciprocityError}</p>}
     </div>
   ) : reciprocityLoading ? (
