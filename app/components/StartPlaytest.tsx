@@ -2106,6 +2106,17 @@ function PlaytestManager({
           ? "After your free campaign, unlock each new campaign by tipping a tester or completing another developer's playtest with feedback accepted."
           : "Unlock your next campaign by tipping a tester or completing another developer's playtest with feedback accepted."}
       </p>
+      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        <a href="/my-submissions" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-violet-300/35 bg-violet-300/10 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/15">
+          View feedback and tip a tester
+        </a>
+        <a href="/account#roles" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-center text-sm font-semibold text-zinc-100 transition hover:border-violet-300/40 hover:bg-white/[0.05]">
+          Become a tester or manage roles
+        </a>
+      </div>
+      <p className="mt-2 text-xs leading-5 text-zinc-400">
+        To test another game, add the Tester role to your existing account. Your Developer role and games will remain unchanged.
+      </p>
       <p className="mt-3 rounded-lg border border-violet-300/25 bg-black/20 px-3 py-2 text-sm leading-6 text-violet-100">
         <span className="font-semibold">Want to launch without completing an action?</span> A one-time £6.99 payment will let you bypass this requirement. <span className="font-semibold text-violet-200">Coming soon.</span>
       </p>
