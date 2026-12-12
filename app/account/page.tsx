@@ -111,13 +111,13 @@ export default function AccountPage() {
           <>
             <section className="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-[#0d110f] shadow-2xl shadow-black/20">
               <div className="p-5 sm:p-7">
-                <div className="flex items-start gap-4 sm:gap-5">
+                <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#77f29b]/20 bg-[#77f29b]/10 text-[#77f29b]"><AccountIcon /></div>
                   <div className="min-w-0 flex-1">
                     <h2 className="text-lg font-semibold sm:text-xl">Account information</h2>
                     <p className="mt-1 text-sm text-zinc-500">Your account details and sign-in information.</p>
-                    <div className="mt-5 flex flex-col gap-4 rounded-xl border border-white/10 bg-[#090b0a] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-                      <div className="min-w-0"><p className="text-xs font-medium text-zinc-500">Email address</p><p className="mt-1 break-all text-base font-medium text-zinc-100">{email}</p></div>
+                    <div className="mt-5 flex w-full min-w-0 max-w-full flex-col gap-4 overflow-hidden rounded-xl border border-white/10 bg-[#090b0a] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                      <div className="w-full min-w-0 max-w-full"><p className="text-xs font-medium text-zinc-500">Email address</p><p className="mt-1 w-full min-w-0 break-all text-base font-medium text-zinc-100 [overflow-wrap:anywhere]">{email}</p></div>
                       {emailVerified && <div className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-[#77f29b]/40 bg-[#77f29b]/10 px-3 py-1.5 text-xs font-semibold text-[#77f29b]"><CheckIcon />Verified</div>}
                     </div>
                   </div>

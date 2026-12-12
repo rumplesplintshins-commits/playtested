@@ -1649,7 +1649,7 @@ function BuildResultsPanel({
   const [printTarget, setPrintTarget] = useState<HTMLDivElement | null>(null);
   const plan=useDeveloperPlan();
   const canPrint=!plan.loading&&plan.data?.plan==="pro";
-  useEffect(()=>{if(typeof window==="undefined")return;let active=true;const sync=()=>{const campaign=new URLSearchParams(window.location.search).get("campaign");if(campaign&&[currentPlaytest.id,...playtests.map(p=>p.id)].includes(campaign))queueMicrotask(()=>{if(active){setSelectedId(campaign);setFeedbackTab("individual");setFeedbackTabManuallySelected(false);}});};sync();window.addEventListener("popstate",sync);return()=>{active=false;window.removeEventListener("popstate",sync);};},[currentPlaytest.id,playtests]);
+  useEffect(()=>{if(typeof window==="undefined")return;let active=true;const sync=()=>{const params=new URLSearchParams(window.location.search);const campaign=params.get("campaign");if(campaign&&[currentPlaytest.id,...playtests.map(p=>p.id)].includes(campaign))queueMicrotask(()=>{if(active){setSelectedId(campaign);setFeedbackTab("individual");setFeedbackTabManuallySelected(false);if(params.get("responses")==="individual")setIndividualResponsesRequest(value=>value+1);}});};sync();window.addEventListener("popstate",sync);return()=>{active=false;window.removeEventListener("popstate",sync);};},[currentPlaytest.id,playtests]);
 
   const isCurrent = selectedPlaytest.id === currentPlaytest.id;
   const resultsReady = !loading && loadedBuildId === selectedPlaytest.id && !error;
@@ -2107,8 +2107,8 @@ function PlaytestManager({
           : "Unlock your next campaign by tipping a tester or completing another developer's playtest with feedback accepted."}
       </p>
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
-        <a href="/my-submissions" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-violet-300/35 bg-violet-300/10 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/15">
-          View feedback and tip a tester
+        <a href={(() => { const feedbackCampaignId = existingPlaytest?.id ?? playtests[0]?.id; return feedbackCampaignId ? `/my-submissions?campaign=${encodeURIComponent(feedbackCampaignId)}&responses=individual` : "/my-submissions"; })()} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-violet-300/35 bg-violet-300/10 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/15">
+          View individual feedback and tip a tester
         </a>
         <a href="/account#roles" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-center text-sm font-semibold text-zinc-100 transition hover:border-violet-300/40 hover:bg-white/[0.05]">
           Become a tester or manage roles
