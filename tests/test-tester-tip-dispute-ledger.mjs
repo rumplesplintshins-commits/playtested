@@ -28,10 +28,10 @@ try {
     VALUES($1,'paid',1150,'pi_dispute_test','ch_dispute_test')
   `, [tip]);
 
-  const record = (status, fee = null, currency = null, closedAt = null) =>
+  const record = (status, fee = null, currency = null, closedAt = null, eventAt = "2026-12-13T09:00:00Z") =>
     db.query(`SELECT public.tester_tip_record_dispute(
       $1,$2,$3,$4,$5,$6,$7,$8,$9
-    )`, [tip,"pi_dispute_test","ch_dispute_test","dp_dispute_test",status,fee,currency,closedAt,"2026-12-13T09:00:00Z"]);
+    )`, [tip,"pi_dispute_test","ch_dispute_test","dp_dispute_test",status,fee,currency,closedAt,eventAt]);
 
   await record("needs_response");
   await record("needs_response");
@@ -41,12 +41,20 @@ try {
   assert.equal(row.stripe_dispute_status,"needs_response");
 
   const closedAt = "2026-12-13T10:00:00Z";
-  await record("won",200,"gbp",closedAt);
+  await record("won",200,"gbp",closedAt,"2026-12-13T10:00:00Z");
   row = (await db.query("SELECT * FROM playtested_studios.tester_tips WHERE id=$1",[tip])).rows[0];
   assert.equal(row.stripe_dispute_status,"won");
   assert.equal(row.stripe_dispute_fee_pence,200);
   assert.equal(row.stripe_dispute_fee_currency,"gbp");
   assert.equal(new Date(row.stripe_dispute_closed_at).getTime(),new Date(closedAt).getTime());
+  assert.equal(new Date(row.stripe_dispute_event_created_at).getTime(),new Date("2026-12-13T10:00:00Z").getTime());
+
+  // A delayed earlier event must not reverse the final outcome or closed time.
+  await record("under_review", null, null, null, "2026-12-13T09:30:00Z");
+  row = (await db.query("SELECT * FROM playtested_studios.tester_tips WHERE id=$1",[tip])).rows[0];
+  assert.equal(row.stripe_dispute_status,"won");
+  assert.equal(new Date(row.stripe_dispute_closed_at).getTime(),new Date(closedAt).getTime());
+  assert.equal(new Date(row.stripe_dispute_event_created_at).getTime(),new Date("2026-12-13T10:00:00Z").getTime());
 
   await assert.rejects(record("won", -1, "gbp"), /Invalid Stripe dispute reconciliation details/);
   await assert.rejects(db.query(`
