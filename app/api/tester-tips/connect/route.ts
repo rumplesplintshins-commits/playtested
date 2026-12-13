@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV2Get, stripeV2Post } from "@/lib/tester-tips/server";
 import { hasTrustedOrigin } from "@/lib/request-origin";
 
-const ALLOWED_PAYOUT_COUNTRIES = new Set(["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GI","GR","HU","IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","CH","GB"]);
+const ALLOWED_PAYOUT_COUNTRIES = new Set(["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GI","GR","HU","IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","CH","GB","US","CA"]);
 
 const reply = (status: number, body: Record<string, unknown>) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   }
 
   const admin = createAdminClient();
-  const { data: existingRows, error: lookupError } = await admin.rpc("tester_tip_get_merchant_account", {
+  const { data: existingRows, error: lookupError } = await admin.rpc("tester_tip_get_standard_merchant_account", {
     p_tester_id: user.id,
   });
   if (lookupError) return reply(503, { error: "Unable to load payout setup." });
@@ -64,17 +64,17 @@ export async function POST(request: Request) {
         },
         defaults: {
           responsibilities: {
-            fees_collector: "application",
+            fees_collector: "stripe",
             losses_collector: "stripe",
           },
         },
-        dashboard: "express",
+        dashboard: "full",
         metadata: { playtested_user_id: user.id, playtested_account_purpose: "tester_tips" },
         include: ["configuration.merchant", "identity", "defaults", "requirements"],
       }, `playtested-tester-merchant-v2-${country}-${user.id}`);
       if (typeof account.id !== "string" || !account.id) throw new Error("Stripe did not return an account ID.");
       accountId = account.id;
-      const { error: saveError } = await admin.rpc("tester_tip_save_merchant_account", {
+      const { error: saveError } = await admin.rpc("tester_tip_save_standard_merchant_account", {
         p_tester_id: user.id, p_stripe_account_id: accountId,
       });
       if (saveError) throw new Error("Unable to save your payout account. Please try again.");
