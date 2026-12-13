@@ -15,7 +15,7 @@ type Summary = {
   processingShortfallsPence: number;
   unreconciledTips: number;
   feeDataComplete: boolean;
-  limited: boolean;
+  limited: boolean;\n  totalTesterAccounts: number;\n  legacyAccounts: number;\n  legacyAwaitingMigration: number;\n  standardActiveAccounts: number;\n  standardPendingAccounts: number;
 };
 type RecentTip = {
   id: string;
@@ -93,7 +93,7 @@ function Results() {
         <Metric label="Actual Stripe fees recorded" value={money(data.summary.actualProcessingFeesPence)} detail={data.summary.feeDataComplete ? "Fee data recorded for all settled tips" : "Some settled tips are awaiting fee data"}/>
         <Metric label="Tester reimbursements" value={money(data.summary.testerReimbursementsPence)}/>
         <Metric label="Processing shortfalls" value={money(data.summary.processingShortfallsPence)}/>
-        <Metric label="Awaiting reconciliation" value={data.summary.unreconciledTips.toLocaleString("en-GB")}/>
+        <Metric label="Awaiting reconciliation" value={data.summary.unreconciledTips.toLocaleString("en-GB")}/>\n        <Metric label="Tester accounts" value={data.summary.totalTesterAccounts.toLocaleString("en-GB")}/>\n        <Metric label="Legacy accounts to migrate" value={data.summary.legacyAwaitingMigration.toLocaleString("en-GB")} detail={`${data.summary.legacyAccounts} existing legacy accounts identified`}/>\n        <Metric label="New Stripe accounts active" value={data.summary.standardActiveAccounts.toLocaleString("en-GB")} detail={`${data.summary.standardPendingAccounts} awaiting verification`}/>
       </div>
       {data.summary.limited && <p className="text-xs text-amber-200">The report is limited to the latest 5,000 tip records.</p>}
       <section className="space-y-3">
