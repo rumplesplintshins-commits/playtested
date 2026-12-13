@@ -59,6 +59,34 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [tipStatus,setTipStatus]=useState<TipStatus|null>(null);
   const [tipStatusLoading,setTipStatusLoading]=useState(true);
   const [tipStatusError,setTipStatusError]=useState("");
+  const [sandboxVisible,setSandboxVisible]=useState(false);
+  const [sandboxBusy,setSandboxBusy]=useState(false);
+  const [sandboxError,setSandboxError]=useState("");
+  const sandboxFeedbackId = "c34faacc-5877-4ec6-93b4-b0ff67b62e80";
+  useEffect(() => {
+    let active = true;
+    if (testId !== sandboxFeedbackId) return;
+    void createClient().auth.getUser().then(({data}) => {
+      if (active && data.user?.id === "1281af8d-0681-4f06-8cfa-9b045b39e883") setSandboxVisible(true);
+    });
+    return () => { active = false; };
+  }, [testId]);
+  async function startPrivateSandboxCheckout() {
+    if (sandboxBusy) return;
+    setSandboxBusy(true); setSandboxError("");
+    try {
+      const response = await fetch("/api/tester-tips/sandbox/checkout", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tipAmountPence: Math.round(Number(tipAmount) * 100) }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || typeof data.url !== "string") throw new Error(data.error || "Sandbox checkout could not be started.");
+      window.location.assign(data.url);
+    } catch (cause) {
+      setSandboxError(cause instanceof Error ? cause.message : "Sandbox checkout could not be started.");
+      setSandboxBusy(false);
+    }
+  }
 
   async function refreshTipStatus(){
     const {data,error}=await createClient().rpc("get_developer_tester_tip",{p_test_id:testId});
@@ -200,6 +228,16 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
 
   return (
     <div className="mt-4 border-t border-white/10 pt-4">
+      {sandboxVisible && (
+        <div className="mb-4 rounded-lg border border-amber-300/30 bg-amber-300/[0.04] p-3">
+          <p className="text-xs font-bold uppercase tracking-wide text-amber-200">Private Stripe sandbox · only visible to your developer account</p>
+          <p className="mt-1 text-xs leading-5 text-zinc-300">Uses the live accepted feedback reference, but creates a separate test-mode payment and sandbox ledger entry. It does not create a live tip.</p>
+          <button type="button" disabled={sandboxBusy} onClick={() => void startPrivateSandboxCheckout()} className="mt-3 rounded-lg border border-amber-200/40 px-3 py-2 text-xs font-semibold text-amber-100 disabled:opacity-50">
+            {sandboxBusy ? "Preparing sandbox checkout..." : "Open private sandbox checkout"}
+          </button>
+          {sandboxError && <p role="alert" className="mt-2 text-xs text-amber-200">{sandboxError}</p>}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-zinc-200">
