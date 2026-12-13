@@ -46,7 +46,7 @@ try {
   assert.equal(row.stripe_dispute_status,"won");
   assert.equal(row.stripe_dispute_fee_pence,200);
   assert.equal(row.stripe_dispute_fee_currency,"gbp");
-  assert.equal(new Date(row.stripe_dispute_closed_at).toISOString(),closedAt);
+  assert.equal(new Date(row.stripe_dispute_closed_at).getTime(),new Date(closedAt).getTime());
 
   await assert.rejects(record("won", -1, "gbp"), /Invalid Stripe dispute reconciliation details/);
   await assert.rejects(db.query(`
