@@ -100,10 +100,12 @@ END;
 $fn$;
 
 REVOKE ALL ON FUNCTION public.tester_tip_get_standard_merchant_account(uuid),
-  public.tester_tip_save_standard_merchant_account(uuid,text)
+  public.tester_tip_save_standard_merchant_account(uuid,text),
+  public.tester_tip_update_merchant_account_status(uuid,text,boolean,jsonb)
 FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.tester_tip_get_standard_merchant_account(uuid),
-  public.tester_tip_save_standard_merchant_account(uuid,text)
+  public.tester_tip_save_standard_merchant_account(uuid,text),
+  public.tester_tip_update_merchant_account_status(uuid,text,boolean,jsonb)
 TO service_role;
 
 NOTIFY pgrst, 'reload schema';
