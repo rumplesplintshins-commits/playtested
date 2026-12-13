@@ -109,7 +109,7 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   const { data: tipLedger, error: tipLedgerError } = await admin
     .schema("playtested_studios")
     .from("tester_tips")
-    .select("processing_fee_allowance_pence,platform_fee_pence,application_fee_amount_pence")
+    .select("processing_fee_allowance_pence,platform_fee_pence,application_fee_amount_pence,total_amount_pence")
     .eq("id", tipId)
     .maybeSingle();
   if (tipLedgerError) throw tipLedgerError;
@@ -124,10 +124,17 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   const feeRefunded = Number(applicationFee.amount_refunded ?? 0);
   const chargeAmount = Number(charge.amount);
   const chargeRefunded = Number(charge.amount_refunded ?? 0);
-  if (![feeAmount, feeRefunded, chargeAmount, chargeRefunded].every(Number.isSafeInteger) ||
+  const expectedApplicationFee = Number(tipLedger.application_fee_amount_pence);
+  const expectedChargeAmount = Number(tipLedger.total_amount_pence);
+  const applicationFeeCurrency = typeof applicationFee.currency === "string"
+    ? applicationFee.currency.toLowerCase() : "";
+  if (![feeAmount, feeRefunded, chargeAmount, chargeRefunded,
+        expectedApplicationFee, expectedChargeAmount].every(Number.isSafeInteger) ||
+      feeAmount !== expectedApplicationFee || chargeAmount !== expectedChargeAmount ||
+      chargeCurrency !== "gbp" || applicationFeeCurrency !== "gbp" ||
       feeAmount < 0 || feeRefunded < 0 || feeRefunded > feeAmount ||
       chargeAmount < 0 || chargeRefunded < 0 || chargeRefunded > chargeAmount) {
-    throw new Error("Stripe returned invalid charge or application-fee refund amounts.");
+    throw new Error("Stripe charge or application-fee amounts do not match the GBP tester-tip ledger.");
   }
 
   const feeRefunds = await listApplicationFeeRefunds(feeId);
