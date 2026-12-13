@@ -508,7 +508,14 @@ function feeFixture({ settlementCurrency, fee, exchangeRate, amountRefunded = 0 
     },
     applicationFee: {
       id: "fee_test", amount: 300, amount_refunded: amountRefunded, currency: "gbp",
-      refunds: { object: "list", data: [], has_more: false },
+      refunds: {
+        object: "list",
+        data: amountRefunded > 0 ? [{
+          id: "fr_prior_refund", amount: amountRefunded, status: "succeeded",
+          metadata: { purpose: "prior_refund" },
+        }] : [],
+        has_more: false,
+      },
     },
   };
 }
