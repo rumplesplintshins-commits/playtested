@@ -108,7 +108,7 @@ try {
   assert.equal(notices[0].kind,"tester_tip_standard_account_required");
   assert.equal(notices[0].title,"Update your Stripe payout account");
   assert.match(notices[0].message,/existing Stripe Express account cannot receive new tips/);
-  assert.match(notices[0].message,/new secure Stripe setup/);
+  assert.match(notices[0].message,/secure Stripe payout setup/);
   assert.equal(notices[0].href,"/account#tester-payouts");
   assert.equal((await db.query(
     "SELECT notified_ready_at IS NULL AS reset FROM playtested_studios.tester_tip_payout_setup_waitlist WHERE test_id=$1 AND developer_id=$2",
