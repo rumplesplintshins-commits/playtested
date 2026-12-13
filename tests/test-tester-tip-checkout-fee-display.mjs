@@ -3,7 +3,10 @@ import { readFile } from "node:fs/promises";
 
 const component = await readFile(new URL("../app/components/FeedbackUsefulness.tsx", import.meta.url), "utf8");
 const checkout = await readFile(new URL("../app/api/tester-tips/checkout/route.ts", import.meta.url), "utf8");
+const quote = await readFile(new URL("../app/api/tester-tips/quote/route.ts", import.meta.url), "utf8");
 
+assert.match(quote, /if \(!\/\^\\d\+\$\/.test\(amount\)\)/,
+  "the quote endpoint must accept numeric tip amounts");
 assert.match(component, /Estimated Stripe processing fee/,
   "the developer quote must show a separate estimated Stripe processing-fee line");
 assert.match(component, /Total you pay/,
