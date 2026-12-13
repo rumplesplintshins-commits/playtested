@@ -177,6 +177,8 @@ function createHarness() {
   let chargeRefunds = [];
   let disputeRows = null;
   let balanceTransaction = null;
+  let fxFeeTransactions = [];
+  const stripeGetRequests = [];
   let refundSequence = 1;
   let refundStatuses = [];
   let webhookExports;
@@ -250,6 +252,18 @@ function createHarness() {
       verifyStripeWebhook: () => true,
       stripeV1Get: async (path, connectedAccountId) => {
         const cleanPath = decodeURIComponent(path);
+        stripeGetRequests.push({ path: cleanPath, connectedAccountId });
+        if (cleanPath.startsWith("balance_transactions?")) {
+          const query = new URLSearchParams(cleanPath.split("?")[1]);
+          assert.equal(query.get("source"), "ch_fee_test", "FX lookup must be scoped to the charge");
+          assert.equal(query.get("type"), "stripe_fx_fee", "FX lookup must request Stripe's dedicated FX fee type");
+          assert.equal(query.get("limit"), "100", "FX lookup must use bounded pagination");
+          const startingAfter = query.get("starting_after");
+          const cursor = startingAfter ? fxFeeTransactions.findIndex(row => row.id === startingAfter) : -1;
+          const start = cursor + 1;
+          const data = fxFeeTransactions.slice(start, start + 100);
+          return { data, has_more: start + data.length < fxFeeTransactions.length };
+        }
         if (cleanPath.startsWith("disputes?")) return { data: disputeRows ?? [], has_more: false };
         if (cleanPath.startsWith("payment_intents/")) {
           const id = cleanPath.split("/")[1].split("?")[0];
@@ -316,6 +330,8 @@ function createHarness() {
     setDisputeRows(value) { disputeRows = value; },
     get disputeRowsUnset() { return disputeRows === null; },
     setBalanceTransaction(value) { balanceTransaction = value; },
+    setFxFeeTransactions(value) { fxFeeTransactions = value; },
+    stripeGetRequests,
     async init({ migrate = true } = {}) {
       await db.exec(baseSchema);
       await db.exec(reconciliationMigration);
@@ -531,6 +547,53 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   return deliver(h, "application_fee.created", {
     object: "application_fee", id: "fee_test", account: accountId, charge: "ch_fee_test", amount: 300,
   }, undefined);
+}
+
+// A separate Stripe FX-fee Balance Transaction is queried in the connected
+// account context and blocks all automatic refund legs until its amount/currency
+// can be reconciled using verified Stripe semantics.
+{
+  const h = createHarness();
+  await h.init();
+  const f = feeFixture({ settlementCurrency: "eur", fee: 87, exchangeRate: 1.15 });
+  h.setFxFeeTransactions([{
+    id: "txn_fx_fee_1", type: "stripe_fx_fee", amount: 12, currency: "eur",
+    source: "ch_fee_test", exchange_rate: null,
+  }]);
+  assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000091")).status, 200);
+  assert.equal(h.stripeRequests.length, 0, "no refund is issued when a separate FX fee needs review");
+  assert.deepEqual(h.feeRecords.map(row => [row.p_leg,row.p_status]), [
+    ["tester","manual_review"],
+    ["developer","manual_review"],
+    ["application_fee_offset","manual_review"],
+  ], "all refund legs are explicitly held for manual review");
+  const fxRequest = h.stripeGetRequests.find(row => row.path.startsWith("balance_transactions?"));
+  assert.ok(fxRequest, "the dedicated FX-fee balance transaction endpoint is queried");
+  assert.equal(fxRequest.connectedAccountId, accountId,
+    "the FX-fee query runs in the connected Standard account context");
+  await h.db.close();
+}
+
+// FX-fee pagination follows every page and does not issue refunds if a later
+// page contains a separate FX fee.
+{
+  const h = createHarness();
+  await h.init();
+  const f = feeFixture({ settlementCurrency: "eur", fee: 87, exchangeRate: 1.15 });
+  h.setFxFeeTransactions([
+    ...Array.from({ length: 100 }, (_, index) => ({
+      id: `txn_fx_unrelated_${index}`, type: "stripe_fx_fee", amount: 1, currency: "eur",
+      source: "ch_fee_test",
+    })),
+    { id: "txn_fx_fee_late", type: "stripe_fx_fee", amount: 12, currency: "eur", source: "ch_fee_test" },
+  ]);
+  assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000090")).status, 200);
+  const fxRequests = h.stripeGetRequests.filter(row => row.path.startsWith("balance_transactions?"));
+  assert.equal(fxRequests.length, 2, "FX fee results are paginated until has_more is false");
+  assert.ok(fxRequests[1].path.includes("starting_after=txn_fx_unrelated_99"));
+  assert.equal(h.stripeRequests.length, 0, "later-page FX fees also block automatic refunds");
+  assert.ok(h.feeRecords.every(row => row.p_status === "manual_review"));
+  await h.db.close();
 }
 
 // GBP settlement uses the itemized Stripe fee as-is. Duplicate delivery finds
