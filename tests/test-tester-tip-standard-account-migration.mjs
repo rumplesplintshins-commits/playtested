@@ -44,7 +44,8 @@ try {
       PRIMARY KEY(recipient_id,dedupe_key)
     );
     CREATE TABLE playtested_studios.tester_stripe_accounts(
-      tester_id uuid PRIMARY KEY, stripe_account_id text, merchant_stripe_account_id text
+      tester_id uuid PRIMARY KEY, stripe_account_id text, merchant_stripe_account_id text,
+      standard_merchant_stripe_account_id text
     );
     CREATE TABLE playtested_studios.tester_tip_payout_setup_waitlist(
       test_id uuid NOT NULL, developer_id uuid NOT NULL, tester_id uuid NOT NULL,
@@ -58,20 +59,27 @@ try {
   const legacyTester = "90000000-0000-4000-8000-000000000002";
   const newTester = "90000000-0000-4000-8000-000000000003";
   const transferOnlyTester = "90000000-0000-4000-8000-000000000004";
+  const pendingStandardTester = "90000000-0000-4000-8000-000000000005";
   const campaign = "20000000-0000-4000-8000-000000000001";
   const feedback = "10000000-0000-4000-8000-000000000001";
+  const pendingFeedback = "10000000-0000-4000-8000-000000000002";
 
-  await db.query("INSERT INTO profiles(id,role) VALUES ($1,'developer'),($2,'tester'),($3,'tester'),($4,'tester')",
-    [developer, legacyTester, newTester, transferOnlyTester]);
+  await db.query("INSERT INTO profiles(id,role) VALUES ($1,'developer'),($2,'tester'),($3,'tester'),($4,'tester'),($5,'tester')",
+    [developer, legacyTester, newTester, transferOnlyTester, pendingStandardTester]);
   await db.query("INSERT INTO community_playtests(id,developer_id,title) VALUES ($1,$2,$3)",
     [campaign, developer, "Ashen Hollow"]);
   await db.query(`INSERT INTO community_game_tests(
     id,playtest_id,tester_id,status,review_outcome,replacement_at,feedback_usefulness
-  ) VALUES ($1,$2,$3,'reviewed','accepted',NULL,'useful')`, [feedback,campaign,legacyTester]);
+  ) VALUES
+    ($1,$2,$3,'reviewed','accepted',NULL,'useful'),
+    ($4,$2,$5,'reviewed','accepted',NULL,'useful')`,
+    [feedback,campaign,legacyTester,pendingFeedback,pendingStandardTester]);
   await db.query("INSERT INTO playtested_studios.tester_stripe_accounts(tester_id,merchant_stripe_account_id) VALUES ($1,'acct_legacy123')",
     [legacyTester]);
   await db.query("INSERT INTO playtested_studios.tester_stripe_accounts(tester_id,stripe_account_id) VALUES ($1,'acct_transfer123')",
     [transferOnlyTester]);
+  await db.query("INSERT INTO playtested_studios.tester_stripe_accounts(tester_id,standard_merchant_stripe_account_id) VALUES ($1,'acct_standardpending')",
+    [pendingStandardTester]);
 
   assert.equal((await db.query(
     "SELECT public.tester_tip_has_legacy_express_account($1) AS has_legacy", [legacyTester]
@@ -82,6 +90,9 @@ try {
   assert.equal((await db.query(
     "SELECT public.tester_tip_has_legacy_express_account($1) AS has_legacy", [transferOnlyTester]
   )).rows[0].has_legacy, false, "legacy transfer-only mappings are not misidentified as Express merchant accounts");
+  assert.equal((await db.query(
+    "SELECT public.tester_tip_has_legacy_express_account($1) AS has_legacy", [pendingStandardTester]
+  )).rows[0].has_legacy, false);
 
   await db.query(`INSERT INTO playtested_studios.tester_tip_payout_setup_waitlist(
     test_id,developer_id,tester_id,tip_amount_pence,notified_ready_at
@@ -113,6 +124,15 @@ try {
     [feedback,developer,400]),/Invalid tester tip payout notification details/);
   await assert.rejects(db.query("SELECT public.notify_tester_tip_standard_account_required($1,$2,$3)",
     [feedback,newTester,1000]),/developer does not own this tip recipient/);
+
+  await db.query("SELECT public.notify_tester_tip_standard_account_required($1,$2,$3)",
+    [pendingFeedback,developer,1500]);
+  const pendingNotice = (await db.query(
+    "SELECT recipient_id,message FROM notifications WHERE recipient_id=$1", [pendingStandardTester]
+  )).rows[0];
+  assert.ok(pendingNotice);
+  assert.match(pendingNotice.message,/payout account is not yet ready to receive tips/);
+  assert.match(pendingNotice.message,/complete the secure Stripe payout setup/);
 
   assert.equal((await db.query(
     "SELECT has_function_privilege('authenticated', 'public.notify_tester_tip_standard_account_required(uuid,uuid,integer)', 'EXECUTE') AS allowed"
