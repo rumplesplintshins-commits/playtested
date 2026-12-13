@@ -15,6 +15,9 @@ export async function GET(request: Request) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(testId)) return NextResponse.json({ error: "Invalid feedback reference." }, { status: 400 });
   if (!/^\d+$/.test(amount)) return NextResponse.json({ error: "Enter a valid tip amount." }, { status: 400 });
   const tipAmountPence = Number(amount);
+  if (!Number.isSafeInteger(tipAmountPence) || tipAmountPence < 300 || tipAmountPence > 3000) {
+    return NextResponse.json({ error: "Choose a tip between £3 and £30." }, { status: 400 });
+  }
   try {
     const admin = createAdminClient();
     const { data: test, error: testError } = await admin.from("community_game_tests").select("tester_id").eq("id", testId).maybeSingle();
