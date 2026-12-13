@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV2Get } from "@/lib/tester-tips/server";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence } from "@/lib/tester-tips/fees";
 import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
+import { sendTesterPayoutSetupEmail } from "@/lib/tester-tips/payout-setup-email.mjs";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -43,8 +44,49 @@ export async function GET(request: Request) {
     const { data: payoutRows, error: payoutError } = await admin.rpc("tester_tip_get_merchant_account", { p_tester_id: test.tester_id });
     if (payoutError) throw payoutError;
     const accountId = payoutRows?.[0]?.merchant_stripe_account_id as string | undefined;
-    if (!accountId) throw new Error("The tester must finish Stripe payout setup before a tip can be quoted.");
-    const stripeAccount = await stripeV2Get(`core/accounts/${encodeURIComponent(accountId)}`, ["identity"]);
+    if (!accountId) {
+      const { data: legacyRows, error: legacyError } = await admin.rpc("tester_tip_has_legacy_express_account", {
+        p_tester_id: test.tester_id,
+      });
+      if (legacyError) throw legacyError;
+      const hasLegacyExpressAccount = legacyRows === true || legacyRows?.[0]?.has_legacy_express_account === true;
+      const notificationRpc = hasLegacyExpressAccount
+        ? "notify_tester_tip_standard_account_required"
+        : "notify_tester_tip_payout_setup_required";
+      const { error: notificationError } = await admin.rpc(notificationRpc, {
+        p_test_id: test.id, p_developer_id: user.id, p_tip_amount_pence: tipAmountPence,
+      });
+      if (notificationError) throw notificationError;
+      await sendTesterPayoutSetupEmail({
+        admin, testerId: test.tester_id, testId: test.id, gameTitle: campaign.title,
+        hasLegacyAccount: hasLegacyExpressAccount,
+      });
+      return NextResponse.json({
+        error: hasLegacyExpressAccount
+          ? "This tester must update their Stripe payout account before they can receive tips. They have been notified."
+          : "This tester must set up Stripe payouts before they can receive tips. They have been notified.",
+        code: hasLegacyExpressAccount ? "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED" : "TESTER_PAYOUT_SETUP_REQUIRED",
+      }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
+    }
+    const stripeAccount = await stripeV2Get(`core/accounts/${encodeURIComponent(accountId)}`, [
+      "configuration.merchant", "requirements", "identity",
+    ]);
+    const cardPaymentsStatus = stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status;
+    const stripePayoutsStatus = stripeAccount.configuration?.merchant?.capabilities?.stripe_balance?.payouts?.status;
+    if (cardPaymentsStatus !== "active" || stripePayoutsStatus !== "active") {
+      const { error: notificationError } = await admin.rpc("notify_tester_tip_standard_account_required", {
+        p_test_id: test.id, p_developer_id: user.id, p_tip_amount_pence: tipAmountPence,
+      });
+      if (notificationError) throw notificationError;
+      await sendTesterPayoutSetupEmail({
+        admin, testerId: test.tester_id, testId: test.id, gameTitle: campaign.title,
+        hasLegacyAccount: false,
+      });
+      return NextResponse.json({
+        error: "This tester's Stripe account is not ready to accept payments and payouts yet. They have been notified to complete setup.",
+        code: "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED",
+      }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
+    }
     const country = typeof stripeAccount.identity?.country === "string" ? stripeAccount.identity.country.toUpperCase() : "";
     if (!country) throw new Error("The tester payout country could not be confirmed.");
     const countrySurchargePence = testerTipCountrySurchargePence(country);
