@@ -740,9 +740,11 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
     currency: "gbp", status: "succeeded", metadata: testerRefund.metadata,
   })).status, 200);
   assert.equal(h.stripeRequests.length, 3);
+  assert.ok(h.feeRecords.some(row => row.p_leg === "tester" && row.p_status === "succeeded"),
+    "the tester reimbursement is confirmed before the remaining legs resume");
   assert.deepEqual(h.feeRecords.slice(-3).map(row => [row.p_leg,row.p_status]), [
-    ["tester","succeeded"],["developer","succeeded"],["application_fee_offset","succeeded"],
-  ]);
+    ["developer","succeeded"],["application_fee_offset","pending"],["application_fee_offset","succeeded"],
+  ], "the resumed reconciliation completes the developer refund and application-fee offset");
   await h.db.close();
 }
 
