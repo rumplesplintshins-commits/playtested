@@ -551,7 +551,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   await h.init();
   const f = feeFixture({ settlementCurrency: "gbp", fee: 87, exchangeRate: null });
   f.applicationFee.refunds.data = Array.from({ length: 100 }, (_, index) => ({
-    id: `fr_unrelated_${index}`, amount: 1, metadata: { purpose: "unrelated" },
+    id: `fr_unrelated_${index}`, amount: 1, status: "failed", metadata: { purpose: "unrelated" },
   }));
   f.applicationFee.refunds.data.push({
     id: "fr_existing_tip", amount: 87,
