@@ -156,6 +156,31 @@ function createHarness() {
   let webhookExports;
 
   const admin = {
+    schema(name) {
+      if (name !== "playtested_studios") throw new Error(`Unexpected schema ${name}`);
+      return {
+        from(table) {
+          if (table !== "tester_tips") throw new Error(`Unexpected table ${table}`);
+          return {
+            select() {
+              return {
+                eq() {
+                  return {
+                    async maybeSingle() {
+                      return { data: {
+                        processing_fee_allowance_pence: 150,
+                        platform_fee_pence: 150,
+                        application_fee_amount_pence: 300,
+                      }, error: null };
+                    },
+                  };
+                },
+              };
+            },
+          };
+        },
+      };
+    },
     async rpc(name, args) {
       if (name === "tester_tip_record_processing_fee_refund") {
         feeRecords.push(structuredClone(args));
