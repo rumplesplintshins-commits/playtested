@@ -107,6 +107,15 @@ try {
   assert.equal(shortState.processing_fee_reconciliation_status,"shortfall");
   assert.equal(shortState.processing_fee_shortfall_pence,20,
     "an over-allowance shortfall remains visible even when no refund ID is created");
+  await db.query("SELECT public.tester_tip_set_processing_refund_leg($1,'developer','manual_review')",[shortTip]);
+  const failedShortState = (await db.query(
+    "SELECT processing_fee_reconciliation_status,processing_fee_shortfall_pence FROM playtested_studios.tester_tips WHERE id=$1",
+    [shortTip],
+  )).rows[0];
+  assert.equal(failedShortState.processing_fee_reconciliation_status,"failed",
+    "an incomplete refund leg must not be hidden by an independent processing shortfall");
+  assert.equal(failedShortState.processing_fee_shortfall_pence,20,
+    "the shortfall amount remains visible when the overall state changes to failed");
 
   const noReturnTip = "10000000-0000-4000-8000-000000000003";
   await db.query("INSERT INTO playtested_studios.tester_tips(id) VALUES($1)",[noReturnTip]);
