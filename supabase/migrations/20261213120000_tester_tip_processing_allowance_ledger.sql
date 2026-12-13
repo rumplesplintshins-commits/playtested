@@ -119,6 +119,7 @@ DECLARE
   v_campaign public.community_playtests%rowtype;
   v_id uuid;
   v_fee integer;
+  v_country_surcharge integer := coalesce((p_fee_rules_snapshot->0->>'country_surcharge_pence')::integer,0);
 BEGIN
   IF p_tip_amount_pence NOT BETWEEN 300 AND 3000
      OR p_platform_fee_pence < 0
@@ -138,7 +139,7 @@ BEGIN
     RAISE EXCEPTION 'Only the playtest owner can tip this tester.';
   END IF;
   SELECT playtested_studios.calculate_tester_tip_fee_pence(p_tip_amount_pence) INTO v_fee;
-  IF v_fee IS DISTINCT FROM p_platform_fee_pence THEN
+  IF v_fee + v_country_surcharge IS DISTINCT FROM p_platform_fee_pence THEN
     RAISE EXCEPTION 'The fee quote changed. Please calculate the total again.';
   END IF;
   INSERT INTO playtested_studios.tester_tips(
