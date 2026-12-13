@@ -31,6 +31,28 @@ async function listApplicationFeeRefunds(feeId: string) {
   throw new Error("Stripe application-fee refund history exceeded the reconciliation limit.");
 }
 
+async function listChargeRefunds(chargeId: string, connectedAccountId?: string) {
+  const refunds: JsonRecord[] = [];
+  let startingAfter: string | null = null;
+  for (let page = 0; page < 100; page += 1) {
+    const query = new URLSearchParams({ limit: "100" });
+    if (startingAfter) query.set("starting_after", startingAfter);
+    const result = await stripeV1Get(
+      `charges/${encodeURIComponent(chargeId)}/refunds?${query.toString()}`,
+      connectedAccountId,
+    );
+    const rows = Array.isArray(result.data) ? result.data.filter(isRecord) : [];
+    refunds.push(...rows);
+    if (result.has_more !== true || rows.length === 0) return refunds;
+    const lastId = rows[rows.length - 1].id;
+    if (typeof lastId !== "string" || lastId === startingAfter) {
+      throw new Error("Stripe charge refund pagination could not advance.");
+    }
+    startingAfter = lastId;
+  }
+  throw new Error("Stripe charge refund history exceeded the reconciliation limit.");
+}
+
 async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: ReturnType<typeof createAdminClient>) {
   const feeId = typeof eventObject.id === "string" ? eventObject.id : null;
   const chargeId = stripeId(eventObject.charge);
@@ -246,8 +268,9 @@ export async function POST(request: Request) {
         // Record individual Stripe refunds as well as the cumulative charge total.
         // This preserves partial-refund history and keeps charge refunds distinct
         // from application-fee refunds.
-        const refundsObject = isRecord(object.refunds) ? object.refunds : {};
-        const refundRows = Array.isArray(refundsObject.data) ? refundsObject.data.filter(isRecord) : [];
+        // Retrieve the complete refund list rather than relying on the charge
+        // event's embedded first page, which may omit older partial refunds.
+        const refundRows = await listChargeRefunds(objectId, connectedAccountId);
         for (const refund of refundRows) {
           const refundId = typeof refund.id === "string" ? refund.id : null;
           const amount = Number(refund.amount);
