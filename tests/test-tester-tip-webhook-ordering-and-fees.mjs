@@ -429,6 +429,8 @@ process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_platform";
   assert.equal((await tipState(h.db, tip.id)).paid_at, null);
   assert.equal((await h.db.query("SELECT count(*)::int AS count FROM public.notifications")).rows[0].count, 0);
   await h.db.exec(migration);
+  // Apply the newer dispute ledger before replaying legacy-account dispute events.
+  await h.db.exec(disputeLedgerMigration);
   h.paymentIntentTips.set("pi_legacy", tip.id);
   assert.equal((await deliver(h, "checkout.session.completed", completedSession(tip, "legacy", "pi_legacy"))).status, 200);
   assert.equal((await deliver(h, "checkout.session.completed", completedSession(tip, "legacy", "pi_legacy"))).status, 200);
