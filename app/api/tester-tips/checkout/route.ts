@@ -4,6 +4,39 @@ import { createAdminClient, stripeV1Get, stripeV2Get, stripePostForm } from "@/l
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { hasTrustedOrigin } from "@/lib/request-origin";
 import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
+import { sendTransactionalEmail } from "@/lib/transactional-email-api.mjs";
+import { createZohoIdempotencyKey } from "@/lib/zoho-mail-api.mjs";
+import { transactionalEmailFooterHtml } from "@/lib/transactional-email-footer.mjs";
+
+
+async function sendTesterPayoutMigrationEmail(
+  admin: ReturnType<typeof createAdminClient>,
+  testerId: string,
+  testId: string,
+  gameTitle: string,
+) {
+  try {
+    const { data, error } = await admin.auth.admin.getUserById(testerId);
+    if (error || !data.user?.email) return;
+    const site = new URL(process.env.PLAYTESTED_SITE_URL || "https://playtested.co.uk");
+    if (site.protocol !== "https:") return;
+    const accountUrl = new URL("/account#tester-payouts", site).toString();
+    const safeTitle = String(gameTitle || "A game").replace(/[&<>"']/g, character => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[character] || character);
+    const safeUrl = accountUrl.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"></head><body style="margin:0;padding:28px;background:#f1f5f2;color:#18231d;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center"><table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#fff;border:1px solid #dfe8e1;border-radius:14px;overflow:hidden"><tr><td style="background:#10241a;padding:25px 30px;color:#fff;font-size:23px;font-weight:800;letter-spacing:2px">PLAYTESTED<span style="color:#77f29b">_</span></td></tr><tr><td style="padding:30px"><p style="color:#278548;font-size:11px;font-weight:700;letter-spacing:1.5px">ACTION REQUIRED</p><h1 style="font-size:25px;line-height:1.25">Update your Stripe payout account</h1><p style="font-size:15px;line-height:1.65">A developer has attempted to send you a tip for <strong>${safeTitle}</strong>, but your existing Stripe payout account needs updating.</p><p style="font-size:15px;line-height:1.65">Playtested is moving to a Stripe-managed payment arrangement. Your existing Stripe account cannot be converted to this arrangement, so please complete the new secure Stripe payout setup from your Playtested account.</p><p style="font-size:15px;line-height:1.65">Your Playtested account, testing history and previous tip records will remain unchanged. You will be eligible to receive new tips once the new Stripe account is fully verified and ready.</p><p style="margin:25px 0"><a href="${safeUrl}" style="display:inline-block;padding:13px 20px;background:#278548;color:#fff;text-decoration:none;font-weight:700;border-radius:8px">Update Stripe payout account</a></p><p style="font-size:13px;line-height:1.6;color:#66736a">If the button does not work, open <a href="${safeUrl}" style="color:#267844">your account settings</a> and find Tester rewards.</p></td></tr>${transactionalEmailFooterHtml()}</table></td></tr></table></body></html>`;
+    await sendTransactionalEmail({
+      recipient: data.user.email,
+      subject: "Action required: Update your Playtested Stripe payout account",
+      html,
+      text: `A developer has attempted to send you a tip for ${gameTitle || "a game"}, but your existing Stripe payout account needs updating. Complete the new secure Stripe payout setup in your Playtested account: ${accountUrl}. Your previous Playtested history and tip records remain unchanged. You can receive new tips once the new account is fully verified.`,
+      idempotencyKey: createZohoIdempotencyKey("tester-tip-standard-account-required", testId),
+    });
+  } catch {
+    // The in-app notification remains authoritative if the email provider is unavailable.
+  }
+}
 
 const reply = (status: number, body: Record<string, unknown>) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -86,6 +119,9 @@ export async function POST(request: Request) {
         p_tip_amount_pence: tipAmountPence,
       });
       if (notificationError) throw notificationError;
+      if (hasLegacyExpressAccount) {
+        await sendTesterPayoutMigrationEmail(admin, test.tester_id, test.id, campaign.title);
+      }
       return reply(409, {
         error: hasLegacyExpressAccount
           ? "This tester must update their Stripe payout account before they can receive new tips. They have been notified."
@@ -96,15 +132,18 @@ export async function POST(request: Request) {
     const stripeAccount = await stripeV2Get(`core/accounts/${encodeURIComponent(connectedAccountId)}`, [
       "configuration.merchant", "requirements", "identity",
     ]);
-    if (stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status !== "active") {
+    const cardPaymentsStatus = stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status;
+    const stripePayoutsStatus = stripeAccount.configuration?.merchant?.capabilities?.stripe_balance?.payouts?.status;
+    if (cardPaymentsStatus !== "active" || stripePayoutsStatus !== "active") {
       const { error: notificationError } = await admin.rpc("notify_tester_tip_standard_account_required", {
         p_test_id: test.id,
         p_developer_id: user.id,
         p_tip_amount_pence: tipAmountPence,
       });
       if (notificationError) throw notificationError;
+      await sendTesterPayoutMigrationEmail(admin, test.tester_id, test.id, campaign.title);
       return reply(409, {
-        error: "This tester's Stripe payout account is not ready yet. They have been notified to complete setup.",
+        error: "This tester's Stripe account is not ready to accept payments and payouts yet. They have been notified to complete setup.",
         code: "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED",
       });
     }
