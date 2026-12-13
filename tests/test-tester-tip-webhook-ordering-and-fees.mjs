@@ -179,6 +179,7 @@ function createHarness() {
   const stripeRequests = [];
   const feeRecords = [];
   const disputeRecords = [];
+  const webhookSecrets = [];
   let applicationFee = null;
   let charge = null;
   let chargeRefunds = [];
@@ -263,7 +264,10 @@ function createHarness() {
     if (name !== "@/lib/tester-tips/server") throw new Error(`Unexpected import ${name}`);
     return {
       createAdminClient: () => admin,
-      verifyStripeWebhook: () => true,
+      verifyStripeWebhook: (_rawBody, _signature, secret) => {
+        webhookSecrets.push(secret);
+        return true;
+      },
       stripeV1Get: async (path, connectedAccountId) => {
         const cleanPath = decodeURIComponent(path);
         stripeGetRequests.push({ path: cleanPath, connectedAccountId });
@@ -336,6 +340,7 @@ function createHarness() {
     stripeRequests,
     feeRecords,
     disputeRecords,
+    webhookSecrets,
     get webhook() { return webhookExports; },
     setApplicationFee(value) { applicationFee = value; },
     setCharge(value) { charge = value; },
@@ -746,6 +751,32 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   assert.deepEqual(h.feeRecords.slice(-3).map(row => [row.p_leg,row.p_status]), [
     ["developer","succeeded"],["application_fee_offset","pending"],["application_fee_offset","succeeded"],
   ], "the resumed reconciliation completes the developer refund and application-fee offset");
+  await h.db.close();
+}
+
+// The parent application_fee.refunded event must also resume reconciliation.
+// Stripe sends this event separately from application_fee.refund.updated.
+{
+  const h = createHarness();
+  await h.init();
+  const f = feeFixture({ settlementCurrency: "gbp", fee: 87, exchangeRate: null });
+  await addTip(h, "00000000-0000-4000-8000-000000000089");
+  h.setRefundStatuses(["pending"]);
+  assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000089")).status, 200);
+  assert.equal(h.stripeRequests.length, 1);
+  const testerRefund = f.applicationFee.refunds.data[0];
+  testerRefund.status = "succeeded";
+  assert.equal((await deliver(h, "application_fee.refunded", {
+    object: "application_fee", id: "fee_test", account: accountId,
+    charge: "ch_fee_test", amount: 300, amount_refunded: 87,
+  }, undefined)).status, 200);
+  assert.equal(h.webhookSecrets.at(-1), "whsec_test_platform",
+    "application_fee.refunded must be verified with the platform webhook secret");
+  assert.equal(h.stripeRequests.length, 3,
+    "the parent fee-refunded event resumes the developer return and matching fee offset");
+  assert.deepEqual(h.feeRecords.slice(-3).map(row => [row.p_leg,row.p_status]), [
+    ["tester","succeeded"],["developer","succeeded"],["application_fee_offset","succeeded"],
+  ]);
   await h.db.close();
 }
 
