@@ -139,7 +139,7 @@ export async function POST(request: Request) {
   const isPlatformUnlockEvent = typeof eventMetadataForRouting.developer_reciprocity_unlock_id === "string";
   const webhookSecret = isPlatformUnlockEvent
     ? process.env.STRIPE_RECIPROCITY_TEST_WEBHOOK_SECRET
-    : event.type === "application_fee.created"
+    : event.type === "application_fee.created" || event.type === "application_fee.refunded"
       ? process.env.STRIPE_WEBHOOK_SECRET
       : process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
   if (!webhookSecret) {
@@ -168,6 +168,23 @@ export async function POST(request: Request) {
 
     if (event.type === "application_fee.created") {
       await reconcileTesterTipApplicationFee(object, admin);
+    } else if (event.type === "application_fee.refunded") {
+      const refundId = typeof object.id === "string" ? object.id : null;
+      const feeId = stripeId(object.fee ?? object.application_fee);
+      const tipId = typeof metadata.tester_tip_id === "string" ? metadata.tester_tip_id : null;
+      const amount = Number(object.amount);
+      const currency = typeof object.currency === "string" ? object.currency.toLowerCase() : "";
+      const refundStatus = typeof object.status === "string" ? object.status : "succeeded";
+      if (refundId && feeId && tipId && Number.isSafeInteger(amount) && amount > 0 &&
+          currency && ["pending","succeeded","failed","canceled"].includes(refundStatus)) {
+        const { error } = await admin.rpc("tester_tip_record_refund_event", {
+          p_tip_id: tipId, p_refund_kind: "platform_application_fee",
+          p_stripe_refund_id: refundId, p_stripe_parent_id: feeId,
+          p_amount_pence: amount, p_currency: currency,
+          p_refund_status: refundStatus, p_purpose: typeof metadata.purpose === "string" ? metadata.purpose : null,
+        });
+        if (error) throw error;
+      }
     }
 
 
@@ -225,6 +242,27 @@ export async function POST(request: Request) {
           p_charge_amount_pence: Number(object.amount ?? 0),
         });
         if (error) throw error;
+
+        // Record individual Stripe refunds as well as the cumulative charge total.
+        // This preserves partial-refund history and keeps charge refunds distinct
+        // from application-fee refunds.
+        const refundsObject = isRecord(object.refunds) ? object.refunds : {};
+        const refundRows = Array.isArray(refundsObject.data) ? refundsObject.data.filter(isRecord) : [];
+        for (const refund of refundRows) {
+          const refundId = typeof refund.id === "string" ? refund.id : null;
+          const amount = Number(refund.amount);
+          const currency = typeof refund.currency === "string" ? refund.currency.toLowerCase() : "";
+          const refundStatus = typeof refund.status === "string" ? refund.status : null;
+          if (!refundId || !Number.isSafeInteger(amount) || amount <= 0 || !currency ||
+              !refundStatus || !["pending","succeeded","failed","canceled"].includes(refundStatus)) continue;
+          const { error: refundError } = await admin.rpc("tester_tip_record_refund_event", {
+            p_tip_id: tipId, p_refund_kind: "customer_charge",
+            p_stripe_refund_id: refundId, p_stripe_parent_id: objectId,
+            p_amount_pence: amount, p_currency: currency,
+            p_refund_status: refundStatus, p_purpose: typeof refund.reason === "string" ? refund.reason : null,
+          });
+          if (refundError) throw refundError;
+        }
       } else if (tipId && (event.type === "charge.dispute.created" ||
         event.type === "charge.dispute.updated" || event.type === "charge.dispute.closed" ||
         event.type === "charge.dispute.funds_reinstated" || event.type === "charge.dispute.funds_withdrawn")) {
