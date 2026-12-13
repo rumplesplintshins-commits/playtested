@@ -109,38 +109,71 @@ export async function POST(request: Request) {
       });
     }
 
-    const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
-    if (rulesError) throw rulesError;
-    const activeRules = (rules ?? []) as TesterTipFeeRule[];
     const payoutCountry = typeof stripeAccount.identity?.country === "string" ? stripeAccount.identity.country.toUpperCase() : "";
     if (!payoutCountry) return reply(409, { error: "The tester payout country could not be confirmed. Please ask them to complete payout setup again." });
-    const countrySurchargePence = testerTipCountrySurchargePence(payoutCountry);
-    const platformFeePence = calculateTesterTipFeePence(tipAmountPence, activeRules, countrySurchargePence);
-    const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
-      p_payout_country: payoutCountry, p_charge_currency: "gbp", p_card_origin: "unknown",
+
+    // Recover an existing tip before consulting mutable pricing configuration.
+    // Once a checkout has been created, retries must use its persisted amounts,
+    // even if an administrator later disables or changes the allowance rule.
+    const { data: recoveryRows, error: recoveryError } = await admin.rpc("tester_tip_get_checkout_recovery_v2", {
+      p_test_id: test.id, p_developer_id: user.id,
     });
-    if (allowanceError) throw allowanceError;
-    const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
-    if (!allowanceRule) return reply(503, { error: "Stripe processing pricing has not been verified for this tester payout route. No payment has been started." });
-    const processingFeeAllowancePence = calculateTesterTipProcessingAllowancePence(
-      tipAmountPence, platformFeePence, allowanceRule,
-    );
-    const applicationFeeAmountPence = platformFeePence + processingFeeAllowancePence;
-    const totalAmountPence = tipAmountPence + applicationFeeAmountPence;
-    const feeSnapshot = activeRules.map((rule, index) => ({
-      rule_order: rule.rule_order, from_pence: rule.from_pence, to_pence: rule.to_pence,
-      fee_type: rule.fee_type, fee_value: rule.fee_value, description: rule.description,
-      ...(index === 0 ? {
-        country_surcharge_pence: countrySurchargePence, payout_country: payoutCountry,
-        charge_currency: "gbp", card_origin_rule: "unknown",
-        processing_allowance_rule_id: allowanceRule.id ?? null,
-        processing_fee_allowance_pence: processingFeeAllowancePence,
-        processing_rate_bps: allowanceRule.processing_rate_bps,
-        processing_fixed_pence: allowanceRule.processing_fixed_pence,
-        fx_rate_bps: allowanceRule.fx_rate_bps, fx_fixed_pence: allowanceRule.fx_fixed_pence,
-        processing_verification_reference: allowanceRule.verification_reference,
-      } : {}),
-    }));
+    if (recoveryError) throw recoveryError;
+    const recoveredTip = Array.isArray(recoveryRows) ? recoveryRows[0] ?? null : null;
+
+    let platformFeePence: number;
+    let processingFeeAllowancePence: number;
+    let applicationFeeAmountPence: number;
+    let totalAmountPence: number;
+    let feeSnapshot: Record<string, unknown>[];
+
+    if (recoveredTip) {
+      const savedTipAmount = Number(recoveredTip.tip_amount_pence);
+      platformFeePence = Number(recoveredTip.platform_fee_pence);
+      processingFeeAllowancePence = Number(recoveredTip.processing_fee_allowance_pence);
+      applicationFeeAmountPence = Number(recoveredTip.application_fee_amount_pence);
+      totalAmountPence = Number(recoveredTip.total_amount_pence);
+      if (!Number.isSafeInteger(savedTipAmount) || savedTipAmount < 300 || savedTipAmount > 3000 ||
+          !Number.isSafeInteger(platformFeePence) || platformFeePence < 0 ||
+          !Number.isSafeInteger(processingFeeAllowancePence) || processingFeeAllowancePence < 0 ||
+          applicationFeeAmountPence !== platformFeePence + processingFeeAllowancePence ||
+          totalAmountPence !== savedTipAmount + applicationFeeAmountPence) {
+        throw new Error("The saved checkout pricing snapshot is invalid. Please contact support.");
+      }
+      tipAmountPence = savedTipAmount;
+      feeSnapshot = [];
+    } else {
+      const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
+      if (rulesError) throw rulesError;
+      const activeRules = (rules ?? []) as TesterTipFeeRule[];
+      const countrySurchargePence = testerTipCountrySurchargePence(payoutCountry);
+      platformFeePence = calculateTesterTipFeePence(tipAmountPence, activeRules, countrySurchargePence);
+      const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
+        p_payout_country: payoutCountry, p_charge_currency: "gbp", p_card_origin: "unknown",
+      });
+      if (allowanceError) throw allowanceError;
+      const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
+      if (!allowanceRule) return reply(503, { error: "Stripe processing pricing has not been verified for this tester payout route. No payment has been started." });
+      processingFeeAllowancePence = calculateTesterTipProcessingAllowancePence(
+        tipAmountPence, platformFeePence, allowanceRule,
+      );
+      applicationFeeAmountPence = platformFeePence + processingFeeAllowancePence;
+      totalAmountPence = tipAmountPence + applicationFeeAmountPence;
+      feeSnapshot = activeRules.map((rule, index) => ({
+        rule_order: rule.rule_order, from_pence: rule.from_pence, to_pence: rule.to_pence,
+        fee_type: rule.fee_type, fee_value: rule.fee_value, description: rule.description,
+        ...(index === 0 ? {
+          country_surcharge_pence: countrySurchargePence, payout_country: payoutCountry,
+          charge_currency: "gbp", card_origin_rule: "unknown",
+          processing_allowance_rule_id: allowanceRule.id ?? null,
+          processing_fee_allowance_pence: processingFeeAllowancePence,
+          processing_rate_bps: allowanceRule.processing_rate_bps,
+          processing_fixed_pence: allowanceRule.processing_fixed_pence,
+          fx_rate_bps: allowanceRule.fx_rate_bps, fx_fixed_pence: allowanceRule.fx_fixed_pence,
+          processing_verification_reference: allowanceRule.verification_reference,
+        } : {}),
+      }));
+    }
 
     const origin = request.headers.get("origin")!;
     let successUrl = new URL("/account", origin);
@@ -163,9 +196,13 @@ export async function POST(request: Request) {
       p_processing_fee_allowance_pence: processingFeeAllowancePence,
       p_total_amount_pence: totalAmountPence, p_fee_rules_snapshot: feeSnapshot,
     });
-    const inserted = await createLedger();
-    let insertedNewTip = !inserted.error && Boolean(inserted.data);
-    if (inserted.error && inserted.error.code !== "23505") throw inserted.error;
+    let inserted: { data: string | null; error: { code?: string } | null } = { data: null, error: null };
+    let insertedNewTip = false;
+    if (!recoveredTip) {
+      inserted = await createLedger();
+      insertedNewTip = !inserted.error && Boolean(inserted.data);
+      if (inserted.error && inserted.error.code !== "23505") throw inserted.error;
+    }
 
     for (let pass = 0; pass < 3; pass += 1) {
       let tip: Record<string, unknown> | null = null;
