@@ -6,6 +6,10 @@ const foundation = await readFile(
   new URL("../supabase/migrations/20261125140000_tester_tips_stripe_foundation.sql", import.meta.url),
   "utf8",
 );
+const progressiveFees = await readFile(
+  new URL("../supabase/migrations/20261213180000_tester_tip_progressive_minimum_fee.sql", import.meta.url),
+  "utf8",
+);
 const cases = await readFile(
   new URL("./test-tester-tip-fees.sql", import.meta.url),
   "utf8",
@@ -23,15 +27,16 @@ try {
     CREATE TABLE public.community_game_tests (id uuid PRIMARY KEY);
   `);
   await db.exec(foundation);
+  await db.exec(progressiveFees);
   await db.exec(cases);
   const feeSource = await readFile(new URL("../lib/tester-tips/fees.ts", import.meta.url), "utf8");
   assert.match(feeSource, /"FR"/);
   assert.match(feeSource, /"DE"/);
-  assert.doesNotMatch(feeSource, /"GB"\s*,/);
-  assert.doesNotMatch(feeSource, /"DK"\s*,/);
-  assert.doesNotMatch(feeSource, /"PL"\s*,/);
-  assert.match(feeSource, /EURO_COUNTRY_CODES\.has\(countryCode\.trim\(\)\.toUpperCase\(\)\) \? 20 : 0/);
-console.log("Tester tip fee calculation tests passed.");
+  assert.doesNotMatch(feeSource, /"GB"\\s*,/);
+  assert.doesNotMatch(feeSource, /"DK"\\s*,/);
+  assert.doesNotMatch(feeSource, /"PL"\\s*,/);
+  assert.match(feeSource, /EURO_COUNTRY_CODES\\.has\\(countryCode\\.trim\\(\\)\\.toUpperCase\\(\\)\\) \\? 20 : 0/);
+  console.log("Tester tip fee calculation tests passed.");
 } finally {
   await db.close();
 }
