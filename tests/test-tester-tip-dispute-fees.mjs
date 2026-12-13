@@ -27,6 +27,7 @@ assert.equal(assess({ ...base, submissionMethod: "smart_disputes" }).reason, "sm
 assert.equal(assess({ ...base, hasEvidence: false }).reason, "no_evidence");
 assert.equal(assess({ ...base, status: "won" }).reason, "fee_returned_won");
 assert.equal(assess({ ...base, disputeIndexOnCharge: -1 }).reason, "third_or_later_dispute");
+assert.equal(assess({ ...base, status: null }).reason, "warning_or_enquiry");
 assert.equal(assess({ ...base, submissionCount: 1.5 }).reason, "evidence_not_submitted");
 
 console.log("Stripe dispute countered-fee eligibility tests passed.");
