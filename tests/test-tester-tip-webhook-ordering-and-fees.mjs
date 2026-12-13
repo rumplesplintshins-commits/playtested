@@ -631,9 +631,11 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   assert.equal(h.stripeRequests[1].connectedAccountId, accountId);
   assert.equal(h.stripeRequests[2].values.amount, "63");
   assert.equal(h.feeRecords.length, 9, "duplicate delivery re-records the three confirmed ledger legs without issuing duplicate Stripe refunds");
+  assert.ok(h.feeRecords.some(row => row.p_leg === "tester" && row.p_status === "succeeded"),
+    "the original tester reimbursement remains recorded as succeeded");
   assert.deepEqual(h.feeRecords.slice(-3).map(row => [row.p_leg,row.p_status]), [
-    ["tester","succeeded"],["developer","succeeded"],["application_fee_offset","succeeded"],
-  ]);
+    ["developer","succeeded"],["application_fee_offset","pending"],["application_fee_offset","succeeded"],
+  ], "the resumed reconciliation completes the developer refund and then its application-fee offset");
   await h.db.close();
 }
 
