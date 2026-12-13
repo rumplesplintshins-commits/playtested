@@ -318,6 +318,17 @@ export async function POST(request: Request) {
             p_tip_id: tipId, p_leg: leg, p_status: legStatus, p_refund_id: refundId,
           });
           if (legError) throw legError;
+          if (legStatus === "succeeded" && feeId) {
+            const fee = await stripeV1Get(`application_fees/${encodeURIComponent(feeId)}`);
+            const feeChargeId = stripeId(fee.charge);
+            const feeAccountId = stripeId(fee.account) ?? connectedAccountId;
+            if (!feeChargeId || !feeAccountId) {
+              throw new Error("The application fee is missing its charge or connected-account reference.");
+            }
+            await reconcileTesterTipApplicationFee(
+              { id: feeId, charge: feeChargeId, account: feeAccountId }, admin,
+            );
+          }
         }
       }
     } else if (event.type === "refund.updated") {
