@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, stripeV1Get, stripePostForm, verifyStripeWebhook } from "@/lib/tester-tips/server";
 import { availableApplicationFeeRefund, convertBalanceFeeToChargeMinorUnits } from "@/lib/tester-tips/processing-fee";
+import { assessStripeCounteredDisputeFee } from "@/lib/tester-tips/dispute-fees";
 
 type JsonRecord = Record<string, unknown>;
 function isRecord(value: unknown): value is JsonRecord {
@@ -51,6 +52,25 @@ async function listChargeRefunds(chargeId: string, connectedAccountId?: string) 
     startingAfter = lastId;
   }
   throw new Error("Stripe charge refund history exceeded the reconciliation limit.");
+}
+
+async function listChargeDisputes(chargeId: string, connectedAccountId?: string) {
+  const disputes: JsonRecord[] = [];
+  let startingAfter: string | null = null;
+  for (let page = 0; page < 100; page += 1) {
+    const query = new URLSearchParams({ charge: chargeId, limit: "100" });
+    if (startingAfter) query.set("starting_after", startingAfter);
+    const result = await stripeV1Get(`disputes?${query.toString()}`, connectedAccountId);
+    const rows = Array.isArray(result.data) ? result.data.filter(isRecord) : [];
+    disputes.push(...rows);
+    if (result.has_more !== true || rows.length === 0) return disputes;
+    const lastId = rows[rows.length - 1].id;
+    if (typeof lastId !== "string" || lastId === startingAfter) {
+      throw new Error("Stripe dispute pagination could not advance.");
+    }
+    startingAfter = lastId;
+  }
+  throw new Error("Stripe dispute history exceeded the reconciliation limit.");
 }
 
 async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: ReturnType<typeof createAdminClient>) {
@@ -304,7 +324,37 @@ export async function POST(request: Request) {
             ? new Date(eventCreated * 1000).toISOString()
             : new Date().toISOString()
           : null;
-        const { error } = await admin.rpc("tester_tip_record_dispute", {
+        // Stripe's countered-fee criteria require the chronological position
+        // of this dispute among every dispute on the same charge.
+        const disputeRows = await listChargeDisputes(disputeChargeId, connectedAccountId);
+        const orderedDisputes = [...disputeRows].sort((a, b) => {
+          const aCreated = Number(a.created);
+          const bCreated = Number(b.created);
+          return aCreated - bCreated || String(a.id ?? "").localeCompare(String(b.id ?? ""));
+        });
+        const disputeIndex = orderedDisputes.findIndex(row => row.id === disputeId);
+        if (disputeIndex < 0) {
+          throw new Error("The current dispute was not returned in Stripe's charge dispute history.");
+        }
+        const currentDispute = orderedDisputes[disputeIndex];
+        const evidenceDetails = isRecord(currentDispute.evidence_details) ? currentDispute.evidence_details : {};
+        const paymentMethodDetails = isRecord(currentDispute.payment_method_details)
+          ? currentDispute.payment_method_details : {};
+        const submissionCount = Number(evidenceDetails.submission_count ?? 0);
+        const submissionMethod = typeof evidenceDetails.submission_method === "string"
+          ? evidenceDetails.submission_method : null;
+        const hasEvidence = evidenceDetails.has_evidence === true;
+        const paymentMethodType = typeof paymentMethodDetails.type === "string"
+          ? paymentMethodDetails.type : null;
+        const assessment = assessStripeCounteredDisputeFee({
+          status: disputeStatus,
+          paymentMethodType,
+          submissionCount,
+          submissionMethod,
+          hasEvidence,
+          disputeIndexOnCharge: disputeIndex,
+        });
+        const { error } = await admin.rpc("tester_tip_record_dispute_assessment", {
           p_tip_id: tipId,
           p_payment_intent_id: paymentIntentId,
           p_charge_id: disputeChargeId,
@@ -316,6 +366,14 @@ export async function POST(request: Request) {
           p_event_created_at: Number.isSafeInteger(eventCreated) && eventCreated > 0
             ? new Date(eventCreated * 1000).toISOString()
             : null,
+          p_countered_fee_eligible: assessment.eligible,
+          p_countered_fee_reason: assessment.reason,
+          p_dispute_index_on_charge: disputeIndex,
+          p_payment_method_type: paymentMethodType,
+          p_evidence_submission_count: Number.isSafeInteger(submissionCount) && submissionCount >= 0
+            ? submissionCount : null,
+          p_evidence_submission_method: submissionMethod,
+          p_has_evidence: hasEvidence,
         });
         if (error) throw error;
       }
