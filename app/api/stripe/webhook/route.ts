@@ -313,6 +313,9 @@ export async function POST(request: Request) {
           p_dispute_fee_pence: null,
           p_dispute_fee_currency: null,
           p_dispute_closed_at: closedAt,
+          p_event_created_at: Number.isSafeInteger(eventCreated) && eventCreated > 0
+            ? new Date(eventCreated * 1000).toISOString()
+            : null,
         });
         if (error) throw error;
       }
