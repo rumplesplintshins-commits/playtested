@@ -207,6 +207,10 @@ function createHarness() {
       };
     },
     async rpc(name, args) {
+      if (name === "tester_tip_set_processing_refund_leg") {
+        feeRecords.push(structuredClone(args));
+        return { data: null, error: null };
+      }
       if (name === "tester_tip_record_processing_fee_refund") {
         feeRecords.push(structuredClone(args));
         return { data: null, error: null };
@@ -242,7 +246,7 @@ function createHarness() {
     return {
       createAdminClient: () => admin,
       verifyStripeWebhook: () => true,
-      stripeV1Get: async path => {
+      stripeV1Get: async (path, connectedAccountId) => {
         const cleanPath = decodeURIComponent(path);
         if (cleanPath.startsWith("disputes?")) return { data: disputeRows ?? [], has_more: false };
         if (cleanPath.startsWith("payment_intents/")) {
@@ -271,19 +275,26 @@ function createHarness() {
         }
         throw new Error(`Unexpected Stripe GET ${path}`);
       },
-      stripePostForm: async (path, values, key) => {
-        stripeRequests.push({ path, values: structuredClone(values), key });
+      stripePostForm: async (path, values, key, connectedAccountId) => {
+        stripeRequests.push({ path, values: structuredClone(values), key, connectedAccountId });
         const amount = Number(values.amount);
+        const isChargeRefund = path.startsWith("charges/");
         const refund = {
-          id: `fr_ordering_${refundSequence++}`,
+          id: `${isChargeRefund ? "re" : "fr"}_ordering_${refundSequence++}`,
           amount,
+          status: "succeeded",
           metadata: {
             tester_tip_id: values["metadata[tester_tip_id]"],
             purpose: values["metadata[purpose]"],
           },
         };
-        applicationFee.amount_refunded += amount;
-        applicationFee.refunds.data.unshift(refund);
+        if (isChargeRefund) {
+          charge.amount_refunded = (charge.amount_refunded ?? 0) + amount;
+          chargeRefunds.unshift(refund);
+        } else {
+          applicationFee.amount_refunded += amount;
+          applicationFee.refunds.data.unshift(refund);
+        }
         return refund;
       },
     };
@@ -487,7 +498,7 @@ process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_platform";
 
 function feeFixture({ settlementCurrency, fee, exchangeRate, amountRefunded = 0 }) {
   return {
-    charge: { payment_intent: "pi_fee_test", balance_transaction: "txn_fee_test", currency: "gbp" },
+    charge: { payment_intent: "pi_fee_test", balance_transaction: "txn_fee_test", currency: "gbp", amount: 1150, amount_refunded: 0 },
     balance: {
       currency: settlementCurrency,
       exchange_rate: exchangeRate,
@@ -495,7 +506,7 @@ function feeFixture({ settlementCurrency, fee, exchangeRate, amountRefunded = 0 
       fee_details: [{ type: "stripe_fee", amount: fee, currency: settlementCurrency }],
     },
     applicationFee: {
-      id: "fee_test", amount: 150, amount_refunded: amountRefunded, currency: "gbp",
+      id: "fee_test", amount: 300, amount_refunded: amountRefunded, currency: "gbp",
       refunds: { object: "list", data: [], has_more: false },
     },
   };
@@ -507,7 +518,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   h.setApplicationFee(fixture.applicationFee);
   h.paymentIntentTips.set("pi_fee_test", tipId);
   return deliver(h, "application_fee.created", {
-    object: "application_fee", id: "fee_test", account: accountId, charge: "ch_fee_test", amount: 150,
+    object: "application_fee", id: "fee_test", account: accountId, charge: "ch_fee_test", amount: 300,
   }, undefined);
 }
 
@@ -519,12 +530,17 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   const f = feeFixture({ settlementCurrency: "gbp", fee: 87, exchangeRate: null, amountRefunded: 20 });
   assert.equal((await runFeeEvent(h, f)).status, 200);
   assert.equal((await runFeeEvent(h, f)).status, 200);
-  assert.equal(h.stripeRequests.length, 1);
+  assert.equal(h.stripeRequests.length, 3);
   assert.equal(h.stripeRequests[0].values.amount, "87");
   assert.equal(h.stripeRequests[0].values["metadata[tester_tip_id]"], "00000000-0000-4000-8000-000000000099");
-  assert.equal(h.feeRecords.length, 2);
-  assert.equal(h.feeRecords[0].p_refund_pence, 87);
-  assert.equal(h.feeRecords[0].p_refund_id, h.feeRecords[1].p_refund_id);
+  assert.match(h.stripeRequests[1].path, /^charges\\//);
+  assert.equal(h.stripeRequests[1].values.amount, "63");
+  assert.equal(h.stripeRequests[1].connectedAccountId, accountId);
+  assert.equal(h.stripeRequests[2].values.amount, "63");
+  assert.equal(h.feeRecords.length, 6);
+  assert.deepEqual(h.feeRecords.slice(-3).map(row => [row.p_leg,row.p_status]), [
+    ["tester","succeeded"],["developer","succeeded"],["application_fee_offset","succeeded"],
+  ]);
   await h.db.close();
 }
 
@@ -550,8 +566,9 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   assert.equal((await deliver(h, "application_fee.created", {
     object: "application_fee", id: "fee_test", account: accountId, charge: "ch_fee_test", amount: 150,
   }, undefined)).status, 200);
-  assert.equal(h.stripeRequests.length, 0, "existing fee refund found beyond the first page is not repeated");
-  assert.equal(h.feeRecords[0].p_refund_id, "fr_existing_tip");
+  assert.equal(h.stripeRequests.length, 2, "the existing tester reimbursement is not repeated, but the other two legs still run");
+  assert.equal(h.stripeRequests[0].values["metadata[purpose]"], "tester_tip_unused_allowance_return");
+  assert.equal(h.feeRecords[0].p_leg, "tester");
   await h.db.close();
 }
 
@@ -565,9 +582,11 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   const availableBeforeRefund = f.applicationFee.amount - f.applicationFee.amount_refunded;
   assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000098")).status, 200);
   assert.equal(h.stripeRequests.length, 1);
-  assert.equal(h.stripeRequests[0].values.amount, "70");
+  assert.equal(h.stripeRequests[0].values.amount, "101");
   assert.ok(Number(h.stripeRequests[0].values.amount) <= availableBeforeRefund);
-  assert.equal(h.feeRecords[0].p_actual_processing_fee_pence, 101);
+  assert.equal(h.feeRecords[0].p_leg, "tester");
+  assert.equal(h.stripeRequests[1].values.amount, "49");
+  assert.equal(h.stripeRequests[2].values.amount, "49");
   await h.db.close();
 }
 
@@ -579,12 +598,12 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   f.balance.fee = 100;
   f.balance.fee_details.push({ type: "currency_conversion_fee", amount: 13, currency: "gbp" });
   assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000095")).status, 200);
-  assert.equal(h.stripeRequests.length, 1);
+  assert.equal(h.stripeRequests.length, 3);
   assert.equal(h.stripeRequests[0].values.amount, "100");
-  assert.equal(h.feeRecords[0].p_actual_processing_fee_pence, 100,
+  assert.equal(h.stripeRequests[1].values.amount, "50");
+  assert.equal(h.stripeRequests[2].values.amount, "50");
+  assert.equal(h.feeRecords[0].p_leg, "tester",
     "the authoritative BalanceTransaction.fee total includes the full assessed Stripe fee");
-  assert.equal(h.feeRecords[0].p_actual_fx_fee_pence, 0,
-    "do not invent an FX split from an undocumented fee_details type");
   await h.db.close();
 }
 
