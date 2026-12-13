@@ -571,12 +571,23 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   assert.equal(h.disputeRecords.length, 3);
   assert.equal(h.disputeRecords[0].p_dispute_id, "dp_lifecycle");
   assert.equal(h.disputeRecords[0].p_dispute_status, "needs_response");
+  assert.equal(h.disputeRecords[1].p_dispute_status, "needs_response");
+  assert.equal(h.disputeRecords[0].p_countered_fee_eligible, undefined,
+    "created events must not run the final countered-fee assessment");
   assert.equal(h.disputeRecords[2].p_dispute_status, "won");
+  assert.equal(h.disputeRecords[2].p_countered_fee_reason, "fee_returned_won",
+    "closed events must assess fee eligibility using the final outcome");
   assert.ok(h.disputeRecords[2].p_dispute_closed_at);
   assert.equal((await deliver(h, "charge.dispute.updated", { ...created, status: "under_review" })).status, 200);
   assert.equal((await deliver(h, "charge.dispute.funds_withdrawn", { ...created, status: "lost" })).status, 200);
   assert.equal((await deliver(h, "charge.dispute.funds_reinstated", { ...created, status: "won" })).status, 200);
   assert.equal(h.disputeRecords.length, 6);
+  assert.equal(h.disputeRecords[3].p_countered_fee_eligible, undefined,
+    "updated events must not overwrite the final fee assessment");
+  assert.equal(h.disputeRecords[4].p_countered_fee_eligible, undefined,
+    "funds-withdrawn events must not overwrite the final fee assessment");
+  assert.equal(h.disputeRecords[5].p_countered_fee_eligible, undefined,
+    "funds-reinstated events must not overwrite the final fee assessment");
   assert.equal(h.disputeRecords[5].p_dispute_status, "won");
   await h.db.close();
 }
