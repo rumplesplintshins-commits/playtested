@@ -196,18 +196,19 @@ export async function POST(request: Request) {
       p_processing_fee_allowance_pence: processingFeeAllowancePence,
       p_total_amount_pence: totalAmountPence, p_fee_rules_snapshot: feeSnapshot,
     });
-    let inserted: { data: string | null; error: { code?: string } | null } = { data: null, error: null };
+    let insertedId: string | null = null;
     let insertedNewTip = false;
     if (!recoveredTip) {
-      inserted = await createLedger();
-      insertedNewTip = !inserted.error && Boolean(inserted.data);
+      const inserted = await createLedger();
+      insertedId = typeof inserted.data === "string" ? inserted.data : null;
+      insertedNewTip = !inserted.error && Boolean(insertedId);
       if (inserted.error && inserted.error.code !== "23505") throw inserted.error;
     }
 
     for (let pass = 0; pass < 3; pass += 1) {
       let tip: Record<string, unknown> | null = null;
       if (insertedNewTip) {
-        const { data: id } = inserted;
+        const id = insertedId!;
         tip = { id, tip_amount_pence: tipAmountPence, platform_fee_pence: platformFeePence,
           total_amount_pence: totalAmountPence, processing_fee_allowance_pence: processingFeeAllowancePence,
           application_fee_amount_pence: applicationFeeAmountPence,
