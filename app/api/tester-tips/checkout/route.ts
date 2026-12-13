@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV1Get, stripeV2Get, stripePostForm } from "@/lib/tester-tips/server";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { hasTrustedOrigin } from "@/lib/request-origin";
+import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
 
 const reply = (status: number, body: Record<string, unknown>) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -115,11 +116,30 @@ export async function POST(request: Request) {
     if (!payoutCountry) return reply(409, { error: "The tester payout country could not be confirmed. Please ask them to complete payout setup again." });
     const countrySurchargePence = testerTipCountrySurchargePence(payoutCountry);
     const platformFeePence = calculateTesterTipFeePence(tipAmountPence, activeRules, countrySurchargePence);
-    const totalAmountPence = tipAmountPence + platformFeePence;
+    const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
+      p_payout_country: payoutCountry, p_charge_currency: "gbp", p_card_origin: "unknown",
+    });
+    if (allowanceError) throw allowanceError;
+    const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
+    if (!allowanceRule) return reply(503, { error: "Stripe processing pricing has not been verified for this tester payout route. No payment has been started." });
+    const processingFeeAllowancePence = calculateTesterTipProcessingAllowancePence(
+      tipAmountPence, platformFeePence, allowanceRule,
+    );
+    const applicationFeeAmountPence = platformFeePence + processingFeeAllowancePence;
+    const totalAmountPence = tipAmountPence + applicationFeeAmountPence;
     const feeSnapshot = activeRules.map((rule, index) => ({
       rule_order: rule.rule_order, from_pence: rule.from_pence, to_pence: rule.to_pence,
       fee_type: rule.fee_type, fee_value: rule.fee_value, description: rule.description,
-      ...(index === 0 ? { country_surcharge_pence: countrySurchargePence, payout_country: payoutCountry } : {}),
+      ...(index === 0 ? {
+        country_surcharge_pence: countrySurchargePence, payout_country: payoutCountry,
+        charge_currency: "gbp", card_origin_rule: "unknown",
+        processing_allowance_rule_id: allowanceRule.id ?? null,
+        processing_fee_allowance_pence: processingFeeAllowancePence,
+        processing_rate_bps: allowanceRule.processing_rate_bps,
+        processing_fixed_pence: allowanceRule.processing_fixed_pence,
+        fx_rate_bps: allowanceRule.fx_rate_bps, fx_fixed_pence: allowanceRule.fx_fixed_pence,
+        processing_verification_reference: allowanceRule.verification_reference,
+      } : {}),
     }));
 
     const origin = request.headers.get("origin")!;
@@ -139,8 +159,9 @@ export async function POST(request: Request) {
 
     const createLedger = () => admin.rpc("tester_tip_create_ledger", {
       p_test_id: test.id, p_developer_id: user.id, p_tip_amount_pence: tipAmountPence,
-      p_platform_fee_pence: platformFeePence, p_total_amount_pence: totalAmountPence,
-      p_fee_rules_snapshot: feeSnapshot,
+      p_platform_fee_pence: platformFeePence,
+      p_processing_fee_allowance_pence: processingFeeAllowancePence,
+      p_total_amount_pence: totalAmountPence, p_fee_rules_snapshot: feeSnapshot,
     });
     const inserted = await createLedger();
     let insertedNewTip = !inserted.error && Boolean(inserted.data);
@@ -151,18 +172,20 @@ export async function POST(request: Request) {
       if (insertedNewTip) {
         const { data: id } = inserted;
         tip = { id, tip_amount_pence: tipAmountPence, platform_fee_pence: platformFeePence,
-          total_amount_pence: totalAmountPence, status: "pending", stripe_connected_account_id: connectedAccountId,
+          total_amount_pence: totalAmountPence, processing_fee_allowance_pence: processingFeeAllowancePence,
+          application_fee_amount_pence: applicationFeeAmountPence,
+          status: "pending", stripe_connected_account_id: connectedAccountId,
           stripe_checkout_session_id: null, stripe_checkout_expires_at: null,
           stripe_checkout_success_url: null, stripe_checkout_cancel_url: null,
           checkout_recovery_version: true, created_at: new Date().toISOString() };
         // The recovery RPC is the authoritative snapshot, including a concurrent request's stored values.
-        const { data, error } = await admin.rpc("tester_tip_get_checkout_recovery", {
+        const { data, error } = await admin.rpc("tester_tip_get_checkout_recovery_v2", {
           p_test_id: test.id, p_developer_id: user.id,
         });
         if (error) throw error;
         tip = Array.isArray(data) ? data[0] ?? tip : tip;
       } else {
-        const { data, error } = await admin.rpc("tester_tip_get_checkout_recovery", {
+        const { data, error } = await admin.rpc("tester_tip_get_checkout_recovery_v2", {
           p_test_id: test.id, p_developer_id: user.id,
         });
         if (error) throw error;
@@ -183,8 +206,8 @@ export async function POST(request: Request) {
           if (await pauseState()) return reply(503, { error: "Tester tipping is paused. No checkout link was issued." });
           return reply(200, { url: session.url, breakdown: {
             tipAmountPence: tip.tip_amount_pence, platformFeePence: tip.platform_fee_pence,
+            processingFeeAllowancePence: tip.processing_fee_allowance_pence,
             totalChargePence: tip.total_amount_pence,
-            processingFeeHandling: "Stripe processing fees are paid by Playtested, not added to your checkout total.",
           } });
         }
         if (session.status === "complete" && session.payment_status === "paid") {
@@ -269,11 +292,18 @@ export async function POST(request: Request) {
           "line_items[1][price_data][unit_amount]": String(tip.platform_fee_pence),
           "line_items[1][price_data][product_data][name]": "Playtested fee",
           "line_items[1][quantity]": "1",
-          "payment_intent_data[application_fee_amount]": String(tip.platform_fee_pence),
+          "line_items[2][price_data][currency]": "gbp",
+          "line_items[2][price_data][unit_amount]": String(tip.processing_fee_allowance_pence),
+          "line_items[2][price_data][product_data][name]": "Estimated Stripe processing allowance",
+          "line_items[2][price_data][product_data][description]": "A verified estimate to cover Stripe processing and any configured currency conversion costs. Unused allowance is retained by Playtested.",
+          "line_items[2][quantity]": "1",
+          "payment_intent_data[application_fee_amount]": String(tip.application_fee_amount_pence),
           "payment_intent_data[metadata][tester_tip_id]": tipId,
           "metadata[tester_tip_id]": tipId,
           "metadata[tip_amount_pence]": String(tip.tip_amount_pence),
           "metadata[platform_fee_pence]": String(tip.platform_fee_pence),
+          "metadata[processing_fee_allowance_pence]": String(tip.processing_fee_allowance_pence),
+          "metadata[application_fee_amount_pence]": String(tip.application_fee_amount_pence),
           client_reference_id: tipId,
           expires_at: String(Math.floor(new Date(prepared.stripe_checkout_expires_at).getTime() / 1000)),
           success_url: prepared.stripe_checkout_success_url,
@@ -332,8 +362,8 @@ export async function POST(request: Request) {
         }
         return reply(200, { url: canonicalSession.url, breakdown: {
           tipAmountPence: tip.tip_amount_pence, platformFeePence: tip.platform_fee_pence,
+          processingFeeAllowancePence: tip.processing_fee_allowance_pence,
           totalChargePence: tip.total_amount_pence,
-          processingFeeHandling: "Stripe processing fees are paid by Playtested, not added to your checkout total.",
         } });
       } catch (error) {
         if (createdSessionId) {
