@@ -116,6 +116,7 @@ function createHarness() {
   const paymentIntentTips = new Map();
   const stripeRequests = [];
   const feeRecords = [];
+  const disputeRecords = [];
   let applicationFee = null;
   let charge = null;
   let balanceTransaction = null;
@@ -126,6 +127,10 @@ function createHarness() {
     async rpc(name, args) {
       if (name === "tester_tip_record_processing_fee_refund") {
         feeRecords.push(structuredClone(args));
+        return { data: null, error: null };
+      }
+      if (name === "tester_tip_record_dispute") {
+        disputeRecords.push(structuredClone(args));
         return { data: null, error: null };
       }
       const values = Object.values(args);
@@ -188,6 +193,7 @@ function createHarness() {
     paymentIntentTips,
     stripeRequests,
     feeRecords,
+    disputeRecords,
     get webhook() { return webhookExports; },
     setApplicationFee(value) { applicationFee = value; },
     setCharge(value) { charge = value; },
@@ -473,6 +479,30 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000097")).status, 500);
   assert.equal(h.stripeRequests.length, 0);
   assert.equal(h.feeRecords.length, 0);
+  await h.db.close();
+}
+
+
+// Dispute creation and closure persist lifecycle status and identifiers idempotently.
+{
+  const h = createHarness();
+  await h.init();
+  const tip = await addTip(h, "00000000-0000-4000-8000-000000000006");
+  const pi = "pi_dispute_lifecycle";
+  h.paymentIntentTips.set(pi, tip.id);
+  const created = {
+    object: "dispute", id: "dp_lifecycle", payment_intent: pi,
+    charge: "ch_lifecycle", status: "needs_response",
+  };
+  assert.equal((await deliver(h, "charge.dispute.created", created)).status, 200);
+  assert.equal((await deliver(h, "charge.dispute.created", created)).status, 200);
+  const closed = { ...created, status: "won" };
+  assert.equal((await deliver(h, "charge.dispute.closed", closed)).status, 200);
+  assert.equal(h.disputeRecords.length, 3);
+  assert.equal(h.disputeRecords[0].p_dispute_id, "dp_lifecycle");
+  assert.equal(h.disputeRecords[0].p_dispute_status, "needs_response");
+  assert.equal(h.disputeRecords[2].p_dispute_status, "won");
+  assert.ok(h.disputeRecords[2].p_dispute_closed_at);
   await h.db.close();
 }
 
