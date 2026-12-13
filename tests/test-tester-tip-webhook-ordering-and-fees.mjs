@@ -447,6 +447,20 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   await h.db.close();
 }
 
+// A separately itemized FX fee is included in the tester-account reimbursement.
+{
+  const h = createHarness();
+  await h.init();
+  const f = feeFixture({ settlementCurrency: "gbp", fee: 87, exchangeRate: null });
+  f.balance.fee_details.push({ type: "stripe_fx_fee", amount: 13, currency: "gbp" });
+  assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000095")).status, 200);
+  assert.equal(h.stripeRequests.length, 1);
+  assert.equal(h.stripeRequests[0].values.amount, "100");
+  assert.equal(h.feeRecords[0].p_actual_processing_fee_pence, 87);
+  assert.equal(h.feeRecords[0].p_actual_fx_fee_pence, 13);
+  await h.db.close();
+}
+
 // A missing conversion rate fails closed: no application-fee refund is sent.
 {
   const h = createHarness();
