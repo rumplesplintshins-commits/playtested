@@ -200,7 +200,8 @@ export async function POST(request: Request) {
     } else if (event.type === "payment_intent.payment_failed" && metadataTipId) {
       const { error } = await admin.rpc("tester_tip_mark_failed", { p_tip_id: metadataTipId });
       if (error) throw error;
-    } else if ((event.type === "charge.refunded" || event.type === "charge.dispute.created") && paymentIntentId && objectId) {
+    } else if ((event.type === "charge.refunded" || event.type === "charge.dispute.created" ||
+      event.type === "charge.dispute.closed") && paymentIntentId && objectId) {
       // Stripe does not guarantee event delivery order. Resolve the tip from PaymentIntent
       // metadata so refunds/disputes can be recorded even before checkout.session.completed.
       let tipId = metadataTipId;
@@ -222,14 +223,26 @@ export async function POST(request: Request) {
           p_charge_amount_pence: Number(object.amount ?? 0),
         });
         if (error) throw error;
-      } else if (tipId && event.type === "charge.dispute.created") {
-        // A dispute event's object ID is dp_..., not the underlying charge ID.
-        const disputeChargeId = typeof object.charge === "string"
-          ? object.charge
-          : isRecord(object.charge) && typeof object.charge.id === "string" ? object.charge.id : null;
-        if (!disputeChargeId) throw new Error("Dispute is missing its underlying charge ID.");
-        const { error } = await admin.rpc("tester_tip_mark_disputed", {
-          p_tip_id: tipId, p_payment_intent_id: paymentIntentId, p_charge_id: disputeChargeId,
+      } else if (tipId && (event.type === "charge.dispute.created" || event.type === "charge.dispute.closed")) {
+        // Dispute event IDs are dp_...; the charge reference remains ch_....
+        const disputeChargeId = stripeId(object.charge);
+        const disputeId = typeof object.id === "string" ? object.id : null;
+        const disputeStatus = typeof object.status === "string" ? object.status : null;
+        if (!disputeChargeId || !disputeId || !disputeStatus) {
+          throw new Error("Dispute event is missing its charge, dispute ID or status.");
+        }
+        const closedAt = event.type === "charge.dispute.closed"
+          ? new Date().toISOString()
+          : null;
+        const { error } = await admin.rpc("tester_tip_record_dispute", {
+          p_tip_id: tipId,
+          p_payment_intent_id: paymentIntentId,
+          p_charge_id: disputeChargeId,
+          p_dispute_id: disputeId,
+          p_dispute_status: disputeStatus,
+          p_dispute_fee_pence: null,
+          p_dispute_fee_currency: null,
+          p_dispute_closed_at: closedAt,
         });
         if (error) throw error;
       }
