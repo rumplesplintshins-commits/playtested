@@ -817,9 +817,12 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   const created = {
     object: "dispute", id: "dp_lifecycle", payment_intent: pi,
     charge: "ch_lifecycle", status: "needs_response",
+  };
+  h.setDisputeRows([{
+    id: "dp_lifecycle", created: 10, status: "won",
     payment_method_details: { type: "card" },
     evidence_details: { submission_count: 1, submission_method: "manual", has_evidence: true },
-  };
+  }]);
   assert.equal((await deliver(h, "charge.dispute.created", created)).status, 200);
   assert.equal((await deliver(h, "charge.dispute.created", created)).status, 200);
   const closed = { ...created, status: "won" };
