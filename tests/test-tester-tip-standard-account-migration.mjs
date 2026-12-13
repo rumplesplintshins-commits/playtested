@@ -186,7 +186,8 @@ try {
     "SELECT recipient_id,message FROM notifications WHERE recipient_id=$1", [pendingStandardTester]
   )).rows[0];
   assert.ok(pendingNotice);
-  assert.match(pendingNotice.message,/£3\.00 tip/);\n  assert.match(pendingNotice.message,/payout account is not yet ready to receive tips/);
+  assert.match(pendingNotice.message,/£3\.00 tip/);
+  assert.match(pendingNotice.message,/payout account is not yet ready to receive tips/);
   assert.match(pendingNotice.message,/complete the secure Stripe payout setup/);
 
   assert.equal((await db.query(
