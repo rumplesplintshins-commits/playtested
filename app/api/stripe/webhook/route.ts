@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createAdminClient, stripeV1Get, verifyStripeWebhook } from "@/lib/tester-tips/server";
+import { createAdminClient, stripeV1Get, stripePostForm, verifyStripeWebhook } from "@/lib/tester-tips/server";
 import { availableApplicationFeeRefund, convertBalanceFeeToChargeMinorUnits } from "@/lib/tester-tips/processing-fee";
 
 type JsonRecord = Record<string, unknown>;
@@ -97,13 +97,11 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   if (!priorTipRefund && actualTotalFeePence > 0) {
     const refundAmount = availableApplicationFeeRefund(actualTotalFeePence, feeAmount, feeRefunded);
     if (refundAmount > 0) {
-      const created = await import("@/lib/tester-tips/server").then(({ stripePostForm }) =>
-        stripePostForm(`application_fees/${encodeURIComponent(feeId)}/refunds`, {
-          amount: String(refundAmount),
-          "metadata[tester_tip_id]": tipId,
-          "metadata[purpose]": "tester_tip_processing_fee_offset",
-        }, `playtested-tip-fee-offset-${feeId}`),
-      );
+      const created = await stripePostForm(`application_fees/${encodeURIComponent(feeId)}/refunds`, {
+        amount: String(refundAmount),
+        "metadata[tester_tip_id]": tipId,
+        "metadata[purpose]": "tester_tip_processing_fee_offset",
+      }, `playtested-tip-fee-offset-${feeId}`);
       refundId = typeof created.id === "string" ? created.id : null;
       refundedForTip = refundAmount;
       if (!refundId) throw new Error("Stripe did not return the application-fee reimbursement ID.");
