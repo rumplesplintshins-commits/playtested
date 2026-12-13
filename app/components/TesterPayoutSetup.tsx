@@ -17,7 +17,7 @@ export default function TesterPayoutSetup() {
     ["IT","Italy"],["LV","Latvia"],["LI","Liechtenstein"],["LT","Lithuania"],["LU","Luxembourg"],
     ["MT","Malta"],["NL","Netherlands"],["NO","Norway"],["PL","Poland"],["PT","Portugal"],
     ["RO","Romania"],["SK","Slovakia"],["SI","Slovenia"],["ES","Spain"],["SE","Sweden"],
-    ["CH","Switzerland"],["GB","United Kingdom"],
+    ["CH","Switzerland"],["GB","United Kingdom"],["US","United States"],["CA","Canada"],
   ];
 
   useEffect(() => {
