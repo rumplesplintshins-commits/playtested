@@ -354,28 +354,48 @@ export async function POST(request: Request) {
           hasEvidence,
           disputeIndexOnCharge: disputeIndex,
         });
-        const { error } = await admin.rpc("tester_tip_record_dispute_assessment", {
-          p_tip_id: tipId,
-          p_payment_intent_id: paymentIntentId,
-          p_charge_id: disputeChargeId,
-          p_dispute_id: disputeId,
-          p_dispute_status: disputeStatus,
-          p_dispute_fee_pence: null,
-          p_dispute_fee_currency: null,
-          p_dispute_closed_at: closedAt,
-          p_event_created_at: Number.isSafeInteger(eventCreated) && eventCreated > 0
-            ? new Date(eventCreated * 1000).toISOString()
-            : null,
-          p_countered_fee_eligible: assessment.eligible,
-          p_countered_fee_reason: assessment.reason,
-          p_dispute_index_on_charge: disputeIndex,
-          p_payment_method_type: paymentMethodType,
-          p_evidence_submission_count: Number.isSafeInteger(submissionCount) && submissionCount >= 0
-            ? submissionCount : null,
-          p_evidence_submission_method: submissionMethod,
-          p_has_evidence: hasEvidence,
-        });
-        if (error) throw error;
+        if (event.type === "charge.dispute.closed") {
+          // Countered-fee eligibility is a final assessment. Do not let created,
+          // updated, or funds-reinstated events overwrite the evidence snapshot.
+          const { error } = await admin.rpc("tester_tip_record_dispute_assessment", {
+            p_tip_id: tipId,
+            p_payment_intent_id: paymentIntentId,
+            p_charge_id: disputeChargeId,
+            p_dispute_id: disputeId,
+            p_dispute_status: disputeStatus,
+            p_dispute_fee_pence: null,
+            p_dispute_fee_currency: null,
+            p_dispute_closed_at: closedAt,
+            p_event_created_at: Number.isSafeInteger(eventCreated) && eventCreated > 0
+              ? new Date(eventCreated * 1000).toISOString()
+              : null,
+            p_countered_fee_eligible: assessment.eligible,
+            p_countered_fee_reason: assessment.reason,
+            p_dispute_index_on_charge: disputeIndex,
+            p_payment_method_type: paymentMethodType,
+            p_evidence_submission_count: Number.isSafeInteger(submissionCount) && submissionCount >= 0
+              ? submissionCount : null,
+            p_evidence_submission_method: submissionMethod,
+            p_has_evidence: hasEvidence,
+          });
+          if (error) throw error;
+        } else {
+          // Preserve lifecycle updates without mutating the closed-event assessment.
+          const { error } = await admin.rpc("tester_tip_record_dispute", {
+            p_tip_id: tipId,
+            p_payment_intent_id: paymentIntentId,
+            p_charge_id: disputeChargeId,
+            p_dispute_id: disputeId,
+            p_dispute_status: disputeStatus,
+            p_dispute_fee_pence: null,
+            p_dispute_fee_currency: null,
+            p_dispute_closed_at: closedAt,
+            p_event_created_at: Number.isSafeInteger(eventCreated) && eventCreated > 0
+              ? new Date(eventCreated * 1000).toISOString()
+              : null,
+          });
+          if (error) throw error;
+        }
       }
     }
 
