@@ -16,7 +16,8 @@ export async function POST(request: Request) {
   if (auth.error || !user) return reply(origin === "https://playtested.co.uk" ? 401 : 403, { error: auth.error ?? "Please sign in first." }, origin);
   if (user.id !== DEVELOPER_ID) return reply(403, { error: "Private sandbox checkout is restricted to your developer account." }, origin);
   let amount = 0;
-  try { const body = await request.json(); amount = Number(body?.tipAmountPence); } catch { return reply(400, { error: "Invalid request." }, origin); }
+  let quoteOnly = false;
+  try { const body = await request.json(); amount = Number(body?.tipAmountPence); quoteOnly = body?.quoteOnly === true; } catch { return reply(400, { error: "Invalid request." }, origin); }
   if (!Number.isSafeInteger(amount) || amount < 300 || amount > 3000) return reply(400, { error: "Choose a tip between £3 and £30." }, origin);
   try {
     const admin = createAdminClient();
@@ -41,12 +42,6 @@ export async function POST(request: Request) {
     const cardStatus = merchant?.capabilities?.card_payments?.status;
     const payoutStatus = merchant?.capabilities?.stripe_balance?.payouts?.status;
     if (cardStatus !== "active" || payoutStatus !== "active") return reply(409, { error: "The sandbox connected account is not yet ready for payments and payouts." }, origin);
-    const { data: existing, error: existingError } = await admin.schema("playtested_studios")
-      .from("tester_tip_sandbox_ledger").select("id,status,stripe_checkout_session_id,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,total_amount_pence")
-      .eq("feedback_id", FEEDBACK_ID).maybeSingle();
-    if (existingError) throw existingError;
-    if (existing && ["paid","checkout_created"].includes(existing.status)) return reply(409, { error: "A sandbox tip already exists for this feedback. Use the existing test record or reset it after review." }, origin);
-    if (existing) return reply(409, { error: "A previous sandbox attempt exists and needs reconciliation before retrying." }, origin);
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError || !Array.isArray(rules) || rules.length === 0) return reply(503, { error: "The platform fee rules are not available." }, origin);
     const platformFee = calculateTesterTipFeePence(amount, rules as TesterTipFeeRule[], testerTipCountrySurchargePence(account.payout_country));
@@ -59,6 +54,18 @@ export async function POST(request: Request) {
     const allowance = calculateTesterTipProcessingAllowancePence(amount, platformFee, allowanceRule);
     const applicationFee = platformFee + allowance;
     const total = amount + applicationFee;
+    if (quoteOnly) {
+      return reply(200, { sandbox: true, breakdown: {
+        tipAmountPence: amount, platformFeePence: platformFee,
+        processingFeeAllowancePence: allowance, totalAmountPence: total,
+      } }, origin);
+    }
+    const { data: existing, error: existingError } = await admin.schema("playtested_studios")
+      .from("tester_tip_sandbox_ledger").select("id,status,stripe_checkout_session_id,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,total_amount_pence")
+      .eq("feedback_id", FEEDBACK_ID).maybeSingle();
+    if (existingError) throw existingError;
+    if (existing && ["paid","checkout_created"].includes(existing.status)) return reply(409, { error: "A sandbox tip already exists for this feedback. Use the existing test record or reset it after review." }, origin);
+    if (existing) return reply(409, { error: "A previous sandbox attempt exists and needs reconciliation before retrying." }, origin);
     const { data: ledger, error: insertError } = await admin.schema("playtested_studios").from("tester_tip_sandbox_ledger").insert({
       feedback_id: FEEDBACK_ID, developer_id: DEVELOPER_ID, tester_id: TESTER_ID,
       stripe_account_id: account.stripe_account_id, tip_amount_pence: amount,
