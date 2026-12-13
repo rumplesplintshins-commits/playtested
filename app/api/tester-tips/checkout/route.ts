@@ -96,7 +96,16 @@ export async function POST(request: Request) {
       "configuration.merchant", "requirements", "identity",
     ]);
     if (stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status !== "active") {
-      return reply(409, { error: "This tester's Stripe account is not ready to receive tips yet." });
+      const { error: notificationError } = await admin.rpc("notify_tester_tip_standard_account_required", {
+        p_test_id: test.id,
+        p_developer_id: user.id,
+        p_tip_amount_pence: tipAmountPence,
+      });
+      if (notificationError) throw notificationError;
+      return reply(409, {
+        error: "This tester's Stripe payout account is not ready yet. They have been notified to complete setup.",
+        code: "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED",
+      });
     }
 
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
