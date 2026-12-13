@@ -80,7 +80,7 @@ FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.tester_tip_record_processing_fee_refund(uuid,text,integer,integer,integer,text)
 TO service_role;
 
-CREATE OR REPLACE FUNCTION public.tester_tip_get_checkout_recovery(p_test_id uuid,p_developer_id uuid)
+CREATE OR REPLACE FUNCTION public.tester_tip_get_checkout_recovery_v2(p_test_id uuid,p_developer_id uuid)
 RETURNS TABLE(
   id uuid,tip_amount_pence integer,platform_fee_pence integer,total_amount_pence integer,
   status text,stripe_connected_account_id text,stripe_checkout_session_id text,
@@ -100,8 +100,8 @@ AS $fn$
   ORDER BY t.created_at DESC LIMIT 1;
 $fn$;
 
-REVOKE ALL ON FUNCTION public.tester_tip_get_checkout_recovery(uuid,uuid) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.tester_tip_get_checkout_recovery(uuid,uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.tester_tip_get_checkout_recovery_v2(uuid,uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.tester_tip_get_checkout_recovery_v2(uuid,uuid) TO service_role;
 
 
 -- New ledger entry contract. Keep the legacy six-argument RPC for existing
