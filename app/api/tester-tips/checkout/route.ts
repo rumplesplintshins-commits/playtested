@@ -70,13 +70,27 @@ export async function POST(request: Request) {
     if (payoutError) throw payoutError;
     const connectedAccountId = payoutRows?.[0]?.merchant_stripe_account_id as string | undefined;
     if (!connectedAccountId) {
-      const { error: notificationError } = await admin.rpc("notify_tester_tip_payout_setup_required", {
+      const { data: legacyRows, error: legacyError } = await admin.rpc("tester_tip_has_legacy_express_account", {
+        p_tester_id: test.tester_id,
+      });
+      if (legacyError) throw legacyError;
+      const hasLegacyExpressAccount = legacyRows === true || legacyRows?.[0]?.has_legacy_express_account === true;
+
+      const notificationRpc = hasLegacyExpressAccount
+        ? "notify_tester_tip_standard_account_required"
+        : "notify_tester_tip_payout_setup_required";
+      const { error: notificationError } = await admin.rpc(notificationRpc, {
         p_test_id: test.id,
         p_developer_id: user.id,
         p_tip_amount_pence: tipAmountPence,
       });
       if (notificationError) throw notificationError;
-      return reply(409, { error: "Tester has not setup Stripe payouts yet but they have been notified." });
+      return reply(409, {
+        error: hasLegacyExpressAccount
+          ? "This tester must update their Stripe payout account before they can receive new tips. They have been notified."
+          : "This tester has not set up Stripe payouts yet. They have been notified.",
+        code: hasLegacyExpressAccount ? "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED" : "TESTER_PAYOUT_SETUP_REQUIRED",
+      });
     }
     const stripeAccount = await stripeV2Get(`core/accounts/${encodeURIComponent(connectedAccountId)}`, [
       "configuration.merchant", "requirements", "identity",
