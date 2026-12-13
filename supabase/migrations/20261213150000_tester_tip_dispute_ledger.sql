@@ -10,7 +10,8 @@ ALTER TABLE playtested_studios.tester_tips
     CHECK (stripe_dispute_fee_pence IS NULL OR stripe_dispute_fee_pence >= 0),
   ADD COLUMN IF NOT EXISTS stripe_dispute_fee_currency text
     CHECK (stripe_dispute_fee_currency IS NULL OR stripe_dispute_fee_currency ~ '^[a-z]{3}$'),
-  ADD COLUMN IF NOT EXISTS stripe_dispute_closed_at timestamptz;
+  ADD COLUMN IF NOT EXISTS stripe_dispute_closed_at timestamptz,
+  ADD COLUMN IF NOT EXISTS stripe_dispute_event_created_at timestamptz;
 
 CREATE UNIQUE INDEX IF NOT EXISTS tester_tips_stripe_dispute_id_uidx
   ON playtested_studios.tester_tips(stripe_dispute_id)
@@ -24,7 +25,8 @@ CREATE OR REPLACE FUNCTION public.tester_tip_record_dispute(
   p_dispute_status text,
   p_dispute_fee_pence integer DEFAULT NULL,
   p_dispute_fee_currency text DEFAULT NULL,
-  p_dispute_closed_at timestamptz DEFAULT NULL
+  p_dispute_closed_at timestamptz DEFAULT NULL,
+  p_event_created_at timestamptz DEFAULT NULL
 ) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
 AS $fn$
@@ -52,14 +54,22 @@ BEGIN
       stripe_charge_id = coalesce(stripe_charge_id,p_charge_id),
       stripe_dispute_id = coalesce(stripe_dispute_id,p_dispute_id),
       stripe_dispute_status = CASE
-        WHEN stripe_dispute_status IN ('won','lost','warning_closed')
-          AND p_dispute_status IN ('warning_needs_response','warning_under_review','needs_response','under_review')
-          THEN stripe_dispute_status
+        WHEN p_event_created_at IS NOT NULL AND stripe_dispute_event_created_at IS NOT NULL
+          AND p_event_created_at <= stripe_dispute_event_created_at THEN stripe_dispute_status
         ELSE p_dispute_status
       END,
       stripe_dispute_fee_pence = coalesce(p_dispute_fee_pence,stripe_dispute_fee_pence),
       stripe_dispute_fee_currency = coalesce(p_dispute_fee_currency,stripe_dispute_fee_currency),
-      stripe_dispute_closed_at = coalesce(p_dispute_closed_at,stripe_dispute_closed_at),
+      stripe_dispute_closed_at = CASE
+        WHEN p_event_created_at IS NULL OR stripe_dispute_event_created_at IS NULL
+          OR p_event_created_at >= stripe_dispute_event_created_at
+          THEN coalesce(p_dispute_closed_at,stripe_dispute_closed_at)
+        ELSE stripe_dispute_closed_at
+      END,
+      stripe_dispute_event_created_at = CASE
+        WHEN p_event_created_at IS NULL THEN stripe_dispute_event_created_at
+        ELSE greatest(coalesce(stripe_dispute_event_created_at,p_event_created_at),p_event_created_at)
+      END,
       updated_at = clock_timestamp()
   WHERE id = p_tip_id
     AND (stripe_payment_intent_id IS NULL OR stripe_payment_intent_id = p_payment_intent_id)
@@ -72,7 +82,7 @@ BEGIN
 END;
 $fn$;
 
-REVOKE ALL ON FUNCTION public.tester_tip_record_dispute(uuid,text,text,text,text,integer,text,timestamptz)
+REVOKE ALL ON FUNCTION public.tester_tip_record_dispute(uuid,text,text,text,text,integer,text,timestamptz,timestamptz)
 FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.tester_tip_record_dispute(uuid,text,text,text,text,integer,text,timestamptz)
 TO service_role;
