@@ -35,10 +35,7 @@ AS $fn$
     SELECT 1
     FROM playtested_studios.tester_stripe_accounts AS a
     WHERE a.tester_id = p_tester_id
-      AND (
-        a.merchant_stripe_account_id IS NOT NULL
-        OR a.stripe_account_id IS NOT NULL
-      )
+      AND a.merchant_stripe_account_id IS NOT NULL
   );
 $fn$;
 
