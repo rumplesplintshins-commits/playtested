@@ -181,12 +181,12 @@ try {
     [feedback,newTester,1000]),/developer does not own this tip recipient/);
 
   await db.query("SELECT public.notify_tester_tip_standard_account_required($1,$2,$3)",
-    [pendingFeedback,developer,1500]);
+    [pendingFeedback,developer,300]);
   const pendingNotice = (await db.query(
     "SELECT recipient_id,message FROM notifications WHERE recipient_id=$1", [pendingStandardTester]
   )).rows[0];
   assert.ok(pendingNotice);
-  assert.match(pendingNotice.message,/payout account is not yet ready to receive tips/);
+  assert.match(pendingNotice.message,/£3\.00 tip/);\n  assert.match(pendingNotice.message,/payout account is not yet ready to receive tips/);
   assert.match(pendingNotice.message,/complete the secure Stripe payout setup/);
 
   assert.equal((await db.query(
