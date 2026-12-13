@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = path => readFile(new URL(path, import.meta.url), "utf8");
+const [route, selector, status, checkout, migration] = await Promise.all([
+  read("../app/api/tester-tips/connect/route.ts"),
+  read("../app/components/TesterPayoutSetup.tsx"),
+  read("../app/api/tester-tips/connect/status/route.ts"),
+  read("../app/api/tester-tips/checkout/route.ts"),
+  read("../supabase/migrations/20261213100000_tester_tip_standard_managed_accounts.sql"),
+]);
+
+const serverCountries = [...route.match(/ALLOWED_PAYOUT_COUNTRIES = new Set\(\[([^\]]+)\]/)[1].matchAll(/"([A-Z]{2})"/g)].map(match => match[1]).sort();
+const uiCountries = [...selector.match(/const payoutCountries = \[([\s\S]*?)\n  \];/)[1].matchAll(/\["([A-Z]{2})","[^"]+"\]/g)].map(match => match[1]).sort();
+assert.deepEqual(uiCountries, serverCountries, "UI country options must exactly match the server allowlist");
+assert.ok(serverCountries.includes("US"), "United States must be selectable");
+assert.ok(serverCountries.includes("CA"), "Canada must be selectable");
+
+assert.match(route, /profiles"\)\.select\("roles"\)[\s\S]*roles\?\.includes\("tester"\)/,
+  "only authenticated tester profiles may start onboarding");
+assert.match(route, /tester_tip_get_standard_merchant_account/,
+  "onboarding must check the separate Standard mapping");
+assert.match(route, /fees_collector:\s*"stripe"/);
+assert.match(route, /losses_collector:\s*"stripe"/);
+assert.match(route, /dashboard:\s*"full"/);
+assert.match(route, /type:\s*"account_onboarding"/);
+assert.match(route, /existingCountry !== country[\s\S]*return reply\(409/,
+  "an existing Stripe account country must not be silently changed");
+assert.match(route, /playtested-tester-merchant-v2-\$\{user\.id\}/,
+  "Stripe account creation idempotency key must be stable across country retries");
+assert.doesNotMatch(route, /playtested-tester-merchant-v2-\$\{country\}/,
+  "country changes must not create a second account through a different idempotency key");
+
+assert.match(status, /tester_tip_get_merchant_account/,
+  "status endpoint must read the Standard account mapping");
+assert.match(status, /cardPaymentsActive:\s*status === "active"/);
+assert.match(checkout, /tester_tip_get_merchant_account/);
+assert.match(checkout, /card_payments\?\.status !== "active"/,
+  "tips must remain blocked until the Standard card-payments capability is active");
+
+assert.match(migration, /standard_merchant_stripe_account_id/);
+assert.match(migration, /standard_merchant_stripe_account_id IS NULL/,
+  "saving a Standard mapping must not overwrite a different existing mapping");
+assert.match(migration, /standard_merchant_account_id_uidx|standard_merchant_stripe_account_id_uidx/,
+  "Standard account IDs must be unique");
+
+console.log("PASS Stripe Standard onboarding route regressions: UI/server country parity, US/Canada availability, tester-only access, Stripe-managed fee/loss responsibility, immutable account country, stable account idempotency, Standard-only status and checkout gating.");
