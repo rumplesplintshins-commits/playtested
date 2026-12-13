@@ -10,6 +10,9 @@ export default function TesterPayoutSetup() {
   const [tipTotals, setTipTotals] = useState<{ total: number; count: number } | null>(null);
   const [payoutCountry, setPayoutCountry] = useState("GB");
   const [accountCountry, setAccountCountry] = useState<string | null>(null);
+  const [sandboxTester, setSandboxTester] = useState(false);
+  const [sandboxBusy, setSandboxBusy] = useState(false);
+  const [sandboxError, setSandboxError] = useState("");
   const payoutCountries = [
     ["AT","Austria"],["BE","Belgium"],["BG","Bulgaria"],["HR","Croatia"],["CY","Cyprus"],
     ["CZ","Czechia"],["DK","Denmark"],["EE","Estonia"],["FI","Finland"],["FR","France"],
@@ -19,6 +22,14 @@ export default function TesterPayoutSetup() {
     ["RO","Romania"],["SK","Slovakia"],["SI","Slovenia"],["ES","Spain"],["SE","Sweden"],
     ["CH","Switzerland"],["GB","United Kingdom"],["US","United States"],["CA","Canada"],
   ];
+
+  useEffect(() => {
+    let mounted = true;
+    void createClient().auth.getUser().then(({data}) => {
+      if (mounted && data.user?.id === "b229421a-2d31-455d-82c5-ab96cc72f2e9") setSandboxTester(true);
+    });
+    return () => { mounted = false; };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -106,6 +117,23 @@ export default function TesterPayoutSetup() {
     }
   }
 
+  async function startSandboxSetup() {
+    if (sandboxBusy) return;
+    setSandboxBusy(true); setSandboxError("");
+    try {
+      const response = await fetch("/api/tester-tips/sandbox/connect", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ country: payoutCountry }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || typeof data.url !== "string") throw new Error(data.error || "Unable to start sandbox payout setup.");
+      window.location.assign(data.url);
+    } catch (cause) {
+      setSandboxError(cause instanceof Error ? cause.message : "Unable to start sandbox payout setup.");
+      setSandboxBusy(false);
+    }
+  }
+
   async function openStripeDashboard() {
     if (busy) return;
     setBusy(true);
@@ -154,6 +182,17 @@ export default function TesterPayoutSetup() {
           {busy ? "Opening Stripe..." : status === "checking" ? "Checking Stripe..." : status === "pending" ? "Continue Stripe setup" : status === "active" ? "Manage Stripe Account" : "Set up Stripe payouts"}
         </button>
       </div>
+      {sandboxTester && (
+        <div className="mt-6 rounded-xl border border-amber-300/30 bg-amber-300/[0.035] p-4">
+          <p className="text-xs font-bold uppercase tracking-wide text-amber-200">Private Stripe sandbox setup</p>
+          <p className="mt-1 text-xs leading-5 text-zinc-300">For this Tip Tester account only. This creates a separate Stripe test-mode account and does not change your normal payout connection.</p>
+          <button type="button" onClick={() => void startSandboxSetup()} disabled={sandboxBusy}
+            className="mt-3 rounded-lg border border-amber-200/40 px-4 py-2 text-xs font-semibold text-amber-100 disabled:opacity-50">
+            {sandboxBusy ? "Opening sandbox onboarding..." : "Set up sandbox Stripe account"}
+          </button>
+          {sandboxError && <p role="alert" className="mt-2 text-xs text-amber-200">{sandboxError}</p>}
+        </div>
+      )}
       {status === "active" && <p role="status" className="mt-3 text-sm text-[#77f29b]">Your Stripe account can receive tester tips.</p>}
       {status === "pending" && <p role="status" className="mt-3 text-sm text-amber-200">Stripe still needs information or payout activation before your account can receive tips. Complete the secure setup, then return here to check again.</p>}
       {status === "checking" && <p className="mt-3 text-xs text-zinc-500">Checking Stripe account status...</p>}
