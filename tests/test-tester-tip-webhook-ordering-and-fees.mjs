@@ -341,6 +341,7 @@ function createHarness() {
     setCharge(value) { charge = value; },
     setRefundStatuses(value) { refundStatuses = [...value]; },
     setChargeRefunds(value) { chargeRefunds = value; },
+    get chargeRefunds() { return chargeRefunds; },
     setDisputeRows(value) { disputeRows = value; },
     get disputeRowsUnset() { return disputeRows === null; },
     setBalanceTransaction(value) { balanceTransaction = value; },
