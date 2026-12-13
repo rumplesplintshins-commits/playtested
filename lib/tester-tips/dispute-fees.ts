@@ -32,7 +32,7 @@ export function assessStripeCounteredDisputeFee(
   if (input.paymentMethodType !== "card") {
     return { eligible: false, reason: "not_a_card_payment" };
   }
-  if (input.status.startsWith("warning")) {
+  if (typeof input.status !== "string" || input.status.startsWith("warning")) {
     return { eligible: false, reason: "warning_or_enquiry" };
   }
   if (!Number.isSafeInteger(input.disputeIndexOnCharge) ||
