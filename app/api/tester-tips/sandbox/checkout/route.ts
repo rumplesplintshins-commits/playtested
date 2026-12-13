@@ -80,6 +80,12 @@ export async function POST(request: Request) {
       "line_items[1][price_data][unit_amount]": String(platformFee),
       "line_items[1][price_data][product_data][name]": "Playtested fee",
       "line_items[1][quantity]": "1",
+      ...(allowance > 0 ? {
+        "line_items[2][price_data][currency]": "gbp",
+        "line_items[2][price_data][unit_amount]": String(allowance),
+        "line_items[2][price_data][product_data][name]": "Estimated Stripe processing fee",
+        "line_items[2][quantity]": "1",
+      } : {}),
       "payment_intent_data[application_fee_amount]": String(applicationFee),
       "payment_intent_data[metadata][tester_tip_sandbox_id]": String(ledger.id),
       "metadata[tester_tip_sandbox_id]": String(ledger.id),
