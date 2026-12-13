@@ -52,7 +52,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [tipOpen, setTipOpen] = useState(false);
   const [tipAmount, setTipAmount] = useState("10.00");
   const [customTipSelected, setCustomTipSelected] = useState(false);
-  const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;totalAmountPence:number;processingFeePolicy?:string;processingFeeAllowancePence?:number}|null>(null);
+  const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;totalAmountPence:number;processingFeePolicy?:string;processingFeeAllowancePence?:number|null;feeVerificationPending?:boolean}|null>(null);
   const [privateSandboxAllowed, setPrivateSandboxAllowed] = useState(false);
   const [privateSandboxMode, setPrivateSandboxMode] = useState(false);
   const [tipQuoteBusy, setTipQuoteBusy] = useState(false);
@@ -119,7 +119,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.breakdown) throw new Error(data.error || "Unable to calculate the sandbox estimate.");
-        setTipQuote(data.breakdown);
+        setTipQuote({ ...data.breakdown, feeVerificationPending: data.feeVerificationPending === true });
       } else {
         const response = await fetch("/api/tester-tips/quote?tipAmountPence=" + pence + "&testId=" + encodeURIComponent(testId), { cache: "no-store" });
         const data = await response.json().catch(() => ({}));
@@ -399,15 +399,15 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
               <div className="mt-4 space-y-2 rounded-lg border border-white/10 bg-[#090b0a] p-4 text-sm">
                 <div className="flex justify-between gap-3 text-zinc-300"><span>Tester receives</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.tipAmountPence)}</span></div>
                 <div className="flex justify-between gap-3 text-zinc-400"><span>Playtested fee</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.platformFeePence)}</span></div>
-                {privateSandboxMode && <div className="flex justify-between gap-3 text-zinc-400"><span>Estimated Stripe processing fee</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.processingFeeAllowancePence ?? 0)}</span></div>}
-                <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.totalAmountPence)}</span></div>
-                {privateSandboxMode ? <p className="border-t border-white/10 pt-2 text-xs leading-5 text-amber-200">Sandbox estimate only. Stripe&apos;s final processing charge may differ. Checkout remains unavailable until a verified fee allowance is configured.</p> : <p className="border-t border-white/10 pt-2 text-xs leading-5 text-[#aef8c2]">{tipQuote.processingFeePolicy}</p>}
+                {privateSandboxMode && <div className="flex justify-between gap-3 text-zinc-400"><span>Estimated Stripe processing fee</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>}
+                <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatGbp(tipQuote.totalAmountPence)}</span></div>
+                {privateSandboxMode ? <p className="border-t border-white/10 pt-2 text-xs leading-5 text-amber-200">{tipQuote.feeVerificationPending ? "Stripe processing rates are still awaiting verification. This is a quote preview only. Payment is disabled until the fee allowance is confirmed." : "Sandbox estimate only. Stripe&apos;s final processing charge may differ."}</p> : <p className="border-t border-white/10 pt-2 text-xs leading-5 text-[#aef8c2]">{tipQuote.processingFeePolicy}</p>}
               </div>
             )}
             {tipError && <p role="alert" className="mt-3 text-xs text-red-300">{tipError}</p>}
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button type="button" onClick={() => setTipOpen(false)} disabled={tipCheckoutBusy} className="rounded-lg border border-white/15 px-4 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-white/5 disabled:opacity-50">Cancel</button>
-              <button type="button" onClick={() => void startTipCheckout()} disabled={!tipQuote || tipCheckoutBusy}
+              <button type="button" onClick={() => void startTipCheckout()} disabled={!tipQuote || (privateSandboxMode && Boolean(tipQuote.feeVerificationPending)) || tipCheckoutBusy}
                 className="rounded-lg bg-[#77f29b] px-4 py-2.5 text-sm font-bold text-[#071009] hover:bg-[#8af6a8] disabled:cursor-not-allowed disabled:opacity-40">
                 {tipCheckoutBusy ? "Opening checkout..." : "Continue to secure checkout"}
               </button>
