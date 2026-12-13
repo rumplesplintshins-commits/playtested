@@ -37,6 +37,10 @@ const wrongOrigin = await db.query(
   "SELECT * FROM public.tester_tip_get_processing_allowance_rule('GB','gbp','international')",
 );
 assert.equal(wrongOrigin.rows.length, 0, "A different card-origin corridor must not inherit another rate.");
+const unknownOrigin = await db.query(
+  "SELECT * FROM public.tester_tip_get_processing_allowance_rule('GB','gbp','unknown')",
+);
+assert.equal(unknownOrigin.rows.length, 0, "Unknown card origin must have its own explicit conservative rule.");
 
 await assert.rejects(
   db.query(`
