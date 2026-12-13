@@ -5,7 +5,6 @@ import { stripeSandboxV1Post, stripeSandboxV2Get } from "@/lib/tester-tips/sandb
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
 import { hasTrustedOrigin } from "@/lib/request-origin";
-export const dynamic = "force-dynamic";
 const DEVELOPER_ID = "1281af8d-0681-4f06-8cfa-9b045b39e883";
 const TESTER_ID = "b229421a-2d31-455d-82c5-ab96cc72f2e9";
 const FEEDBACK_ID = "c34faacc-5877-4ec6-93b4-b0ff67b62e80";
