@@ -436,7 +436,7 @@ process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_platform";
     object: "charge", id: "ch_legacy", payment_intent: "pi_legacy", amount: 1150, amount_refunded: 500, metadata: {},
   })).status, 200);
   assert.equal((await deliver(h, "charge.dispute.created", {
-    object: "dispute", id: "dp_legacy", payment_intent: "pi_legacy", charge: "ch_legacy",
+    object: "dispute", id: "dp_legacy", payment_intent: "pi_legacy", charge: "ch_legacy", status: "needs_response",
   })).status, 200);
   const afterStaleEvents = await tipState(h.db, tip.id);
   assert.equal(afterStaleEvents.status, "refunded");
@@ -471,7 +471,7 @@ process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_platform";
   const tip = await addTip(h, "00000000-0000-4000-8000-000000000003");
   const pi = "pi_dispute_first";
   h.paymentIntentTips.set(pi, tip.id);
-  const dispute = { object: "dispute", id: "dp_dispute_first", payment_intent: pi, charge: "ch_dispute_first" };
+  const dispute = { object: "dispute", id: "dp_dispute_first", payment_intent: pi, charge: "ch_dispute_first", status: "needs_response" };
   for (let i = 0; i < 2; i++) assert.equal((await deliver(h, "charge.dispute.created", dispute)).status, 200);
   for (let i = 0; i < 2; i++) assert.equal((await deliver(h, "checkout.session.completed", completedSession(tip, "dispute_first", pi))).status, 200);
   const state = await tipState(h.db, tip.id);
@@ -494,7 +494,7 @@ process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_platform";
     object: "charge", id: "ch_payment_first", payment_intent: pi, amount: 1150, amount_refunded: 100, metadata: {},
   })).status, 200);
   assert.equal((await deliver(h, "charge.dispute.created", {
-    object: "dispute", id: "dp_payment_first", payment_intent: pi, charge: "ch_payment_first",
+    object: "dispute", id: "dp_payment_first", payment_intent: pi, charge: "ch_payment_first", status: "needs_response",
   })).status, 200);
   assert.equal((await deliver(h, "checkout.session.expired", {
     object: "checkout.session", id: "cs_payment_first", metadata: { tester_tip_id: tip.id },
