@@ -192,7 +192,13 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
     await recordLeg("application_fee_offset", "not_required", null);
     return;
   }
-  const feeCapacity = Math.max(0, feeAmount - feeRefundedTotal);
+  // Refresh after the tester reimbursement: its application-fee refund
+  // consumes capacity needed by the matching developer-return offset.
+  const feeRefundsAfterTester = await listApplicationFeeRefunds(feeId);
+  const feeRefundedAfterTester = Math.max(
+    feeRefunded, activeRefundAmount(feeRefundsAfterTester),
+  );
+  const feeCapacity = Math.max(0, feeAmount - feeRefundedAfterTester);
   const chargeCapacity = Math.max(0, chargeAmount - chargeRefundedTotal);
   if (feeCapacity < split.unusedAllowancePence || chargeCapacity < split.unusedAllowancePence) {
     await recordLeg("developer", "manual_review", null);
@@ -217,7 +223,7 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   await recordLeg("developer", statusOf(developerRefund), developerRefund.id);
   if (statusOf(developerRefund) !== "succeeded") return;
 
-  let offsetRefund = findTagged(feeRefunds, "tester_tip_unused_allowance_offset");
+  let offsetRefund = findTagged(feeRefundsAfterTester, "tester_tip_unused_allowance_offset");
   if (offsetRefund && Number(offsetRefund.amount) !== split.unusedAllowancePence) {
     await recordLeg("application_fee_offset", "manual_review", typeof offsetRefund.id === "string" ? offsetRefund.id : null);
     return;
