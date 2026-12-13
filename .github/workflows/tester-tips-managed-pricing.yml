@@ -25,6 +25,8 @@ jobs:
         run: npm run test:tipping-pause
       - name: Tester payout setup notification regressions
         run: node tests/test-tester-tip-payout-setup-notifications.mjs
+      - name: Legacy Express to Standard migration notification regressions
+        run: node tests/test-tester-tip-standard-account-migration.mjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Production build
