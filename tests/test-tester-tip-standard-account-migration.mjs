@@ -7,6 +7,13 @@ const migration = await readFile(new URL(
   import.meta.url,
 ), "utf8");
 
+  const checkoutSource = await readFile(new URL(
+    "../app/api/tester-tips/checkout/route.ts", import.meta.url,
+  ), "utf8");
+  assert.match(checkoutSource, /tester_tip_has_legacy_express_account/);
+  assert.match(checkoutSource, /notify_tester_tip_standard_account_required/);
+  assert.match(checkoutSource, /TESTER_STANDARD_PAYOUT_SETUP_REQUIRED/);
+
 const db = new PGlite();
 try {
   await db.exec(`
@@ -50,11 +57,12 @@ try {
   const developer = "90000000-0000-4000-8000-000000000001";
   const legacyTester = "90000000-0000-4000-8000-000000000002";
   const newTester = "90000000-0000-4000-8000-000000000003";
+  const transferOnlyTester = "90000000-0000-4000-8000-000000000004";
   const campaign = "20000000-0000-4000-8000-000000000001";
   const feedback = "10000000-0000-4000-8000-000000000001";
 
-  await db.query("INSERT INTO profiles(id,role) VALUES ($1,'developer'),($2,'tester'),($3,'tester')",
-    [developer, legacyTester, newTester]);
+  await db.query("INSERT INTO profiles(id,role) VALUES ($1,'developer'),($2,'tester'),($3,'tester'),($4,'tester')",
+    [developer, legacyTester, newTester, transferOnlyTester]);
   await db.query("INSERT INTO community_playtests(id,developer_id,title) VALUES ($1,$2,$3)",
     [campaign, developer, "Ashen Hollow"]);
   await db.query(`INSERT INTO community_game_tests(
@@ -62,6 +70,8 @@ try {
   ) VALUES ($1,$2,$3,'reviewed','accepted',NULL,'useful')`, [feedback,campaign,legacyTester]);
   await db.query("INSERT INTO playtested_studios.tester_stripe_accounts(tester_id,merchant_stripe_account_id) VALUES ($1,'acct_legacy123')",
     [legacyTester]);
+  await db.query("INSERT INTO playtested_studios.tester_stripe_accounts(tester_id,stripe_account_id) VALUES ($1,'acct_transfer123')",
+    [transferOnlyTester]);
 
   assert.equal((await db.query(
     "SELECT public.tester_tip_has_legacy_express_account($1) AS has_legacy", [legacyTester]
@@ -69,6 +79,13 @@ try {
   assert.equal((await db.query(
     "SELECT public.tester_tip_has_legacy_express_account($1) AS has_legacy", [newTester]
   )).rows[0].has_legacy, false);
+  assert.equal((await db.query(
+    "SELECT public.tester_tip_has_legacy_express_account($1) AS has_legacy", [transferOnlyTester]
+  )).rows[0].has_legacy, false, "legacy transfer-only mappings are not misidentified as Express merchant accounts");
+
+  await db.query(`INSERT INTO playtested_studios.tester_tip_payout_setup_waitlist(
+    test_id,developer_id,tester_id,tip_amount_pence,notified_ready_at
+  ) VALUES ($1,$2,$3,1000,now())`, [feedback,developer,legacyTester]);
 
   await db.query("SELECT public.notify_tester_tip_standard_account_required($1,$2,$3)",
     [feedback,developer,1000]);
@@ -82,6 +99,10 @@ try {
   assert.match(notices[0].message,/existing Stripe Express account cannot receive new tips/);
   assert.match(notices[0].message,/new secure Stripe setup/);
   assert.equal(notices[0].href,"/account#tester-payouts");
+  assert.equal((await db.query(
+    "SELECT notified_ready_at IS NULL AS reset FROM playtested_studios.tester_tip_payout_setup_waitlist WHERE test_id=$1 AND developer_id=$2",
+    [feedback,developer]
+  )).rows[0].reset,true,"the developer is eligible for a fresh readiness notification after Standard onboarding");
 
   await db.query("SELECT public.notify_tester_tip_standard_account_required($1,$2,$3)",
     [feedback,developer,1000]);
