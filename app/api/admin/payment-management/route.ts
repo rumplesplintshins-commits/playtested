@@ -17,7 +17,7 @@ export async function GET() {
 
   try {
     const admin = createAdminClient();
-    const [tipsResult, rulesResult] = await Promise.all([
+    const [tipsResult, rulesResult, accountsResult] = await Promise.all([
       admin.schema("playtested_studios").from("tester_tips")
         .select("id,status,created_at,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,application_fee_amount_pence,actual_processing_fee_pence,actual_fx_fee_pence,stripe_processing_fee_refund_pence,processing_fee_shortfall_pence,processing_fee_reconciliation_status")
         .order("created_at", { ascending: false })
@@ -26,12 +26,14 @@ export async function GET() {
         .select("id,payout_country,charge_currency,card_origin,processing_rate_bps,processing_fixed_pence,fx_rate_bps,fx_fixed_pence,enabled,verification_reference,updated_at")
         .order("payout_country", { ascending: true })
         .order("card_origin", { ascending: true }),
+      admin.schema("playtested_studios").from("tester_stripe_accounts")
+        .select("tester_id,merchant_stripe_account_id,standard_merchant_stripe_account_id,standard_merchant_status"),
     ]);
 
     if (tipsResult.error) throw tipsResult.error;
-    if (rulesResult.error) throw rulesResult.error;
+    if (rulesResult.error) throw rulesResult.error;\n    if (accountsResult.error) throw accountsResult.error;
 
-    const tips = tipsResult.data ?? [];
+    const tips = tipsResult.data ?? [];\n    const accounts = accountsResult.data ?? [];\n    const legacyAccounts = accounts.filter(row => Boolean(row.merchant_stripe_account_id));\n    const standardActiveAccounts = accounts.filter(row => row.standard_merchant_status === "active" && Boolean(row.standard_merchant_stripe_account_id));\n    const standardPendingAccounts = accounts.filter(row => Boolean(row.standard_merchant_stripe_account_id) && row.standard_merchant_status !== "active");\n    const legacyAwaitingMigration = legacyAccounts.filter(row => !row.standard_merchant_stripe_account_id || row.standard_merchant_status !== "active");
     const settled = tips.filter(row => ["paid", "refunded", "partially_refunded", "disputed"].includes(row.status));
     const sum = (rows: typeof tips, field: string) =>
       rows.reduce((total, row) => total + pence((row as Record<string, unknown>)[field]), 0);
@@ -52,7 +54,7 @@ export async function GET() {
         testerReimbursementsPence: sum(settled, "stripe_processing_fee_refund_pence"),
         processingShortfallsPence: sum(settled, "processing_fee_shortfall_pence"),
         unreconciledTips: pendingReconciliation.length,
-        feeDataComplete: actualKnown.length === settled.length,
+        feeDataComplete: actualKnown.length === settled.length,\n        totalTesterAccounts: accounts.length,\n        legacyAccounts: legacyAccounts.length,\n        legacyAwaitingMigration: legacyAwaitingMigration.length,\n        standardActiveAccounts: standardActiveAccounts.length,\n        standardPendingAccounts: standardPendingAccounts.length,
         limited: tips.length === 5000,
       },
       recent: tips.slice(0, 25).map(row => ({
