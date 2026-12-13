@@ -120,6 +120,27 @@ assert.equal(feeExports.availableApplicationFeeRefund(101, 150, 80), 70,
 assert.equal(feeExports.availableApplicationFeeRefund(101, 150, 150), 0,
   "a fully refunded application fee has no remaining refund capacity");
 
+assert.deepEqual(
+  feeExports.calculateProcessingAllowanceReconciliation(50, 70),
+  { testerReimbursementPence: 50, unusedAllowancePence: 20, shortfallPence: 0 },
+  "a £0.50 actual fee reimburses the tester and returns £0.20 unused allowance to the developer",
+);
+assert.deepEqual(
+  feeExports.calculateProcessingAllowanceReconciliation(90, 70),
+  { testerReimbursementPence: 70, unusedAllowancePence: 0, shortfallPence: 20 },
+  "an actual fee above allowance never consumes the platform fee and records the shortfall",
+);
+assert.deepEqual(
+  feeExports.calculateProcessingAllowanceReconciliation(0, 70),
+  { testerReimbursementPence: 0, unusedAllowancePence: 70, shortfallPence: 0 },
+  "a zero Stripe fee returns the entire allowance",
+);
+assert.throws(
+  () => feeExports.calculateProcessingAllowanceReconciliation(-1, 70),
+  /Invalid processing-fee reconciliation amounts/,
+);
+
+
 function createHarness() {
   const db = new PGlite();
   const paymentIntentTips = new Map();
