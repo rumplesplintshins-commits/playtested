@@ -32,6 +32,7 @@ CREATE OR REPLACE FUNCTION public.tester_tip_get_processing_allowance_rule(
   p_charge_currency text,
   p_card_origin text
 ) RETURNS TABLE (
+  id uuid,
   payout_country text,
   charge_currency text,
   card_origin text,
@@ -44,7 +45,7 @@ CREATE OR REPLACE FUNCTION public.tester_tip_get_processing_allowance_rule(
 )
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
 AS $fn$
-  SELECT r.payout_country::text,r.charge_currency::text,r.card_origin,
+  SELECT r.id,r.payout_country::text,r.charge_currency::text,r.card_origin,
     r.processing_rate_bps,r.processing_fixed_pence,r.fx_rate_bps,r.fx_fixed_pence,
     r.enabled,r.verification_reference
   FROM playtested_studios.tester_tip_processing_allowance_rules r
