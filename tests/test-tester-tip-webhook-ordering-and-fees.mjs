@@ -238,7 +238,13 @@ function createHarness() {
       }
       if (name === "tester_tip_record_dispute") {
         disputeRecords.push(structuredClone(args));
-        return { data: null, error: null };
+        const values = Object.values(args);
+        try {
+          await db.query(`SELECT public.${name}(${values.map((_, index) => `${index + 1}`).join(",")})`, values);
+          return { data: null, error: null };
+        } catch (error) {
+          return { data: null, error };
+        }
       }
       const values = Object.values(args);
       try {
