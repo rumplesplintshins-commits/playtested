@@ -121,8 +121,11 @@ export default function TesterPayoutSetup() {
     if (sandboxBusy) return;
     setSandboxBusy(true); setSandboxError("");
     try {
-      const response = await fetch("/api/tester-tips/sandbox/connect", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+      const { data: { session } } = await createClient().auth.getSession();
+      if (!session?.access_token) throw new Error("Please sign in again before starting sandbox payout setup.");
+      const response = await fetch("https://playtested-preview.onrender.com/api/tester-tips/sandbox/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
         body: JSON.stringify({ country: payoutCountry }),
       });
       const data = await response.json().catch(() => ({}));
