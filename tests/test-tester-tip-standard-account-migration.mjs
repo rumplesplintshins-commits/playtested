@@ -1,0 +1,106 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { PGlite } from "@electric-sql/pglite";
+
+const migration = await readFile(new URL(
+  "../supabase/migrations/20261213110000_tester_tip_standard_account_migration_notifications.sql",
+  import.meta.url,
+), "utf8");
+
+const db = new PGlite();
+try {
+  await db.exec(`
+    CREATE ROLE anon;
+    CREATE ROLE authenticated;
+    CREATE ROLE service_role;
+    CREATE SCHEMA playtested_studios;
+    CREATE TABLE public.profiles(id uuid PRIMARY KEY, role text);
+    CREATE TABLE public.community_playtests(
+      id uuid PRIMARY KEY, developer_id uuid NOT NULL, title text
+    );
+    CREATE TABLE public.community_game_tests(
+      id uuid PRIMARY KEY, playtest_id uuid NOT NULL, tester_id uuid,
+      status text, review_outcome text, replacement_at timestamptz,
+      feedback_usefulness text
+    );
+    CREATE TABLE public.notifications(
+      id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      recipient_id uuid NOT NULL, kind text NOT NULL, title text NOT NULL,
+      message text NOT NULL, href text, entity_type text, entity_id uuid, dedupe_key text
+    );
+    ALTER TABLE public.notifications ADD CONSTRAINT notifications_kind_check
+      CHECK (kind IN ('existing_notification_kind'));
+    CREATE UNIQUE INDEX notifications_recipient_dedupe_idx
+      ON public.notifications(recipient_id,dedupe_key) WHERE dedupe_key IS NOT NULL;
+    CREATE TABLE public.notification_delivery_keys(
+      recipient_id uuid NOT NULL, dedupe_key text NOT NULL,
+      PRIMARY KEY(recipient_id,dedupe_key)
+    );
+    CREATE TABLE playtested_studios.tester_stripe_accounts(
+      tester_id uuid PRIMARY KEY, stripe_account_id text, merchant_stripe_account_id text
+    );
+    CREATE TABLE playtested_studios.tester_tip_payout_setup_waitlist(
+      test_id uuid NOT NULL, developer_id uuid NOT NULL, tester_id uuid NOT NULL,
+      tip_amount_pence integer NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
+      notified_ready_at timestamptz, PRIMARY KEY(test_id,developer_id)
+    );
+  `);
+  await db.exec(migration);
+
+  const developer = "90000000-0000-4000-8000-000000000001";
+  const legacyTester = "90000000-0000-4000-8000-000000000002";
+  const newTester = "90000000-0000-4000-8000-000000000003";
+  const campaign = "20000000-0000-4000-8000-000000000001";
+  const feedback = "10000000-0000-4000-8000-000000000001";
+
+  await db.query("INSERT INTO profiles(id,role) VALUES ($1,'developer'),($2,'tester'),($3,'tester')",
+    [developer, legacyTester, newTester]);
+  await db.query("INSERT INTO community_playtests(id,developer_id,title) VALUES ($1,$2,$3)",
+    [campaign, developer, "Ashen Hollow"]);
+  await db.query(`INSERT INTO community_game_tests(
+    id,playtest_id,tester_id,status,review_outcome,replacement_at,feedback_usefulness
+  ) VALUES ($1,$2,$3,'reviewed','accepted',NULL,'useful')`, [feedback,campaign,legacyTester]);
+  await db.query("INSERT INTO playtested_studios.tester_stripe_accounts(tester_id,merchant_stripe_account_id) VALUES ($1,'acct_legacy123')",
+    [legacyTester]);
+
+  assert.equal((await db.query(
+    "SELECT public.tester_tip_has_legacy_express_account($1) AS has_legacy", [legacyTester]
+  )).rows[0].has_legacy, true);
+  assert.equal((await db.query(
+    "SELECT public.tester_tip_has_legacy_express_account($1) AS has_legacy", [newTester]
+  )).rows[0].has_legacy, false);
+
+  await db.query("SELECT public.notify_tester_tip_standard_account_required($1,$2,$3)",
+    [feedback,developer,1000]);
+  const notices = (await db.query(
+    "SELECT recipient_id,kind,title,message,href FROM notifications"
+  )).rows;
+  assert.equal(notices.length,1);
+  assert.equal(notices[0].recipient_id,legacyTester);
+  assert.equal(notices[0].kind,"tester_tip_standard_account_required");
+  assert.equal(notices[0].title,"Update your Stripe payout account");
+  assert.match(notices[0].message,/existing Stripe Express account cannot receive new tips/);
+  assert.match(notices[0].message,/new secure Stripe setup/);
+  assert.equal(notices[0].href,"/account#tester-payouts");
+
+  await db.query("SELECT public.notify_tester_tip_standard_account_required($1,$2,$3)",
+    [feedback,developer,1000]);
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM notifications")).rows[0].n,1,
+    "repeated attempts do not duplicate the migration notification");
+
+  await assert.rejects(db.query("SELECT public.notify_tester_tip_standard_account_required($1,$2,$3)",
+    [feedback,developer,400]),/Invalid tester tip payout notification details/);
+  await assert.rejects(db.query("SELECT public.notify_tester_tip_standard_account_required($1,$2,$3)",
+    [feedback,newTester,1000]),/developer does not own this tip recipient/);
+
+  assert.equal((await db.query(
+    "SELECT has_function_privilege('authenticated', 'public.notify_tester_tip_standard_account_required(uuid,uuid,integer)', 'EXECUTE') AS allowed"
+  )).rows[0].allowed,false);
+  assert.equal((await db.query(
+    "SELECT has_function_privilege('service_role', 'public.notify_tester_tip_standard_account_required(uuid,uuid,integer)', 'EXECUTE') AS allowed"
+  )).rows[0].allowed,true);
+
+  console.log("PASS legacy Express migration notification: legacy detection, clear tester message, account deep link, deduplication, ownership validation and service-role-only access.");
+} finally {
+  await db.close();
+}
