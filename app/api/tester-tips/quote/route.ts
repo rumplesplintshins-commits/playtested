@@ -38,7 +38,12 @@ export async function GET(request: Request) {
     });
     if (allowanceError) throw allowanceError;
     const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
-    if (!allowanceRule) throw new Error("Stripe processing pricing has not been verified for this tester payout route.");
+    if (!allowanceRule) {
+      return NextResponse.json(
+        { error: "Stripe processing pricing has not been verified for this tester payout route." },
+        { status: 503, headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
     const processingFeeAllowancePence = calculateTesterTipProcessingAllowancePence(
       tipAmountPence, platformFeePence, allowanceRule,
     );
