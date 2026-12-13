@@ -103,5 +103,62 @@ $fn$;
 REVOKE ALL ON FUNCTION public.tester_tip_get_checkout_recovery(uuid,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.tester_tip_get_checkout_recovery(uuid,uuid) TO service_role;
 
+
+-- New ledger entry contract. Keep the legacy six-argument RPC for existing
+-- callers until the checkout route is migrated; new payments must supply an
+-- explicit processing allowance and persist the complete application fee.
+CREATE OR REPLACE FUNCTION public.tester_tip_create_ledger(
+  p_test_id uuid,p_developer_id uuid,p_tip_amount_pence integer,
+  p_platform_fee_pence integer,p_processing_fee_allowance_pence integer,
+  p_total_amount_pence integer,p_fee_rules_snapshot jsonb
+) RETURNS uuid
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $fn$
+DECLARE
+  v_test public.community_game_tests%rowtype;
+  v_campaign public.community_playtests%rowtype;
+  v_id uuid;
+  v_fee integer;
+BEGIN
+  IF p_tip_amount_pence NOT BETWEEN 300 AND 3000
+     OR p_platform_fee_pence < 0
+     OR p_processing_fee_allowance_pence < 0
+     OR p_total_amount_pence <> p_tip_amount_pence + p_platform_fee_pence + p_processing_fee_allowance_pence THEN
+    RAISE EXCEPTION 'Invalid tester tip amounts.';
+  END IF;
+  SELECT * INTO v_test FROM public.community_game_tests WHERE id=p_test_id FOR UPDATE;
+  IF NOT FOUND OR v_test.status IS DISTINCT FROM 'reviewed'
+     OR v_test.review_outcome IS DISTINCT FROM 'accepted'
+     OR v_test.replacement_at IS NOT NULL
+     OR v_test.feedback_usefulness IS DISTINCT FROM 'useful' THEN
+    RAISE EXCEPTION 'Tips are available only for accepted feedback marked Useful.';
+  END IF;
+  SELECT * INTO v_campaign FROM public.community_playtests WHERE id=v_test.playtest_id;
+  IF NOT FOUND OR v_campaign.developer_id IS DISTINCT FROM p_developer_id OR v_test.tester_id=p_developer_id THEN
+    RAISE EXCEPTION 'Only the playtest owner can tip this tester.';
+  END IF;
+  SELECT playtested_studios.calculate_tester_tip_fee_pence(p_tip_amount_pence) INTO v_fee;
+  IF v_fee IS DISTINCT FROM p_platform_fee_pence THEN
+    RAISE EXCEPTION 'The fee quote changed. Please calculate the total again.';
+  END IF;
+  INSERT INTO playtested_studios.tester_tips(
+    test_id,playtest_id,developer_id,tester_id,tip_amount_pence,
+    platform_fee_pence,processing_fee_allowance_pence,application_fee_amount_pence,
+    total_amount_pence,fee_rules_snapshot,status
+  ) VALUES(
+    v_test.id,v_test.playtest_id,p_developer_id,v_test.tester_id,p_tip_amount_pence,
+    p_platform_fee_pence,p_processing_fee_allowance_pence,
+    p_platform_fee_pence+p_processing_fee_allowance_pence,
+    p_total_amount_pence,coalesce(p_fee_rules_snapshot,'[]'::jsonb),'pending'
+  ) RETURNING id INTO v_id;
+  RETURN v_id;
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.tester_tip_create_ledger(uuid,uuid,integer,integer,integer,integer,jsonb)
+FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.tester_tip_create_ledger(uuid,uuid,integer,integer,integer,integer,jsonb)
+TO service_role;
+
 NOTIFY pgrst,'reload schema';
 COMMIT;
