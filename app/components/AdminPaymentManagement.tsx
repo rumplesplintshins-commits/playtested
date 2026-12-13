@@ -68,7 +68,6 @@ function Results() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
     void fetch("/api/admin/payment-management", { cache: "no-store" })
       .then(async response => {
         const result = await response.json();
@@ -85,7 +84,7 @@ function Results() {
   return <div className="space-y-5 border-t border-white/10 p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-xs leading-5 text-zinc-500">Read-only payment reporting. Pricing changes and connected-account verification are not enabled here yet.</p>
-      <button type="button" onClick={() => setRetry(value => value + 1)} className="rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/5">Refresh payment data</button>
+      <button type="button" onClick={() => { setLoading(true); setRetry(value => value + 1); }} className="rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/5">Refresh payment data</button>
     </div>
     {loading && <p role="status" className="text-sm text-zinc-400">Loading payment records…</p>}
     {error && <p role="alert" className="rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-200">{error}</p>}
