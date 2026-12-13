@@ -19,13 +19,18 @@ export async function GET() {
     }
 
     const account = await stripeV2Get(`core/accounts/${encodeURIComponent(saved.merchant_stripe_account_id)}`, [
-      "configuration.merchant", "requirements",
+      "configuration.merchant", "requirements", "identity",
     ]);
-    const capability = account.configuration?.merchant?.capabilities?.card_payments;
-    const rawStatus = typeof capability?.status === "string" ? capability.status : "pending";
-    const status = rawStatus === "active" ? "active"
-      : rawStatus === "restricted" ? "restricted"
-      : rawStatus === "inactive" ? "disabled" : "pending";
+    const capabilities = account.configuration?.merchant?.capabilities;
+    const cardPaymentsStatus = typeof capabilities?.card_payments?.status === "string"
+      ? capabilities.card_payments.status : "pending";
+    const payoutsStatus = typeof capabilities?.stripe_balance?.payouts?.status === "string"
+      ? capabilities.stripe_balance.payouts.status : "pending";
+    const ready = cardPaymentsStatus === "active" && payoutsStatus === "active";
+    const rawStatus = cardPaymentsStatus === "restricted" || payoutsStatus === "restricted" ? "restricted"
+      : cardPaymentsStatus === "inactive" || payoutsStatus === "inactive" ? "disabled"
+      : ready ? "active" : "pending";
+    const status = rawStatus;
     const requirements = account.requirements ?? {};
     const due = Array.isArray(requirements.currently_due) ? requirements.currently_due : [];
     const { error: updateError } = await admin.rpc("tester_tip_update_merchant_account_status", {
@@ -48,7 +53,9 @@ export async function GET() {
     return NextResponse.json({
       connected: true,
       country: typeof account.identity?.country === "string" ? account.identity.country.toUpperCase() : null,
-      cardPaymentsActive: status === "active",
+      cardPaymentsActive: cardPaymentsStatus === "active",
+      payoutsActive: payoutsStatus === "active",
+      ready,
       status,
       requirementsDue: due.length,
     }, { headers: { "Cache-Control": "private, no-store" } });
