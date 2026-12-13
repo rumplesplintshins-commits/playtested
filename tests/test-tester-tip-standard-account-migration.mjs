@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
+const standardAccountMigration = await readFile(new URL(
+  "../supabase/migrations/20261213100000_tester_tip_standard_managed_accounts.sql",
+  import.meta.url,
+), "utf8");
 const migration = await readFile(new URL(
   "../supabase/migrations/20261213110000_tester_tip_standard_account_migration_notifications.sql",
   import.meta.url,
@@ -53,6 +57,7 @@ try {
       notified_ready_at timestamptz, PRIMARY KEY(test_id,developer_id)
     );
   `);
+  await db.exec(standardAccountMigration);
   await db.exec(migration);
 
   const developer = "90000000-0000-4000-8000-000000000001";
@@ -80,6 +85,43 @@ try {
     [transferOnlyTester]);
   await db.query("INSERT INTO playtested_studios.tester_stripe_accounts(tester_id,standard_merchant_stripe_account_id) VALUES ($1,'acct_standardpending')",
     [pendingStandardTester]);
+
+  // A legacy Express mapping and its historical ID must survive Standard onboarding.
+  await db.query("SELECT public.tester_tip_save_standard_merchant_account($1,$2)",
+    [legacyTester,"acct_standard_for_legacy"]);
+  const legacyMapping = (await db.query(
+    "SELECT merchant_stripe_account_id,standard_merchant_stripe_account_id,standard_merchant_status FROM playtested_studios.tester_stripe_accounts WHERE tester_id=$1",
+    [legacyTester]
+  )).rows[0];
+  assert.equal(legacyMapping.merchant_stripe_account_id,"acct_legacy123");
+  assert.equal(legacyMapping.standard_merchant_stripe_account_id,"acct_standard_for_legacy");
+  assert.equal(legacyMapping.standard_merchant_status,"pending");
+  await assert.rejects(db.query(
+    "SELECT public.tester_tip_save_standard_merchant_account($1,$2)",
+    [legacyTester,"acct_different_standard"]
+  ),/different Stripe Standard Merchant account is already linked/);
+  await assert.rejects(db.query(
+    "SELECT public.tester_tip_save_standard_merchant_account($1,$2)",
+    [newTester,"acct_standard_for_legacy"]
+  ),/duplicate key|unique/i,"one Stripe Standard account cannot be linked to two testers");
+  await assert.rejects(db.query(
+    "SELECT public.tester_tip_save_standard_merchant_account($1,$2)",
+    [newTester,"not_an_account"]
+  ),/Invalid Stripe Standard Merchant account mapping/);
+  await db.query(
+    "SELECT public.tester_tip_update_merchant_account_status($1,'active',true,'[]'::jsonb)",
+    [legacyTester]
+  );
+  assert.equal((await db.query(
+    "SELECT standard_merchant_status FROM playtested_studios.tester_stripe_accounts WHERE tester_id=$1",
+    [legacyTester]
+  )).rows[0].standard_merchant_status,"active");
+  assert.equal((await db.query(
+    "SELECT has_function_privilege('authenticated','public.tester_tip_update_merchant_account_status(uuid,text,boolean,jsonb)','EXECUTE') AS allowed"
+  )).rows[0].allowed,false,"authenticated users cannot update payout verification status");
+  assert.equal((await db.query(
+    "SELECT has_function_privilege('service_role','public.tester_tip_update_merchant_account_status(uuid,text,boolean,jsonb)','EXECUTE') AS allowed"
+  )).rows[0].allowed,true);
 
   assert.equal((await db.query(
     "SELECT public.tester_tip_has_legacy_express_account($1) AS has_legacy", [legacyTester]
