@@ -3,7 +3,6 @@ import { createClient } from "@/lib/supabase-server";
 import { createAdminClient } from "@/lib/tester-tips/server";
 import { stripeSandboxV2Get, stripeSandboxV2Post } from "@/lib/tester-tips/sandbox";
 import { hasTrustedOrigin } from "@/lib/request-origin";
-export const dynamic = "force-dynamic";
 const TESTER_ID = "b229421a-2d31-455d-82c5-ab96cc72f2e9";
 const reply = (status: number, body: Record<string, unknown>) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 export async function POST(request: Request) {
