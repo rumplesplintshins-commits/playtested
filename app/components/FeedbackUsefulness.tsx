@@ -53,7 +53,8 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [tipAmount, setTipAmount] = useState("10.00");
   const [customTipSelected, setCustomTipSelected] = useState(false);
   const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;totalAmountPence:number|null;processingFeePolicy?:string;processingFeeAllowancePence?:number|null;feeVerificationPending?:boolean}|null>(null);
-  const [privateSandboxAllowed, setPrivateSandboxAllowed] = useState(false);
+  const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
+  const privateSandboxAllowed = testId === "c34faacc-5877-4ec6-93b4-b0ff67b62e80" && authenticatedUserId === "1281af8d-0681-4f06-8cfa-9b045b39e883";
   const [privateSandboxMode, setPrivateSandboxMode] = useState(false);
   const [tipQuoteBusy, setTipQuoteBusy] = useState(false);
   const [tipCheckoutBusy, setTipCheckoutBusy] = useState(false);
@@ -64,13 +65,11 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
 
   useEffect(() => {
     let active = true;
-    if (testId !== "c34faacc-5877-4ec6-93b4-b0ff67b62e80") {
-      setPrivateSandboxAllowed(false);
-      return () => { active = false; };
+    if (testId === "c34faacc-5877-4ec6-93b4-b0ff67b62e80") {
+      void createClient().auth.getUser().then(({ data }) => {
+        if (active) setAuthenticatedUserId(data.user?.id ?? null);
+      }).catch(() => { if (active) setAuthenticatedUserId(null); });
     }
-    void createClient().auth.getUser().then(({ data }) => {
-      if (active) setPrivateSandboxAllowed(data.user?.id === "1281af8d-0681-4f06-8cfa-9b045b39e883");
-    }).catch(() => { if (active) setPrivateSandboxAllowed(false); });
     return () => { active = false; };
   }, [testId]);
 
