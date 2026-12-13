@@ -13,15 +13,33 @@ export async function GET(request: Request) {
   const amount = params.get("tipAmountPence") ?? "";
   const testId = params.get("testId") ?? "";
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(testId)) return NextResponse.json({ error: "Invalid feedback reference." }, { status: 400 });
-  if (!/^\d+$/.test(amount)) return NextResponse.json({ error: "Enter a valid tip amount." }, { status: 400 });
+  if (!/^\\d+$/.test(amount)) return NextResponse.json({ error: "Enter a valid tip amount." }, { status: 400 });
   const tipAmountPence = Number(amount);
   if (!Number.isSafeInteger(tipAmountPence) || tipAmountPence < 300 || tipAmountPence > 3000) {
     return NextResponse.json({ error: "Choose a tip between £3 and £30." }, { status: 400 });
   }
   try {
     const admin = createAdminClient();
-    const { data: test, error: testError } = await admin.from("community_game_tests").select("tester_id").eq("id", testId).maybeSingle();
-    if (testError || !test) throw new Error("Feedback was not found.");
+    const { data: profile, error: profileError } = await admin
+      .from("profiles").select("roles").eq("id", user.id).maybeSingle();
+    if (profileError || !profile?.roles?.includes("developer")) {
+      return NextResponse.json({ error: "Developer access is required to calculate a tip." }, { status: 403 });
+    }
+
+    const { data: test, error: testError } = await admin.from("community_game_tests")
+      .select("playtest_id,tester_id,status,review_outcome,replacement_at,feedback_usefulness")
+      .eq("id", testId).maybeSingle();
+    if (testError || !test) return NextResponse.json({ error: "Feedback was not found." }, { status: 404 });
+    const { data: campaign, error: campaignError } = await admin.from("community_playtests")
+      .select("developer_id").eq("id", test.playtest_id).maybeSingle();
+    if (campaignError || !campaign || campaign.developer_id !== user.id || test.tester_id === user.id) {
+      return NextResponse.json({ error: "Only the developer who owns this playtest can calculate its tip." }, { status: 403 });
+    }
+    if (test.status !== "reviewed" || test.review_outcome !== "accepted" ||
+        test.replacement_at !== null || test.feedback_usefulness !== "useful") {
+      return NextResponse.json({ error: "Tips are available only for accepted feedback marked Useful." }, { status: 409 });
+    }
+
     const { data: payoutRows, error: payoutError } = await admin.rpc("tester_tip_get_merchant_account", { p_tester_id: test.tester_id });
     if (payoutError) throw payoutError;
     const accountId = payoutRows?.[0]?.merchant_stripe_account_id as string | undefined;
