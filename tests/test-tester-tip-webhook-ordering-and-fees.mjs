@@ -634,8 +634,8 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   assert.ok(h.feeRecords.some(row => row.p_leg === "tester" && row.p_status === "succeeded"),
     "the original tester reimbursement remains recorded as succeeded");
   assert.deepEqual(h.feeRecords.slice(-3).map(row => [row.p_leg,row.p_status]), [
-    ["developer","succeeded"],["application_fee_offset","pending"],["application_fee_offset","succeeded"],
-  ], "the resumed reconciliation completes the developer refund and then its application-fee offset");
+    ["tester","succeeded"],["developer","succeeded"],["application_fee_offset","succeeded"],
+  ], "the resumed reconciliation completes the tester reimbursement, developer refund and application-fee offset");
   await h.db.close();
 }
 
