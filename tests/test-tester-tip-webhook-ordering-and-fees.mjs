@@ -12,6 +12,12 @@ const reconciliationMigration = await readFile(new URL(
 const checkoutRecoveryMigration = await readFile(new URL(
   "../supabase/migrations/20261127130000_tester_tip_checkout_recovery.sql", import.meta.url,
 ), "utf8");
+const disputeLedgerMigration = await readFile(new URL(
+  "../supabase/migrations/20261213150000_tester_tip_dispute_ledger.sql", import.meta.url,
+), "utf8");
+const refundLedgerMigration = await readFile(new URL(
+  "../supabase/migrations/20261213160000_tester_tip_refund_ledger.sql", import.meta.url,
+), "utf8");
 const baseSchema = `
   CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
   CREATE SCHEMA auth;
@@ -214,6 +220,8 @@ function createHarness() {
       if (migrate) {
         await db.exec(migration);
         await db.exec(checkoutRecoveryMigration);
+        await db.exec(disputeLedgerMigration);
+        await db.exec(refundLedgerMigration);
       }
       const source = webhookJs;
       webhookExports = {};
@@ -492,6 +500,30 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   await h.db.close();
 }
 
+
+
+ // A charge refund event retrieves every page, not just the embedded recent refunds.
+{
+  const h = createHarness();
+  await h.init();
+  const tip = await addTip(h, "00000000-0000-4000-8000-000000000007");
+  const pi = "pi_refund_pages";
+  h.paymentIntentTips.set(pi, tip.id);
+  h.setChargeRefunds(Array.from({ length: 105 }, (_, index) => ({
+    id: `re_page_${index}`, amount: 1, currency: "gbp", status: "succeeded",
+  })));
+  const response = await deliver(h, "charge.refunded", {
+    object: "charge", id: "ch_refund_pages", payment_intent: pi,
+    amount: 1150, amount_refunded: 105, metadata: {},
+  });
+  assert.equal(response.status, 200);
+  const count = (await h.db.query(
+    "SELECT count(*)::int AS count FROM playtested_studios.tester_tip_refunds WHERE tester_tip_id=$1",
+    [tip.id],
+  )).rows[0].count;
+  assert.equal(count, 105, "all Stripe refund pages should be persisted");
+  await h.db.close();
+}
 
 // Dispute creation and closure persist lifecycle status and identifiers idempotently.
 {
