@@ -623,6 +623,19 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
     stripe_dispute_evidence_submission_method: "manual",
     stripe_dispute_has_evidence: true,
   }, "the assessment RPC persists evidence and eligibility to the database");
+  assert.equal((await deliver(h, "charge.dispute.funds_reinstated", {
+    object: "dispute", id: "dp_assessed", payment_intent: pi,
+    charge: "ch_dispute_fee_assessment", status: "won",
+  })).status, 200);
+  const afterReinstatement = (await h.db.query(
+    "SELECT stripe_countered_fee_eligible,stripe_countered_fee_reason,stripe_dispute_index_on_charge FROM playtested_studios.tester_tips WHERE id=$1",
+    [tip.id],
+  )).rows[0];
+  assert.deepEqual(afterReinstatement, {
+    stripe_countered_fee_eligible: true,
+    stripe_countered_fee_reason: "fee_applies",
+    stripe_dispute_index_on_charge: 1,
+  }, "funds reinstated lifecycle events must not overwrite the closed-event assessment");
   await h.db.close();
 }
 
