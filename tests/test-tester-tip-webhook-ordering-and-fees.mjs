@@ -624,6 +624,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   const h = createHarness();
   await h.init();
   const f = feeFixture({ settlementCurrency: "gbp", fee: 87, exchangeRate: null });
+  await addTip(h, "00000000-0000-4000-8000-000000000094");
   h.setRefundStatuses(["pending"]);
   assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000094")).status, 200);
   assert.equal(h.stripeRequests.length, 1);
@@ -647,6 +648,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   const h = createHarness();
   await h.init();
   const f = feeFixture({ settlementCurrency: "gbp", fee: 87, exchangeRate: null });
+  await addTip(h, "00000000-0000-4000-8000-000000000093");
   h.setRefundStatuses(["succeeded","pending"]);
   assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000093")).status, 200);
   assert.equal(h.stripeRequests.length, 2);
