@@ -107,6 +107,13 @@ const feeJs = ts.transpileModule(feeSource, {
 }).outputText;
 const feeExports = {};
 new Function("exports", feeJs)(feeExports);
+const disputeFeeJs = ts.transpileModule(await readFile(new URL(
+  "../lib/tester-tips/dispute-fees.ts", import.meta.url,
+), "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const disputeFeeExports = {};
+new Function("exports", disputeFeeJs)(disputeFeeExports);
 
 assert.equal(feeExports.convertBalanceFeeToChargeMinorUnits(87, "gbp", "gbp", null), 87,
   "GBP settlement requires no exchange rate");
@@ -246,6 +253,7 @@ function createHarness() {
   const mockRequire = name => {
     if (name === "next/server") return { NextResponse: { json: (body, init) => Response.json(body, init) } };
     if (name === "@/lib/tester-tips/processing-fee") return feeExports;
+    if (name === "@/lib/tester-tips/dispute-fees") return disputeFeeExports;
     if (name !== "@/lib/tester-tips/server") throw new Error(`Unexpected import ${name}`);
     return {
       createAdminClient: () => admin,
