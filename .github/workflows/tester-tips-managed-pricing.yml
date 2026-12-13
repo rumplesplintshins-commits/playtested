@@ -41,6 +41,8 @@ jobs:
         run: node tests/test-tester-tip-dispute-fees.mjs
       - name: Tester tip refund ledger regressions
         run: node tests/test-tester-tip-refund-ledger.mjs
+      - name: Tester tip webhook and Stripe FX-fee regressions
+        run: node tests/test-tester-tip-webhook-ordering-and-fees.mjs
       - name: Tester tip processing allowance configuration regressions
         run: node tests/test-tester-tip-processing-allowance-rules.mjs
       - name: TypeScript
