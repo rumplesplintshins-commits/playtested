@@ -67,7 +67,7 @@ export async function GET(request: Request) {
       return NextResponse.json({
         error: hasLegacyExpressAccount
           ? "This tester must update their Stripe payout account before they can receive tips. Notifications are currently disabled. No payment has been started or charged."
-          : "This tester must set up Stripe payouts before they can receive tips. They have been notified. No payment has been started or charged.",
+          : "This tester must set up Stripe payouts before they can receive tips. Notifications are currently disabled. No payment has been started or charged.",
         code: hasLegacyExpressAccount ? "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED" : "TESTER_PAYOUT_SETUP_REQUIRED",
       }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
     }
