@@ -196,6 +196,7 @@ function createHarness() {
                         processing_fee_allowance_pence: 150,
                         platform_fee_pence: 150,
                         application_fee_amount_pence: 300,
+                        total_amount_pence: 1150,
                       }, error: null };
                     },
                   };
