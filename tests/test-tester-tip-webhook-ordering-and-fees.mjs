@@ -18,6 +18,9 @@ const disputeLedgerMigration = await readFile(new URL(
 const refundLedgerMigration = await readFile(new URL(
   "../supabase/migrations/20261213160000_tester_tip_refund_ledger.sql", import.meta.url,
 ), "utf8");
+const disputeAssessmentMigration = await readFile(new URL(
+  "../supabase/migrations/20261213190000_tester_tip_dispute_fee_assessment.sql", import.meta.url,
+), "utf8");
 const baseSchema = `
   CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
   CREATE SCHEMA auth;
@@ -126,6 +129,7 @@ function createHarness() {
   let applicationFee = null;
   let charge = null;
   let chargeRefunds = [];
+  let disputeRows = null;
   let balanceTransaction = null;
   let refundSequence = 1;
   let webhookExports;
@@ -134,6 +138,10 @@ function createHarness() {
     async rpc(name, args) {
       if (name === "tester_tip_record_processing_fee_refund") {
         feeRecords.push(structuredClone(args));
+        return { data: null, error: null };
+      }
+      if (name === "tester_tip_record_dispute_assessment") {
+        disputeRecords.push(structuredClone(args));
         return { data: null, error: null };
       }
       if (name === "tester_tip_record_dispute") {
@@ -159,6 +167,7 @@ function createHarness() {
       verifyStripeWebhook: () => true,
       stripeV1Get: async path => {
         const cleanPath = decodeURIComponent(path);
+        if (cleanPath.startsWith("disputes?")) return { data: disputeRows ?? [], has_more: false };
         if (cleanPath.startsWith("payment_intents/")) {
           const id = cleanPath.split("/")[1].split("?")[0];
           return { metadata: { tester_tip_id: paymentIntentTips.get(id) } };
@@ -213,6 +222,8 @@ function createHarness() {
     setApplicationFee(value) { applicationFee = value; },
     setCharge(value) { charge = value; },
     setChargeRefunds(value) { chargeRefunds = value; },
+    setDisputeRows(value) { disputeRows = value; },
+    get disputeRowsUnset() { return disputeRows === null; },
     setBalanceTransaction(value) { balanceTransaction = value; },
     async init({ migrate = true } = {}) {
       await db.exec(baseSchema);
@@ -221,6 +232,7 @@ function createHarness() {
         await db.exec(migration);
         await db.exec(checkoutRecoveryMigration);
         await db.exec(disputeLedgerMigration);
+        await db.exec(disputeAssessmentMigration);
         await db.exec(refundLedgerMigration);
       }
       const source = webhookJs;
@@ -251,7 +263,17 @@ async function addTip(harness, id, status = "checkout_created") {
 }
 
 async function deliver(harness, type, object, account = accountId) {
-  const event = { type, ...(account ? { account } : {}), data: { object } };
+  if (type.startsWith("charge.dispute.") && harness.disputeRowsUnset) {
+    harness.setDisputeRows([{
+      ...object,
+      created: Number(object.created ?? 100),
+      payment_method_details: object.payment_method_details ?? { type: "card" },
+      evidence_details: object.evidence_details ?? {
+        submission_count: 0, submission_method: null, has_evidence: false,
+      },
+    }]);
+  }
+  const event = { type, created: 200, ...(account ? { account } : {}), data: { object } };
   return harness.webhook.POST(new Request("https://playtested.test/api/stripe/webhook", {
     method: "POST", headers: { "stripe-signature": "mock-signature" }, body: JSON.stringify(event),
   }));
