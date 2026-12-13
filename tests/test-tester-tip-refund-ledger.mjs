@@ -16,7 +16,12 @@ try {
   await db.exec(`
     CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
     CREATE SCHEMA playtested_studios;
-    CREATE TABLE playtested_studios.tester_tips(id uuid PRIMARY KEY);
+    CREATE TABLE playtested_studios.tester_tips(
+      id uuid PRIMARY KEY,
+      processing_fee_shortfall_pence integer NOT NULL DEFAULT 0,
+      processing_fee_reconciliation_status text NOT NULL DEFAULT 'not_started',
+      updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
+    );
   `);
   await db.exec(migration);
   await db.exec(reconciliationMigration);
