@@ -81,8 +81,8 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
     throw new Error("Application fee event is missing its fee, charge or connected account reference.");
   }
 
-  // Direct charges live on the connected account. ApplicationFee objects and
-  // their refunds live on the platform account.
+  // Direct charges/refunds belong to the connected account. Application fees
+  // and their refunds belong to the platform account.
   const charge = await stripeV1Get(`charges/${encodeURIComponent(chargeId)}`, connectedAccountId);
   const paymentIntentId = stripeId(charge.payment_intent);
   const balanceTransactionId = stripeId(charge.balance_transaction);
@@ -98,23 +98,13 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   const settlementCurrency = typeof balance.currency === "string" ? balance.currency.toLowerCase() : "";
   const chargeCurrency = typeof charge.currency === "string" ? charge.currency.toLowerCase() : "";
   const settlementFee = Number(balance.fee);
-  if (!settlementCurrency || !chargeCurrency ||
-      !Number.isSafeInteger(settlementFee) || settlementFee < 0) {
+  if (!settlementCurrency || !chargeCurrency || !Number.isSafeInteger(settlementFee) || settlementFee < 0) {
     throw new Error("Stripe omitted a valid balance-transaction fee or currency.");
   }
-  // Use BalanceTransaction.fee as the authoritative total. Stripe's separate
-  // FX-fee rollout and legacy fee-adjusted exchange-rate treatment do not
-  // guarantee a stable fee_details type for classifying FX independently.
-  // Until Stripe exposes a consistently documented breakdown for this account,
-  // record the complete assessed fee as processing cost and leave FX at zero.
-  // This avoids under-reimbursing or inventing a split; the ledger still stores
-  // the total amount actually charged by Stripe.
-  const exchangeRate = balance.exchange_rate;
   const actualProcessingFeePence = convertBalanceFeeToChargeMinorUnits(
-    settlementFee, settlementCurrency, chargeCurrency, exchangeRate,
+    settlementFee, settlementCurrency, chargeCurrency, balance.exchange_rate,
   );
   const actualFxFeePence = 0;
-  const actualTotalFeePence = actualProcessingFeePence;
 
   const { data: tipLedger, error: tipLedgerError } = await admin
     .schema("playtested_studios")
@@ -128,50 +118,120 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   if (!Number.isSafeInteger(allowancePence) || allowancePence < 0) {
     throw new Error("Tester tip ledger contains an invalid processing-fee allowance.");
   }
-  const allowanceSplit = calculateProcessingAllowanceReconciliation(actualTotalFeePence, allowancePence);
-
+  const split = calculateProcessingAllowanceReconciliation(actualProcessingFeePence, allowancePence);
   const applicationFee = await stripeV1Get(`application_fees/${encodeURIComponent(feeId)}`);
   const feeAmount = Number(applicationFee.amount);
   const feeRefunded = Number(applicationFee.amount_refunded ?? 0);
-  if (!Number.isSafeInteger(feeAmount) || feeAmount < 0 ||
-      !Number.isSafeInteger(feeRefunded) || feeRefunded < 0 || feeRefunded > feeAmount) {
-    throw new Error("Stripe returned invalid application-fee amounts.");
+  const chargeAmount = Number(charge.amount);
+  const chargeRefunded = Number(charge.amount_refunded ?? 0);
+  if (![feeAmount, feeRefunded, chargeAmount, chargeRefunded].every(Number.isSafeInteger) ||
+      feeAmount < 0 || feeRefunded < 0 || feeRefunded > feeAmount ||
+      chargeAmount < 0 || chargeRefunded < 0 || chargeRefunded > chargeAmount) {
+    throw new Error("Stripe returned invalid charge or application-fee refund amounts.");
   }
 
-  const existingRefunds = await listApplicationFeeRefunds(feeId);
-  const priorTipRefund = existingRefunds.find(refund => {
-    const metadata = isRecord(refund.metadata) ? refund.metadata : {};
-    return metadata.tester_tip_id === tipId && metadata.purpose === "tester_tip_processing_fee_offset";
+  const feeRefunds = await listApplicationFeeRefunds(feeId);
+  const chargeRefunds = await listChargeRefunds(chargeId, connectedAccountId);
+  const activeRefundAmount = (rows: JsonRecord[]) => rows.reduce((total, row) => {
+    const status = typeof row.status === "string" ? row.status : "succeeded";
+    return total + (["pending", "succeeded"].includes(status) ? Math.max(0, Number(row.amount) || 0) : 0);
+  }, 0);
+  const feeRefundedTotal = Math.max(feeRefunded, activeRefundAmount(feeRefunds));
+  const chargeRefundedTotal = Math.max(chargeRefunded, activeRefundAmount(chargeRefunds));
+  const findTagged = (rows: JsonRecord[], purpose: string) => rows.find(row => {
+    const metadata = isRecord(row.metadata) ? row.metadata : {};
+    return metadata.tester_tip_id === tipId && metadata.purpose === purpose;
   });
-  let refundId: string | null = priorTipRefund && typeof priorTipRefund.id === "string" ? priorTipRefund.id : null;
-  let refundedForTip = priorTipRefund ? Number(priorTipRefund.amount) : 0;
-  if (!Number.isSafeInteger(refundedForTip) || refundedForTip < 0) {
-    throw new Error("Stripe returned an invalid existing processing-fee reimbursement.");
-  }
+  const statusOf = (refund: JsonRecord) => {
+    const status = typeof refund.status === "string" ? refund.status : "succeeded";
+    return status === "pending" ? "pending" : ["failed", "canceled"].includes(status) ? "failed" : "succeeded";
+  };
+  const recordLeg = async (
+    leg: "tester" | "developer" | "application_fee_offset",
+    status: "pending" | "succeeded" | "failed" | "manual_review" | "not_required",
+    refundId: string | null,
+  ) => {
+    const { error } = await admin.rpc("tester_tip_set_processing_refund_leg", {
+      p_tip_id: tipId, p_leg: leg, p_status: status, p_refund_id: refundId,
+      p_shortfall_pence: split.shortfallPence,
+    });
+    if (error) throw error;
+  };
 
-  if (!priorTipRefund && actualTotalFeePence > 0) {
-    const refundAmount = availableApplicationFeeRefund(allowanceSplit.testerReimbursementPence, feeAmount, feeRefunded);
-    if (refundAmount > 0) {
-      const created = await stripePostForm(`application_fees/${encodeURIComponent(feeId)}/refunds`, {
-        amount: String(refundAmount),
+  // Leg 1: reimburse the tester from the platform application fee.
+  if (split.testerReimbursementPence === 0) {
+    await recordLeg("tester", "not_required", null);
+  } else {
+    let refund = findTagged(feeRefunds, "tester_tip_processing_fee_offset");
+    if (refund && Number(refund.amount) !== split.testerReimbursementPence) {
+      await recordLeg("tester", "manual_review", typeof refund.id === "string" ? refund.id : null);
+      return;
+    }
+    if (!refund) {
+      const amount = availableApplicationFeeRefund(split.testerReimbursementPence, feeAmount, feeRefundedTotal);
+      if (amount !== split.testerReimbursementPence) {
+        await recordLeg("tester", "manual_review", null);
+        return;
+      }
+      await recordLeg("tester", "pending", null);
+      refund = await stripePostForm(`application_fees/${encodeURIComponent(feeId)}/refunds`, {
+        amount: String(amount),
         "metadata[tester_tip_id]": tipId,
         "metadata[purpose]": "tester_tip_processing_fee_offset",
-      }, `playtested-tip-fee-offset-${feeId}`);
-      refundId = typeof created.id === "string" ? created.id : null;
-      refundedForTip = refundAmount;
-      if (!refundId) throw new Error("Stripe did not return the application-fee reimbursement ID.");
+      }, `playtested-tip-${tipId}-tester-fee-refund`);
     }
+    if (typeof refund.id !== "string") throw new Error("Stripe did not return the tester reimbursement refund ID.");
+    await recordLeg("tester", statusOf(refund), refund.id);
+    if (statusOf(refund) !== "succeeded") return;
   }
 
-  const { error } = await admin.rpc("tester_tip_record_processing_fee_refund", {
-    p_tip_id: tipId,
-    p_charge_id: chargeId,
-    p_actual_processing_fee_pence: actualProcessingFeePence,
-    p_actual_fx_fee_pence: actualFxFeePence,
-    p_refund_pence: refundedForTip,
-    p_refund_id: refundId,
-  });
-  if (error) throw error;
+  // Legs 2 and 3 are a matched pair. Do not return an allowance unless both
+  // Stripe ledgers have capacity for the same amount.
+  if (split.unusedAllowancePence === 0) {
+    await recordLeg("developer", "not_required", null);
+    await recordLeg("application_fee_offset", "not_required", null);
+    return;
+  }
+  const feeCapacity = Math.max(0, feeAmount - feeRefundedTotal);
+  const chargeCapacity = Math.max(0, chargeAmount - chargeRefundedTotal);
+  if (feeCapacity < split.unusedAllowancePence || chargeCapacity < split.unusedAllowancePence) {
+    await recordLeg("developer", "manual_review", null);
+    await recordLeg("application_fee_offset", "manual_review", null);
+    return;
+  }
+
+  let developerRefund = findTagged(chargeRefunds, "tester_tip_unused_allowance_return");
+  if (developerRefund && Number(developerRefund.amount) !== split.unusedAllowancePence) {
+    await recordLeg("developer", "manual_review", typeof developerRefund.id === "string" ? developerRefund.id : null);
+    return;
+  }
+  if (!developerRefund) {
+    await recordLeg("developer", "pending", null);
+    developerRefund = await stripePostForm(`charges/${encodeURIComponent(chargeId)}/refunds`, {
+      amount: String(split.unusedAllowancePence),
+      "metadata[tester_tip_id]": tipId,
+      "metadata[purpose]": "tester_tip_unused_allowance_return",
+    }, `playtested-tip-${tipId}-developer-allowance-refund`, connectedAccountId);
+  }
+  if (typeof developerRefund.id !== "string") throw new Error("Stripe did not return the developer allowance refund ID.");
+  await recordLeg("developer", statusOf(developerRefund), developerRefund.id);
+  if (statusOf(developerRefund) !== "succeeded") return;
+
+  let offsetRefund = findTagged(feeRefunds, "tester_tip_unused_allowance_offset");
+  if (offsetRefund && Number(offsetRefund.amount) !== split.unusedAllowancePence) {
+    await recordLeg("application_fee_offset", "manual_review", typeof offsetRefund.id === "string" ? offsetRefund.id : null);
+    return;
+  }
+  if (!offsetRefund) {
+    await recordLeg("application_fee_offset", "pending", null);
+    offsetRefund = await stripePostForm(`application_fees/${encodeURIComponent(feeId)}/refunds`, {
+      amount: String(split.unusedAllowancePence),
+      "metadata[tester_tip_id]": tipId,
+      "metadata[purpose]": "tester_tip_unused_allowance_offset",
+    }, `playtested-tip-${tipId}-allowance-fee-offset`);
+  }
+  if (typeof offsetRefund.id !== "string") throw new Error("Stripe did not return the application-fee offset refund ID.");
+  await recordLeg("application_fee_offset", statusOf(offsetRefund), offsetRefund.id);
 }
 
 export async function POST(request: Request) {
