@@ -585,14 +585,14 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
 
 // USD settlement uses Stripe's documented source-to-destination rate in minor
 // units. The conversion rounds 131 USD cents / 1.3 up to 101 GBP pence, then
-// caps the refund to the 70 pence still available on the application fee.
+// reconciles the 101 pence tester reimbursement and 49 pence unused allowance.
 {
   const h = createHarness();
   await h.init();
   const f = feeFixture({ settlementCurrency: "usd", fee: 131, exchangeRate: 1.3, amountRefunded: 80 });
   const availableBeforeRefund = f.applicationFee.amount - f.applicationFee.amount_refunded;
   assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000098")).status, 200);
-  assert.equal(h.stripeRequests.length, 1);
+  assert.equal(h.stripeRequests.length, 3);
   assert.equal(h.stripeRequests[0].values.amount, "101");
   assert.ok(Number(h.stripeRequests[0].values.amount) <= availableBeforeRefund);
   assert.equal(h.feeRecords[0].p_leg, "tester");
