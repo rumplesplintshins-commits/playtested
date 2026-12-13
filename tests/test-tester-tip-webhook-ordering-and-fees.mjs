@@ -142,7 +142,13 @@ function createHarness() {
       }
       if (name === "tester_tip_record_dispute_assessment") {
         disputeRecords.push(structuredClone(args));
-        return { data: null, error: null };
+        const values = Object.values(args);
+        try {
+          await db.query(`SELECT public.${name}(${values.map((_, index) => `$${index + 1}`).join(",")})`, values);
+          return { data: null, error: null };
+        } catch (error) {
+          return { data: null, error };
+        }
       }
       if (name === "tester_tip_record_dispute") {
         disputeRecords.push(structuredClone(args));
@@ -604,6 +610,19 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   assert.equal(assessment.p_evidence_submission_method, "manual");
   assert.equal(assessment.p_has_evidence, true);
   assert.equal(assessment.p_dispute_fee_pence, null, "never infer a negotiated fee amount");
+  const persisted = (await h.db.query(
+    "SELECT stripe_countered_fee_eligible,stripe_countered_fee_reason,stripe_dispute_index_on_charge,stripe_dispute_payment_method_type,stripe_dispute_evidence_submission_count,stripe_dispute_evidence_submission_method,stripe_dispute_has_evidence FROM playtested_studios.tester_tips WHERE id=$1",
+    [tip.id],
+  )).rows[0];
+  assert.deepEqual(persisted, {
+    stripe_countered_fee_eligible: true,
+    stripe_countered_fee_reason: "fee_applies",
+    stripe_dispute_index_on_charge: 1,
+    stripe_dispute_payment_method_type: "card",
+    stripe_dispute_evidence_submission_count: 1,
+    stripe_dispute_evidence_submission_method: "manual",
+    stripe_dispute_has_evidence: true,
+  }, "the assessment RPC persists evidence and eligibility to the database");
   await h.db.close();
 }
 
