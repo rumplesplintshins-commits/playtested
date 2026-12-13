@@ -96,9 +96,9 @@ try {
     [feedback,developer,200]),/Invalid tester tip payout notification details/);
 
   const lowTipFeedback = "10000000-0000-4000-8000-000000000002";
-  await db.query(\`INSERT INTO community_game_tests(
+  await db.query(`INSERT INTO community_game_tests(
     id,playtest_id,tester_id,status,review_outcome,replacement_at,feedback_usefulness
-  ) VALUES ($1,$2,$3,'reviewed','accepted',NULL,'useful')\`, [lowTipFeedback,campaign,tester]);
+  ) VALUES ($1,$2,$3,'reviewed','accepted',NULL,'useful')`, [lowTipFeedback,campaign,tester]);
   await db.query("SELECT public.notify_tester_tip_payout_setup_required($1,$2,$3)",
     [lowTipFeedback,developer,300]);
   assert.equal((await db.query("SELECT tip_amount_pence FROM playtested_studios.tester_tip_payout_setup_waitlist WHERE test_id=$1", [lowTipFeedback])).rows[0].tip_amount_pence,300,
