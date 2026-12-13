@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, stripeV1Get, stripePostForm, verifyStripeWebhook } from "@/lib/tester-tips/server";
-import { availableApplicationFeeRefund, convertBalanceFeeToChargeMinorUnits } from "@/lib/tester-tips/processing-fee";
+import { availableApplicationFeeRefund, calculateProcessingAllowanceReconciliation, convertBalanceFeeToChargeMinorUnits } from "@/lib/tester-tips/processing-fee";
 import { assessStripeCounteredDisputeFee } from "@/lib/tester-tips/dispute-fees";
 
 type JsonRecord = Record<string, unknown>;
@@ -116,6 +116,20 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   const actualFxFeePence = 0;
   const actualTotalFeePence = actualProcessingFeePence;
 
+  const { data: tipLedger, error: tipLedgerError } = await admin
+    .schema("playtested_studios")
+    .from("tester_tips")
+    .select("processing_fee_allowance_pence,platform_fee_pence,application_fee_amount_pence")
+    .eq("id", tipId)
+    .maybeSingle();
+  if (tipLedgerError) throw tipLedgerError;
+  if (!tipLedger) throw new Error("Tester tip ledger row was not found for processing-fee reconciliation.");
+  const allowancePence = Number(tipLedger.processing_fee_allowance_pence ?? 0);
+  if (!Number.isSafeInteger(allowancePence) || allowancePence < 0) {
+    throw new Error("Tester tip ledger contains an invalid processing-fee allowance.");
+  }
+  const allowanceSplit = calculateProcessingAllowanceReconciliation(actualTotalFeePence, allowancePence);
+
   const applicationFee = await stripeV1Get(`application_fees/${encodeURIComponent(feeId)}`);
   const feeAmount = Number(applicationFee.amount);
   const feeRefunded = Number(applicationFee.amount_refunded ?? 0);
@@ -136,7 +150,7 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   }
 
   if (!priorTipRefund && actualTotalFeePence > 0) {
-    const refundAmount = availableApplicationFeeRefund(actualTotalFeePence, feeAmount, feeRefunded);
+    const refundAmount = availableApplicationFeeRefund(allowanceSplit.testerReimbursementPence, feeAmount, feeRefunded);
     if (refundAmount > 0) {
       const created = await stripePostForm(`application_fees/${encodeURIComponent(feeId)}/refunds`, {
         amount: String(refundAmount),
