@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [route, selector, status, checkout, migration] = await Promise.all([
+const [route, selector, status, checkout, quote, migration] = await Promise.all([
   read("../app/api/tester-tips/connect/route.ts"),
   read("../app/components/TesterPayoutSetup.tsx"),
   read("../app/api/tester-tips/connect/status/route.ts"),
   read("../app/api/tester-tips/checkout/route.ts"),
+  read("../app/api/tester-tips/quote/route.ts"),
   read("../supabase/migrations/20261213100000_tester_tip_standard_managed_accounts.sql"),
 ]);
 
@@ -40,8 +41,14 @@ assert.match(status, /stripe_balance\?\.payouts\?\.status/);
 assert.match(checkout, /tester_tip_get_merchant_account/);
 assert.match(checkout, /cardPaymentsStatus !== "active" \|\| stripePayoutsStatus !== "active"/,
   "tips must remain blocked until both card payments and Stripe payouts are active");
-assert.match(checkout, /sendTesterPayoutMigrationEmail/,
+assert.match(checkout, /sendTesterPayoutSetupEmail/,
   "testers who need setup must receive an email notification");
+assert.match(quote, /notify_tester_tip_standard_account_required/);
+assert.match(quote, /notify_tester_tip_payout_setup_required/);
+assert.match(quote, /sendTesterPayoutSetupEmail/,
+  "the initial quote attempt must notify testers because checkout is not reached when quoting is blocked");
+assert.match(quote, /stripePayoutsStatus !== "active"/,
+  "quote must require active Stripe payouts as well as card payments");
 
 assert.match(migration, /standard_merchant_stripe_account_id/);
 assert.match(migration, /standard_merchant_stripe_account_id IS NULL/,
