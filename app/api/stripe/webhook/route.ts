@@ -1,9 +1,124 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, stripeV1Get, verifyStripeWebhook } from "@/lib/tester-tips/server";
+import { availableApplicationFeeRefund, convertBalanceFeeToChargeMinorUnits } from "@/lib/tester-tips/processing-fee";
 
 type JsonRecord = Record<string, unknown>;
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function stripeId(value: unknown): string | null {
+  if (typeof value === "string") return value;
+  return isRecord(value) && typeof value.id === "string" ? value.id : null;
+}
+
+async function listApplicationFeeRefunds(feeId: string) {
+  const refunds: JsonRecord[] = [];
+  let startingAfter: string | null = null;
+  for (let page = 0; page < 100; page += 1) {
+    const query = new URLSearchParams({ limit: "100" });
+    if (startingAfter) query.set("starting_after", startingAfter);
+    const result = await stripeV1Get(`application_fees/${encodeURIComponent(feeId)}/refunds?${query.toString()}`);
+    const rows = Array.isArray(result.data) ? result.data.filter(isRecord) : [];
+    refunds.push(...rows);
+    if (result.has_more !== true || rows.length === 0) return refunds;
+    const lastId = rows[rows.length - 1].id;
+    if (typeof lastId !== "string" || lastId === startingAfter) {
+      throw new Error("Stripe application-fee refund pagination could not advance.");
+    }
+    startingAfter = lastId;
+  }
+  throw new Error("Stripe application-fee refund history exceeded the reconciliation limit.");
+}
+
+async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: ReturnType<typeof createAdminClient>) {
+  const feeId = typeof eventObject.id === "string" ? eventObject.id : null;
+  const chargeId = stripeId(eventObject.charge);
+  const connectedAccountId = stripeId(eventObject.account);
+  if (!feeId || !chargeId || !connectedAccountId) {
+    throw new Error("Application fee event is missing its fee, charge or connected account reference.");
+  }
+
+  // Direct charges live on the connected account. ApplicationFee objects and
+  // their refunds live on the platform account.
+  const charge = await stripeV1Get(`charges/${encodeURIComponent(chargeId)}`, connectedAccountId);
+  const paymentIntentId = stripeId(charge.payment_intent);
+  const balanceTransactionId = stripeId(charge.balance_transaction);
+  if (!paymentIntentId || !balanceTransactionId) {
+    throw new Error("The connected-account charge is missing its PaymentIntent or balance transaction.");
+  }
+  const paymentIntent = await stripeV1Get(`payment_intents/${encodeURIComponent(paymentIntentId)}`, connectedAccountId);
+  const paymentMetadata = isRecord(paymentIntent.metadata) ? paymentIntent.metadata : {};
+  const tipId = typeof paymentMetadata.tester_tip_id === "string" ? paymentMetadata.tester_tip_id : null;
+  if (!tipId) throw new Error("The PaymentIntent is not linked to a tester tip.");
+
+  const balance = await stripeV1Get(`balance_transactions/${encodeURIComponent(balanceTransactionId)}`, connectedAccountId);
+  const feeDetails = Array.isArray(balance.fee_details) ? balance.fee_details.filter(isRecord) : [];
+  const settlementCurrency = typeof balance.currency === "string" ? balance.currency.toLowerCase() : "";
+  const chargeCurrency = typeof charge.currency === "string" ? charge.currency.toLowerCase() : "";
+  if (!settlementCurrency || !chargeCurrency) throw new Error("Stripe omitted the charge or settlement currency.");
+  const stripeProcessingFee = feeDetails
+    .filter(item => item.type === "stripe_fee")
+    .reduce((sum, item) => sum + Number(item.amount ?? 0), 0);
+  const stripeFxFee = feeDetails
+    .filter(item => item.type === "stripe_fx_fee")
+    .reduce((sum, item) => sum + Number(item.amount ?? 0), 0);
+  if (![stripeProcessingFee, stripeFxFee].every(value => Number.isSafeInteger(value) && value >= 0)) {
+    throw new Error("Stripe returned invalid processing or FX fee details.");
+  }
+  const exchangeRate = balance.exchange_rate;
+  const actualProcessingFeePence = convertBalanceFeeToChargeMinorUnits(
+    stripeProcessingFee, settlementCurrency, chargeCurrency, exchangeRate,
+  );
+  const actualFxFeePence = convertBalanceFeeToChargeMinorUnits(
+    stripeFxFee, settlementCurrency, chargeCurrency, exchangeRate,
+  );
+  const actualTotalFeePence = actualProcessingFeePence + actualFxFeePence;
+
+  const applicationFee = await stripeV1Get(`application_fees/${encodeURIComponent(feeId)}`);
+  const feeAmount = Number(applicationFee.amount);
+  const feeRefunded = Number(applicationFee.amount_refunded ?? 0);
+  if (!Number.isSafeInteger(feeAmount) || feeAmount < 0 ||
+      !Number.isSafeInteger(feeRefunded) || feeRefunded < 0 || feeRefunded > feeAmount) {
+    throw new Error("Stripe returned invalid application-fee amounts.");
+  }
+
+  const existingRefunds = await listApplicationFeeRefunds(feeId);
+  const priorTipRefund = existingRefunds.find(refund => {
+    const metadata = isRecord(refund.metadata) ? refund.metadata : {};
+    return metadata.tester_tip_id === tipId && metadata.purpose === "tester_tip_processing_fee_offset";
+  });
+  let refundId: string | null = priorTipRefund && typeof priorTipRefund.id === "string" ? priorTipRefund.id : null;
+  let refundedForTip = priorTipRefund ? Number(priorTipRefund.amount) : 0;
+  if (!Number.isSafeInteger(refundedForTip) || refundedForTip < 0) {
+    throw new Error("Stripe returned an invalid existing processing-fee reimbursement.");
+  }
+
+  if (!priorTipRefund && actualTotalFeePence > 0) {
+    const refundAmount = availableApplicationFeeRefund(actualTotalFeePence, feeAmount, feeRefunded);
+    if (refundAmount > 0) {
+      const created = await import("@/lib/tester-tips/server").then(({ stripePostForm }) =>
+        stripePostForm(`application_fees/${encodeURIComponent(feeId)}/refunds`, {
+          amount: String(refundAmount),
+          "metadata[tester_tip_id]": tipId,
+          "metadata[purpose]": "tester_tip_processing_fee_offset",
+        }, `playtested-tip-fee-offset-${feeId}`),
+      );
+      refundId = typeof created.id === "string" ? created.id : null;
+      refundedForTip = refundAmount;
+      if (!refundId) throw new Error("Stripe did not return the application-fee reimbursement ID.");
+    }
+  }
+
+  const { error } = await admin.rpc("tester_tip_record_processing_fee_refund", {
+    p_tip_id: tipId,
+    p_charge_id: chargeId,
+    p_actual_processing_fee_pence: actualProcessingFeePence,
+    p_actual_fx_fee_pence: actualFxFeePence,
+    p_refund_pence: refundedForTip,
+    p_refund_id: refundId,
+  });
+  if (error) throw error;
 }
 
 export async function POST(request: Request) {
@@ -54,9 +169,10 @@ export async function POST(request: Request) {
 
 
 
-    // application_fee.created is intentionally informational only. Stripe Connect
-    // bills processing, FX and Radar fees to the platform in this configuration;
-    // never refund the application fee to the tester to offset those platform costs.
+    if (event.type === "application_fee.created") {
+      await reconcileTesterTipApplicationFee(object, admin);
+    }
+
 
     if (event.type === "checkout.session.completed" && object.payment_status === "paid" && metadataUnlockId && objectId) {
       const { error } = await admin.rpc("complete_developer_reciprocity_unlock_payment", {
