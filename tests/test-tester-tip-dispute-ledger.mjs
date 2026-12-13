@@ -65,7 +65,7 @@ try {
     SELECT has_function_privilege('authenticated',
       'public.tester_tip_record_dispute(uuid,text,text,text,text,integer,text,timestamp with time zone,timestamp with time zone)','EXECUTE') AS authenticated_allowed,
       has_function_privilege('service_role',
-      'public.tester_tip_record_dispute(uuid,text,text,text,text,integer,text,timestamp with time zone)','EXECUTE') AS service_allowed
+      'public.tester_tip_record_dispute(uuid,text,text,text,text,integer,text,timestamp with time zone,timestamp with time zone)','EXECUTE') AS service_allowed
   `);
   assert.equal(privileges.rows[0].authenticated_allowed,false);
   assert.equal(privileges.rows[0].service_allowed,true);
