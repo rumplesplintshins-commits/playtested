@@ -30,8 +30,8 @@ try {
 
   const record = (status, fee = null, currency = null, closedAt = null) =>
     db.query(`SELECT public.tester_tip_record_dispute(
-      $1,$2,$3,$4,$5,$6,$7,$8
-    )`, [tip,"pi_dispute_test","ch_dispute_test","dp_dispute_test",status,fee,currency,closedAt]);
+      $1,$2,$3,$4,$5,$6,$7,$8,$9
+    )`, [tip,"pi_dispute_test","ch_dispute_test","dp_dispute_test",status,fee,currency,closedAt,"2026-12-13T09:00:00Z"]);
 
   await record("needs_response");
   await record("needs_response");
@@ -55,7 +55,7 @@ try {
     )`,[tip]),/identifiers conflict/);
   const privileges = await db.query(`
     SELECT has_function_privilege('authenticated',
-      'public.tester_tip_record_dispute(uuid,text,text,text,text,integer,text,timestamp with time zone)','EXECUTE') AS authenticated_allowed,
+      'public.tester_tip_record_dispute(uuid,text,text,text,text,integer,text,timestamp with time zone,timestamp with time zone)','EXECUTE') AS authenticated_allowed,
       has_function_privilege('service_role',
       'public.tester_tip_record_dispute(uuid,text,text,text,text,integer,text,timestamp with time zone)','EXECUTE') AS service_allowed
   `);
