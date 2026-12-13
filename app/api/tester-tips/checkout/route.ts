@@ -5,6 +5,7 @@ import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type Tester
 import { hasTrustedOrigin } from "@/lib/request-origin";
 import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
 import { sendTesterPayoutSetupEmail } from "@/lib/tester-tips/payout-setup-email.mjs";
+import { testerTipNotificationsEnabled } from "@/lib/tester-tips/notifications-enabled.mjs";
 
 
 const reply = (status: number, body: Record<string, unknown>) =>
@@ -79,19 +80,21 @@ export async function POST(request: Request) {
       if (legacyError) throw legacyError;
       const hasLegacyExpressAccount = legacyRows === true || legacyRows?.[0]?.has_legacy_express_account === true;
 
-      const notificationRpc = hasLegacyExpressAccount
-        ? "notify_tester_tip_standard_account_required"
-        : "notify_tester_tip_payout_setup_required";
-      const { error: notificationError } = await admin.rpc(notificationRpc, {
-        p_test_id: test.id,
-        p_developer_id: user.id,
-        p_tip_amount_pence: tipAmountPence,
-      });
-      if (notificationError) throw notificationError;
-      await sendTesterPayoutSetupEmail({ admin, testerId: test.tester_id, testId: test.id, gameTitle: campaign.title, hasLegacyAccount: hasLegacyExpressAccount });
+      if (testerTipNotificationsEnabled()) {
+        const notificationRpc = hasLegacyExpressAccount
+          ? "notify_tester_tip_standard_account_required"
+          : "notify_tester_tip_payout_setup_required";
+        const { error: notificationError } = await admin.rpc(notificationRpc, {
+          p_test_id: test.id,
+          p_developer_id: user.id,
+          p_tip_amount_pence: tipAmountPence,
+        });
+        if (notificationError) throw notificationError;
+        await sendTesterPayoutSetupEmail({ admin, testerId: test.tester_id, testId: test.id, gameTitle: campaign.title, hasLegacyAccount: hasLegacyExpressAccount });
+      }
       return reply(409, {
         error: hasLegacyExpressAccount
-          ? "This tester must update their Stripe payout account before they can receive new tips. They have been notified."
+          ? "This tester must update their Stripe payout account before they can receive new tips. Notifications are currently disabled."
           : "This tester has not set up Stripe payouts yet. They have been notified.",
         code: hasLegacyExpressAccount ? "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED" : "TESTER_PAYOUT_SETUP_REQUIRED",
       });
@@ -102,13 +105,15 @@ export async function POST(request: Request) {
     const cardPaymentsStatus = stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status;
     const stripePayoutsStatus = stripeAccount.configuration?.merchant?.capabilities?.stripe_balance?.payouts?.status;
     if (cardPaymentsStatus !== "active" || stripePayoutsStatus !== "active") {
-      const { error: notificationError } = await admin.rpc("notify_tester_tip_standard_account_required", {
-        p_test_id: test.id,
-        p_developer_id: user.id,
-        p_tip_amount_pence: tipAmountPence,
-      });
-      if (notificationError) throw notificationError;
-      await sendTesterPayoutSetupEmail({ admin, testerId: test.tester_id, testId: test.id, gameTitle: campaign.title, hasLegacyAccount: false });
+      if (testerTipNotificationsEnabled()) {
+        const { error: notificationError } = await admin.rpc("notify_tester_tip_standard_account_required", {
+          p_test_id: test.id,
+          p_developer_id: user.id,
+          p_tip_amount_pence: tipAmountPence,
+        });
+        if (notificationError) throw notificationError;
+        await sendTesterPayoutSetupEmail({ admin, testerId: test.tester_id, testId: test.id, gameTitle: campaign.title, hasLegacyAccount: false });
+      }
       return reply(409, {
         error: "This tester's Stripe account is not ready to accept payments and payouts yet. They have been notified to complete setup.",
         code: "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED",
