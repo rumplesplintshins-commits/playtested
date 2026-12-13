@@ -61,6 +61,15 @@ try {
     db.query("UPDATE playtested_studios.tester_tips SET processing_application_fee_offset_status='complete' WHERE id=$1",[tip]),
     /check constraint/i,"leg statuses must use the explicit state machine",
   );
+  // The preceding direct-write fixture verifies independent columns. Reset
+  // it before exercising the RPC state machine from a genuinely unstarted row.
+  await db.query(`
+    UPDATE playtested_studios.tester_tips SET
+      processing_tester_refund_status='not_started',processing_tester_refund_id=NULL,
+      processing_developer_refund_status='not_started',processing_developer_refund_id=NULL,
+      processing_application_fee_offset_status='not_started',processing_application_fee_offset_id=NULL
+    WHERE id=$1
+  `,[tip]);
   const setLeg = (leg,status,id=null,shortfall=null) =>
     db.query("SELECT public.tester_tip_set_processing_refund_leg($1,$2,$3,$4,$5)",
       [tip,leg,status,id,shortfall]);
