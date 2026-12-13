@@ -92,10 +92,10 @@ BEGIN
   UPDATE playtested_studios.tester_tips t
   SET processing_fee_shortfall_pence=coalesce(p_shortfall_pence,t.processing_fee_shortfall_pence),
       processing_fee_reconciliation_status=CASE
-        WHEN p_shortfall_pence IS NOT NULL AND p_shortfall_pence > 0 THEN 'shortfall'
         WHEN t.processing_tester_refund_status IN ('failed','manual_review')
           OR t.processing_developer_refund_status IN ('failed','manual_review')
           OR t.processing_application_fee_offset_status IN ('failed','manual_review') THEN 'failed'
+        WHEN coalesce(p_shortfall_pence,t.processing_fee_shortfall_pence) > 0 THEN 'shortfall'
         WHEN t.processing_tester_refund_status IN ('succeeded','not_required')
           AND t.processing_developer_refund_status IN ('succeeded','not_required')
           AND t.processing_application_fee_offset_status IN ('succeeded','not_required') THEN 'reconciled'
