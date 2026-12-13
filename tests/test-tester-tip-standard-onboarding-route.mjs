@@ -38,8 +38,10 @@ assert.match(status, /payoutsActive:\s*payoutsStatus === "active"/);
 assert.match(status, /ready:\s*ready/);
 assert.match(status, /stripe_balance\?\.payouts\?\.status/);
 assert.match(checkout, /tester_tip_get_merchant_account/);
-assert.match(checkout, /card_payments\?\.status !== "active"/,
-  "tips must remain blocked until the Standard card-payments capability is active");
+assert.match(checkout, /cardPaymentsStatus !== "active" \|\| stripePayoutsStatus !== "active"/,
+  "tips must remain blocked until both card payments and Stripe payouts are active");
+assert.match(checkout, /sendTesterPayoutMigrationEmail/,
+  "testers who need setup must receive an email notification");
 
 assert.match(migration, /standard_merchant_stripe_account_id/);
 assert.match(migration, /standard_merchant_stripe_account_id IS NULL/,
