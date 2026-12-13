@@ -121,6 +121,31 @@ assert.equal(feeExports.availableApplicationFeeRefund(101, 150, 150), 0,
   "a fully refunded application fee has no remaining refund capacity");
 
 assert.deepEqual(
+  feeExports.calculateUnusedAllowanceReturn(20, 1150, 0, 220, 50),
+  { refundPence: 20, manualReview: false },
+  "the developer allowance return is permitted only when both matching Stripe refund ledgers have capacity",
+);
+assert.deepEqual(
+  feeExports.calculateUnusedAllowanceReturn(20, 1150, 1140, 220, 50),
+  { refundPence: 0, manualReview: true },
+  "an existing customer refund that leaves insufficient charge capacity blocks the paired return",
+);
+assert.deepEqual(
+  feeExports.calculateUnusedAllowanceReturn(20, 1150, 0, 220, 210),
+  { refundPence: 0, manualReview: true },
+  "insufficient application-fee capacity blocks the paired developer refund",
+);
+assert.deepEqual(
+  feeExports.calculateUnusedAllowanceReturn(0, 1150, 1150, 220, 220),
+  { refundPence: 0, manualReview: false },
+  "no unused allowance requires no paired refund",
+);
+assert.throws(
+  () => feeExports.calculateUnusedAllowanceReturn(20, 100, 101, 220, 0),
+  /refunds above the original amount/,
+);
+
+assert.deepEqual(
   feeExports.calculateProcessingAllowanceReconciliation(50, 70),
   { testerReimbursementPence: 50, unusedAllowancePence: 20, shortfallPence: 0 },
   "a £0.50 actual fee reimburses the tester and returns £0.20 unused allowance to the developer",
