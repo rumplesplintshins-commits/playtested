@@ -178,6 +178,7 @@ function createHarness() {
   let disputeRows = null;
   let balanceTransaction = null;
   let refundSequence = 1;
+  let refundStatuses = [];
   let webhookExports;
 
   const admin = {
@@ -283,7 +284,7 @@ function createHarness() {
         const refund = {
           id: `${isChargeRefund ? "re" : "fr"}_ordering_${refundSequence++}`,
           amount,
-          status: "succeeded",
+          status: refundStatuses.length ? refundStatuses.shift() : "succeeded",
           metadata: {
             tester_tip_id: values["metadata[tester_tip_id]"],
             purpose: values["metadata[purpose]"],
@@ -310,6 +311,7 @@ function createHarness() {
     get webhook() { return webhookExports; },
     setApplicationFee(value) { applicationFee = value; },
     setCharge(value) { charge = value; },
+    setRefundStatuses(value) { refundStatuses = [...value]; },
     setChargeRefunds(value) { chargeRefunds = value; },
     setDisputeRows(value) { disputeRows = value; },
     get disputeRowsUnset() { return disputeRows === null; },
@@ -499,7 +501,7 @@ process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_platform";
 
 function feeFixture({ settlementCurrency, fee, exchangeRate, amountRefunded = 0 }) {
   return {
-    charge: { payment_intent: "pi_fee_test", balance_transaction: "txn_fee_test", currency: "gbp", amount: 1150, amount_refunded: 0 },
+    charge: { payment_intent: "pi_fee_test", balance_transaction: "txn_fee_test", currency: "gbp", amount: 1150, amount_refunded: 0, application_fee: "fee_test" },
     balance: {
       currency: settlementCurrency,
       exchange_rate: exchangeRate,
@@ -508,6 +510,7 @@ function feeFixture({ settlementCurrency, fee, exchangeRate, amountRefunded = 0 
     },
     applicationFee: {
       id: "fee_test", amount: 300, amount_refunded: amountRefunded, currency: "gbp",
+      charge: "ch_fee_test", account: accountId,
       refunds: {
         object: "list",
         data: amountRefunded > 0 ? [{
@@ -612,6 +615,50 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   assert.equal(h.stripeRequests[2].values.amount, "50");
   assert.equal(h.feeRecords[0].p_leg, "tester",
     "the authoritative BalanceTransaction.fee total includes the full assessed Stripe fee");
+  await h.db.close();
+}
+
+// A tester reimbursement that Stripe initially marks pending resumes the
+// remaining legs when the application-fee refund.updated event confirms success.
+{
+  const h = createHarness();
+  await h.init();
+  const f = feeFixture({ settlementCurrency: "gbp", fee: 87, exchangeRate: null });
+  h.setRefundStatuses(["pending"]);
+  assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000094")).status, 200);
+  assert.equal(h.stripeRequests.length, 1);
+  const testerRefund = f.applicationFee.refunds.data[0];
+  assert.equal(testerRefund.status, "pending");
+  testerRefund.status = "succeeded";
+  assert.equal((await deliver(h, "application_fee.refund.updated", {
+    object: "fee_refund", id: testerRefund.id, fee: "fee_test", amount: 87,
+    currency: "gbp", status: "succeeded", metadata: testerRefund.metadata,
+  })).status, 200);
+  assert.equal(h.stripeRequests.length, 3);
+  assert.deepEqual(h.feeRecords.slice(-3).map(row => [row.p_leg,row.p_status]), [
+    ["tester","succeeded"],["developer","succeeded"],["application_fee_offset","succeeded"],
+  ]);
+  await h.db.close();
+}
+
+// A pending connected-account charge refund does not trigger its matching
+// application-fee offset until Stripe confirms that charge refund succeeded.
+{
+  const h = createHarness();
+  await h.init();
+  const f = feeFixture({ settlementCurrency: "gbp", fee: 87, exchangeRate: null });
+  h.setRefundStatuses(["succeeded","pending"]);
+  assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000093")).status, 200);
+  assert.equal(h.stripeRequests.length, 2);
+  const developerRefund = h.chargeRefunds[0];
+  assert.equal(developerRefund.status, "pending");
+  developerRefund.status = "succeeded";
+  assert.equal((await deliver(h, "refund.updated", {
+    object: "refund", id: developerRefund.id, charge: "ch_fee_test",
+    amount: 63, currency: "gbp", status: "succeeded", metadata: developerRefund.metadata,
+  })).status, 200);
+  assert.equal(h.stripeRequests.length, 3);
+  assert.equal(h.stripeRequests[2].values["metadata[purpose]"], "tester_tip_unused_allowance_offset");
   await h.db.close();
 }
 
