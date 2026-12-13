@@ -88,21 +88,21 @@ try {
 
   // A legacy Express mapping and its historical ID must survive Standard onboarding.
   await db.query("SELECT public.tester_tip_save_standard_merchant_account($1,$2)",
-    [legacyTester,"acct_standard_for_legacy"]);
+    [legacyTester,"acctstandardforlegacy"]);
   const legacyMapping = (await db.query(
     "SELECT merchant_stripe_account_id,standard_merchant_stripe_account_id,standard_merchant_status FROM playtested_studios.tester_stripe_accounts WHERE tester_id=$1",
     [legacyTester]
   )).rows[0];
   assert.equal(legacyMapping.merchant_stripe_account_id,"acct_legacy123");
-  assert.equal(legacyMapping.standard_merchant_stripe_account_id,"acct_standard_for_legacy");
+  assert.equal(legacyMapping.standard_merchant_stripe_account_id,"acctstandardforlegacy");
   assert.equal(legacyMapping.standard_merchant_status,"pending");
   await assert.rejects(db.query(
     "SELECT public.tester_tip_save_standard_merchant_account($1,$2)",
-    [legacyTester,"acct_different_standard"]
+    [legacyTester,"acctdifferentstandard"]
   ),/different Stripe Standard Merchant account is already linked/);
   await assert.rejects(db.query(
     "SELECT public.tester_tip_save_standard_merchant_account($1,$2)",
-    [newTester,"acct_standard_for_legacy"]
+    [newTester,"acctstandardforlegacy"]
   ),/duplicate key|unique/i,"one Stripe Standard account cannot be linked to two testers");
   await assert.rejects(db.query(
     "SELECT public.tester_tip_save_standard_merchant_account($1,$2)",
