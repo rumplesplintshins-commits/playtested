@@ -201,7 +201,9 @@ export async function POST(request: Request) {
       const { error } = await admin.rpc("tester_tip_mark_failed", { p_tip_id: metadataTipId });
       if (error) throw error;
     } else if ((event.type === "charge.refunded" || event.type === "charge.dispute.created" ||
-      event.type === "charge.dispute.closed") && paymentIntentId && objectId) {
+      event.type === "charge.dispute.updated" || event.type === "charge.dispute.closed" ||
+      event.type === "charge.dispute.funds_reinstated" || event.type === "charge.dispute.funds_withdrawn") &&
+      paymentIntentId && objectId) {
       // Stripe does not guarantee event delivery order. Resolve the tip from PaymentIntent
       // metadata so refunds/disputes can be recorded even before checkout.session.completed.
       let tipId = metadataTipId;
@@ -223,7 +225,9 @@ export async function POST(request: Request) {
           p_charge_amount_pence: Number(object.amount ?? 0),
         });
         if (error) throw error;
-      } else if (tipId && (event.type === "charge.dispute.created" || event.type === "charge.dispute.closed")) {
+      } else if (tipId && (event.type === "charge.dispute.created" ||
+        event.type === "charge.dispute.updated" || event.type === "charge.dispute.closed" ||
+        event.type === "charge.dispute.funds_reinstated" || event.type === "charge.dispute.funds_withdrawn")) {
         // Dispute event IDs are dp_...; the charge reference remains ch_....
         const disputeChargeId = stripeId(object.charge);
         const disputeId = typeof object.id === "string" ? object.id : null;
@@ -231,8 +235,13 @@ export async function POST(request: Request) {
         if (!disputeChargeId || !disputeId || !disputeStatus) {
           throw new Error("Dispute event is missing its charge, dispute ID or status.");
         }
-        const closedAt = event.type === "charge.dispute.closed"
-          ? new Date().toISOString()
+        const isClosed = event.type === "charge.dispute.closed" ||
+          disputeStatus === "won" || disputeStatus === "lost" || disputeStatus === "warning_closed";
+        const eventCreated = Number(event.created);
+        const closedAt = isClosed
+          ? Number.isSafeInteger(eventCreated) && eventCreated > 0
+            ? new Date(eventCreated * 1000).toISOString()
+            : new Date().toISOString()
           : null;
         const { error } = await admin.rpc("tester_tip_record_dispute", {
           p_tip_id: tipId,
