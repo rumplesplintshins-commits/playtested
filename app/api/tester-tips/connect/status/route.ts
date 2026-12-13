@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV2Get } from "@/lib/tester-tips/server";
+import { testerTipNotificationsEnabled } from "@/lib/tester-tips/notifications-enabled.mjs";
 
 export async function GET() {
   const supabase = await createClient();
@@ -43,7 +44,7 @@ export async function GET() {
 
     // Notify developers who previously tried to tip this tester, but only
     // on the first observed transition into an active payout-ready state.
-    if (status === "active" && saved.merchant_status !== "active") {
+    if (testerTipNotificationsEnabled() && status === "active" && saved.merchant_status !== "active") {
       const { error: notifyError } = await admin.rpc("notify_developers_tester_tip_payout_ready", {
         p_tester_id: user.id,
       });
