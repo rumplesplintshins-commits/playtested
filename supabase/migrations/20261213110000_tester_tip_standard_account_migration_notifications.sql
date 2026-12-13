@@ -53,6 +53,7 @@ DECLARE
   v_campaign public.community_playtests%rowtype;
   v_amount text;
   v_key text;
+  v_has_legacy_express boolean;
 BEGIN
   IF p_test_id IS NULL OR p_developer_id IS NULL
      OR p_tip_amount_pence IS NULL OR p_tip_amount_pence NOT BETWEEN 500 AND 3000 THEN
@@ -79,8 +80,15 @@ BEGIN
     RAISE EXCEPTION 'The developer does not own this tip recipient.';
   END IF;
 
-  IF NOT public.tester_tip_has_legacy_express_account(v_test.tester_id) THEN
-    RAISE EXCEPTION 'The tester does not have a legacy payout account.';
+  v_has_legacy_express := public.tester_tip_has_legacy_express_account(v_test.tester_id);
+  IF NOT EXISTS (
+    SELECT 1
+    FROM playtested_studios.tester_stripe_accounts AS a
+    WHERE a.tester_id = v_test.tester_id
+      AND (a.merchant_stripe_account_id IS NOT NULL
+        OR a.standard_merchant_stripe_account_id IS NOT NULL)
+  ) THEN
+    RAISE EXCEPTION 'The tester does not have a Stripe payout account to migrate or complete.';
   END IF;
 
   v_amount := '£' || to_char(p_tip_amount_pence::numeric / 100, 'FM999990.00');
@@ -114,9 +122,13 @@ BEGIN
       'tester_tip_standard_account_required',
       'Update your Stripe payout account',
       coalesce(nullif(btrim(v_campaign.title), ''), 'Your game') ||
-        ' has tried to send you a ' || v_amount ||
-        ' tip. Your existing Stripe Express account cannot receive new tips through Playtested. ' ||
-        'Please update your payout account using the new secure Stripe setup in Account.',
+        ' has tried to send you a ' || v_amount || ' tip. ' ||
+        CASE WHEN v_has_legacy_express THEN
+          'Your existing Stripe Express account cannot receive new tips through Playtested. '
+        ELSE
+          'Your new Stripe payout account is not yet ready to receive tips. '
+        END ||
+        'Please complete the secure Stripe payout setup in Account.',
       '/account#tester-payouts',
       'playtest',
       v_campaign.id,
