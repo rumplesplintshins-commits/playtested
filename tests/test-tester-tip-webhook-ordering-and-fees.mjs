@@ -575,4 +575,36 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   await h.db.close();
 }
 
+// Countered-fee assessment uses the dispute's position across the full charge history.
+{
+  const h = createHarness();
+  await h.init();
+  const tip = await addTip(h, "00000000-0000-4000-8000-000000000008");
+  const pi = "pi_dispute_fee_assessment";
+  h.paymentIntentTips.set(pi, tip.id);
+  h.setDisputeRows([
+    { id: "dp_older", created: 10, status: "won" },
+    {
+      id: "dp_assessed", created: 20, status: "lost",
+      payment_method_details: { type: "card" },
+      evidence_details: { submission_count: 1, submission_method: "manual", has_evidence: true },
+    },
+  ]);
+  const response = await deliver(h, "charge.dispute.closed", {
+    object: "dispute", id: "dp_assessed", payment_intent: pi,
+    charge: "ch_dispute_fee_assessment", status: "lost",
+  });
+  assert.equal(response.status, 200);
+  const assessment = h.disputeRecords[0];
+  assert.equal(assessment.p_countered_fee_eligible, true);
+  assert.equal(assessment.p_countered_fee_reason, "fee_applies");
+  assert.equal(assessment.p_dispute_index_on_charge, 1);
+  assert.equal(assessment.p_payment_method_type, "card");
+  assert.equal(assessment.p_evidence_submission_count, 1);
+  assert.equal(assessment.p_evidence_submission_method, "manual");
+  assert.equal(assessment.p_has_evidence, true);
+  assert.equal(assessment.p_dispute_fee_pence, null, "never infer a negotiated fee amount");
+  await h.db.close();
+}
+
 console.log("Tester-tip webhook ordering, notification idempotency and Stripe processing-fee tests passed.");
