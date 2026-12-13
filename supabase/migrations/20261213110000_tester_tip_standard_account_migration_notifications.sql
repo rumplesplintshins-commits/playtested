@@ -56,7 +56,7 @@ DECLARE
   v_has_legacy_express boolean;
 BEGIN
   IF p_test_id IS NULL OR p_developer_id IS NULL
-     OR p_tip_amount_pence IS NULL OR p_tip_amount_pence NOT BETWEEN 500 AND 3000 THEN
+     OR p_tip_amount_pence IS NULL OR p_tip_amount_pence NOT BETWEEN 300 AND 3000 THEN
     RAISE EXCEPTION 'Invalid tester tip payout notification details.';
   END IF;
 
