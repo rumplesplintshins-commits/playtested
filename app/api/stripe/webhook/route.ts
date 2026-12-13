@@ -306,6 +306,54 @@ export async function POST(request: Request) {
           p_refund_status: refundStatus, p_purpose: typeof metadata.purpose === "string" ? metadata.purpose : null,
         });
         if (error) throw error;
+
+        const purpose = typeof metadata.purpose === "string" ? metadata.purpose : "";
+        const leg = purpose === "tester_tip_processing_fee_offset" ? "tester"
+          : purpose === "tester_tip_unused_allowance_offset" ? "application_fee_offset" : null;
+        const legStatus = refundStatus === "pending" ? "pending"
+          : refundStatus === "succeeded" ? "succeeded"
+          : ["failed","canceled"].includes(refundStatus) ? "failed" : null;
+        if (leg && legStatus) {
+          const { error: legError } = await admin.rpc("tester_tip_set_processing_refund_leg", {
+            p_tip_id: tipId, p_leg: leg, p_status: legStatus, p_refund_id: refundId,
+          });
+          if (legError) throw legError;
+        }
+      }
+    } else if (event.type === "refund.updated") {
+      const refundId = typeof object.id === "string" ? object.id : null;
+      const chargeId = stripeId(object.charge);
+      const tipId = typeof metadata.tester_tip_id === "string" ? metadata.tester_tip_id : null;
+      const purpose = typeof metadata.purpose === "string" ? metadata.purpose : "";
+      const refundStatus = typeof object.status === "string" ? object.status : "succeeded";
+      const amount = Number(object.amount);
+      const currency = typeof object.currency === "string" ? object.currency.toLowerCase() : "";
+      const connectedAccount = typeof event.account === "string" ? event.account : null;
+      if (refundId && chargeId && tipId && connectedAccount &&
+          purpose === "tester_tip_unused_allowance_return" &&
+          Number.isSafeInteger(amount) && amount > 0 && currency &&
+          ["pending","succeeded","failed","canceled"].includes(refundStatus)) {
+        const { error: refundError } = await admin.rpc("tester_tip_record_refund_event", {
+          p_tip_id: tipId, p_refund_kind: "customer_charge",
+          p_stripe_refund_id: refundId, p_stripe_parent_id: chargeId,
+          p_amount_pence: amount, p_currency: currency,
+          p_refund_status: refundStatus, p_purpose: purpose,
+        });
+        if (refundError) throw refundError;
+        const legStatus = refundStatus === "pending" ? "pending"
+          : refundStatus === "succeeded" ? "succeeded" : "failed";
+        const { error: legError } = await admin.rpc("tester_tip_set_processing_refund_leg", {
+          p_tip_id: tipId, p_leg: "developer", p_status: legStatus, p_refund_id: refundId,
+        });
+        if (legError) throw legError;
+        if (legStatus === "succeeded") {
+          const charge = await stripeV1Get(`charges/${encodeURIComponent(chargeId)}`, connectedAccount);
+          const feeId = stripeId(charge.application_fee);
+          if (!feeId) throw new Error("The connected-account charge is missing its application fee.");
+          await reconcileTesterTipApplicationFee(
+            { id: feeId, charge: chargeId, account: connectedAccount }, admin,
+          );
+        }
       }
     }
 
