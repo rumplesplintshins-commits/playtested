@@ -333,8 +333,8 @@ export async function POST(request: Request) {
           ...(Number(tip.processing_fee_allowance_pence) > 0 ? {
             "line_items[2][price_data][currency]": "gbp",
             "line_items[2][price_data][unit_amount]": String(tip.processing_fee_allowance_pence),
-            "line_items[2][price_data][product_data][name]": "Estimated Stripe processing allowance",
-            "line_items[2][price_data][product_data][description]": "A verified estimate to cover Stripe processing and any configured currency conversion costs. Unused allowance is retained by Playtested.",
+            "line_items[2][price_data][product_data][name]": "Estimated Stripe processing fee",
+            "line_items[2][price_data][product_data][description]": "Estimated Stripe processing and configured currency conversion costs, paid by the developer. Any unused allowance is retained by Playtested.",
             "line_items[2][quantity]": "1",
           } : {}),
           "payment_intent_data[application_fee_amount]": String(tip.application_fee_amount_pence),
