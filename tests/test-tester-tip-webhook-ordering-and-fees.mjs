@@ -368,6 +368,7 @@ function feeFixture({ settlementCurrency, fee, exchangeRate, amountRefunded = 0 
     balance: {
       currency: settlementCurrency,
       exchange_rate: exchangeRate,
+      fee: fee,
       fee_details: [{ type: "stripe_fee", amount: fee, currency: settlementCurrency }],
     },
     applicationFee: {
@@ -452,12 +453,15 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   const h = createHarness();
   await h.init();
   const f = feeFixture({ settlementCurrency: "gbp", fee: 87, exchangeRate: null });
-  f.balance.fee_details.push({ type: "stripe_fx_fee", amount: 13, currency: "gbp" });
+  f.balance.fee = 100;
+  f.balance.fee_details.push({ type: "currency_conversion_fee", amount: 13, currency: "gbp" });
   assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000095")).status, 200);
   assert.equal(h.stripeRequests.length, 1);
   assert.equal(h.stripeRequests[0].values.amount, "100");
-  assert.equal(h.feeRecords[0].p_actual_processing_fee_pence, 87);
-  assert.equal(h.feeRecords[0].p_actual_fx_fee_pence, 13);
+  assert.equal(h.feeRecords[0].p_actual_processing_fee_pence, 100,
+    "the authoritative BalanceTransaction.fee total includes the full assessed Stripe fee");
+  assert.equal(h.feeRecords[0].p_actual_fx_fee_pence, 0,
+    "do not invent an FX split from an undocumented fee_details type");
   await h.db.close();
 }
 
