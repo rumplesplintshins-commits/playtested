@@ -5,6 +5,9 @@ import { PGlite } from "@electric-sql/pglite";
 const migration = await readFile(new URL(
   "../supabase/migrations/20261213160000_tester_tip_refund_ledger.sql", import.meta.url,
 ), "utf8");
+const reconciliationMigration = await readFile(new URL(
+  "../supabase/migrations/20261213220000_tester_tip_processing_reconciliation_legs.sql", import.meta.url,
+), "utf8");
 const db = new PGlite();
 try {
   await db.exec(`
@@ -13,8 +16,47 @@ try {
     CREATE TABLE playtested_studios.tester_tips(id uuid PRIMARY KEY);
   `);
   await db.exec(migration);
+  await db.exec(reconciliationMigration);
   const tip = "10000000-0000-4000-8000-000000000001";
   await db.query("INSERT INTO playtested_studios.tester_tips(id) VALUES($1)",[tip]);
+
+  const initialLegs = (await db.query(`
+    SELECT processing_tester_refund_status,processing_developer_refund_status,
+      processing_application_fee_offset_status,processing_reconciliation_updated_at
+    FROM playtested_studios.tester_tips WHERE id=$1
+  `,[tip])).rows[0];
+  assert.deepEqual(initialLegs, {
+    processing_tester_refund_status:"not_started",
+    processing_developer_refund_status:"not_started",
+    processing_application_fee_offset_status:"not_started",
+    processing_reconciliation_updated_at:null,
+  },"all reconciliation legs begin explicitly unstarted, including historical rows");
+  await db.query(`
+    UPDATE playtested_studios.tester_tips SET
+      processing_tester_refund_status='succeeded',processing_tester_refund_id='fr_tester_offset',
+      processing_developer_refund_status='pending',processing_developer_refund_id='re_developer_return',
+      processing_application_fee_offset_status='not_started'
+    WHERE id=$1
+  `,[tip]);
+  const partialLegs = (await db.query(`
+    SELECT processing_tester_refund_status,processing_tester_refund_id,
+      processing_developer_refund_status,processing_developer_refund_id,
+      processing_application_fee_offset_status
+    FROM playtested_studios.tester_tips WHERE id=$1
+  `,[tip])).rows[0];
+  assert.deepEqual(partialLegs, {
+    processing_tester_refund_status:"succeeded",processing_tester_refund_id:"fr_tester_offset",
+    processing_developer_refund_status:"pending",processing_developer_refund_id:"re_developer_return",
+    processing_application_fee_offset_status:"not_started",
+  },"each Stripe refund leg persists independently while later legs remain incomplete");
+  await assert.rejects(
+    db.query("UPDATE playtested_studios.tester_tips SET processing_developer_refund_id='fr_wrong_prefix' WHERE id=$1",[tip]),
+    /check constraint/i,"developer charge refund IDs must be Stripe re_ identifiers",
+  );
+  await assert.rejects(
+    db.query("UPDATE playtested_studios.tester_tips SET processing_application_fee_offset_status='complete' WHERE id=$1",[tip]),
+    /check constraint/i,"leg statuses must use the explicit state machine",
+  );
   const record = (kind,id,parent,amount,status="succeeded",purpose=null) =>
     db.query(`SELECT public.tester_tip_record_refund_event($1,$2,$3,$4,$5,'gbp',$6,$7)`,
       [tip,kind,id,parent,amount,status,purpose]);
