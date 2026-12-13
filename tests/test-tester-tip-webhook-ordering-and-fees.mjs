@@ -618,6 +618,26 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   await h.db.close();
 }
 
+// Existing customer refunds can exhaust connected-account charge capacity.
+// In that case no developer refund is attempted and both matched legs require review.
+{
+  const h = createHarness();
+  await h.init();
+  const f = feeFixture({ settlementCurrency: "gbp", fee: 87, exchangeRate: null });
+  f.charge.amount_refunded = 1100;
+  h.setCharge(f.charge);
+  h.setChargeRefunds([{
+    id: "re_customer_existing", amount: 1100, status: "succeeded",
+    metadata: { purpose: "customer_refund" },
+  }]);
+  assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000092")).status, 200);
+  assert.equal(h.stripeRequests.length, 1, "only the tester reimbursement is allowed");
+  assert.deepEqual(h.feeRecords.slice(-2).map(row => [row.p_leg,row.p_status]), [
+    ["developer","manual_review"],["application_fee_offset","manual_review"],
+  ]);
+  await h.db.close();
+}
+
 // A tester reimbursement that Stripe initially marks pending resumes the
 // remaining legs when the application-fee refund.updated event confirms success.
 {
