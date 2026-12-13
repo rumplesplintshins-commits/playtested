@@ -29,11 +29,11 @@ export async function GET(request: Request) {
     }
 
     const { data: test, error: testError } = await admin.from("community_game_tests")
-      .select("playtest_id,tester_id,status,review_outcome,replacement_at,feedback_usefulness")
+      .select("id,playtest_id,tester_id,status,review_outcome,replacement_at,feedback_usefulness")
       .eq("id", testId).maybeSingle();
     if (testError || !test) return NextResponse.json({ error: "Feedback was not found." }, { status: 404 });
     const { data: campaign, error: campaignError } = await admin.from("community_playtests")
-      .select("developer_id").eq("id", test.playtest_id).maybeSingle();
+      .select("developer_id,title").eq("id", test.playtest_id).maybeSingle();
     if (campaignError || !campaign || campaign.developer_id !== user.id || test.tester_id === user.id) {
       return NextResponse.json({ error: "Only the developer who owns this playtest can calculate its tip." }, { status: 403 });
     }
