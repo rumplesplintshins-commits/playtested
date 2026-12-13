@@ -60,7 +60,7 @@ export default function TesterPayoutSetup() {
         if (!response.ok) { setStatus("unavailable"); return; }
         if (!data.connected) { setAccountCountry(null); setStatus("not_connected"); return; }
         if (typeof data.country === "string") { setAccountCountry(data.country); setPayoutCountry(data.country); }
-        setStatus(data.cardPaymentsActive ? "active" : "pending");
+        setStatus(data.ready === true ? "active" : "pending");
       } catch {
         if (mounted) setStatus("unavailable");
       } finally {
@@ -155,7 +155,7 @@ export default function TesterPayoutSetup() {
         </button>
       </div>
       {status === "active" && <p role="status" className="mt-3 text-sm text-[#77f29b]">Your Stripe account can receive tester tips.</p>}
-      {status === "pending" && <p role="status" className="mt-3 text-sm text-amber-200">Stripe still needs information before your account can receive tips.</p>}
+      {status === "pending" && <p role="status" className="mt-3 text-sm text-amber-200">Stripe still needs information or payout activation before your account can receive tips. Complete the secure setup, then return here to check again.</p>}
       {status === "checking" && <p className="mt-3 text-xs text-zinc-500">Checking Stripe account status...</p>}
       {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
       <p className="mt-3 text-xs leading-5 text-zinc-500">Stripe determines eligibility and payout timing. You must complete its verification before tips can be sent.</p>
