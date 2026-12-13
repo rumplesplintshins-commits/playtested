@@ -30,6 +30,7 @@ const exact = await db.query(
 );
 assert.equal(exact.rows.length, 1);
 assert.equal(exact.rows[0].enabled, true);
+assert.ok(exact.rows[0].id, "The exact matched rule identity must be returned for the checkout ledger snapshot.");
 assert.equal(Number(exact.rows[0].processing_rate_bps), 150);
 assert.equal(Number(exact.rows[0].processing_fixed_pence), 20);
 
