@@ -630,7 +630,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   assert.equal(h.stripeRequests[1].values.amount, "63");
   assert.equal(h.stripeRequests[1].connectedAccountId, accountId);
   assert.equal(h.stripeRequests[2].values.amount, "63");
-  assert.equal(h.feeRecords.length, 6);
+  assert.equal(h.feeRecords.length, 9, "duplicate delivery re-records the three confirmed ledger legs without issuing duplicate Stripe refunds");
   assert.deepEqual(h.feeRecords.slice(-3).map(row => [row.p_leg,row.p_status]), [
     ["tester","succeeded"],["developer","succeeded"],["application_fee_offset","succeeded"],
   ]);
