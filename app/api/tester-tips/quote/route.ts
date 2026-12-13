@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV2Get } from "@/lib/tester-tips/server";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence } from "@/lib/tester-tips/fees";
+import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -29,14 +30,27 @@ export async function GET(request: Request) {
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError) throw rulesError;
     const platformFeePence = calculateTesterTipFeePence(tipAmountPence, rules ?? [], countrySurchargePence);
-    const totalAmountPence = tipAmountPence + platformFeePence;
+    const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
+      p_payout_country: country, p_charge_currency: "gbp", p_card_origin: "unknown",
+    });
+    if (allowanceError) throw allowanceError;
+    const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
+    if (!allowanceRule) throw new Error("Stripe processing pricing has not been verified for this tester payout route.");
+    const processingFeeAllowancePence = calculateTesterTipProcessingAllowancePence(
+      tipAmountPence, platformFeePence, allowanceRule,
+    );
+    const applicationFeeAmountPence = platformFeePence + processingFeeAllowancePence;
+    const totalAmountPence = tipAmountPence + applicationFeeAmountPence;
     return NextResponse.json({
       tipAmountPence,
       platformFeePence,
+      processingFeeAllowancePence,
+      applicationFeeAmountPence,
       totalAmountPence,
       countrySurchargePence,
       payoutCountry: country,
-      processingFeePolicy: "Playtested covers Stripe processing fees. No processing surcharge is added to the developer checkout total.",
+      chargeCurrency: "GBP",
+      cardOriginPricing: "unknown",
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : "Unable to calculate the tip.";
