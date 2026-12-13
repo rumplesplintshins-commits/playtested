@@ -95,7 +95,7 @@ export async function POST(request: Request) {
       return reply(409, {
         error: hasLegacyExpressAccount
           ? "This tester must update their Stripe payout account before they can receive new tips. Notifications are currently disabled."
-          : "This tester has not set up Stripe payouts yet. They have been notified.",
+          : "This tester has not set up Stripe payouts yet. Notifications are currently disabled.",
         code: hasLegacyExpressAccount ? "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED" : "TESTER_PAYOUT_SETUP_REQUIRED",
       });
     }
