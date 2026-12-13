@@ -240,7 +240,7 @@ function createHarness() {
         disputeRecords.push(structuredClone(args));
         const values = Object.values(args);
         try {
-          await db.query(`SELECT public.${name}(${values.map((_, index) => `${index + 1}`).join(",")})`, values);
+          await db.query(`SELECT public.${name}(${values.map((_, index) => `$${index + 1}`).join(",")})`, values);
           return { data: null, error: null };
         } catch (error) {
           return { data: null, error };
