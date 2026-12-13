@@ -309,7 +309,8 @@ export async function POST(request: Request) {
   const isPlatformUnlockEvent = typeof eventMetadataForRouting.developer_reciprocity_unlock_id === "string";
   const webhookSecret = isPlatformUnlockEvent
     ? process.env.STRIPE_RECIPROCITY_TEST_WEBHOOK_SECRET
-    : event.type === "application_fee.created" || event.type === "application_fee.refund.updated"
+    : event.type === "application_fee.created" || event.type === "application_fee.refunded" ||
+        event.type === "application_fee.refund.updated"
       ? process.env.STRIPE_WEBHOOK_SECRET
       : process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
   if (!webhookSecret) {
@@ -336,7 +337,10 @@ export async function POST(request: Request) {
 
 
 
-    if (event.type === "application_fee.created") {
+    if (event.type === "application_fee.created" || event.type === "application_fee.refunded") {
+      // application_fee.refunded carries the parent ApplicationFee, not the
+      // individual FeeRefund. Re-fetch current Stripe state and resume all
+      // idempotent reconciliation legs from the authoritative fee/charge.
       await reconcileTesterTipApplicationFee(object, admin);
     } else if (event.type === "application_fee.refund.updated") {
       const refundId = typeof object.id === "string" ? object.id : null;
