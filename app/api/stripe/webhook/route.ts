@@ -53,27 +53,26 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   if (!tipId) throw new Error("The PaymentIntent is not linked to a tester tip.");
 
   const balance = await stripeV1Get(`balance_transactions/${encodeURIComponent(balanceTransactionId)}`, connectedAccountId);
-  const feeDetails = Array.isArray(balance.fee_details) ? balance.fee_details.filter(isRecord) : [];
   const settlementCurrency = typeof balance.currency === "string" ? balance.currency.toLowerCase() : "";
   const chargeCurrency = typeof charge.currency === "string" ? charge.currency.toLowerCase() : "";
-  if (!settlementCurrency || !chargeCurrency) throw new Error("Stripe omitted the charge or settlement currency.");
-  const stripeProcessingFee = feeDetails
-    .filter(item => item.type === "stripe_fee")
-    .reduce((sum, item) => sum + Number(item.amount ?? 0), 0);
-  const stripeFxFee = feeDetails
-    .filter(item => item.type === "stripe_fx_fee")
-    .reduce((sum, item) => sum + Number(item.amount ?? 0), 0);
-  if (![stripeProcessingFee, stripeFxFee].every(value => Number.isSafeInteger(value) && value >= 0)) {
-    throw new Error("Stripe returned invalid processing or FX fee details.");
+  const settlementFee = Number(balance.fee);
+  if (!settlementCurrency || !chargeCurrency ||
+      !Number.isSafeInteger(settlementFee) || settlementFee < 0) {
+    throw new Error("Stripe omitted a valid balance-transaction fee or currency.");
   }
+  // Use BalanceTransaction.fee as the authoritative total. Stripe's separate
+  // FX-fee rollout and legacy fee-adjusted exchange-rate treatment do not
+  // guarantee a stable fee_details type for classifying FX independently.
+  // Until Stripe exposes a consistently documented breakdown for this account,
+  // record the complete assessed fee as processing cost and leave FX at zero.
+  // This avoids under-reimbursing or inventing a split; the ledger still stores
+  // the total amount actually charged by Stripe.
   const exchangeRate = balance.exchange_rate;
   const actualProcessingFeePence = convertBalanceFeeToChargeMinorUnits(
-    stripeProcessingFee, settlementCurrency, chargeCurrency, exchangeRate,
+    settlementFee, settlementCurrency, chargeCurrency, exchangeRate,
   );
-  const actualFxFeePence = convertBalanceFeeToChargeMinorUnits(
-    stripeFxFee, settlementCurrency, chargeCurrency, exchangeRate,
-  );
-  const actualTotalFeePence = actualProcessingFeePence + actualFxFeePence;
+  const actualFxFeePence = 0;
+  const actualTotalFeePence = actualProcessingFeePence;
 
   const applicationFee = await stripeV1Get(`application_fees/${encodeURIComponent(feeId)}`);
   const feeAmount = Number(applicationFee.amount);
