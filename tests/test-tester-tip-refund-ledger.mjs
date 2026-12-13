@@ -8,6 +8,9 @@ const migration = await readFile(new URL(
 const reconciliationMigration = await readFile(new URL(
   "../supabase/migrations/20261213220000_tester_tip_processing_reconciliation_legs.sql", import.meta.url,
 ), "utf8");
+const stateMigration = await readFile(new URL(
+  "../supabase/migrations/20261213230000_tester_tip_processing_reconciliation_state.sql", import.meta.url,
+), "utf8");
 const db = new PGlite();
 try {
   await db.exec(`
@@ -17,6 +20,7 @@ try {
   `);
   await db.exec(migration);
   await db.exec(reconciliationMigration);
+  await db.exec(stateMigration);
   const tip = "10000000-0000-4000-8000-000000000001";
   await db.query("INSERT INTO playtested_studios.tester_tips(id) VALUES($1)",[tip]);
 
@@ -57,6 +61,61 @@ try {
     db.query("UPDATE playtested_studios.tester_tips SET processing_application_fee_offset_status='complete' WHERE id=$1",[tip]),
     /check constraint/i,"leg statuses must use the explicit state machine",
   );
+  const setLeg = (leg,status,id=null,shortfall=null) =>
+    db.query("SELECT public.tester_tip_set_processing_refund_leg($1,$2,$3,$4,$5)",
+      [tip,leg,status,id,shortfall]);
+  const state = async () => (await db.query(`
+    SELECT processing_tester_refund_status,processing_developer_refund_status,
+      processing_application_fee_offset_status,processing_fee_reconciliation_status,
+      processing_fee_shortfall_pence
+    FROM playtested_studios.tester_tips WHERE id=$1
+  `,[tip])).rows[0];
+
+  await setLeg("tester","pending","fr_tester_offset");
+  assert.equal((await state()).processing_fee_reconciliation_status,"pending",
+    "one pending leg cannot mark the whole reconciliation complete");
+  await setLeg("tester","succeeded","fr_tester_offset");
+  await setLeg("developer","pending","re_developer_return");
+  await setLeg("developer","succeeded","re_developer_return");
+  await setLeg("application_fee_offset","pending","fr_fee_offset");
+  assert.equal((await state()).processing_fee_reconciliation_status,"pending",
+    "the matching application-fee offset is required before completion");
+  await setLeg("application_fee_offset","succeeded","fr_fee_offset");
+  assert.equal((await state()).processing_fee_reconciliation_status,"reconciled",
+    "all three succeeded legs are required for reconciliation");
+  await assert.rejects(setLeg("tester","pending","fr_tester_offset"),/immutable/,
+    "a succeeded leg cannot be downgraded by a delayed retry");
+  await assert.rejects(setLeg("tester","succeeded","fr_another_refund"),/rebound/,
+    "a leg cannot be rebound to a different Stripe refund ID");
+
+  const shortTip = "10000000-0000-4000-8000-000000000002";
+  await db.query("INSERT INTO playtested_studios.tester_tips(id) VALUES($1)",[shortTip]);
+  await db.query("SELECT public.tester_tip_set_processing_refund_leg($1,'tester','succeeded',NULL,20)",[shortTip]);
+  const shortState = (await db.query(
+    "SELECT processing_fee_reconciliation_status,processing_fee_shortfall_pence FROM playtested_studios.tester_tips WHERE id=$1",
+    [shortTip],
+  )).rows[0];
+  assert.equal(shortState.processing_fee_reconciliation_status,"shortfall");
+  assert.equal(shortState.processing_fee_shortfall_pence,20,
+    "an over-allowance shortfall remains visible even when no refund ID is created");
+
+  const noReturnTip = "10000000-0000-4000-8000-000000000003";
+  await db.query("INSERT INTO playtested_studios.tester_tips(id) VALUES($1)",[noReturnTip]);
+  await db.query("SELECT public.tester_tip_set_processing_refund_leg($1,'tester','succeeded')",[noReturnTip]);
+  await db.query("SELECT public.tester_tip_set_processing_refund_leg($1,'developer','not_required')",[noReturnTip]);
+  await db.query("SELECT public.tester_tip_set_processing_refund_leg($1,'application_fee_offset','not_required')",[noReturnTip]);
+  assert.equal((await db.query("SELECT processing_fee_reconciliation_status FROM playtested_studios.tester_tips WHERE id=$1",[noReturnTip])).rows[0].processing_fee_reconciliation_status,
+    "reconciled","unused refund legs can be explicitly marked not_required when there is no allowance to return");
+
+  const privileges = await db.query(`
+    SELECT has_function_privilege('authenticated',
+      'public.tester_tip_set_processing_refund_leg(uuid,text,text,text,integer)','EXECUTE') AS auth_allowed,
+      has_function_privilege('service_role',
+      'public.tester_tip_set_processing_refund_leg(uuid,text,text,text,integer)','EXECUTE') AS service_allowed
+  `);
+  assert.equal(privileges.rows[0].auth_allowed,false);
+  assert.equal(privileges.rows[0].service_allowed,true);
+
   const record = (kind,id,parent,amount,status="succeeded",purpose=null) =>
     db.query(`SELECT public.tester_tip_record_refund_event($1,$2,$3,$4,$5,'gbp',$6,$7)`,
       [tip,kind,id,parent,amount,status,purpose]);
