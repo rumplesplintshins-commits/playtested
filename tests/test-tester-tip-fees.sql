@@ -1,7 +1,10 @@
--- Run after migration 20261125140000_tester_tips_stripe_foundation.sql.
+-- Run after migrations 20261125140000_tester_tips_stripe_foundation.sql
+-- and 20261213180000_tester_tip_progressive_minimum_fee.sql.
 DO $$
 DECLARE
   cases integer[][] := ARRAY[
+    ARRAY[300,100],
+    ARRAY[400,125],
     ARRAY[500,150],
     ARRAY[1000,150],
     ARRAY[1500,250],
@@ -21,6 +24,16 @@ BEGIN
     END IF;
   END LOOP;
 
+  BEGIN
+    PERFORM playtested_studios.calculate_tester_tip_fee_pence(299);
+  EXCEPTION WHEN OTHERS THEN
+    rejected := true;
+  END;
+  IF NOT rejected THEN
+    RAISE EXCEPTION 'Tip fee test failed: £2.99 should be rejected.';
+  END IF;
+
+  rejected := false;
   BEGIN
     PERFORM playtested_studios.calculate_tester_tip_fee_pence(3001);
   EXCEPTION WHEN OTHERS THEN
