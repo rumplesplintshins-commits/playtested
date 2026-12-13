@@ -33,7 +33,10 @@ assert.doesNotMatch(route, /playtested-tester-merchant-v2-\$\{country\}/,
 
 assert.match(status, /tester_tip_get_merchant_account/,
   "status endpoint must read the Standard account mapping");
-assert.match(status, /cardPaymentsActive:\s*status === "active"/);
+assert.match(status, /cardPaymentsActive:\s*cardPaymentsStatus === "active"/);
+assert.match(status, /payoutsActive:\s*payoutsStatus === "active"/);
+assert.match(status, /ready:\s*ready/);
+assert.match(status, /stripe_balance\?\.payouts\?\.status/);
 assert.match(checkout, /tester_tip_get_merchant_account/);
 assert.match(checkout, /card_payments\?\.status !== "active"/,
   "tips must remain blocked until the Standard card-payments capability is active");
