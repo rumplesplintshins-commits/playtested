@@ -61,3 +61,26 @@ export function availableApplicationFeeRefund(
   }
   return Math.min(processingFeeChargeMinor, applicationFeeMinor - applicationFeeRefundedMinor);
 }
+
+
+/**
+ * Split a developer-funded processing allowance without allowing Stripe fees
+ * to consume the platform's configured fee. The tester reimbursement is
+ * capped at the allowance; any remainder is eligible for return to the
+ * developer after the corresponding application-fee refund is confirmed.
+ */
+export function calculateProcessingAllowanceReconciliation(
+  actualProcessingFeePence: number,
+  allowancePence: number,
+): { testerReimbursementPence: number; unusedAllowancePence: number; shortfallPence: number } {
+  for (const amount of [actualProcessingFeePence, allowancePence]) {
+    if (!Number.isSafeInteger(amount) || amount < 0) {
+      throw new Error("Invalid processing-fee reconciliation amounts.");
+    }
+  }
+  return {
+    testerReimbursementPence: Math.min(actualProcessingFeePence, allowancePence),
+    unusedAllowancePence: Math.max(0, allowancePence - actualProcessingFeePence),
+    shortfallPence: Math.max(0, actualProcessingFeePence - allowancePence),
+  };
+}
