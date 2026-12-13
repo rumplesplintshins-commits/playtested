@@ -441,6 +441,8 @@ process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_platform";
   assert.equal((await h.db.query("SELECT count(*)::int AS count FROM public.notifications WHERE recipient_id=$1", [tip.testerId])).rows[0].count, 1);
   assert.equal((await h.db.query("SELECT title FROM public.notifications WHERE recipient_id=$1", [tip.testerId])).rows[0].title, "£10.00 tip received!");
   // A stale partial refund and a later dispute cannot downgrade the full refund.
+  // The webhook verifies the dispute against Stripe's charge-level dispute history.
+  h.setDisputeRows([{ id: "dp_legacy", created: 1, status: "needs_response", evidence_details: { submission_count: 0, has_evidence: false }, payment_method_details: { type: "card" } }]);
   assert.equal((await deliver(h, "charge.refunded", {
     object: "charge", id: "ch_legacy", payment_intent: "pi_legacy", amount: 1150, amount_refunded: 500, metadata: {},
   })).status, 200);
