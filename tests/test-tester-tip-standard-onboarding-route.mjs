@@ -36,7 +36,7 @@ assert.match(status, /tester_tip_get_merchant_account/,
   "status endpoint must read the Standard account mapping");
 assert.match(status, /cardPaymentsActive:\s*cardPaymentsStatus === "active"/);
 assert.match(status, /payoutsActive:\s*payoutsStatus === "active"/);
-assert.match(status, /ready:\s*ready/);
+assert.match(status, /\n\s+ready,/);
 assert.match(status, /stripe_balance\?\.payouts\?\.status/);
 assert.match(checkout, /tester_tip_get_merchant_account/);
 assert.match(checkout, /cardPaymentsStatus !== "active" \|\| stripePayoutsStatus !== "active"/,
