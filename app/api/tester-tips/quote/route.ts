@@ -63,8 +63,8 @@ export async function GET(request: Request) {
       });
       return NextResponse.json({
         error: hasLegacyExpressAccount
-          ? "This tester must update their Stripe payout account before they can receive tips. They have been notified."
-          : "This tester must set up Stripe payouts before they can receive tips. They have been notified.",
+          ? "This tester must update their Stripe payout account before they can receive tips. They have been notified. No payment has been started or charged."
+          : "This tester must set up Stripe payouts before they can receive tips. They have been notified. No payment has been started or charged.",
         code: hasLegacyExpressAccount ? "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED" : "TESTER_PAYOUT_SETUP_REQUIRED",
       }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
     }
@@ -83,7 +83,7 @@ export async function GET(request: Request) {
         hasLegacyAccount: false,
       });
       return NextResponse.json({
-        error: "This tester's Stripe account is not ready to accept payments and payouts yet. They have been notified to complete setup.",
+        error: "This tester's Stripe account is not ready to accept payments and payouts yet. They have been notified to complete setup. No payment has been started or charged.",
         code: "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED",
       }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
     }
