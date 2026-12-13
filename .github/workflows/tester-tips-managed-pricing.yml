@@ -31,6 +31,8 @@ jobs:
         run: node tests/test-tester-tip-minimum-alignment.mjs
       - name: Tester tip dispute ledger regressions
         run: node tests/test-tester-tip-dispute-ledger.mjs
+      - name: Stripe dispute countered-fee eligibility regressions
+        run: node tests/test-tester-tip-dispute-fees.mjs
       - name: Tester tip refund ledger regressions
         run: node tests/test-tester-tip-refund-ledger.mjs
       - name: Tester tip processing allowance configuration regressions
