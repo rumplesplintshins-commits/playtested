@@ -119,6 +119,7 @@ function createHarness() {
   const disputeRecords = [];
   let applicationFee = null;
   let charge = null;
+  let chargeRefunds = [];
   let balanceTransaction = null;
   let refundSequence = 1;
   let webhookExports;
@@ -155,6 +156,14 @@ function createHarness() {
         if (cleanPath.startsWith("payment_intents/")) {
           const id = cleanPath.split("/")[1].split("?")[0];
           return { metadata: { tester_tip_id: paymentIntentTips.get(id) } };
+        }
+        if (cleanPath.startsWith("charges/") && cleanPath.includes("/refunds?")) {
+          const query = new URLSearchParams(cleanPath.split("?")[1]);
+          const startingAfter = query.get("starting_after");
+          const cursor = startingAfter ? chargeRefunds.findIndex(refund => refund.id === startingAfter) : -1;
+          const start = cursor + 1;
+          const data = chargeRefunds.slice(start, start + 100);
+          return { data, has_more: start + data.length < chargeRefunds.length };
         }
         if (cleanPath.startsWith("charges/")) return charge;
         if (cleanPath.startsWith("balance_transactions/")) return balanceTransaction;
@@ -197,6 +206,7 @@ function createHarness() {
     get webhook() { return webhookExports; },
     setApplicationFee(value) { applicationFee = value; },
     setCharge(value) { charge = value; },
+    setChargeRefunds(value) { chargeRefunds = value; },
     setBalanceTransaction(value) { balanceTransaction = value; },
     async init({ migrate = true } = {}) {
       await db.exec(baseSchema);
