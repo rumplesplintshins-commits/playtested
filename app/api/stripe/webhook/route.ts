@@ -54,6 +54,25 @@ async function listChargeRefunds(chargeId: string, connectedAccountId?: string) 
   throw new Error("Stripe charge refund history exceeded the reconciliation limit.");
 }
 
+async function listChargeFxFeeTransactions(chargeId: string, connectedAccountId: string) {
+  const transactions: JsonRecord[] = [];
+  let startingAfter: string | null = null;
+  for (let page = 0; page < 100; page += 1) {
+    const query = new URLSearchParams({ source: chargeId, type: "stripe_fx_fee", limit: "100" });
+    if (startingAfter) query.set("starting_after", startingAfter);
+    const result = await stripeV1Get(`balance_transactions?${query.toString()}`, connectedAccountId);
+    const rows = Array.isArray(result.data) ? result.data.filter(isRecord) : [];
+    transactions.push(...rows);
+    if (result.has_more !== true || rows.length === 0) return transactions;
+    const lastId = rows[rows.length - 1].id;
+    if (typeof lastId !== "string" || lastId === startingAfter) {
+      throw new Error("Stripe FX-fee transaction pagination could not advance.");
+    }
+    startingAfter = lastId;
+  }
+  throw new Error("Stripe FX-fee transaction history exceeded the reconciliation limit.");
+}
+
 async function listChargeDisputes(chargeId: string, connectedAccountId?: string) {
   const disputes: JsonRecord[] = [];
   let startingAfter: string | null = null;
@@ -95,6 +114,7 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   if (!tipId) throw new Error("The PaymentIntent is not linked to a tester tip.");
 
   const balance = await stripeV1Get(`balance_transactions/${encodeURIComponent(balanceTransactionId)}`, connectedAccountId);
+  const fxFeeTransactions = await listChargeFxFeeTransactions(chargeId, connectedAccountId);
   const settlementCurrency = typeof balance.currency === "string" ? balance.currency.toLowerCase() : "";
   const chargeCurrency = typeof charge.currency === "string" ? charge.currency.toLowerCase() : "";
   const settlementFee = Number(balance.fee);
@@ -175,6 +195,16 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
     });
     if (error) throw error;
   };
+
+  // FX fees are separate Balance Transactions, not part of the charge's fee_details.
+  // Until the FX transaction amount/currency can be reconciled against the charge
+  // and settlement currencies with verified semantics, stop before issuing refunds.
+  if (fxFeeTransactions.length > 0) {
+    await recordLeg("tester", "manual_review", null);
+    await recordLeg("developer", "manual_review", null);
+    await recordLeg("application_fee_offset", "manual_review", null);
+    return;
+  }
 
   // Leg 1: reimburse the tester from the platform application fee.
   if (split.testerReimbursementPence === 0) {
