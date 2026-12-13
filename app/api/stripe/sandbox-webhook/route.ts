@@ -17,7 +17,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid event." }, { status: 400 });
     }
     const object = event.data.object;
-    if (object.livemode !== false) return NextResponse.json({ error: "Live-mode events are not accepted by the sandbox endpoint." }, { status: 400 });
+    if (event.livemode !== false) return NextResponse.json({ error: "Live-mode events are not accepted by the sandbox endpoint." }, { status: 400 });
     const metadata = isRecord(object.metadata) ? object.metadata : {};
     const ledgerId = typeof metadata.tester_tip_sandbox_id === "string" ? metadata.tester_tip_sandbox_id : null;
     if (!ledgerId) return NextResponse.json({ received: true, ignored: true });
