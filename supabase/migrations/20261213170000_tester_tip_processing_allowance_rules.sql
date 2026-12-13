@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS playtested_studios.tester_tip_processing_allowance_ru
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   payout_country char(2) NOT NULL CHECK (payout_country ~ '^[A-Z]{2}$'),
   charge_currency char(3) NOT NULL CHECK (charge_currency ~ '^[a-z]{3}$'),
-  card_origin text NOT NULL CHECK (card_origin IN ('domestic','eea','international')),
+  card_origin text NOT NULL CHECK (card_origin IN ('domestic','eea','international','unknown')),
   processing_rate_bps integer NOT NULL CHECK (processing_rate_bps BETWEEN 0 AND 10000),
   processing_fixed_pence integer NOT NULL DEFAULT 0 CHECK (processing_fixed_pence >= 0),
   fx_rate_bps integer NOT NULL DEFAULT 0 CHECK (fx_rate_bps BETWEEN 0 AND 10000),
