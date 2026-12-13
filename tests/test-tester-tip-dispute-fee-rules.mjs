@@ -45,15 +45,15 @@ await assert.rejects(
   `),
   /check constraint/i,
 );
-const unverified = await assert.rejects(
+await assert.rejects(
   db.query(`
     INSERT INTO playtested_studios.tester_tip_dispute_fee_rules
       (payout_country,fee_currency,dispute_received_fee_minor,dispute_countered_fee_minor,enabled)
     VALUES ('CA','cad',1500,1500,true)
   `),
   /check constraint/i,
+  "Enabling a rule without a verification reference must fail.",
 );
-assert.ok(unverified, "Enabling a rule without a verification reference must fail.");
 
 const privileges = await db.query(`
   SELECT
