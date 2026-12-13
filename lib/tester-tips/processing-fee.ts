@@ -84,3 +84,38 @@ export function calculateProcessingAllowanceReconciliation(
     shortfallPence: Math.max(0, actualProcessingFeePence - allowancePence),
   };
 }
+
+/**
+ * Return unused allowance only when both Stripe refund ledgers have room for
+ * the complete matching pair. Never issue a partial pair automatically.
+ */
+export function calculateUnusedAllowanceReturn(
+  unusedAllowancePence: number,
+  chargeAmountPence: number,
+  chargeAmountRefundedPence: number,
+  applicationFeeAmountPence: number,
+  applicationFeeAmountRefundedPence: number,
+): { refundPence: number; manualReview: boolean } {
+  for (const amount of [
+    unusedAllowancePence,
+    chargeAmountPence,
+    chargeAmountRefundedPence,
+    applicationFeeAmountPence,
+    applicationFeeAmountRefundedPence,
+  ]) {
+    if (!Number.isSafeInteger(amount) || amount < 0) {
+      throw new Error("Invalid unused-allowance refund amounts.");
+    }
+  }
+  if (chargeAmountRefundedPence > chargeAmountPence ||
+      applicationFeeAmountRefundedPence > applicationFeeAmountPence) {
+    throw new Error("Stripe reports refunds above the original amount.");
+  }
+  if (unusedAllowancePence === 0) return { refundPence: 0, manualReview: false };
+  const chargeCapacity = chargeAmountPence - chargeAmountRefundedPence;
+  const applicationFeeCapacity = applicationFeeAmountPence - applicationFeeAmountRefundedPence;
+  if (chargeCapacity < unusedAllowancePence || applicationFeeCapacity < unusedAllowancePence) {
+    return { refundPence: 0, manualReview: true };
+  }
+  return { refundPence: unusedAllowancePence, manualReview: false };
+}
