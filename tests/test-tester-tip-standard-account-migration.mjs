@@ -18,6 +18,19 @@ const migration = await readFile(new URL(
   assert.match(checkoutSource, /notify_tester_tip_standard_account_required/);
   assert.match(checkoutSource, /TESTER_STANDARD_PAYOUT_SETUP_REQUIRED/);
 
+
+  const statusSource = await readFile(new URL(
+    "../app/api/tester-tips/connect/status/route.ts", import.meta.url,
+  ), "utf8");
+  assert.match(statusSource, /stripe_balance\?\.payouts\?\.status/);
+  assert.match(statusSource, /cardPaymentsStatus === "active" && payoutsStatus === "active"/,
+    "tester readiness requires both card payments and Stripe balance payouts to be active");
+  const accountStatusUi = await readFile(new URL(
+    "../app/components/TesterPayoutSetup.tsx", import.meta.url,
+  ), "utf8");
+  assert.match(accountStatusUi, /data\.ready === true/,
+    "tester UI must not show active based on card payments alone");
+
 const db = new PGlite();
 try {
   await db.exec(`
@@ -163,7 +176,7 @@ try {
     "repeated attempts do not duplicate the migration notification");
 
   await assert.rejects(db.query("SELECT public.notify_tester_tip_standard_account_required($1,$2,$3)",
-    [feedback,developer,400]),/Invalid tester tip payout notification details/);
+    [feedback,developer,200]),/Invalid tester tip payout notification details/);
   await assert.rejects(db.query("SELECT public.notify_tester_tip_standard_account_required($1,$2,$3)",
     [feedback,newTester,1000]),/developer does not own this tip recipient/);
 
