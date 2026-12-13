@@ -100,6 +100,13 @@ BEGIN
   ON CONFLICT DO NOTHING;
 
   IF FOUND THEN
+    -- A legacy Express account may previously have triggered the developer's
+    -- "payout ready" notice. Reset the waitlist only once for this migration
+    -- notice so developers are told again when the new Standard account is active.
+    UPDATE playtested_studios.tester_tip_payout_setup_waitlist
+    SET notified_ready_at = NULL
+    WHERE test_id = p_test_id AND developer_id = p_developer_id;
+
     INSERT INTO public.notifications(
       recipient_id, kind, title, message, href, entity_type, entity_id, dedupe_key
     ) VALUES (
