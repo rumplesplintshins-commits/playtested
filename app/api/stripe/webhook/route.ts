@@ -139,7 +139,7 @@ export async function POST(request: Request) {
   const isPlatformUnlockEvent = typeof eventMetadataForRouting.developer_reciprocity_unlock_id === "string";
   const webhookSecret = isPlatformUnlockEvent
     ? process.env.STRIPE_RECIPROCITY_TEST_WEBHOOK_SECRET
-    : event.type === "application_fee.created" || event.type === "application_fee.refunded"
+    : event.type === "application_fee.created" || event.type === "application_fee.refund.updated"
       ? process.env.STRIPE_WEBHOOK_SECRET
       : process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
   if (!webhookSecret) {
@@ -168,7 +168,7 @@ export async function POST(request: Request) {
 
     if (event.type === "application_fee.created") {
       await reconcileTesterTipApplicationFee(object, admin);
-    } else if (event.type === "application_fee.refunded") {
+    } else if (event.type === "application_fee.refund.updated") {
       const refundId = typeof object.id === "string" ? object.id : null;
       const feeId = stripeId(object.fee ?? object.application_fee);
       const tipId = typeof metadata.tester_tip_id === "string" ? metadata.tester_tip_id : null;
