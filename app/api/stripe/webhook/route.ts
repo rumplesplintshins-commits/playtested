@@ -141,14 +141,25 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   const chargeRefunds = await listChargeRefunds(chargeId, connectedAccountId);
   const activeRefundAmount = (rows: JsonRecord[]) => rows.reduce((total, row) => {
     const status = typeof row.status === "string" ? row.status : "succeeded";
-    return total + (["pending", "succeeded"].includes(status) ? Math.max(0, Number(row.amount) || 0) : 0);
+    if (!["pending", "succeeded"].includes(status)) return total;
+    const amount = Number(row.amount);
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      throw new Error("Stripe returned an invalid active refund amount.");
+    }
+    const next = total + amount;
+    if (!Number.isSafeInteger(next)) throw new Error("Stripe refund totals exceed the supported range.");
+    return next;
   }, 0);
   const feeRefundedTotal = Math.max(feeRefunded, activeRefundAmount(feeRefunds));
   const chargeRefundedTotal = Math.max(chargeRefunded, activeRefundAmount(chargeRefunds));
-  const findTagged = (rows: JsonRecord[], purpose: string) => rows.find(row => {
-    const metadata = isRecord(row.metadata) ? row.metadata : {};
-    return metadata.tester_tip_id === tipId && metadata.purpose === purpose;
-  });
+  const findTagged = (rows: JsonRecord[], purpose: string) => {
+    const matches = rows.filter(row => {
+      const metadata = isRecord(row.metadata) ? row.metadata : {};
+      return metadata.tester_tip_id === tipId && metadata.purpose === purpose;
+    });
+    if (matches.length > 1) throw new Error(`Multiple Stripe refunds exist for tester-tip leg: ${purpose}.`);
+    return matches[0];
+  };
   const statusOf = (refund: JsonRecord) => {
     const status = typeof refund.status === "string" ? refund.status : "succeeded";
     return status === "pending" ? "pending" : ["failed", "canceled"].includes(status) ? "failed" : "succeeded";
