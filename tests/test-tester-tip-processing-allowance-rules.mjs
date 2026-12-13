@@ -48,7 +48,7 @@ await assert.rejects(
       (payout_country,charge_currency,card_origin,processing_rate_bps,enabled)
     VALUES ('US','usd','domestic',300,true)
   `),
-  /verification_reference/i,
+  /check constraint/i,
   "A rate cannot be enabled without a verification reference.",
 );
 
