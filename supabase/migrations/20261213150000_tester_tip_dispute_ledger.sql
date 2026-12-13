@@ -84,7 +84,7 @@ $fn$;
 
 REVOKE ALL ON FUNCTION public.tester_tip_record_dispute(uuid,text,text,text,text,integer,text,timestamptz,timestamptz)
 FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.tester_tip_record_dispute(uuid,text,text,text,text,integer,text,timestamptz)
+GRANT EXECUTE ON FUNCTION public.tester_tip_record_dispute(uuid,text,text,text,text,integer,text,timestamptz,timestamptz)
 TO service_role;
 
 NOTIFY pgrst,'reload schema';
