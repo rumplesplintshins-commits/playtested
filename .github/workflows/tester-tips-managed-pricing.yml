@@ -31,6 +31,8 @@ jobs:
         run: node tests/test-tester-tip-standard-onboarding-route.mjs
       - name: Tester tip minimum alignment regressions
         run: node tests/test-tester-tip-minimum-alignment.mjs
+      - name: Tester tip checkout fee disclosure regressions
+        run: node tests/test-tester-tip-checkout-fee-display.mjs
       - name: Tester tip dispute ledger regressions
         run: node tests/test-tester-tip-dispute-ledger.mjs
       - name: Tester tip dispute fee rule configuration regressions
