@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, verifyStripeWebhook } from "@/lib/tester-tips/server";
-export const dynamic = "force-dynamic";
 type RecordValue = Record<string, unknown>;
 const isRecord = (value: unknown): value is RecordValue => typeof value === "object" && value !== null && !Array.isArray(value);
 export async function POST(request: Request) {
