@@ -37,7 +37,7 @@ const wrongCurrency = await db.query(
   "SELECT * FROM public.tester_tip_get_dispute_fee_rule('GB','usd')",
 );
 assert.equal(wrongCurrency.rows.length, 0, "A country must not inherit a different currency's dispute prices.");
-const unverified = await assert.rejects(
+await assert.rejects(
   db.query(`
     INSERT INTO playtested_studios.tester_tip_dispute_fee_rules
       (payout_country,fee_currency,dispute_received_fee_minor,dispute_countered_fee_minor,enabled)
