@@ -1,0 +1,153 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import DisclosureControl from "./DisclosureControl";
+
+type Summary = {
+  recordedTips: number;
+  settledTips: number;
+  pendingTips: number;
+  tipRewardsPence: number;
+  platformFeesPence: number;
+  processingContributionsPence: number;
+  actualProcessingFeesPence: number;
+  testerReimbursementsPence: number;
+  processingShortfallsPence: number;
+  unreconciledTips: number;
+  feeDataComplete: boolean;
+  limited: boolean;
+};
+type RecentTip = {
+  id: string;
+  status: string;
+  createdAt: string;
+  tipAmountPence: number;
+  platformFeePence: number;
+  processingContributionPence: number;
+  actualProcessingFeePence: number | null;
+  testerReimbursementPence: number;
+  shortfallPence: number;
+  reconciliationStatus: string;
+};
+type Rule = {
+  id: string;
+  payoutCountry: string;
+  chargeCurrency: string;
+  cardOrigin: string;
+  processingRateBps: number;
+  processingFixedPence: number;
+  fxRateBps: number;
+  fxFixedPence: number;
+  enabled: boolean;
+  verified: boolean;
+  updatedAt: string;
+};
+type Result = { summary: Summary; recent: RecentTip[]; rules: Rule[] };
+
+const money = (value: number | null) =>
+  value === null ? "Awaiting Stripe fee" : (value / 100).toLocaleString("en-GB", { style: "currency", currency: "GBP" });
+
+function Metric({ label, value, detail }: { label: string; value: string; detail?: string }) {
+  return <div className="min-w-0 rounded-lg border border-white/10 bg-[#090b0a] p-4">
+    <p className="text-xs text-zinc-400">{label}</p>
+    <p className="mt-2 break-words text-xl font-semibold tabular-nums text-zinc-100">{value}</p>
+    {detail && <p className="mt-1 text-xs leading-5 text-zinc-500">{detail}</p>}
+  </div>;
+}
+
+function Results() {
+  const [data, setData] = useState<Result | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    void fetch("/api/admin/payment-management", { cache: "no-store" })
+      .then(async response => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Payment management is unavailable.");
+        if (active) { setData(result); setError(""); }
+      })
+      .catch(cause => {
+        if (active) setError(cause instanceof Error ? cause.message : "Payment management is unavailable.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [retry]);
+
+  return <div className="space-y-5 border-t border-white/10 p-5">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-xs leading-5 text-zinc-500">Read-only payment reporting. Pricing changes and connected-account verification are not enabled here yet.</p>
+      <button type="button" onClick={() => setRetry(value => value + 1)} className="rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/5">Refresh payment data</button>
+    </div>
+    {loading && <p role="status" className="text-sm text-zinc-400">Loading payment records…</p>}
+    {error && <p role="alert" className="rounded-lg border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-200">{error}</p>}
+    {data && <>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Metric label="Settled tips" value={data.summary.settledTips.toLocaleString("en-GB")} detail={`${data.summary.pendingTips} awaiting completion`}/>
+        <Metric label="Tester rewards" value={money(data.summary.tipRewardsPence)}/>
+        <Metric label="Playtested fees" value={money(data.summary.platformFeesPence)}/>
+        <Metric label="Processing contributions" value={money(data.summary.processingContributionsPence)}/>
+        <Metric label="Actual Stripe fees recorded" value={money(data.summary.actualProcessingFeesPence)} detail={data.summary.feeDataComplete ? "Fee data recorded for all settled tips" : "Some settled tips are awaiting fee data"}/>
+        <Metric label="Tester reimbursements" value={money(data.summary.testerReimbursementsPence)}/>
+        <Metric label="Processing shortfalls" value={money(data.summary.processingShortfallsPence)}/>
+        <Metric label="Awaiting reconciliation" value={data.summary.unreconciledTips.toLocaleString("en-GB")}/>
+      </div>
+      {data.summary.limited && <p className="text-xs text-amber-200">The report is limited to the latest 5,000 tip records.</p>}
+      <section className="space-y-3">
+        <h3 className="font-semibold text-zinc-100">Processing pricing rules</h3>
+        {!data.rules.length ? <p className="text-sm text-amber-200">No pricing rules are configured. New tip checkouts remain blocked until verified rules are added.</p> :
+          <div className="overflow-x-auto rounded-lg border border-white/10">
+            <table className="w-full min-w-[650px] text-left text-sm">
+              <thead className="bg-white/5 text-xs text-zinc-400"><tr>{["Payout country","Card origin","Rate","Fixed fee","FX rate","Status"].map(label=><th key={label} className="p-3">{label}</th>)}</tr></thead>
+              <tbody>{data.rules.map(rule=><tr key={rule.id} className="border-t border-white/10">
+                <td className="p-3">{rule.payoutCountry} · {rule.chargeCurrency.toUpperCase()}</td>
+                <td className="p-3 capitalize">{rule.cardOrigin}</td>
+                <td className="p-3 tabular-nums">{(rule.processingRateBps / 100).toFixed(2)}%</td>
+                <td className="p-3 tabular-nums">{money(rule.processingFixedPence)}</td>
+                <td className="p-3 tabular-nums">{(rule.fxRateBps / 100).toFixed(2)}% + {money(rule.fxFixedPence)}</td>
+                <td className="p-3">{rule.enabled && rule.verified ? <span className="text-emerald-300">Enabled · verified</span> : <span className="text-amber-200">Disabled / unverified</span>}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>}
+      </section>
+      <section className="space-y-3">
+        <h3 className="font-semibold text-zinc-100">Recent tip payments</h3>
+        {!data.recent.length ? <p className="text-sm text-zinc-400">No tip records yet.</p> :
+          <div className="overflow-x-auto rounded-lg border border-white/10">
+            <table className="w-full min-w-[850px] text-left text-sm">
+              <thead className="bg-white/5 text-xs text-zinc-400"><tr>{["Date","Status","Tester reward","Platform fee","Contribution","Actual Stripe fee","Reimbursed","Shortfall","Reconciliation"].map(label=><th key={label} className="p-3">{label}</th>)}</tr></thead>
+              <tbody>{data.recent.map(tip=><tr key={tip.id} className="border-t border-white/10">
+                <td className="p-3 whitespace-nowrap">{new Date(tip.createdAt).toLocaleString("en-GB")}</td>
+                <td className="p-3 capitalize">{tip.status.replaceAll("_"," ")}</td>
+                <td className="p-3">{money(tip.tipAmountPence)}</td>
+                <td className="p-3">{money(tip.platformFeePence)}</td>
+                <td className="p-3">{money(tip.processingContributionPence)}</td>
+                <td className="p-3">{money(tip.actualProcessingFeePence)}</td>
+                <td className="p-3">{money(tip.testerReimbursementPence)}</td>
+                <td className="p-3">{money(tip.shortfallPence)}</td>
+                <td className="p-3 capitalize">{tip.reconciliationStatus.replaceAll("_"," ")}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>}
+      </section>
+    </>}
+  </div>;
+}
+
+export default function AdminPaymentManagement() {
+  const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  return <section className="mb-8 overflow-hidden rounded-2xl border border-zinc-800 bg-[#101210]">
+    <button type="button" aria-expanded={open} aria-controls="admin-payment-management-panel"
+      onClick={() => { setOpen(value => !value); setLoaded(true); }}
+      className="flex min-h-14 w-full items-center justify-between gap-4 p-5 text-left focus-visible:outline-2 focus-visible:outline-emerald-300">
+      <span><span className="block text-lg font-semibold">Payment Management</span>
+        <span className="mt-1 block text-sm text-zinc-500">Tips, Stripe processing costs, tester reimbursements, pricing rules and reconciliation.</span></span>
+      <DisclosureControl expanded={open}/>
+    </button>
+    <div id="admin-payment-management-panel" hidden={!open}>{loaded && <Results/>}</div>
+  </section>;
+}
