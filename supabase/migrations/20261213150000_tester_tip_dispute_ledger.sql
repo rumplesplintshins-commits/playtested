@@ -34,7 +34,7 @@ BEGIN
      OR p_charge_id IS NULL OR p_charge_id !~ '^ch_[A-Za-z0-9_]+$'
      OR p_dispute_id IS NULL OR p_dispute_id !~ '^dp_[A-Za-z0-9_]+$'
      OR p_dispute_status IS NULL OR p_dispute_status NOT IN
-       ('warning_needs_response','needs_response','under_review','won','lost')
+       ('warning_needs_response','warning_under_review','warning_closed','needs_response','under_review','won','lost')
      OR (p_dispute_fee_pence IS NOT NULL AND p_dispute_fee_pence < 0)
      OR (p_dispute_fee_currency IS NOT NULL AND p_dispute_fee_currency !~ '^[a-z]{3}$')
      OR (p_dispute_fee_pence IS NULL AND p_dispute_fee_currency IS NOT NULL) THEN
@@ -51,7 +51,12 @@ BEGIN
       stripe_payment_intent_id = coalesce(stripe_payment_intent_id,p_payment_intent_id),
       stripe_charge_id = coalesce(stripe_charge_id,p_charge_id),
       stripe_dispute_id = coalesce(stripe_dispute_id,p_dispute_id),
-      stripe_dispute_status = p_dispute_status,
+      stripe_dispute_status = CASE
+        WHEN stripe_dispute_status IN ('won','lost','warning_closed')
+          AND p_dispute_status IN ('warning_needs_response','warning_under_review','needs_response','under_review')
+          THEN stripe_dispute_status
+        ELSE p_dispute_status
+      END,
       stripe_dispute_fee_pence = coalesce(p_dispute_fee_pence,stripe_dispute_fee_pence),
       stripe_dispute_fee_currency = coalesce(p_dispute_fee_currency,stripe_dispute_fee_currency),
       stripe_dispute_closed_at = coalesce(p_dispute_closed_at,stripe_dispute_closed_at),
