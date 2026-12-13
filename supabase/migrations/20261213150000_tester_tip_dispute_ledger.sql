@@ -5,7 +5,7 @@ ALTER TABLE playtested_studios.tester_tips
   ADD COLUMN IF NOT EXISTS stripe_dispute_id text,
   ADD COLUMN IF NOT EXISTS stripe_dispute_status text
     CHECK (stripe_dispute_status IS NULL OR stripe_dispute_status IN
-      ('warning_needs_response','needs_response','under_review','won','lost')),
+      ('warning_needs_response','warning_under_review','warning_closed','needs_response','under_review','won','lost')),
   ADD COLUMN IF NOT EXISTS stripe_dispute_fee_pence integer
     CHECK (stripe_dispute_fee_pence IS NULL OR stripe_dispute_fee_pence >= 0),
   ADD COLUMN IF NOT EXISTS stripe_dispute_fee_currency text
