@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { testerTipNotificationsEnabled } from "../lib/tester-tips/notifications-enabled.mjs";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [route, selector, status, checkout, quote, migration] = await Promise.all([
+const [route, selector, status, checkout, quote, migration, notificationGate] = await Promise.all([
   read("../app/api/tester-tips/connect/route.ts"),
   read("../app/components/TesterPayoutSetup.tsx"),
   read("../app/api/tester-tips/connect/status/route.ts"),
   read("../app/api/tester-tips/checkout/route.ts"),
   read("../app/api/tester-tips/quote/route.ts"),
   read("../supabase/migrations/20261213100000_tester_tip_standard_managed_accounts.sql"),
+  read("../lib/tester-tips/notifications-enabled.mjs"),
 ]);
 
 const serverCountries = [...route.match(/ALLOWED_PAYOUT_COUNTRIES = new Set\(\[([^\]]+)\]/)[1].matchAll(/"([A-Z]{2})"/g)].map(match => match[1]).sort();
@@ -31,6 +33,22 @@ assert.match(route, /playtested-tester-merchant-v2-\$\{user\.id\}/,
   "Stripe account creation idempotency key must be stable across country retries");
 assert.doesNotMatch(route, /playtested-tester-merchant-v2-\$\{country\}/,
   "country changes must not create a second account through a different idempotency key");
+
+assert.match(notificationGate, /PLAYTESTED_TESTER_TIP_NOTIFICATIONS_ENABLED === "true"/,
+  "outbound tester-tip notifications must require explicit owner opt-in");
+assert.match(quote, /testerTipNotificationsEnabled\(\)/,
+  "quote route must gate both notification records and setup emails");
+assert.match(checkout, /testerTipNotificationsEnabled\(\)/,
+  "checkout route must gate both notification records and setup emails");
+assert.match(status, /testerTipNotificationsEnabled\(\)/,
+  "payout-ready notifications must remain disabled until owner opt-in");
+const priorNotificationFlag = process.env.PLAYTESTED_TESTER_TIP_NOTIFICATIONS_ENABLED;
+delete process.env.PLAYTESTED_TESTER_TIP_NOTIFICATIONS_ENABLED;
+assert.equal(testerTipNotificationsEnabled(), false, "notifications must be disabled by default");
+process.env.PLAYTESTED_TESTER_TIP_NOTIFICATIONS_ENABLED = "true";
+assert.equal(testerTipNotificationsEnabled(), true, "notifications may be enabled only by explicit opt-in");
+if (priorNotificationFlag === undefined) delete process.env.PLAYTESTED_TESTER_TIP_NOTIFICATIONS_ENABLED;
+else process.env.PLAYTESTED_TESTER_TIP_NOTIFICATIONS_ENABLED = priorNotificationFlag;
 
 assert.match(status, /tester_tip_get_merchant_account/,
   "status endpoint must read the Standard account mapping");
