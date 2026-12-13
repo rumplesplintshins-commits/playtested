@@ -607,7 +607,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   assert.equal(h.stripeRequests.length, 3);
   assert.equal(h.stripeRequests[0].values.amount, "87");
   assert.equal(h.stripeRequests[0].values["metadata[tester_tip_id]"], "00000000-0000-4000-8000-000000000099");
-  assert.match(h.stripeRequests[1].path, /^charges\\//);
+  assert.match(h.stripeRequests[1].path, /^charges\//);
   assert.equal(h.stripeRequests[1].values.amount, "63");
   assert.equal(h.stripeRequests[1].connectedAccountId, accountId);
   assert.equal(h.stripeRequests[2].values.amount, "63");
