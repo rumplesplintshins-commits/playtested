@@ -90,6 +90,7 @@ assert.throws(() => calculateAllowance(1000, 100, {
 const sandboxOnlyRule = {
   ...verifiedUkRule,
   verification_reference: "SANDBOX_ONLY: https://stripe.com/gb/pricing",
+  enabled: false,
 };
 assert.throws(() => calculateAllowance(1000, 100, sandboxOnlyRule),
   /pricing has not been verified/,
