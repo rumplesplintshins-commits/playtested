@@ -44,7 +44,8 @@ export async function POST(request: Request) {
     return reply(200, { url: link.url, country, sandbox: true }, origin);
   } catch (cause) {
     // Log safe Stripe/Supabase error details server-side for preview diagnosis.
-    console.error("[tester-tip-sandbox-connect] setup failed:", cause instanceof Error ? cause.message : "Unknown error");
-    return reply(503, { error: cause instanceof Error ? cause.message : "Sandbox payout setup failed." }, origin);
+    const diagnostic = cause instanceof Error ? cause.message : JSON.stringify(cause);
+    console.error("[tester-tip-sandbox-connect] setup failed:", diagnostic);
+    return reply(503, { error: cause instanceof Error ? cause.message : "Sandbox payout setup failed. Check server diagnostics." }, origin);
   }
 }
