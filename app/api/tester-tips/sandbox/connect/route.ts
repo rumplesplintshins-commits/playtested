@@ -32,7 +32,7 @@ export async function POST(request: Request) {
         defaults: { responsibilities: { fees_collector: "stripe", losses_collector: "stripe" } }, dashboard: "full",
         metadata: { playtested_user_id: TESTER_ID, playtested_account_purpose: "tester_tip_sandbox" },
         include: ["configuration.merchant", "identity", "defaults", "requirements"],
-      }, "playtested-tip-sandbox-account-" + TESTER_ID);
+      }, "playtested-tip-sandbox-account-" + TESTER_ID + "-" + country);
       if (typeof account.id !== "string") throw new Error("Stripe did not return a sandbox account ID.");
       accountId = account.id;
       const { error: saveError } = await admin.schema("playtested_studios").from("tester_tip_sandbox_accounts").insert({ tester_id: TESTER_ID, stripe_account_id: accountId, payout_country: country, account_status: "onboarding" });
