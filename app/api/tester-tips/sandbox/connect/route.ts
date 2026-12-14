@@ -19,10 +19,11 @@ export async function POST(request: Request) {
     const admin = createAdminClient();
     const { data: profile, error: profileError } = await admin.from("profiles").select("roles").eq("id", user.id).maybeSingle();
     if (profileError || !profile?.roles?.includes("tester")) return reply(403, { error: "Tester access is required." }, origin);
-    const { data: existing, error: lookupError } = await admin.schema("playtested_studios").from("tester_tip_sandbox_accounts").select("stripe_account_id,payout_country").eq("tester_id", TESTER_ID).maybeSingle();
+    const { data: existing, error: lookupError } = await admin.schema("playtested_studios")
+      .from("tester_tip_sandbox_accounts").select("stripe_account_id,payout_country")
+      .eq("tester_id", TESTER_ID).eq("payout_country", country).maybeSingle();
     if (lookupError) throw lookupError;
     let accountId = existing?.stripe_account_id as string | undefined;
-    if (accountId && existing?.payout_country !== country) return reply(409, { error: "A sandbox account already exists for a different country. Stripe account country cannot be changed." }, origin);
     if (accountId) await stripeSandboxV2Get("core/accounts/" + encodeURIComponent(accountId));
     else {
       const account = await stripeSandboxV2Post("core/accounts", {
