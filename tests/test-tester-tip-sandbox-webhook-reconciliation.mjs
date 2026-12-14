@@ -243,7 +243,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   const snapshot = h.events.find(row => row.event_type === "sandbox.fee_snapshot");
   assert.equal(snapshot.payload.balanceTransactionTotalFeeMinor, 258,
     "BalanceTransaction.fee includes the application fee as well as the Stripe fee");
-  assert.equal(snapshot.payload.actualProcessingFeeMinor, 54);
+  assert.equal(snapshot.payload.actualProcessingFeePence, 54);
   assert.equal(snapshot.payload.expectedTesterNetRewardPence, 1000);
   assert.equal(snapshot.payload.connectedTesterNetAfterReconciliationSettlementMinor, 1000);
 }
@@ -319,7 +319,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   const snapshots = h.events.filter(row => row.event_type === "sandbox.fee_snapshot");
   assert.equal(snapshots.length, 1, "a replay must update the existing snapshot rather than duplicate it");
   assert.equal(snapshots[0].payload.actualCardCountry, "US");
-  assert.equal(snapshots[0].payload.actualProcessingFeeMinor, 56);
+  assert.equal(snapshots[0].payload.actualProcessingFeePence, 56);
   assert.equal(snapshots[0].payload.expectedTesterNetRewardPence, 1000);
   assert.equal(snapshots[0].payload.connectedTesterNetAfterReconciliationSettlementMinor, 1000);
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
