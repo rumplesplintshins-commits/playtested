@@ -46,6 +46,14 @@ assert.match(checkout, /processing_reconciliation_status !== "reconciled"/,
   "a paid, refunded, partially refunded or disputed sandbox attempt must be reconciled before another checkout can start");
 assert.match(checkout, /const allowance = feeDiscoveryMode\s*\?\s*0/,
   "discovery mode must never invent or add a processing allowance");
+assert.match(payoutUi, /body: JSON\.stringify\(\{ country: sandboxPayoutCountry \}\)/,
+  "sandbox status must check the country currently selected in the UI");
+assert.match(payoutUi, /sandboxStatus === "not_connected"/,
+  "a country with no sandbox account must be distinguished from incomplete Stripe onboarding");
+assert.match(payoutUi, /\}, \[sandboxPayoutCountry\]\);/,
+  "changing the sandbox country must refresh the matching account status");
+assert.match(await read("../app/api/tester-tips/sandbox/status/route.ts"), /\.eq\("payout_country", country\)/,
+  "sandbox status must look up the selected country rather than always checking the UK account");
 assert.match(connect, /fees_collector:\s*"stripe"/,
   "the sandbox Merchant account must use Stripe-collected processing fees");
 assert.match(sandboxClient, /STRIPE_SANDBOX_SECRET_KEY/,
