@@ -20,10 +20,10 @@ BEGIN
     RETURN;
   END IF;
 
-  IF v_active_count <> 4 OR NOT EXISTS (
+  IF v_active_count <> 6 OR NOT EXISTS (
     SELECT 1 FROM playtested_studios.tester_tip_fee_rules
     WHERE active AND rule_order = 1 AND from_pence = 0
-      AND to_pence = 1000 AND fee_type = 'fixed' AND fee_value = 150
+      AND to_pence = 300 AND fee_type = 'fixed' AND fee_value = 100
   ) THEN
     RAISE EXCEPTION 'Unexpected active tester-tip fee schedule; refusing to overwrite it.';
   END IF;
