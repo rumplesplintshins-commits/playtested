@@ -100,12 +100,24 @@ export async function POST(request: Request) {
       });
     }
     const stripeAccount = await stripeV2Get(`core/accounts/${encodeURIComponent(connectedAccountId)}`, [
-      "configuration.merchant", "requirements", "identity",
+      "configuration.merchant", "requirements", "identity", "defaults",
     ]);
     const cardPaymentsStatus = stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status;
+    // The connected account must use Stripe-managed pricing. Verify its
+    // immutable v2 responsibilities again immediately before checkout.
+    const connectedDefaults = stripeAccount.defaults as Record<string, unknown> | undefined;
+    const connectedResponsibilities = connectedDefaults?.responsibilities as Record<string, unknown> | undefined;
+    const feesCollector = connectedResponsibilities?.fees_collector;
+    const lossesCollector = connectedResponsibilities?.losses_collector;
+    const dashboard = stripeAccount.dashboard;
+    if (feesCollector !== "stripe" || lossesCollector !== "stripe" || dashboard !== "full") {
+      return reply(409, {
+        error: "This tester's Stripe account is not configured for Stripe-managed pricing and Stripe-covered negative balances. No payment has been started.",
+        code: "TESTER_STRIPE_PRICING_CONFIGURATION_REQUIRED",
+      });
+    }
     // Merchant accounts use direct charges. Stripe's v2 readiness check is
-    // configuration.merchant.capabilities.card_payments.status. The
-    // stripe_balance.stripe_transfers capability is for Recipient accounts.
+    // configuration.merchant.capabilities.card_payments.status.
     if (cardPaymentsStatus !== "active") {
       if (testerTipNotificationsEnabled()) {
         const { error: notificationError } = await admin.rpc("notify_tester_tip_standard_account_required", {
