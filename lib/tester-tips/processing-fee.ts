@@ -119,3 +119,90 @@ export function calculateUnusedAllowanceReturn(
   }
   return { refundPence: unusedAllowancePence, manualReview: false };
 }
+
+
+export type StripeFeeDetail = {
+  amount?: unknown;
+  currency?: unknown;
+  type?: unknown;
+  description?: unknown;
+};
+
+export type StripeFxBalanceTransaction = {
+  amount?: unknown;
+  currency?: unknown;
+  type?: unknown;
+  source?: unknown;
+  exchange_rate?: unknown;
+};
+
+/**
+ * Split the charge BalanceTransaction's fee into processing and explicitly
+ * itemised currency-conversion fees, then add any separately posted FX fee
+ * BalanceTransactions. Stripe documents both fee-adjusted exchange rates
+ * and separately itemised FX fee debits, so unknown FX shapes fail closed.
+ */
+export function calculateStripeChargeFeeBreakdown(input: {
+  balanceFeeMinor: number;
+  settlementCurrency: string;
+  chargeCurrency: string;
+  exchangeRate: unknown;
+  feeDetails: StripeFeeDetail[];
+  separateFxTransactions: StripeFxBalanceTransaction[];
+  chargeId: string;
+}): { processingFeeChargeMinor: number; fxFeeChargeMinor: number; totalFeeChargeMinor: number } {
+  const { balanceFeeMinor, settlementCurrency, chargeCurrency, exchangeRate, feeDetails,
+    separateFxTransactions, chargeId } = input;
+  if (!Number.isSafeInteger(balanceFeeMinor) || balanceFeeMinor < 0 ||
+      !settlementCurrency.trim() || !chargeCurrency.trim() || !Array.isArray(feeDetails) ||
+      !Array.isArray(separateFxTransactions)) {
+    throw new Error("Stripe returned incomplete fee reconciliation data.");
+  }
+
+  let embeddedFxSettlementMinor = 0;
+  for (const detail of feeDetails) {
+    const amount = Number(detail.amount);
+    const currency = typeof detail.currency === "string" ? detail.currency.toLowerCase() : "";
+    const description = typeof detail.description === "string" ? detail.description : "";
+    if (!Number.isSafeInteger(amount) || amount < 0 || !currency) {
+      throw new Error("Stripe returned an invalid fee detail.");
+    }
+    if (/currency conversion|\bfx fee\b|foreign exchange/i.test(description)) {
+      if (currency !== settlementCurrency.toLowerCase()) {
+        throw new Error("Stripe FX fee detail currency does not match the charge settlement currency.");
+      }
+      embeddedFxSettlementMinor += amount;
+    }
+  }
+  if (!Number.isSafeInteger(embeddedFxSettlementMinor) || embeddedFxSettlementMinor > balanceFeeMinor) {
+    throw new Error("Stripe itemised FX fees exceed the charge's total balance-transaction fee.");
+  }
+
+  let separateFxChargeMinor = 0;
+  for (const transaction of separateFxTransactions) {
+    const amount = Number(transaction.amount);
+    const currency = typeof transaction.currency === "string" ? transaction.currency.toLowerCase() : "";
+    const source = typeof transaction.source === "string" ? transaction.source : "";
+    if (transaction.type !== "stripe_fx_fee" || source !== chargeId ||
+        !Number.isSafeInteger(amount) || amount === 0 || !currency) {
+      throw new Error("Stripe returned an ambiguous standalone FX fee transaction.");
+    }
+    separateFxChargeMinor += convertBalanceFeeToChargeMinorUnits(
+      Math.abs(amount), currency, chargeCurrency, transaction.exchange_rate ?? exchangeRate,
+    );
+  }
+
+  const processingSettlementMinor = balanceFeeMinor - embeddedFxSettlementMinor;
+  const processingFeeChargeMinor = convertBalanceFeeToChargeMinor(
+    processingSettlementMinor, settlementCurrency, chargeCurrency, exchangeRate,
+  );
+  const embeddedFxChargeMinor = convertBalanceFeeToChargeMinor(
+    embeddedFxSettlementMinor, settlementCurrency, chargeCurrency, exchangeRate,
+  );
+  const fxFeeChargeMinor = embeddedFxChargeMinor + separateFxChargeMinor;
+  const totalFeeChargeMinor = processingFeeChargeMinor + fxFeeChargeMinor;
+  if (![processingFeeChargeMinor, fxFeeChargeMinor, totalFeeChargeMinor].every(Number.isSafeInteger)) {
+    throw new Error("Stripe fee reconciliation exceeded the supported amount range.");
+  }
+  return { processingFeeChargeMinor, fxFeeChargeMinor, totalFeeChargeMinor };
+}
