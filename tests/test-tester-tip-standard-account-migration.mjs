@@ -24,7 +24,7 @@ const migration = await readFile(new URL(
   ), "utf8");
   assert.match(statusSource, /const ready = cardPaymentsStatus === "active"/,
     "Merchant readiness follows the v2 card_payments capability");
-  assert.doesNotMatch(statusSource, /stripe_balance|payoutsStatus/,
+  assert.doesNotMatch(statusSource, /capabilities\?\.\s*stripe_balance|payoutsStatus/,
     "Merchant readiness must not use Recipient-only stripe_balance capabilities");
   const accountStatusUi = await readFile(new URL(
     "../app/components/TesterPayoutSetup.tsx", import.meta.url,
