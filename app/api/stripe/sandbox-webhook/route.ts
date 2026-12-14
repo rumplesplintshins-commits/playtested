@@ -339,7 +339,9 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ received: true });
-  } catch {
+  } catch (cause) {
+    const diagnostic = cause instanceof Error ? cause.message : "Unknown sandbox webhook failure.";
+    console.error("[tester-tip-sandbox-webhook] reconciliation failed:", diagnostic);
     return NextResponse.json({ error: "Sandbox webhook processing failed." }, { status: 500 });
   }
 }
