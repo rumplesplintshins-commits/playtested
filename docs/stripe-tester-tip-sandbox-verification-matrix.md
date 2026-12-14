@@ -13,6 +13,18 @@
 
 These two transactions pre-date the flat £1 platform-fee rollout and were charged with a £1.50 application fee and no developer-funded processing allowance. They prove that the connected-account charge and the UK/US BalanceTransaction evidence paths have worked in test mode. They do **not** prove the new £1 plus processing-allowance arrangement is complete.
 
+
+## UK domestic quote check
+
+For a £10.00 reward and £1.00 Playtested fee, the current private UK domestic sandbox estimate uses a deliberately conservative 2.8% + 20p ceiling:
+
+- Processing allowance: **53p**
+- Checkout total: **£11.53**
+- If Stripe's actual standard UK card rate applies (1.5% + 20p), the corresponding fee estimate is **37p** and the 16p excess should be returned to the developer after actual fee reconciliation.
+- Premium UK cards are publicly listed at 2.8% + 20p. The 53p estimate is therefore a ceiling for this test scenario, not a claim that every UK card is charged at the premium rate.
+
+Source: Stripe UK public pricing, https://stripe.com/gb/pricing. Public pricing is a sandbox comparison only and remains disabled for live quote calculation. The connected account's actual Stripe BalanceTransaction and account-specific price agreement remain authoritative.
+
 ## Country and card-origin coverage
 
 | Connected-account country | Account in Development database | Actual completed charge | Remaining work |
