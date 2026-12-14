@@ -165,7 +165,8 @@ export function calculateProcessingAllowanceReconciliation(
   const maximumAbsorption = Math.max(0, platformFeePence - minimumPlatformRetainedPence);
   const platformFeeAbsorbedPence = Math.min(maximumAbsorption, overAllowance);
   const shortfallPence = Math.max(0, overAllowance - maximumAbsorption);
-  const canReconcileAutomatically = shortfallPence === 0;
+  const canReconcileAutomatically =
+    platformFeePence >= minimumPlatformRetainedPence && shortfallPence === 0;
 
   return {
     testerReimbursementPence: canReconcileAutomatically ? actualProcessingFeePence : 0,
