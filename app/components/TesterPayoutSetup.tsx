@@ -10,6 +10,7 @@ export default function TesterPayoutSetup() {
   const [tipTotals, setTipTotals] = useState<{ total: number; count: number } | null>(null);
   const [payoutCountry, setPayoutCountry] = useState("GB");
   const [accountCountry, setAccountCountry] = useState<string | null>(null);
+  const [hasLegacyExpressAccount, setHasLegacyExpressAccount] = useState(false);
   const payoutCountries = [
     ["AT","Austria"],["BE","Belgium"],["BG","Bulgaria"],["HR","Croatia"],["CY","Cyprus"],
     ["CZ","Czechia"],["DK","Denmark"],["EE","Estonia"],["FI","Finland"],["FR","France"],
@@ -58,7 +59,13 @@ export default function TesterPayoutSetup() {
         const data = await response.json().catch(() => ({}));
         if (!mounted) return;
         if (!response.ok) { setStatus("unavailable"); return; }
-        if (!data.connected) { setAccountCountry(null); setStatus("not_connected"); return; }
+        if (!data.connected) {
+          setAccountCountry(null);
+          setHasLegacyExpressAccount(data.hasLegacyExpressAccount === true);
+          setStatus("not_connected");
+          return;
+        }
+        setHasLegacyExpressAccount(false);
         if (typeof data.country === "string") { setAccountCountry(data.country); setPayoutCountry(data.country); }
         setStatus(data.ready === true ? "active" : "pending");
       } catch {
@@ -134,6 +141,14 @@ export default function TesterPayoutSetup() {
       <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">
         Connect a Stripe account to receive tips from developers when they find your accepted feedback particularly useful. Stripe securely collects your identity and bank details. Your personal details are not shown to the developer.
       </p>
+      {hasLegacyExpressAccount && status === "not_connected" && (
+        <div className="mt-4 rounded-lg border border-amber-300/25 bg-amber-300/[0.06] p-4">
+          <p className="text-sm font-semibold text-amber-100">A new Stripe setup is required</p>
+          <p className="mt-2 text-sm leading-6 text-zinc-300">
+            Your existing Stripe Express account cannot be converted in place. To receive new Playtested tips, create a new Stripe account using the secure setup below. Your existing Express account and historical Playtested tip records are not deleted.
+          </p>
+        </div>
+      )}
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="w-full max-w-xs">
           <label htmlFor="tester-payout-country" className="mb-2 block text-xs font-medium text-zinc-400">Payout country</label>
