@@ -16,16 +16,21 @@ export async function POST(request: Request) {
   if (auth.error || !user) return reply(401, { error: auth.error ?? "Please sign in first." }, origin);
   if (user.id !== TESTER_ID) return reply(403, { error: "This private sandbox setup is restricted to the designated Tip Tester account." }, origin);
 
+  let country = "GB";
   try {
+    const body = await request.json().catch(() => ({}));
+    country = typeof body?.country === "string" ? body.country.trim().toUpperCase() : "GB";
+    const allowed = new Set(["GB","US","CA","AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GI","GR","HU","IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","CH"]);
+    if (!allowed.has(country)) return reply(400, { error: "Choose a supported sandbox payout country." }, origin);
     const admin = createAdminClient();
     const { data: existing, error: lookupError } = await admin.schema("playtested_studios")
       .from("tester_tip_sandbox_accounts")
       .select("stripe_account_id,payout_country")
       .eq("tester_id", TESTER_ID)
-      .eq("payout_country", "GB")
+      .eq("payout_country", country)
       .maybeSingle();
     if (lookupError) throw lookupError;
-    if (!existing?.stripe_account_id) return reply(404, { error: "No UK sandbox account has been created yet." }, origin);
+    if (!existing?.stripe_account_id) return reply(404, { sandbox: true, country, accountStatus: "not_connected", cardPaymentsActive: false, outstandingRequirementCount: null }, origin);
 
     const account = await stripeSandboxV2Get(
       "core/accounts/" + encodeURIComponent(existing.stripe_account_id) +
