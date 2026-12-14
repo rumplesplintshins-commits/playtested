@@ -28,6 +28,8 @@ type RecentTip = {
   id: string;
   status: string;
   createdAt: string;
+  cardIssuingCountry: string | null;
+  cardIssuingCountryRecordedAt: string | null;
   tipAmountPence: number;
   platformFeePence: number;
   processingContributionPence: number;
@@ -130,11 +132,12 @@ function Results() {
         <h3 className="font-semibold text-zinc-100">Recent tip payments</h3>
         {!data.recent.length ? <p className="text-sm text-zinc-400">No tip records yet.</p> :
           <div className="overflow-x-auto rounded-lg border border-white/10">
-            <table className="w-full min-w-[850px] text-left text-sm">
-              <thead className="bg-white/5 text-xs text-zinc-400"><tr>{["Date","Status","Tester reward","Platform fee","Contribution","Processing fee","FX fee","Total Stripe fee","Reimbursed","Shortfall","Reconciliation"].map(label=><th key={label} className="p-3">{label}</th>)}</tr></thead>
+            <table className="w-full min-w-[950px] text-left text-sm">
+              <thead className="bg-white/5 text-xs text-zinc-400"><tr>{["Date","Status","Card country","Tester reward","Platform fee","Contribution","Processing fee","FX fee","Total Stripe fee","Reimbursed","Shortfall","Reconciliation"].map(label=><th key={label} className="p-3">{label}</th>)}</tr></thead>
               <tbody>{data.recent.map(tip=><tr key={tip.id} className="border-t border-white/10">
                 <td className="p-3 whitespace-nowrap">{new Date(tip.createdAt).toLocaleString("en-GB")}</td>
                 <td className="p-3 capitalize">{tip.status.replaceAll("_"," ")}</td>
+                <td className="p-3">{tip.cardIssuingCountry ?? "Not reported"}</td>
                 <td className="p-3">{money(tip.tipAmountPence)}</td>
                 <td className="p-3">{money(tip.platformFeePence)}</td>
                 <td className="p-3">{money(tip.processingContributionPence)}</td>
