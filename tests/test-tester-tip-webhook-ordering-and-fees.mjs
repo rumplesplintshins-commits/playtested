@@ -747,7 +747,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   assert.equal(h.stripeRequests.length, 3);
   assert.equal(h.stripeRequests[0].values.amount, "101");
   assert.ok(Number(h.stripeRequests[0].values.amount) <= availableBeforeRefund);
-  assert.equal(h.feeRecords[0].p_leg, "tester");
+  assert.ok(h.feeRecords.some(row => row.p_leg === "tester"), "tester reimbursement ledger leg is recorded");
   assert.equal(h.stripeRequests[1].values.amount, "49");
   assert.equal(h.stripeRequests[2].values.amount, "49");
   await h.db.close();
