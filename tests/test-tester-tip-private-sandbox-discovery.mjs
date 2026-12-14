@@ -2,13 +2,29 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [checkout, sandboxClient, webhook, usefulness] = await Promise.all([
+const [checkout, connect, sandboxClient, webhook, usefulness, payoutUi, multiCountryMigration] = await Promise.all([
   read("../app/api/tester-tips/sandbox/checkout/route.ts"),
+  read("../app/api/tester-tips/sandbox/connect/route.ts"),
   read("../lib/tester-tips/sandbox.ts"),
   read("../app/api/stripe/sandbox-webhook/route.ts"),
   read("../app/components/FeedbackUsefulness.tsx"),
+  read("../app/components/TesterPayoutSetup.tsx"),
+  read("../supabase/migrations/20261214120000_tester_tip_sandbox_multi_country_accounts.sql"),
 ]);
 
+const uiCountries = [...payoutUi.match(/const payoutCountries = \[([\s\S]*?)\n  \];/)[1].matchAll(/\["([A-Z]{2})","[^"]+"\]/g)].map(match => match[1]).sort();
+const apiCountriesMatch = connect.match(/const allowed = new Set\(\[([^\]]+)\]\)/);
+const apiCountries = [...apiCountriesMatch[1].matchAll(/"([A-Z]{2})"/g)].map(match => match[1]).sort();
+assert.deepEqual(uiCountries, apiCountries,
+  "the sandbox country selector and server allowlist must be identical");
+assert.ok(["GB","US","CA","AT","BE","FR","DE","IE","IT","NL","ES","SE"].every(code => apiCountries.includes(code)),
+  "UK, USA, Canada and core EEA countries must be available in sandbox onboarding");
+assert.match(connect, /\.eq\("tester_id", TESTER_ID\)\.eq\("payout_country", country\)/,
+  "sandbox onboarding must create or resume a separate account for each country");
+assert.match(checkout, /\.order\("updated_at", \{ ascending: false \}\)\.limit\(1\)/,
+  "sandbox checkout must use the latest country account selected for the test");
+assert.match(multiCountryMigration, /PRIMARY KEY \(tester_id, payout_country\)/,
+  "sandbox schema must permit one account per tester and country");
 assert.match(checkout, /feeDiscoveryMode = !hasVerifiedAllowance/,
   "a missing verified rule must enter the explicit private sandbox discovery path");
 assert.match(checkout, /const allowance = feeDiscoveryMode\s*\?\s*0/,
