@@ -1,3 +1,5 @@
+import { MINIMUM_PLATFORM_RETAINED_PENCE } from "@/lib/tester-tips/processing-fee";
+
 export type TesterTipProcessingAllowanceRule = {
   payout_country: string;
   charge_currency: string;
@@ -17,6 +19,9 @@ export function calculateTesterTipProcessingAllowancePence(
 ) {
   if (!rule.enabled || !rule.verification_reference?.trim()) {
     throw new Error("Stripe processing pricing has not been verified for this tester payout route. No payment has been started.");
+  }
+  if (!Number.isSafeInteger(platformFeePence) || platformFeePence < MINIMUM_PLATFORM_RETAINED_PENCE) {
+    throw new Error("The Playtested fee must be at least £1.00 before processing costs. No payment has been started.");
   }
   const values = [
     rule.processing_rate_bps, rule.processing_fixed_pence,
