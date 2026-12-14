@@ -91,9 +91,9 @@ export async function POST(request: Request) {
       typeof allowanceRule.verification_reference === "string" &&
       Boolean(allowanceRule.verification_reference.trim());
 
-    // Sandbox quotes use the verified published UK Stripe pricing band selected
-    // for the test card. The actual Stripe Charge country and BalanceTransaction
-    // fee are recorded after payment and remain authoritative.
+    // Use a pricing rule only for this exact tester payout country, charge
+    // currency and card-origin band. Without one, use a zero-allowance discovery
+    // quote; the completed Charge and BalanceTransaction remain authoritative.
     const feeDiscoveryMode = !hasVerifiedAllowance;
     const allowance = feeDiscoveryMode
       ? 0
