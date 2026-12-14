@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, stripeV1Get, stripePostForm, verifyStripeWebhook } from "@/lib/tester-tips/server";
-import { availableApplicationFeeRefund, calculateProcessingAllowanceReconciliation, convertBalanceFeeToChargeMinorUnits } from "@/lib/tester-tips/processing-fee";
+import {
+  availableApplicationFeeRefund,
+  calculateProcessingAllowanceReconciliation,
+  convertBalanceFeeToChargeMinorUnits,
+  extractStripeFeeComponents,
+} from "@/lib/tester-tips/processing-fee";
 import { assessStripeCounteredDisputeFee } from "@/lib/tester-tips/dispute-fees";
 
 type JsonRecord = Record<string, unknown>;
@@ -118,13 +123,20 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   const settlementCurrency = typeof balance.currency === "string" ? balance.currency.toLowerCase() : "";
   const chargeCurrency = typeof charge.currency === "string" ? charge.currency.toLowerCase() : "";
   const settlementFee = Number(balance.fee);
+  const feeDetails = Array.isArray(balance.fee_details) ? balance.fee_details.filter(isRecord) : [];
   if (!settlementCurrency || !chargeCurrency || !Number.isSafeInteger(settlementFee) || settlementFee < 0) {
     throw new Error("Stripe omitted a valid balance-transaction fee or currency.");
   }
+  // BalanceTransaction.fee may include the Playtested application fee.
+  // Only the itemized Stripe processing and FX components are operating costs.
+  const feeComponents = extractStripeFeeComponents(feeDetails, settlementCurrency, settlementFee);
   const actualProcessingFeePence = convertBalanceFeeToChargeMinorUnits(
-    settlementFee, settlementCurrency, chargeCurrency, balance.exchange_rate,
+    feeComponents.processingFeeSettlementMinor, settlementCurrency, chargeCurrency, balance.exchange_rate,
   );
-  const actualFxFeePence = 0;
+  const actualFxFeePence = convertBalanceFeeToChargeMinorUnits(
+    feeComponents.fxFeeSettlementMinor, settlementCurrency, chargeCurrency, balance.exchange_rate,
+  );
+  const actualTotalFeePence = actualProcessingFeePence + actualFxFeePence;
 
   const { data: tipLedger, error: tipLedgerError } = await admin
     .schema("playtested_studios")
@@ -141,7 +153,7 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
     throw new Error("Tester tip ledger contains invalid processing-fee or platform-fee amounts.");
   }
   const split = calculateProcessingAllowanceReconciliation(
-    actualProcessingFeePence, allowancePence, platformFeePence,
+    actualTotalFeePence, allowancePence, platformFeePence,
   );
   const paymentMethodDetails = isRecord(charge.payment_method_details) ? charge.payment_method_details : {};
   const cardDetails = isRecord(paymentMethodDetails.card) ? paymentMethodDetails.card : {};
@@ -152,6 +164,7 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
     .update({
       stripe_card_country: actualCardCountry,
       processing_fee_actual_pence: actualProcessingFeePence,
+      actual_fx_fee_pence: actualFxFeePence,
       processing_fee_platform_absorbed_pence: split.platformFeeAbsorbedPence,
     })
     .eq("id", tipId);
@@ -213,10 +226,12 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
     if (error) throw error;
   };
 
-  // FX fees are separate Balance Transactions, not part of the charge's fee_details.
-  // Until the FX transaction amount/currency can be reconciled against the charge
-  // and settlement currencies with verified semantics, stop before issuing refunds.
-  if (fxFeeTransactions.length > 0) {
+  // Fail closed for cross-currency refunds, unclassified/mismatched Stripe fee
+  // details, or a shortfall that would consume the £1 minimum retained fee.
+  // The fee audit above still records the exact itemized charges in GBP.
+  if (feeComponents.hasUnknownFeeTypes || !feeComponents.itemizationMatchesBalanceFee ||
+      chargeCurrency !== settlementCurrency || fxFeeTransactions.length > 0 ||
+      !split.canReconcileAutomatically) {
     await recordLeg("tester", "manual_review", null);
     await recordLeg("developer", "manual_review", null);
     await recordLeg("application_fee_offset", "manual_review", null);
