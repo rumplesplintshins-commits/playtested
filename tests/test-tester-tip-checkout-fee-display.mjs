@@ -30,6 +30,6 @@ assert.doesNotMatch(checkout, /line_items\[2\]/,
 assert.match(checkout, /"payment_intent_data\[application_fee_amount\]": String\(tip\.application_fee_amount_pence\)/,
   "the application fee must include the platform fee and processing allowance");
 assert.match(await readFile(new URL("../lib/tester-tips/processing-allowance.ts", import.meta.url), "utf8"),
-  /Math\.ceil\(allowance \/ 10\) \* 10/,
+  /Math\.ceil\(minimumAllowance \/ 10\) \* 10/,
   "the included allowance must be rounded up to whole 10p steps");
 console.log("Tester-tip checkout processing-fee display tests passed.");
