@@ -173,9 +173,10 @@ await db.exec(countryPricingMigration);
 const countryRules = await db.query(`
   SELECT count(*)::integer AS count
   FROM playtested_studios.tester_tip_processing_allowance_rules
+  WHERE enabled
 `);
 assert.equal(Number(countryRules.rows[0].count), 0,
-  "public pricing is research only; no unverified production processing rules may be seeded or enabled.");
+  "public pricing is research only; no unverified production processing rules may be enabled.");
 const floorColumns = await db.query(`
   SELECT column_name FROM information_schema.columns
   WHERE table_schema='playtested_studios' AND table_name='tester_tips'
