@@ -183,6 +183,7 @@ function createHarness() {
   const paymentIntentTips = new Map();
   const stripeRequests = [];
   const feeRecords = [];
+  const feeAuditUpdates = [];
   const disputeRecords = [];
   const webhookSecrets = [];
   let applicationFee = null;
@@ -222,7 +223,7 @@ function createHarness() {
             update(values) {
               return {
                 async eq() {
-                  feeRecords.push({ auditUpdate: structuredClone(values) });
+                  feeAuditUpdates.push(structuredClone(values));
                   return { error: null };
                 },
               };
