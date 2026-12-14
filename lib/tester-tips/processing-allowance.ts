@@ -19,8 +19,8 @@ export function calculateTesterTipProcessingAllowancePence(
   options: { allowSandboxOnlyReference?: boolean } = {},
 ) {
   const verificationReference = rule.verification_reference?.trim() ?? "";
-  const hasAccountVerification = verificationReference.startsWith("ACCOUNT_VERIFIED:") ||
-    verificationReference.startsWith("STRIPE_SUPPORT_CASE:");
+  const hasAccountVerification =
+    /^(ACCOUNT_VERIFIED|STRIPE_SUPPORT_CASE):\\d{4}-\\d{2}-\\d{2}:.+$/.test(verificationReference);
   const hasSandboxOnlyReference = options.allowSandboxOnlyReference === true &&
     verificationReference.startsWith("SANDBOX_ONLY:");
   if (!rule.enabled || (!hasAccountVerification && !hasSandboxOnlyReference)) {
