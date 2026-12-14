@@ -273,6 +273,8 @@ export async function POST(request: Request) {
         application_fee_refund_pence: applicationFeeRefundPence,
         developer_allowance_refund_pence: developerAllowanceRefundPence,
         processing_shortfall_pence: plan.platformShortfallPence,
+        platform_fee_absorbed_pence: plan.platformFeeAbsorbedPence,
+        platform_fee_retained_pence: plan.platformFeeRetainedPence,
         actual_processing_fee_settlement_minor: feeBreakdown.actualProcessingFeeSettlementMinor,
         actual_fx_fee_settlement_minor: feeBreakdown.actualFxFeeSettlementMinor,
         fee_settlement_currency: feeBreakdown.settlementCurrency,
