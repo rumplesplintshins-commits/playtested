@@ -14,7 +14,7 @@ export default function TesterPayoutSetup() {
   const [sandboxTester, setSandboxTester] = useState(false);
   const [sandboxBusy, setSandboxBusy] = useState(false);
   const [sandboxError, setSandboxError] = useState("");
-  const [sandboxStatus, setSandboxStatus] = useState<"checking" | "active" | "pending" | "unavailable">("checking");
+  const [sandboxStatus, setSandboxStatus] = useState<"checking" | "not_connected" | "active" | "pending" | "unavailable">("checking");
   const [sandboxRequirements, setSandboxRequirements] = useState<number | null>(null);
   const payoutCountries = [
     ["AT","Austria"],["BE","Belgium"],["BG","Bulgaria"],["HR","Croatia"],["CY","Cyprus"],
@@ -40,17 +40,19 @@ export default function TesterPayoutSetup() {
       if (checkingSandbox) return;
       checkingSandbox = true;
       try {
+        setSandboxStatus("checking");
         const { data: { session } } = await createClient().auth.getSession();
         if (!session?.access_token) return;
         const response = await fetch("/api/tester-tips/sandbox/status", {
           method: "POST",
-          headers: { "Authorization": "Bearer " + session.access_token },
+          headers: { "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
+          body: JSON.stringify({ country: sandboxPayoutCountry }),
           cache: "no-store",
         });
         const data = await response.json().catch(() => ({}));
         if (!mounted) return;
         if (!response.ok) {
-          setSandboxStatus(response.status === 404 ? "pending" : "unavailable");
+          setSandboxStatus(response.status === 404 ? "not_connected" : "unavailable");
           return;
         }
         setSandboxStatus(data.cardPaymentsActive === true ? "active" : "pending");
@@ -75,7 +77,7 @@ export default function TesterPayoutSetup() {
       window.removeEventListener("pageshow", handleFocus);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, []);
+  }, [sandboxPayoutCountry]);
 
   useEffect(() => {
     let mounted = true;
@@ -251,9 +253,10 @@ export default function TesterPayoutSetup() {
             </button>
           </div>
           <p role="status" className="mt-2 text-xs text-amber-100">
-            {sandboxStatus === "checking" ? "Checking Stripe test account directly..." :
-              sandboxStatus === "active" ? "Stripe confirms card payments are active. Sandbox checkout is ready." :
-              sandboxStatus === "pending" ? "Stripe has not activated card payments yet." :
+            {sandboxStatus === "checking" ? "Checking the selected country\u2019s Stripe test account directly..." :
+              sandboxStatus === "active" ? "Stripe confirms card payments are active for this country. Sandbox checkout is ready." :
+              sandboxStatus === "not_connected" ? "No sandbox account has been created for this country yet. Choose Set up sandbox Stripe account to begin." :
+              sandboxStatus === "pending" ? "Stripe has not activated card payments for this country yet." :
               "Unable to verify the Stripe test account at the moment."}
             {sandboxRequirements !== null && sandboxRequirements > 0 ? " Outstanding Stripe requirements: " + sandboxRequirements + "." : ""}
           </p>
