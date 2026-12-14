@@ -103,6 +103,22 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   // Direct charges/refunds belong to the connected account. Application fees
   // and their refunds belong to the platform account.
   const charge = await stripeV1Get(`charges/${encodeURIComponent(chargeId)}`, connectedAccountId);
+
+  // The issuing country is authoritative only when returned by Stripe on the
+  // connected-account Charge. Never substitute the tester's payout country or
+  // a country selected in the private test UI.
+  const paymentMethodDetails = isRecord(charge.payment_method_details) ? charge.payment_method_details : {};
+  const cardDetails = isRecord(paymentMethodDetails.card) ? paymentMethodDetails.card : {};
+  const cardIssuingCountry = typeof cardDetails.country === "string"
+    ? cardDetails.country.toUpperCase() : "";
+  if (/^[A-Z]{2}$/.test(cardIssuingCountry)) {
+    const { error: countryError } = await admin.rpc("tester_tip_record_card_issuing_country", {
+      p_tip_id: tipId,
+      p_card_issuing_country: cardIssuingCountry,
+    });
+    if (countryError) throw countryError;
+  }
+
   const paymentIntentId = stripeId(charge.payment_intent);
   const balanceTransactionId = stripeId(charge.balance_transaction);
   if (!paymentIntentId || !balanceTransactionId) {
