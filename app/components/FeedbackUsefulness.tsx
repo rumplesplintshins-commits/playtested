@@ -58,7 +58,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const privateSandboxAllowed = testId === "899de923-42bf-4388-89bd-62d85afbed2f" && authenticatedUserId === "64acc8c1-c78d-47b8-b1d7-4fd9ac6e89d9";
   const [privateSandboxMode, setPrivateSandboxMode] = useState(false);
   const [sandboxPayoutCountry, setSandboxPayoutCountry] = useState("GB");
-  const [sandboxCardCountry, setSandboxCardCountry] = useState<"GB" | "US" | "CA" | "FR" | "OTHER">("US");
+  const [sandboxCardCountry, setSandboxCardCountry] = useState<"GB" | "US" | "CA" | "FR" | "OTHER">("GB");
   const [tipQuoteBusy, setTipQuoteBusy] = useState(false);
   const [tipCheckoutBusy, setTipCheckoutBusy] = useState(false);
   const [tipError, setTipError] = useState("");
