@@ -121,6 +121,7 @@ export function calculateUnusedAllowanceReturn(
 }
 
 
+
 export type StripeFeeDetail = {
   amount?: unknown;
   currency?: unknown;
@@ -133,14 +134,13 @@ export type StripeFxBalanceTransaction = {
   currency?: unknown;
   type?: unknown;
   source?: unknown;
-  exchange_rate?: unknown;
 };
 
 /**
- * Split the charge BalanceTransaction's fee into processing and explicitly
- * itemised currency-conversion fees, then add any separately posted FX fee
- * BalanceTransactions. Stripe documents both fee-adjusted exchange rates
- * and separately itemised FX fee debits, so unknown FX shapes fail closed.
+ * Stripe's fee_details descriptions are arbitrary text and do not expose a
+ * structured FX-fee category. Therefore this helper only calculates the
+ * charge's reported balance-transaction fee and flags any possible FX fee
+ * evidence for manual review. It deliberately never estimates an FX amount.
  */
 export function calculateStripeChargeFeeBreakdown(input: {
   balanceFeeMinor: number;
@@ -150,7 +150,12 @@ export function calculateStripeChargeFeeBreakdown(input: {
   feeDetails: StripeFeeDetail[];
   separateFxTransactions: StripeFxBalanceTransaction[];
   chargeId: string;
-}): { processingFeeChargeMinor: number; fxFeeChargeMinor: number; totalFeeChargeMinor: number } {
+}): {
+  processingFeeChargeMinor: number;
+  fxFeeChargeMinor: 0;
+  totalFeeChargeMinor: number;
+  requiresManualReview: boolean;
+} {
   const { balanceFeeMinor, settlementCurrency, chargeCurrency, exchangeRate, feeDetails,
     separateFxTransactions, chargeId } = input;
   if (!Number.isSafeInteger(balanceFeeMinor) || balanceFeeMinor < 0 ||
@@ -159,50 +164,39 @@ export function calculateStripeChargeFeeBreakdown(input: {
     throw new Error("Stripe returned incomplete fee reconciliation data.");
   }
 
-  let embeddedFxSettlementMinor = 0;
+  let possibleEmbeddedFx = false;
   for (const detail of feeDetails) {
     const amount = Number(detail.amount);
     const currency = typeof detail.currency === "string" ? detail.currency.toLowerCase() : "";
-    const description = typeof detail.description === "string" ? detail.description : "";
     if (!Number.isSafeInteger(amount) || amount < 0 || !currency) {
       throw new Error("Stripe returned an invalid fee detail.");
     }
-    if (/currency conversion|\bfx fee\b|foreign exchange/i.test(description)) {
-      if (currency !== settlementCurrency.toLowerCase()) {
-        throw new Error("Stripe FX fee detail currency does not match the charge settlement currency.");
-      }
-      embeddedFxSettlementMinor += amount;
+    if (detail.type !== "stripe_fee" && detail.type !== "application_fee" &&
+        detail.type !== "payment_method_passthrough_fee" && detail.type !== "tax") {
+      throw new Error("Stripe returned an unrecognised fee-detail type.");
+    }
+    const description = typeof detail.description === "string" ? detail.description : "";
+    if (/currency conversion|\\bfx fee\\b|foreign exchange/i.test(description)) {
+      possibleEmbeddedFx = true;
     }
   }
-  if (!Number.isSafeInteger(embeddedFxSettlementMinor) || embeddedFxSettlementMinor > balanceFeeMinor) {
-    throw new Error("Stripe itemised FX fees exceed the charge's total balance-transaction fee.");
-  }
 
-  let separateFxChargeMinor = 0;
+  let possibleSeparateFx = false;
   for (const transaction of separateFxTransactions) {
-    const amount = Number(transaction.amount);
-    const currency = typeof transaction.currency === "string" ? transaction.currency.toLowerCase() : "";
-    const source = typeof transaction.source === "string" ? transaction.source : "";
-    if (transaction.type !== "stripe_fx_fee" || source !== chargeId ||
-        !Number.isSafeInteger(amount) || amount === 0 || !currency) {
+    if (transaction.type !== "stripe_fx_fee" ||
+        (typeof transaction.source === "string" && transaction.source !== chargeId)) {
       throw new Error("Stripe returned an ambiguous standalone FX fee transaction.");
     }
-    separateFxChargeMinor += convertBalanceFeeToChargeMinorUnits(
-      Math.abs(amount), currency, chargeCurrency, transaction.exchange_rate ?? exchangeRate,
-    );
+    possibleSeparateFx = true;
   }
 
-  const processingSettlementMinor = balanceFeeMinor - embeddedFxSettlementMinor;
-  const processingFeeChargeMinor = convertBalanceFeeToChargeMinor(
-    processingSettlementMinor, settlementCurrency, chargeCurrency, exchangeRate,
+  const processingFeeChargeMinor = convertBalanceFeeToChargeMinorUnits(
+    balanceFeeMinor, settlementCurrency, chargeCurrency, exchangeRate,
   );
-  const embeddedFxChargeMinor = convertBalanceFeeToChargeMinor(
-    embeddedFxSettlementMinor, settlementCurrency, chargeCurrency, exchangeRate,
-  );
-  const fxFeeChargeMinor = embeddedFxChargeMinor + separateFxChargeMinor;
-  const totalFeeChargeMinor = processingFeeChargeMinor + fxFeeChargeMinor;
-  if (![processingFeeChargeMinor, fxFeeChargeMinor, totalFeeChargeMinor].every(Number.isSafeInteger)) {
-    throw new Error("Stripe fee reconciliation exceeded the supported amount range.");
-  }
-  return { processingFeeChargeMinor, fxFeeChargeMinor, totalFeeChargeMinor };
+  return {
+    processingFeeChargeMinor,
+    fxFeeChargeMinor: 0,
+    totalFeeChargeMinor: processingFeeChargeMinor,
+    requiresManualReview: possibleEmbeddedFx || possibleSeparateFx,
+  };
 }
