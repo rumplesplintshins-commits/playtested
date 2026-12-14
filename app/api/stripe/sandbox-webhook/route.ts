@@ -196,7 +196,9 @@ export async function POST(request: Request) {
               `playtested-sandbox-tester-fee-${ledger.id}`,
             );
             applicationFeeRefundId = asString(feeRefund.id);
-            if (!applicationFeeRefundId) throw new Error("Stripe did not return the tester reimbursement refund ID.");
+            if (!applicationFeeRefundId || asInteger(feeRefund.amount) !== applicationFeeRefundPence) {
+              throw new Error("Stripe did not confirm the exact tester reimbursement amount.");
+            }
             testerStatus = asString(feeRefund.status) === "pending" ? "pending" : "succeeded";
             const { error: saveTesterRefundError } = await table.update({
               stripe_application_fee_id: applicationFeeId,
@@ -229,7 +231,9 @@ export async function POST(request: Request) {
               accountId,
             );
             developerRefundId = asString(developerRefund.id);
-            if (!developerRefundId) throw new Error("Stripe did not return the unused-allowance refund ID.");
+            if (!developerRefundId || asInteger(developerRefund.amount) !== developerAllowanceRefundPence) {
+              throw new Error("Stripe did not confirm the exact developer allowance refund amount.");
+            }
             developerStatus = asString(developerRefund.status) === "pending" ? "pending" : "succeeded";
             const { error: saveDeveloperRefundError } = await table.update({
               stripe_developer_refund_id: developerRefundId,
