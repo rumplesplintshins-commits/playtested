@@ -30,7 +30,13 @@ export default function TesterPayoutSetup() {
   // sandbox controls there; the server endpoint independently enforces the
   // designated tester ID and validates the signed-in Supabase token.
   useEffect(() => {
-    setSandboxTester(true);
+    let mounted = true;
+    void createClient().auth.getUser().then(({ data }) => {
+      if (mounted) setSandboxTester(data.user?.id === "a4c98044-61ea-4999-a3cf-1d029a05bb32");
+    }).catch(() => {
+      if (mounted) setSandboxTester(false);
+    });
+    return () => { mounted = false; };
   }, []);
 
   useEffect(() => {
