@@ -407,6 +407,15 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 <p className="mt-1 text-xs leading-5 text-zinc-500">
                   Used to estimate the fee before payment. Stripe confirms the actual card country from the completed transaction.
                 </p>
+                <p className="mt-1 text-xs leading-5 text-amber-100">
+                  Matching Stripe test card: <span className="font-mono font-semibold">
+                    {sandboxCardCountry === "GB" ? "4000 0082 6000 0000" :
+                     sandboxCardCountry === "US" ? "4242 4242 4242 4242" :
+                     sandboxCardCountry === "CA" ? "4000 0012 4000 0000" :
+                     sandboxCardCountry === "FR" ? "4000 0025 0000 0003" :
+                     "Use a Stripe test card for the issuing country"}
+                  </span>
+                </p>
               </div>
             )}
             <p className="mt-5 text-xs font-semibold text-zinc-300">Choose a tip amount</p>
