@@ -103,8 +103,8 @@ export async function POST(request: Request) {
       "configuration.merchant", "requirements", "identity",
     ]);
     const cardPaymentsStatus = stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status;
-    const stripePayoutsStatus = stripeAccount.configuration?.merchant?.capabilities?.stripe_balance?.payouts?.status;
-    if (cardPaymentsStatus !== "active" || stripePayoutsStatus !== "active") {
+    // Merchant direct-charge readiness is verified via card_payments.
+    if (cardPaymentsStatus !== "active") {
       if (testerTipNotificationsEnabled()) {
         const { error: notificationError } = await admin.rpc("notify_tester_tip_standard_account_required", {
           p_test_id: test.id,
@@ -115,7 +115,7 @@ export async function POST(request: Request) {
         await sendTesterPayoutSetupEmail({ admin, testerId: test.tester_id, testId: test.id, gameTitle: campaign.title, hasLegacyAccount: false });
       }
       return reply(409, {
-        error: "This tester's Stripe account is not ready to accept payments and payouts yet. They have been notified to complete setup.",
+        error: "This tester's Stripe merchant account is not yet authorised to accept direct card payments. They have been notified to complete setup.",
         code: "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED",
       });
     }
