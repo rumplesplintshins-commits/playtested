@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/tester-tips/server";
 import { stripeSandboxV1Post, stripeSandboxV2Get } from "@/lib/tester-tips/sandbox";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
-import { getCardOriginPricingGroup, type CardCountryEstimate } from "@/lib/tester-tips/card-origin";
+import { getTesterTipCardOriginPricingGroup, type TesterTipTesterTipCardCountryEstimate } from "@/lib/tester-tips/card-origin";
 import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "@/lib/tester-tips/sandbox-auth";
 const DEVELOPER_ID = "64acc8c1-c78d-47b8-b1d7-4fd9ac6e89d9"; // Preview Development developer identity
 const TESTER_ID = "a4c98044-61ea-4999-a3cf-1d029a05bb32"; // Preview Development tester identity
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   if (user.id !== DEVELOPER_ID) return reply(403, { error: "Private sandbox checkout is restricted to your developer account." }, origin);
   let amount = 0;
   let quoteOnly = false;
-  let cardCountry: CardCountryEstimate = "GB";
+  let cardCountry: TesterTipCardCountryEstimate = "GB";
   let payoutCountry = "";
   try {
     const body = await request.json();
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
       if (!["GB","US","CA","FR","OTHER"].includes(body.cardCountry)) {
         return reply(400, { error: "Choose a supported card issuing country." }, origin);
       }
-      cardCountry = body.cardCountry as CardCountryEstimate;
+      cardCountry = body.cardCountry as TesterTipCardCountryEstimate;
     }
   } catch { return reply(400, { error: "Invalid request." }, origin); }
   if (!Number.isSafeInteger(amount) || amount < 300 || amount > 3000) return reply(400, { error: "Choose a tip between £3 and £30." }, origin);
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
     if (rulesError || !Array.isArray(rules) || rules.length === 0) return reply(503, { error: "The platform fee rules are not available." }, origin);
     const platformFee = calculateTesterTipFeePence(amount, rules as TesterTipFeeRule[], testerTipCountrySurchargePence(account.payout_country));
     if (platformFee < 100) return reply(503, { error: "The Playtested fee must be at least £1.00 before processing costs. No checkout was created." }, origin);
-    const cardOrigin = getCardOriginPricingGroup(account.payout_country, cardCountry);
+    const cardOrigin = getTesterTipCardOriginPricingGroup(account.payout_country, cardCountry);
     const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
       p_payout_country: account.payout_country, p_charge_currency: "gbp", p_card_origin: cardOrigin,
     });
@@ -102,9 +102,12 @@ export async function POST(request: Request) {
     // Use a pricing rule only for this exact tester payout country, currency
     // and card-origin band. Without one, use zero-allowance fee discovery.
     const feeDiscoveryMode = !hasSandboxAllowance;
+    const allowanceCalculationRule = hasSandboxOnlyEstimate
+      ? { ...allowanceRule, enabled: true }
+      : allowanceRule;
     const allowance = feeDiscoveryMode
       ? 0
-      : calculateTesterTipProcessingAllowancePence(amount, platformFee, allowanceRule);
+      : calculateTesterTipProcessingAllowancePence(amount, platformFee, allowanceCalculationRule);
     // Match the live flow: collect the processing allowance inside the
     // application fee, then the Stripe webhook reimburses the tester from that
     // fee using the actual BalanceTransaction fee. Any unused allowance is
