@@ -52,7 +52,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [tipOpen, setTipOpen] = useState(false);
   const [tipAmount, setTipAmount] = useState("10.00");
   const [customTipSelected, setCustomTipSelected] = useState(false);
-  const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;processingFeePolicy?:string;feeVerificationPending?:boolean}|null>(null);
+  const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;processingFeePolicy?:string;feeVerificationPending?:boolean;feeDiscoveryMode?:boolean}|null>(null);
   const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
   const privateSandboxAllowed = testId === "c34faacc-5877-4ec6-93b4-b0ff67b62e80" && authenticatedUserId === "1281af8d-0681-4f06-8cfa-9b045b39e883";
   const [privateSandboxMode, setPrivateSandboxMode] = useState(false);
@@ -132,6 +132,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
           processingFeeAllowancePence: breakdown.processingFeeAllowancePence,
           totalAmountPence: breakdown.totalAmountPence,
           feeVerificationPending: data.feeVerificationPending === true,
+          feeDiscoveryMode: data.feeDiscoveryMode === true,
         });
       } else {
         const response = await fetch("/api/tester-tips/quote?tipAmountPence=" + pence + "&testId=" + encodeURIComponent(testId), { cache: "no-store" });
@@ -412,17 +413,17 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
               <div className="mt-4 space-y-2 rounded-lg border border-white/10 bg-[#090b0a] p-4 text-sm">
                 <div className="flex justify-between gap-3 text-zinc-300"><span>Tester receives</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.tipAmountPence)}</span></div>
                 <div className="flex justify-between gap-3 text-zinc-400"><span>Playtested fee</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.platformFeePence)}</span></div>
-                <div className="flex justify-between gap-3 text-zinc-400"><span>Estimated Stripe processing fee</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
+                <div className="flex justify-between gap-3 text-zinc-400"><span>Estimated Stripe processing fee</span><span className="shrink-0 tabular-nums">{privateSandboxMode && tipQuote.feeDiscoveryMode ? "Not included in discovery test" : tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
                 <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatGbp(tipQuote.totalAmountPence)}</span></div>
-                {privateSandboxMode ? <p className="border-t border-white/10 pt-2 text-xs leading-5 text-amber-200">{tipQuote.feeVerificationPending ? "Stripe processing rates are still awaiting verification. This is a quote preview only. Payment is disabled until the fee allowance is confirmed." : "Sandbox estimate only. Stripe's final processing charge may differ."}</p> : <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">This is an estimate based on the verified pricing rule for this tester&apos;s payout route, not the final Stripe fee. The actual processing cost is reimbursed to the tester. Any unused allowance is returned to you. The tester receives the full tip.</p>}
+                {privateSandboxMode ? <p className="border-t border-white/10 pt-2 text-xs leading-5 text-amber-200">{tipQuote.feeDiscoveryMode ? "Fee-discovery test only: no processing allowance is added. Stripe's actual test-mode fee will be recorded against the sandbox account for review. This does not prove the final reimbursement flow, and no live payment can be taken." : "Sandbox estimate only. Stripe's final processing charge may differ."}</p> : <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">This is an estimate based on the verified pricing rule for this tester&apos;s payout route, not the final Stripe fee. The actual processing cost is reimbursed to the tester. Any unused allowance is returned to you. The tester receives the full tip.</p>}
               </div>
             )}
             {tipError && <p role="alert" className="mt-3 text-xs text-red-300">{tipError}</p>}
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button type="button" onClick={() => setTipOpen(false)} disabled={tipCheckoutBusy} className="rounded-lg border border-white/15 px-4 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-white/5 disabled:opacity-50">Cancel</button>
-              <button type="button" onClick={() => void startTipCheckout()} disabled={!tipQuote || (privateSandboxMode && Boolean(tipQuote.feeVerificationPending)) || tipCheckoutBusy}
+              <button type="button" onClick={() => void startTipCheckout()} disabled={!tipQuote || (privateSandboxMode && Boolean(tipQuote.feeVerificationPending) && tipQuote.feeDiscoveryMode !== true) || tipCheckoutBusy}
                 className="rounded-lg bg-[#77f29b] px-4 py-2.5 text-sm font-bold text-[#071009] hover:bg-[#8af6a8] disabled:cursor-not-allowed disabled:opacity-40">
-                {tipCheckoutBusy ? "Opening checkout..." : "Continue to secure checkout"}
+                {tipCheckoutBusy ? "Opening checkout..." : privateSandboxMode && tipQuote?.feeDiscoveryMode ? "Run sandbox fee-discovery test" : "Continue to secure checkout"}
               </button>
             </div>
           </section>
