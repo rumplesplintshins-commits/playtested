@@ -1,9 +1,16 @@
 import { createClient } from "@supabase/supabase-js";
 
-export const SANDBOX_ALLOWED_ORIGIN = "https://playtested.co.uk";
+export const SANDBOX_ALLOWED_ORIGINS = [
+  "https://playtested.co.uk",
+  "https://playtested-preview.onrender.com",
+] as const;
+
+export function isSandboxAllowedOrigin(origin: string | null): boolean {
+  return origin !== null && (SANDBOX_ALLOWED_ORIGINS as readonly string[]).includes(origin);
+}
 
 export function sandboxCorsHeaders(origin: string | null): Record<string, string> {
-  if (origin !== SANDBOX_ALLOWED_ORIGIN) return { "Vary": "Origin", "Cache-Control": "private, no-store" };
+  if (!isSandboxAllowedOrigin(origin)) return { "Vary": "Origin", "Cache-Control": "private, no-store" };
   return {
     "Access-Control-Allow-Origin": SANDBOX_ALLOWED_ORIGIN,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -16,7 +23,7 @@ export function sandboxCorsHeaders(origin: string | null): Record<string, string
 
 export function sandboxOptions(request: Request) {
   const origin = request.headers.get("origin");
-  if (origin !== SANDBOX_ALLOWED_ORIGIN) {
+  if (!isSandboxAllowedOrigin(origin)) {
     return new Response(null, { status: 403, headers: sandboxCorsHeaders(origin) });
   }
   return new Response(null, { status: 204, headers: sandboxCorsHeaders(origin) });
@@ -24,7 +31,7 @@ export function sandboxOptions(request: Request) {
 
 export async function authenticateSandboxRequest(request: Request) {
   const origin = request.headers.get("origin");
-  if (origin !== SANDBOX_ALLOWED_ORIGIN) return { user: null, error: "Request origin could not be verified." };
+  if (!isSandboxAllowedOrigin(origin)) return { user: null, error: "Request origin could not be verified." };
   const authorization = request.headers.get("authorization") ?? "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
   if (!token) return { user: null, error: "Please sign in first." };
