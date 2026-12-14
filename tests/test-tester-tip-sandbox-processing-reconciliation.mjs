@@ -85,7 +85,7 @@ assert.throws(() => extract({
 
 // With a 78p developer-funded allowance, the real observed 69p fee is
 // reimbursed in full and the unused 9p goes back to the developer. Playtested
-// retains its full £1.50 fee.
+// retains its full £1.00 fee.
 assert.deepEqual(reconcile(69, 78, 100), {
   applicationFeeRefundPence: 78,
   developerAllowanceRefundPence: 9,
@@ -95,7 +95,7 @@ assert.deepEqual(reconcile(69, 78, 100), {
   canReconcileAutomatically: true,
 });
 assert.deepEqual(reconcile(90, 78, 100), {
-  applicationFeeRefundPence: 90,
+  applicationFeeRefundPence: 0,
   developerAllowanceRefundPence: 0,
   platformShortfallPence: 12,
   platformFeeAbsorbedPence: 0,
@@ -103,7 +103,7 @@ assert.deepEqual(reconcile(90, 78, 100), {
   canReconcileAutomatically: false,
 });
 assert.deepEqual(reconcile(120, 70, 100), {
-  applicationFeeRefundPence: 120,
+  applicationFeeRefundPence: 0,
   developerAllowanceRefundPence: 0,
   platformShortfallPence: 50,
   platformFeeAbsorbedPence: 0,
