@@ -40,8 +40,9 @@ export async function POST(request: Request) {
     const stripeAccount = await stripeSandboxV2Get("core/accounts/" + encodeURIComponent(account.stripe_account_id));
     const merchant = (stripeAccount.configuration as Record<string, any> | undefined)?.merchant;
     const cardStatus = merchant?.capabilities?.card_payments?.status;
-    const payoutStatus = merchant?.capabilities?.stripe_balance?.payouts?.status;
-    if (cardStatus !== "active" || payoutStatus !== "active") return reply(409, { error: "The sandbox connected account is not yet ready for payments and payouts." }, origin);
+    // This is a Merchant account taking direct charges; card_payments is
+    // the v2 capability required before a sandbox Checkout can be created.
+    if (cardStatus !== "active") return reply(409, { error: "The sandbox merchant account is not yet authorised for direct card payments." }, origin);
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError || !Array.isArray(rules) || rules.length === 0) return reply(503, { error: "The platform fee rules are not available." }, origin);
     const platformFee = calculateTesterTipFeePence(amount, rules as TesterTipFeeRule[], testerTipCountrySurchargePence(account.payout_country));
