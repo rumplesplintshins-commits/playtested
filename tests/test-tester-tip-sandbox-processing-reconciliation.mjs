@@ -94,6 +94,26 @@ assert.deepEqual(reconcile(69, 78, 100), {
   platformFeeRetainedPence: 100,
   canReconcileAutomatically: true,
 });
+
+// The UK domestic £10 quote now rounds its 53p premium-card estimate to 60p.
+// Whether the actual card fee is 53p or 37p, the tester is reimbursed for the
+// allowance, the excess is returned to the developer, and Playtested retains £1.
+assert.deepEqual(reconcile(53, 60, 100), {
+  applicationFeeRefundPence: 60,
+  developerAllowanceRefundPence: 7,
+  platformShortfallPence: 0,
+  platformFeeAbsorbedPence: 0,
+  platformFeeRetainedPence: 100,
+  canReconcileAutomatically: true,
+});
+assert.deepEqual(reconcile(37, 60, 100), {
+  applicationFeeRefundPence: 60,
+  developerAllowanceRefundPence: 23,
+  platformShortfallPence: 0,
+  platformFeeAbsorbedPence: 0,
+  platformFeeRetainedPence: 100,
+  canReconcileAutomatically: true,
+});
 assert.deepEqual(reconcile(90, 78, 100), {
   applicationFeeRefundPence: 0,
   developerAllowanceRefundPence: 0,
