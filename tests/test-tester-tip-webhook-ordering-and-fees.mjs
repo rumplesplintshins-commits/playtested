@@ -749,20 +749,22 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   await h.db.close();
 }
 
-// A separately itemized FX fee is included in the tester-account reimbursement.
+// A fee description suggesting FX is not a structured Stripe FX category.
+// Hold all reimbursement legs for manual review rather than guessing.
 {
   const h = createHarness();
   await h.init();
-  const f = feeFixture({ settlementCurrency: "gbp", fee: 87, exchangeRate: null });
-  f.balance.fee = 100;
-  f.balance.fee_details.push({ type: "currency_conversion_fee", amount: 13, currency: "gbp" });
+  const f = feeFixture({ settlementCurrency: "gbp", fee: 100, exchangeRate: null });
+  f.balance.fee_details.push({
+    type: "stripe_fee", amount: 13, currency: "gbp", description: "Currency conversion fee",
+  });
   assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000095")).status, 200);
-  assert.equal(h.stripeRequests.length, 3);
-  assert.equal(h.stripeRequests[0].values.amount, "100");
-  assert.equal(h.stripeRequests[1].values.amount, "50");
-  assert.equal(h.stripeRequests[2].values.amount, "50");
-  assert.equal(h.feeRecords[0].p_leg, "tester",
-    "the authoritative BalanceTransaction.fee total includes the full assessed Stripe fee");
+  assert.equal(h.stripeRequests.length, 0, "no refund is issued from an unverified FX description");
+  assert.deepEqual(h.feeRecords.map(row => [row.p_leg,row.p_status]), [
+    ["tester","manual_review"],
+    ["developer","manual_review"],
+    ["application_fee_offset","manual_review"],
+  ]);
   await h.db.close();
 }
 
