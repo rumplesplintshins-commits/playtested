@@ -40,7 +40,7 @@ const ukAllowance = calculateAllowance(1000, 100, verifiedUkRule);
 assert.equal(ukAllowance, 59,
   "the processing allowance must gross up for the percentage fee on its own Checkout line");
 const ukFullCheckoutAmount = 1000 + 100 + ukAllowance;
-assert.equal(ukFullCheckoutAmount, 1209);
+assert.equal(ukFullCheckoutAmount, 1157);
 assert.ok(ukAllowance >= Math.ceil(ukFullCheckoutAmount * 315 / 10000) + 20,
   "the allowance must cover Stripe's percentage and fixed fee on the full amount charged");
 
