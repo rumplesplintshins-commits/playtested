@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/tester-tips/server";
 import { stripeSandboxV1Post, stripeSandboxV2Get } from "@/lib/tester-tips/sandbox";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
+import { getCardOriginPricingGroup, type CardCountryEstimate } from "@/lib/tester-tips/card-origin";
 import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "@/lib/tester-tips/sandbox-auth";
 const DEVELOPER_ID = "64acc8c1-c78d-47b8-b1d7-4fd9ac6e89d9"; // Preview Development developer identity
 const TESTER_ID = "a4c98044-61ea-4999-a3cf-1d029a05bb32"; // Preview Development tester identity
@@ -17,7 +18,18 @@ export async function POST(request: Request) {
   if (user.id !== DEVELOPER_ID) return reply(403, { error: "Private sandbox checkout is restricted to your developer account." }, origin);
   let amount = 0;
   let quoteOnly = false;
-  try { const body = await request.json(); amount = Number(body?.tipAmountPence); quoteOnly = body?.quoteOnly === true; } catch { return reply(400, { error: "Invalid request." }, origin); }
+  let cardCountry: CardCountryEstimate = "GB";
+  try {
+    const body = await request.json();
+    amount = Number(body?.tipAmountPence);
+    quoteOnly = body?.quoteOnly === true;
+    if (body?.cardCountry !== undefined) {
+      if (!["GB","US","CA","FR","OTHER"].includes(body.cardCountry)) {
+        return reply(400, { error: "Choose a supported card issuing country." }, origin);
+      }
+      cardCountry = body.cardCountry as CardCountryEstimate;
+    }
+  } catch { return reply(400, { error: "Invalid request." }, origin); }
   if (!Number.isSafeInteger(amount) || amount < 300 || amount > 3000) return reply(400, { error: "Choose a tip between £3 and £30." }, origin);
   try {
     const admin = createAdminClient();
@@ -46,8 +58,9 @@ export async function POST(request: Request) {
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError || !Array.isArray(rules) || rules.length === 0) return reply(503, { error: "The platform fee rules are not available." }, origin);
     const platformFee = calculateTesterTipFeePence(amount, rules as TesterTipFeeRule[], testerTipCountrySurchargePence(account.payout_country));
+    const cardOrigin = getCardOriginPricingGroup(account.payout_country, cardCountry);
     const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
-      p_payout_country: account.payout_country, p_charge_currency: "gbp", p_card_origin: "unknown",
+      p_payout_country: account.payout_country, p_charge_currency: "gbp", p_card_origin: cardOrigin,
     });
     if (allowanceError) throw allowanceError;
     const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
@@ -55,24 +68,24 @@ export async function POST(request: Request) {
       typeof allowanceRule.verification_reference === "string" &&
       Boolean(allowanceRule.verification_reference.trim());
 
-    // The private sandbox can run one deliberately unpriced discovery charge.
-    // It adds no guessed allowance, never uses a live Stripe key, and captures
-    // Stripe's actual test-mode balance fee for review. Production checkout
-    // remains fail-closed when a verified allowance is absent.
+    // Sandbox quotes use the verified published UK Stripe pricing band selected
+    // for the test card. The actual Stripe Charge country and BalanceTransaction
+    // fee are recorded after payment and remain authoritative.
     const feeDiscoveryMode = !hasVerifiedAllowance;
     const allowance = feeDiscoveryMode
       ? 0
       : calculateTesterTipProcessingAllowancePence(amount, platformFee, allowanceRule);
-    // Stripe is configured as the fees_collector for this connected account.
-    // Keep only Playtested's own fee as the application fee. Any processing
-    // allowance stays in the connected account balance to offset Stripe's
-    // processing deduction, so the tester can still receive the full tip.
-    const applicationFee = platformFee;
-    const total = amount + platformFee + allowance;
+    // Match the live flow: collect the processing allowance inside the
+    // application fee, then the Stripe webhook reimburses the tester from that
+    // fee using the actual BalanceTransaction fee. Any unused allowance is
+    // returned to the developer and offset against the application fee.
+    const applicationFee = platformFee + allowance;
+    const total = amount + applicationFee;
 
     if (quoteOnly) {
       return reply(200, { sandbox: true, feeVerificationPending: feeDiscoveryMode,
-        feeDiscoveryMode, breakdown: {
+        feeDiscoveryMode, cardCountryEstimate: cardCountry, cardOriginPricingGroup: cardOrigin,
+        breakdown: {
           tipAmountPence: amount, platformFeePence: platformFee,
           processingFeeAllowancePence: allowance, totalAmountPence: total,
         } }, origin);
@@ -114,6 +127,8 @@ export async function POST(request: Request) {
       "metadata[tester_tip_sandbox_id]": String(ledger.id),
       "metadata[fee_discovery_mode]": feeDiscoveryMode ? "true" : "false",
       "metadata[environment]": "sandbox",
+      "metadata[card_country_estimate]": cardCountry,
+      "metadata[card_origin_pricing_group]": cardOrigin,
       "success_url": successUrl, "cancel_url": cancelUrl,
     };
     if (allowance > 0) {
@@ -128,6 +143,7 @@ export async function POST(request: Request) {
       .update({ stripe_checkout_session_id: session.id, status: "checkout_created", updated_at: new Date().toISOString() }).eq("id", ledger.id);
     if (updateError) throw updateError;
     return reply(200, { url: session.url, sandbox: true, feeDiscoveryMode,
+      cardCountryEstimate: cardCountry, cardOriginPricingGroup: cardOrigin,
       breakdown: { tipAmountPence: amount, platformFeePence: platformFee,
         processingFeeAllowancePence: allowance, totalAmountPence: total } }, origin);
   } catch (cause) {
