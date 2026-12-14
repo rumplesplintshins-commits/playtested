@@ -63,7 +63,11 @@ export async function POST(request: Request) {
     const allowance = feeDiscoveryMode
       ? 0
       : calculateTesterTipProcessingAllowancePence(amount, platformFee, allowanceRule);
-    const applicationFee = platformFee + allowance;
+    // Stripe is configured as the fees_collector for this connected account.
+    // Keep only Playtested's own fee as the application fee. Any processing
+    // allowance stays in the connected account balance to offset Stripe's
+    // processing deduction, so the tester can still receive the full tip.
+    const applicationFee = platformFee;
     const total = amount + applicationFee;
 
     if (quoteOnly) {
