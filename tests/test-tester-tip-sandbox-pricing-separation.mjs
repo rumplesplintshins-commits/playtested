@@ -80,8 +80,9 @@ try {
     "live processing allowances must accept only account-verified or Stripe support evidence");
   assert.ok(liveAllowance.includes("\\d{4}-\\d{2}-\\d{2}"),
     "live verification references must include a date");
-  assert.ok(liveAllowance.includes("if (!rule.enabled || (!hasAccountVerification && !hasSandboxOnlyReference))"),
-    "public list-price URLs must not authorize live checkout");
+  assert.ok(liveAllowance.includes("(!rule.enabled && !hasSandboxOnlyReference)") &&
+    liveAllowance.includes("(!hasAccountVerification && !hasSandboxOnlyReference)"),
+    "public list-price URLs must not authorize live checkout; disabled sandbox-only rates require explicit sandbox opt-in");
   assert.match(verificationGuardMigration, /ACCOUNT_VERIFIED\|STRIPE_SUPPORT_CASE/);
   assert.match(sandboxCheckout, /verificationReference\.startsWith\("SANDBOX_ONLY:"\)/,
     "only the private sandbox may use public list-price estimates");
