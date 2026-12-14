@@ -65,6 +65,32 @@ assert.ok(calculateAllowance(1000, 100, ukDomesticPremiumCeiling) >
   calculateAllowance(1000, 100, ukDomesticStandard),
   "the premium-card ceiling must safely over-reserve relative to the standard UK rate");
 
+// The developer sees a single all-in fee. The embedded allowance scales with
+// the reward, is rounded up to 10p, and is refunded when Stripe's actual cost
+// is lower. The retained Playtested amount remains £1.00 per successful tip.
+const ukDomesticSchedule = [300, 500, 1000, 1500, 2000, 2500, 3000].map(tip => {
+  const allowance = calculateAllowance(tip, 100, ukDomesticPremiumCeiling);
+  return {
+    tip,
+    allowance,
+    allInFee: 100 + allowance,
+    checkoutTotal: tip + 100 + allowance,
+  };
+});
+assert.deepEqual(ukDomesticSchedule, [
+  { tip:300, allowance:40, allInFee:140, checkoutTotal:440 },
+  { tip:500, allowance:40, allInFee:140, checkoutTotal:640 },
+  { tip:1000, allowance:60, allInFee:160, checkoutTotal:1160 },
+  { tip:1500, allowance:70, allInFee:170, checkoutTotal:1670 },
+  { tip:2000, allowance:90, allInFee:190, checkoutTotal:2190 },
+  { tip:2500, allowance:100, allInFee:200, checkoutTotal:2700 },
+  { tip:3000, allowance:110, allInFee:210, checkoutTotal:3210 },
+]);
+assert.ok(ukDomesticSchedule.every(row => row.allowance % 10 === 0),
+  "every customer-facing allowance must be in 10p increments");
+assert.ok(ukDomesticSchedule.every(row => row.allInFee - row.allowance === 100),
+  "the estimated fee component must be additional to a £1 retained Playtested amount");
+
 const fxRule = {
   ...verifiedUkRule,
   processing_rate_bps: 315, processing_fixed_pence: 20,
