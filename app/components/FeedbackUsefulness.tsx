@@ -51,6 +51,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [notice, setNotice] = useState("");
   const [tipOpen, setTipOpen] = useState(false);
   const [tipAmount, setTipAmount] = useState("10.00");
+  const [cardCountryEstimate, setCardCountryEstimate] = useState("GB");
   const [customTipSelected, setCustomTipSelected] = useState(false);
   const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;processingFeePolicy?:string;feeVerificationPending?:boolean;feeDiscoveryMode?:boolean}|null>(null);
   const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
@@ -137,7 +138,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
           feeDiscoveryMode: data.feeDiscoveryMode === true,
         });
       } else {
-        const response = await fetch("/api/tester-tips/quote?tipAmountPence=" + pence + "&testId=" + encodeURIComponent(testId), { cache: "no-store" });
+        const response = await fetch("/api/tester-tips/quote?tipAmountPence=" + pence + "&testId=" + encodeURIComponent(testId) + "&cardCountry=" + encodeURIComponent(cardCountryEstimate), { cache: "no-store" });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "Unable to calculate the fee.");
         setTipQuote(data);
@@ -165,7 +166,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
       } else {
         response = await fetch("/api/tester-tips/checkout", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ testId, tipAmountPence: amountPence, returnUrl: window.location.pathname + window.location.search + window.location.hash }),
+          body: JSON.stringify({ testId, tipAmountPence: amountPence, cardCountryEstimate, returnUrl: window.location.pathname + window.location.search + window.location.hash }),
         });
       }
       const data = await response.json().catch(() => ({}));
@@ -471,6 +472,27 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                   </span>
                 </p>
                 </div>
+              </div>
+            )}
+            {!privateSandboxMode && (
+              <div className="mt-4">
+                <label htmlFor={"tip-card-country-" + testId} className="block text-xs font-semibold text-zinc-300">
+                  Country where your payment card was issued
+                </label>
+                <select
+                  id={"tip-card-country-" + testId}
+                  value={cardCountryEstimate}
+                  onChange={(event) => { setCardCountryEstimate(event.target.value); setTipQuote(null); setTipError(""); }}
+                  disabled={tipCheckoutBusy}
+                  className="mt-2 h-11 w-full rounded-lg border border-white/15 bg-[#090b0a] px-3 text-sm text-white outline-none focus:border-[#77f29b] disabled:opacity-50"
+                >
+                  <option value="GB">United Kingdom</option>
+                  <option value="FR">European Economic Area</option>
+                  <option value="US">United States</option>
+                  <option value="CA">Canada</option>
+                  <option value="OTHER">Other country</option>
+                </select>
+                <p className="mt-1 text-xs leading-5 text-zinc-500">This estimates the card fee only. Stripe confirms the actual card country after payment.</p>
               </div>
             )}
             <p className="mt-5 text-xs font-semibold text-zinc-300">Choose a tip amount</p>
