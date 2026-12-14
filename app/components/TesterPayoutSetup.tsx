@@ -24,12 +24,11 @@ export default function TesterPayoutSetup() {
     ["CH","Switzerland"],["GB","United Kingdom"],["US","United States"],["CA","Canada"],
   ];
 
+  // This component is deployed on the isolated preview branch. Show the
+  // sandbox controls there; the server endpoint independently enforces the
+  // designated tester ID and validates the signed-in Supabase token.
   useEffect(() => {
-    let mounted = true;
-    void createClient().auth.getUser().then(({data}) => {
-      if (mounted && data.user?.id === "b229421a-2d31-455d-82c5-ab96cc72f2e9") setSandboxTester(true);
-    });
-    return () => { mounted = false; };
+    setSandboxTester(true);
   }, []);
 
   useEffect(() => {
