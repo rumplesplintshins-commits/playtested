@@ -37,7 +37,7 @@ const verifiedUkRule = {
   enabled: true, verification_reference: "Stripe GB online international card pricing",
 };
 const ukAllowance = calculateAllowance(1000, 100, verifiedUkRule);
-assert.equal(ukAllowance, 59,
+assert.equal(ukAllowance, 57,
   "the processing allowance must gross up for the percentage fee on its own Checkout line");
 const ukFullCheckoutAmount = 1000 + 100 + ukAllowance;
 assert.equal(ukFullCheckoutAmount, 1157);
