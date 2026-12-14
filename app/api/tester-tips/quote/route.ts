@@ -3,6 +3,11 @@ import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV2Get } from "@/lib/tester-tips/server";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence } from "@/lib/tester-tips/fees";
 import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
+import {
+  getTesterTipCardOriginPricingGroup,
+  TESTER_TIP_CARD_COUNTRY_ESTIMATES,
+  type TesterTipCardCountryEstimate,
+} from "@/lib/tester-tips/card-origin";
 import { sendTesterPayoutSetupEmail } from "@/lib/tester-tips/payout-setup-email.mjs";
 import { testerTipNotificationsEnabled } from "@/lib/tester-tips/notifications-enabled.mjs";
 
@@ -14,11 +19,15 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const amount = params.get("tipAmountPence") ?? "";
   const testId = params.get("testId") ?? "";
+  const cardCountry = params.get("cardCountry")?.trim().toUpperCase() ?? "";
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(testId)) return NextResponse.json({ error: "Invalid feedback reference." }, { status: 400 });
   if (!/^\d+$/.test(amount)) return NextResponse.json({ error: "Enter a valid tip amount." }, { status: 400 });
   const tipAmountPence = Number(amount);
   if (!Number.isSafeInteger(tipAmountPence) || tipAmountPence < 300 || tipAmountPence > 3000) {
     return NextResponse.json({ error: "Choose a tip between £3 and £30." }, { status: 400 });
+  }
+  if (!TESTER_TIP_CARD_COUNTRY_ESTIMATES.includes(cardCountry as TesterTipCardCountryEstimate)) {
+    return NextResponse.json({ error: "Choose the country where your payment card was issued." }, { status: 400 });
   }
   try {
     const admin = createAdminClient();
@@ -107,11 +116,14 @@ export async function GET(request: Request) {
     const country = typeof stripeAccount.identity?.country === "string" ? stripeAccount.identity.country.toUpperCase() : "";
     if (!country) throw new Error("The tester payout country could not be confirmed.");
     const countrySurchargePence = testerTipCountrySurchargePence(country);
+    const cardOriginPricing = getTesterTipCardOriginPricingGroup(
+      country, cardCountry as TesterTipCardCountryEstimate,
+    );
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError) throw rulesError;
     const platformFeePence = calculateTesterTipFeePence(tipAmountPence, rules ?? [], countrySurchargePence);
     const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
-      p_payout_country: country, p_charge_currency: "gbp", p_card_origin: "unknown",
+      p_payout_country: country, p_charge_currency: "gbp", p_card_origin: cardOriginPricing,
     });
     if (allowanceError) throw allowanceError;
     const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
@@ -135,7 +147,8 @@ export async function GET(request: Request) {
       countrySurchargePence,
       payoutCountry: country,
       chargeCurrency: "GBP",
-      cardOriginPricing: "unknown",
+      cardOriginPricing,
+      cardCountryEstimate: cardCountry,
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : "Unable to calculate the tip.";
