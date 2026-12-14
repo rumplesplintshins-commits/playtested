@@ -8,6 +8,10 @@ import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "
 const DEVELOPER_ID = "64acc8c1-c78d-47b8-b1d7-4fd9ac6e89d9"; // Preview Development developer identity
 const TESTER_ID = "a4c98044-61ea-4999-a3cf-1d029a05bb32"; // Preview Development tester identity
 const FEEDBACK_ID = "899de923-42bf-4388-89bd-62d85afbed2f"; // Preview-only accepted feedback fixture
+const SANDBOX_PAYOUT_COUNTRIES = new Set([
+  "GB","US","CA","AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GI","GR","HU","IE",
+  "IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","CH",
+]);
 const reply = (status: number, body: Record<string, unknown>, origin: string | null) => NextResponse.json(body, { status, headers: sandboxCorsHeaders(origin) });
 export async function OPTIONS(request: Request) { return sandboxOptions(request); }
 export async function POST(request: Request) {
@@ -19,10 +23,15 @@ export async function POST(request: Request) {
   let amount = 0;
   let quoteOnly = false;
   let cardCountry: CardCountryEstimate = "GB";
+  let payoutCountry = "";
   try {
     const body = await request.json();
     amount = Number(body?.tipAmountPence);
     quoteOnly = body?.quoteOnly === true;
+    payoutCountry = typeof body?.payoutCountry === "string" ? body.payoutCountry.trim().toUpperCase() : "";
+    if (!SANDBOX_PAYOUT_COUNTRIES.has(payoutCountry)) {
+      return reply(400, { error: "Choose the tester's Stripe sandbox payout country explicitly." }, origin);
+    }
     if (body?.cardCountry !== undefined) {
       if (!["GB","US","CA","FR","OTHER"].includes(body.cardCountry)) {
         return reply(400, { error: "Choose a supported card issuing country." }, origin);
@@ -47,8 +56,10 @@ export async function POST(request: Request) {
     if (campaignError || campaign?.developer_id !== DEVELOPER_ID) return reply(403, { error: "The feedback does not belong to the designated developer." }, origin);
     const { data: account, error: accountError } = await admin.schema("playtested_studios")
       .from("tester_tip_sandbox_accounts").select("stripe_account_id,payout_country,account_status")
-      .eq("tester_id", TESTER_ID).order("updated_at", { ascending: false }).limit(1).maybeSingle();
-    if (accountError || !account?.stripe_account_id) return reply(409, { error: "Complete Tip Tester sandbox Stripe onboarding first." }, origin);
+      .eq("tester_id", TESTER_ID).eq("payout_country", payoutCountry).maybeSingle();
+    if (accountError || !account?.stripe_account_id) {
+      return reply(409, { error: "Complete Tip Tester sandbox Stripe onboarding for " + payoutCountry + " before checkout." }, origin);
+    }
     const stripeAccount = await stripeSandboxV2Get("core/accounts/" + encodeURIComponent(account.stripe_account_id) + "?include[0]=configuration.merchant&include[1]=identity&include[2]=defaults&include[3]=requirements");
     const merchant = (stripeAccount.configuration as Record<string, any> | undefined)?.merchant;
     const cardStatus = merchant?.capabilities?.card_payments?.status;
@@ -95,7 +106,7 @@ export async function POST(request: Request) {
     const total = amount + applicationFee;
 
     if (quoteOnly) {
-      return reply(200, { sandbox: true, feeVerificationPending: feeDiscoveryMode,
+      return reply(200, { sandbox: true, payoutCountry: account.payout_country, feeVerificationPending: feeDiscoveryMode,
         feeDiscoveryMode, cardCountryEstimate: cardCountry, cardOriginPricingGroup: cardOrigin,
         breakdown: {
           tipAmountPence: amount, platformFeePence: platformFee,
@@ -173,7 +184,7 @@ export async function POST(request: Request) {
     const { error: updateError } = await admin.schema("playtested_studios").from("tester_tip_sandbox_ledger")
       .update({ stripe_checkout_session_id: session.id, status: "checkout_created", updated_at: new Date().toISOString() }).eq("id", ledger.id);
     if (updateError) throw updateError;
-    return reply(200, { url: session.url, sandbox: true, feeDiscoveryMode,
+    return reply(200, { url: session.url, sandbox: true, payoutCountry: account.payout_country, feeDiscoveryMode,
       cardCountryEstimate: cardCountry, cardOriginPricingGroup: cardOrigin,
       breakdown: { tipAmountPence: amount, platformFeePence: platformFee,
         processingFeeAllowancePence: allowance, totalAmountPence: total } }, origin);
