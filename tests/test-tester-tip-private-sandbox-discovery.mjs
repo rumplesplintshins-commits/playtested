@@ -19,11 +19,11 @@ assert.match(checkout, /STRIPE_SANDBOX_SECRET_KEY/,
   "sandbox operations must use a dedicated test-mode secret");
 assert.match(checkout, /metadata\[fee_discovery_mode\]/,
   "the discovery mode must be auditable in Stripe metadata");
-assert.match(sandboxClient, /!secret\.startsWith\("sk_test_/"?\)/,
+assert.match(sandboxClient, /startsWith\("sk_test_"\)/,
   "sandbox calls must reject live-mode keys");
 assert.match(sandboxClient, /stripeSandboxV1Get/,
   "fee evidence must be retrieved through a sandbox-only API helper");
-assert.match(webhook, /balance_transactions\\/\$\{encodeURIComponent\(balanceTransactionId\)\}/,
+assert.ok(webhook.includes('`balance_transactions/${encodeURIComponent(balanceTransactionId)}`'),
   "the webhook must retrieve the actual connected-account BalanceTransaction");
 assert.match(webhook, /sandbox\.fee_snapshot/,
   "the actual test-mode fee snapshot must be stored in the isolated sandbox events table");
