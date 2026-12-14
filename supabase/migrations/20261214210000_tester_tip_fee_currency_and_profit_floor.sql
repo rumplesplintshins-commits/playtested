@@ -57,13 +57,13 @@ INSERT INTO playtested_studios.tester_tip_processing_allowance_rules (
    'SANDBOX_ONLY: https://stripe.com/payments/pricing',
    'US domestic card: 2.9% + $0.30; GBP charge to USD settlement adds 1% currency conversion. Fixed allowance uses a conservative GBP estimate.'),
   ('US','gbp','international',440,30,100,0,false,
-   'https://stripe.com/payments/pricing',
+   'SANDBOX_ONLY: https://stripe.com/payments/pricing',
    'US international card: 2.9% + 1.5% international-card surcharge + $0.30; GBP charge to USD settlement adds 1% currency conversion. Fixed allowance uses a conservative GBP estimate.'),
   ('CA','gbp','domestic',290,25,200,0,false,
    'SANDBOX_ONLY: https://stripe.com/en-ca/payments/pricing',
    'Canada domestic card: 2.9% + C$0.30; GBP charge to CAD settlement adds 2% currency conversion. Fixed allowance uses a conservative GBP estimate.'),
   ('CA','gbp','international',370,25,200,0,false,
-   'https://stripe.com/en-ca/payments/pricing',
+   'SANDBOX_ONLY: https://stripe.com/en-ca/payments/pricing',
    'Canada international card: 2.9% + 0.8% international-card surcharge + C$0.30; GBP charge to CAD settlement adds 2% currency conversion. Fixed allowance uses a conservative GBP estimate.')
 ON CONFLICT (payout_country, charge_currency, card_origin)
 DO UPDATE SET
