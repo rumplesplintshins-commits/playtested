@@ -12,7 +12,7 @@ export function isSandboxAllowedOrigin(origin: string | null): boolean {
 export function sandboxCorsHeaders(origin: string | null): Record<string, string> {
   if (!isSandboxAllowedOrigin(origin)) return { "Vary": "Origin", "Cache-Control": "private, no-store" };
   return {
-    "Access-Control-Allow-Origin": SANDBOX_ALLOWED_ORIGIN,
+    "Access-Control-Allow-Origin": origin!,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
     "Access-Control-Max-Age": "600",
