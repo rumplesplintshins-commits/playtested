@@ -22,36 +22,10 @@ COMMENT ON COLUMN playtested_studios.tester_tips.actual_processing_fee_settlemen
 COMMENT ON COLUMN playtested_studios.tester_tips.actual_fx_fee_settlement_minor IS
   'Raw Stripe FX/conversion fee in BalanceTransaction settlement currency minor units.';
 
--- Published Stripe pricing converted to conservative GBP allowance bands.
--- Actual card country is confirmed by Stripe after the payment. The checkout
--- selector is only an estimate input and must never overwrite Stripe evidence.
-INSERT INTO playtested_studios.tester_tip_processing_allowance_rules (
-  payout_country, charge_currency, card_origin,
-  processing_rate_bps, processing_fixed_pence, fx_rate_bps, fx_fixed_pence,
-  enabled, verification_reference, verification_notes
-) VALUES
-  ('US','gbp','domestic',290,30,100,0,true,
-   'https://stripe.com/payments/pricing',
-   'US domestic card: 2.9% + USD 0.30 processing; GBP to USD conversion allowance 1%. Fixed fee is an estimate in GBP pence.'),
-  ('US','gbp','international',440,30,100,0,true,
-   'https://stripe.com/payments/pricing',
-   'US international card: 2.9% + 1.5% international-card surcharge + USD 0.30; GBP to USD conversion allowance 1%.'),
-  ('CA','gbp','domestic',290,25,200,0,true,
-   'https://stripe.com/en-ca/payments/pricing',
-   'Canada domestic card: 2.9% + CAD 0.30 processing; GBP to CAD conversion allowance 2%. Fixed fee is an estimate in GBP pence.'),
-  ('CA','gbp','international',370,25,200,0,true,
-   'https://stripe.com/en-ca/payments/pricing',
-   'Canada international card: 2.9% + 0.8% international-card surcharge + CAD 0.30; GBP to CAD conversion allowance 2%.')
-ON CONFLICT (payout_country, charge_currency, card_origin)
-DO UPDATE SET
-  processing_rate_bps = EXCLUDED.processing_rate_bps,
-  processing_fixed_pence = EXCLUDED.processing_fixed_pence,
-  fx_rate_bps = EXCLUDED.fx_rate_bps,
-  fx_fixed_pence = EXCLUDED.fx_fixed_pence,
-  enabled = EXCLUDED.enabled,
-  verification_reference = EXCLUDED.verification_reference,
-  verification_notes = EXCLUDED.verification_notes,
-  updated_at = clock_timestamp();
+-- Do not seed or enable published-list-price estimates as production rates.
+-- Account-specific Connect pricing, FX and corridor eligibility remain unverified.
+-- The checkout quote route therefore remains blocked until a verified rule is
+-- configured through the authorised admin process.
 
 NOTIFY pgrst, 'reload schema';
 COMMIT;
