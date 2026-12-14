@@ -245,7 +245,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
     "BalanceTransaction.fee includes the application fee as well as the Stripe fee");
   assert.equal(snapshot.payload.actualProcessingFeeMinor, 54);
   assert.equal(snapshot.payload.expectedTesterNetRewardPence, 1000);
-  assert.equal(snapshot.payload.connectedTesterNetAfterReconciliationPence, 1000);
+  assert.equal(snapshot.payload.connectedTesterNetAfterReconciliationSettlementMinor, 1000);
 }
 
 // An unused 4p allowance is returned to the developer as a charge refund,
@@ -256,6 +256,8 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(response.status, 200);
   assert.equal(h.ledger.stripe_card_country, "FR");
   assert.equal(h.ledger.actual_processing_fee_pence, 50);
+  assert.equal(h.ledger.actual_fx_fee_pence, 0);
+  assert.equal(h.ledger.platform_fee_retained_pence, 150);
   assert.equal(h.ledger.application_fee_refund_pence, 54);
   assert.equal(h.ledger.developer_allowance_refund_pence, 4);
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
@@ -266,7 +268,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(h.stripePosts[1].connectedAccountId, "acct_sandbox_123");
   const snapshot = h.events.find(row => row.event_type === "sandbox.fee_snapshot").payload;
   assert.equal(snapshot.expectedTesterNetRewardPence, 1000);
-  assert.equal(snapshot.connectedTesterNetAfterReconciliationPence, 1000);
+  assert.equal(snapshot.connectedTesterNetAfterReconciliationSettlementMinor, 1000);
 }
 
 // Small overruns are absorbed by the Playtested fee rather than reducing the tester reward.
@@ -280,7 +282,23 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
 }
 
-// FX/ambiguous fee cases are recorded but never automatically refunded.
+// The profit floor is a hard stop: overruns above the 50p available
+// allowance buffer must not trigger a partial tester reimbursement.
+{
+  const h = createHarness({ actualFee: 125, allowance: 70, platformFee: 150 });
+  const response = await deliver(h);
+  assert.equal(response.status, 200);
+  assert.equal(h.ledger.processing_reconciliation_status, "manual_review");
+  assert.equal(h.ledger.tester_reimbursement_status, "manual_review");
+  assert.equal(h.ledger.application_fee_refund_pence, 0);
+  assert.equal(h.ledger.developer_allowance_refund_status, "manual_review");
+  assert.equal(h.ledger.platform_fee_absorbed_pence, 50);
+  assert.equal(h.ledger.platform_fee_retained_pence, 100);
+  assert.equal(h.stripePosts.length, 0);
+}
+
+// Cross-currency fee details are recorded in settlement currency and converted
+// to GBP pence for audit, but automatic refunds remain held for review.
 {
   const h = createHarness({ actualFee: 73, allowance: 78, platformFee: 150, fx: true, settlementCurrency: "usd", exchangeRate: 1.28508 });
   const response = await deliver(h);
@@ -294,7 +312,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
 // Replaying an event from before reconciliation was deployed must refresh
 // its existing fee snapshot, not leave the old incomplete payload in place.
 {
-  const h = createHarness({ actualFee: 56, allowance: 0, platformFee: 150, cardCountry: "US" });
+  const h = createHarness({ actualFee: 56, allowance: 70, platformFee: 150, cardCountry: "US" });
   h.seedExistingSnapshot();
   const response = await deliver(h);
   assert.equal(response.status, 200);
@@ -303,7 +321,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(snapshots[0].payload.actualCardCountry, "US");
   assert.equal(snapshots[0].payload.actualProcessingFeeMinor, 56);
   assert.equal(snapshots[0].payload.expectedTesterNetRewardPence, 1000);
-  assert.equal(snapshots[0].payload.connectedTesterNetAfterReconciliationPence, 1000);
+  assert.equal(snapshots[0].payload.connectedTesterNetAfterReconciliationSettlementMinor, 1000);
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
 }
 
