@@ -57,7 +57,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
   const privateSandboxAllowed = testId === "899de923-42bf-4388-89bd-62d85afbed2f" && authenticatedUserId === "64acc8c1-c78d-47b8-b1d7-4fd9ac6e89d9";
   const [privateSandboxMode, setPrivateSandboxMode] = useState(false);
-  const [sandboxPayoutCountry, setSandboxPayoutCountry] = useState("US");
+  const [sandboxPayoutCountry, setSandboxPayoutCountry] = useState("GB");
   const [sandboxCardCountry, setSandboxCardCountry] = useState<"GB" | "US" | "CA" | "FR" | "OTHER">("US");
   const [tipQuoteBusy, setTipQuoteBusy] = useState(false);
   const [tipCheckoutBusy, setTipCheckoutBusy] = useState(false);
@@ -426,7 +426,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                   <option value="CH">Switzerland</option>
                 </select>
                 <p className="mt-1 text-xs leading-5 text-zinc-500">
-                  Selects the tester&apos;s connected Stripe test account. This is separate from the issuing country of your payment card.
+                  Selects the tester&apos;s connected Stripe account country, separately from your card&apos;s issuing country. To test a French-issued card with a UK tester account, select United Kingdom here and France below.
                 </p>
                 <div className="mt-4">
                 <label htmlFor={"sandbox-card-country-" + testId} className="block text-xs font-semibold text-zinc-300">
