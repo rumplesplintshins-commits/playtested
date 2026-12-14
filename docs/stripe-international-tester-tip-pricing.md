@@ -28,7 +28,8 @@ The pricing below is Stripe's publicly advertised standard online card pricing f
 
 Published conversion add-ons:
 - UK and EEA pricing pages list an additional 2% where currency conversion is required.
-- US and Canada pricing pages list an additional 1% where currency conversion is required.
+- US pricing lists an additional 1% where currency conversion is required.
+- Canada's current online card pricing page lists an additional 2% where currency conversion is required (corrected from the earlier 1% research note).
 
 Card origin and currency conversion are separate variables. The tester's connected-account country selects the local pricing schedule; the developer's card origin selects the card-origin band; the charge and settlement currencies determine whether conversion applies.
 
