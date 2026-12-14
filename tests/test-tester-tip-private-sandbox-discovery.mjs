@@ -62,6 +62,10 @@ assert.match(usefulness, /Run sandbox fee-discovery test/,
   "the private sandbox UI must make the discovery-only test explicit");
 assert.match(usefulness, /does not prove the final reimbursement flow/,
   "the UI must state that fee discovery is not final reimbursement validation");
+assert.match(usefulness, /does not yet reimburse the tester for Stripe processing costs/,
+  "the discovery checkout must not imply that the tester has already been reimbursed");
+assert.match(usefulness, /Target tester tip/,
+  "the discovery quote must distinguish the target tip from the amount actually reimbursed");
 assert.match(usefulness, /feeDiscoveryMode !== true/,
   "a missing pricing rule may only bypass the disabled quote gate in explicit sandbox discovery mode");
 
