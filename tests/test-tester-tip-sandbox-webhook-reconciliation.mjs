@@ -82,6 +82,16 @@ function createHarness({ actualFee = 54, allowance = 54, platformFee = 150, card
                 events.push(structuredClone(row));
                 return { error: null };
               },
+              async upsert(row) {
+                const index = events.findIndex(existing => existing.stripe_event_id === row.stripe_event_id);
+                if (index >= 0) {
+                  events[index] = structuredClone(row);
+                } else {
+                  duplicateEventIds.add(row.stripe_event_id);
+                  events.push(structuredClone(row));
+                }
+                return { error: null };
+              },
             };
           }
           throw new Error("Unexpected sandbox table: " + tableName);
@@ -159,7 +169,19 @@ function createHarness({ actualFee = 54, allowance = 54, platformFee = 150, card
 
   const exports = {};
   new Function("exports", "require", webhookJs)(exports, mockRequire);
-  return { webhook: exports, ledger, updates, events, stripeGets, stripePosts };
+  return {
+    webhook: exports, ledger, updates, events, stripeGets, stripePosts,
+    seedExistingSnapshot(payload = { actualCardCountry: null, expectedTesterNetRewardPence: null }) {
+      const row = {
+        stripe_event_id: "sandbox_fee_snapshot_evt_sandbox_paid_1",
+        event_type: "sandbox.fee_snapshot",
+        sandbox_ledger_id: ledger.id,
+        payload,
+      };
+      duplicateEventIds.add(row.stripe_event_id);
+      events.push(row);
+    },
+  };
 }
 
 async function deliver(harness, eventId = "evt_sandbox_paid_1") {
@@ -256,6 +278,22 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(h.ledger.tester_reimbursement_status, "manual_review");
   assert.equal(h.ledger.application_fee_refund_pence, 0);
   assert.equal(h.stripePosts.length, 0);
+}
+
+// Replaying an event from before reconciliation was deployed must refresh
+// its existing fee snapshot, not leave the old incomplete payload in place.
+{
+  const h = createHarness({ actualFee: 56, allowance: 0, platformFee: 150, cardCountry: "US" });
+  h.seedExistingSnapshot();
+  const response = await deliver(h);
+  assert.equal(response.status, 200);
+  const snapshots = h.events.filter(row => row.event_type === "sandbox.fee_snapshot");
+  assert.equal(snapshots.length, 1, "a replay must update the existing snapshot rather than duplicate it");
+  assert.equal(snapshots[0].payload.actualCardCountry, "US");
+  assert.equal(snapshots[0].payload.actualProcessingFeeMinor, 56);
+  assert.equal(snapshots[0].payload.expectedTesterNetRewardPence, 1000);
+  assert.equal(snapshots[0].payload.connectedTesterNetAfterReconciliationPence, 1000);
+  assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
 }
 
 // An event retry must not create a second application-fee refund.
