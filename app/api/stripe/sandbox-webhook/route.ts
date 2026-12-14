@@ -125,12 +125,23 @@ export async function POST(request: Request) {
           /currency conversion|\bfx fee\b|foreign exchange/i.test(asString(detail.description) ?? "")
         )
       );
+      const paymentMethodDetails = isRecord(charge.payment_method_details) ? charge.payment_method_details : {};
+      const cardDetails = isRecord(paymentMethodDetails.card) ? paymentMethodDetails.card : {};
+      const actualCardCountry = asString(cardDetails.country)?.toUpperCase() ?? null;
+      const paymentMetadata = isRecord(paymentIntent.metadata) ? paymentIntent.metadata : {};
+      const estimatedCardCountry = asString(paymentMetadata.card_country_estimate)?.toUpperCase() ?? null;
       const feeSnapshot = {
         sandbox: true,
         feeDiscoveryMode: metadata.fee_discovery_mode === "true",
         stripeAccountId: accountId,
         paymentIntentId: intent,
         chargeId: latestChargeId,
+        estimatedCardCountry,
+        actualCardCountry,
+        actualCardOriginMatchedEstimate: actualCardCountry && estimatedCardCountry
+          ? actualCardCountry === estimatedCardCountry : null,
+        cardBrand: asString(cardDetails.brand),
+        cardFunding: asString(cardDetails.funding),
         chargeCurrency,
         settlementCurrency,
         processingFeeMinor,
