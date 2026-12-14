@@ -149,7 +149,7 @@ function createHarness({ actualFee = 54, allowance = 54, platformFee = 150, card
         stripeSandboxV1Post: async (path, values, idempotencyKey, connectedAccountId) => {
           stripePosts.push({ path, values: structuredClone(values), idempotencyKey, connectedAccountId });
           const id = path.startsWith("application_fees/") ? "fr_application_123" : "re_charge_123";
-          return { id, status: "succeeded" };
+          return { id, amount: Number(values.amount), status: "succeeded" };
         },
       };
     }
