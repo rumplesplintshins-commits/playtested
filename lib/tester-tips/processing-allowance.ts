@@ -89,5 +89,8 @@ export function calculateTesterTipProcessingAllowancePence(
     throw new Error("The Stripe processing allowance did not cover the full Checkout amount.");
   }
 
-  return allowance;
+  // Quote the developer-funded allowance in 10p increments. The small
+  // rounding reserve is returned after Stripe confirms the actual fee, so
+  // the Playtested retained amount stays distinct from payment costs.
+  return Math.ceil(allowance / 10) * 10;
 }
