@@ -197,6 +197,7 @@ export function calculateStripeChargeFeeBreakdown(input: {
     processingFeeChargeMinor,
     fxFeeChargeMinor: 0,
     totalFeeChargeMinor: processingFeeChargeMinor,
-    requiresManualReview: possibleEmbeddedFx || possibleSeparateFx,
+    requiresManualReview: possibleEmbeddedFx || possibleSeparateFx ||
+      settlementCurrency.toLowerCase() !== chargeCurrency.toLowerCase(),
   };
 }
