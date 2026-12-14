@@ -34,7 +34,7 @@ const verifiedUkRule = {
   payout_country: "GB", charge_currency: "gbp", card_origin: "unknown",
   processing_rate_bps: 315, processing_fixed_pence: 20,
   fx_rate_bps: 0, fx_fixed_pence: 0,
-  enabled: true, verification_reference: "Stripe GB online international card pricing",
+  enabled: true, verification_reference: "ACCOUNT_VERIFIED:2026-12-14:Stripe Connect support confirmation",
 };
 const ukAllowance = calculateAllowance(1000, 100, verifiedUkRule);
 assert.equal(ukAllowance, 57,
@@ -83,6 +83,21 @@ assert.throws(() => calculateAllowance(-1, 150, verifiedUkRule), /tip or Playtes
 assert.throws(() => calculateAllowance(1000, 150, {
   ...verifiedUkRule, enabled: false,
 }), /pricing has not been verified/);
+assert.throws(() => calculateAllowance(1000, 100, {
+  ...verifiedUkRule, verification_reference: "https://stripe.com/gb/pricing",
+}), /pricing has not been verified/,
+  "a public Stripe list-price URL must not authorize live checkout");
+const sandboxOnlyRule = {
+  ...verifiedUkRule,
+  verification_reference: "SANDBOX_ONLY: https://stripe.com/gb/pricing",
+};
+assert.throws(() => calculateAllowance(1000, 100, sandboxOnlyRule),
+  /pricing has not been verified/,
+  "sandbox-only references must be rejected by the live/default calculator");
+assert.equal(calculateAllowance(1000, 100, sandboxOnlyRule, {
+  allowSandboxOnlyReference: true,
+}), 57,
+  "the isolated sandbox may explicitly opt in to a disabled public-price estimate after copying its rule for a test calculation");
 assert.throws(() => calculateAllowance(1000, 99, verifiedUkRule),
   /at least £1.00/, "Playtested must not quote below the £1 retained-fee target.");
 
@@ -117,7 +132,7 @@ await db.query(`
   INSERT INTO playtested_studios.tester_tip_processing_allowance_rules
     (payout_country,charge_currency,card_origin,processing_rate_bps,processing_fixed_pence,
      fx_rate_bps,fx_fixed_pence,enabled,verification_reference)
-  VALUES ('GB','gbp','domestic',150,20,0,0,true,'Stripe connected-account pricing confirmation')
+  VALUES ('GB','gbp','domestic',150,20,0,0,true,'ACCOUNT_VERIFIED:2026-12-14:Stripe Connect support confirmation')
 `);
 const exact = await db.query(
   "SELECT * FROM public.tester_tip_get_processing_allowance_rule('gb','GBP','DOMESTIC')",
