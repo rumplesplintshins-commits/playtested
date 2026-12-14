@@ -20,6 +20,11 @@ const apiCountriesMatch = connect.match(/const allowed = new Set\(\[([^\]]+)\]\)
 const apiCountries = [...apiCountriesMatch[1].matchAll(/"([A-Z]{2})"/g)].map(match => match[1]).sort();
 assert.deepEqual(uiCountries, apiCountries,
   "the sandbox country selector and server allowlist must be identical");
+const payoutSelect = usefulness.split('id={"sandbox-payout-country-"')[1]?.split("</select>")[0] ?? "";
+const payoutSelectCountries = [...payoutSelect.matchAll(/<option value="([A-Z]{2})">/g)]
+  .map(match => match[1]).sort();
+assert.deepEqual(payoutSelectCountries, apiCountries,
+  "the developer test payout-country selector and server allowlist must be identical");
 assert.match(payoutUi, /id="sandbox-payout-country"/,
   "sandbox country selection must be independent of the production payout-country selector");
 assert.match(payoutUi, /setSandboxPayoutCountry\(event\.target\.value\)/,
