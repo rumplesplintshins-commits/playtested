@@ -49,8 +49,12 @@ export default function TesterPayoutSetup() {
       try {
         setSandboxStatus("checking");
         const { data: { session } } = await createClient().auth.getSession();
-        if (!session?.access_token) return;
-        const response = await fetch("/api/tester-tips/sandbox/status", {
+        if (!session?.access_token || session.user.id !== "a4c98044-61ea-4999-a3cf-1d029a05bb32") {
+          if (mounted) setSandboxTester(false);
+          return;
+        }
+        setSandboxTester(true);
+        const response = await fetch("https://playtested-preview.onrender.com/api/tester-tips/sandbox/status", {
           method: "POST",
           headers: { "Authorization": "Bearer " + session.access_token, "Content-Type": "application/json" },
           body: JSON.stringify({ country: sandboxPayoutCountry }),
