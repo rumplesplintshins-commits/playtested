@@ -2,23 +2,29 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import ts from "typescript";
 
-async function loadTypeScript(path) {
+async function loadTypeScript(path, requires = {}) {
   const source = await readFile(new URL(path, import.meta.url), "utf8");
   const js = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const loaded = {};
-  new Function("exports", js)(loaded);
+  new Function("exports", "require", js)(loaded, name => {
+    if (Object.hasOwn(requires, name)) return requires[name];
+    throw new Error("Unexpected import: " + name);
+  });
   return loaded;
 }
 
-const feeHelpers = await loadTypeScript("../lib/tester-tips/sandbox-processing-reconciliation.ts");
+const processingHelpers = await loadTypeScript("../lib/tester-tips/processing-fee.ts");
+const feeHelpers = await loadTypeScript("../lib/tester-tips/sandbox-processing-reconciliation.ts", {
+  "@/lib/tester-tips/processing-fee": processingHelpers,
+});
 const webhookSource = await readFile(new URL("../app/api/stripe/sandbox-webhook/route.ts", import.meta.url), "utf8");
 const webhookJs = ts.transpileModule(webhookSource, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 
-function createHarness({ actualFee = 54, allowance = 54, platformFee = 150, cardCountry = "GB", fx = false } = {}) {
+function createHarness({ actualFee = 54, allowance = 54, platformFee = 150, cardCountry = "GB", fx = false, settlementCurrency = "gbp", exchangeRate = null } = {}) {
   const ledger = {
     id: "00000000-0000-4000-8000-000000000001",
     status: "checkout_created",
@@ -135,14 +141,19 @@ function createHarness({ actualFee = 54, allowance = 54, platformFee = 150, card
             };
           }
           if (path.startsWith("balance_transactions/")) {
+            const applicationFeeSettlementMinor = settlementCurrency === "gbp"
+              ? platformFee + allowance
+              : Math.ceil((platformFee + allowance) * exchangeRate);
+            const fxFeeMinor = fx ? 5 : 0;
             return {
-              currency: "gbp",
-              fee: actualFee + platformFee + allowance,
-              net: ledger.total_amount_pence - (actualFee + platformFee + allowance),
+              currency: settlementCurrency,
+              exchange_rate: exchangeRate,
+              fee: actualFee + applicationFeeSettlementMinor + fxFeeMinor,
+              net: ledger.total_amount_pence - (actualFee + applicationFeeSettlementMinor + fxFeeMinor),
               fee_details: [
-                { type: "stripe_fee", amount: actualFee, currency: "gbp", description: "Stripe processing fees" },
-                { type: "application_fee", amount: platformFee + allowance, currency: "gbp", description: "Playtested application fee" },
-                ...(fx ? [{ type: "stripe_fx_fee", amount: 5, currency: "gbp", description: "FX fee" }] : []),
+                { type: "stripe_fee", amount: actualFee, currency: settlementCurrency, description: "Stripe processing fees" },
+                ...(fx ? [{ type: "stripe_fee", amount: fxFeeMinor, currency: settlementCurrency, description: "Stripe currency conversion fee" }] : []),
+                { type: "application_fee", amount: applicationFeeSettlementMinor, currency: settlementCurrency, description: "Playtested application fee" },
               ],
             };
           }
@@ -271,7 +282,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
 
 // FX/ambiguous fee cases are recorded but never automatically refunded.
 {
-  const h = createHarness({ actualFee: 54, allowance: 54, platformFee: 150, fx: true });
+  const h = createHarness({ actualFee: 73, allowance: 78, platformFee: 150, fx: true, settlementCurrency: "usd", exchangeRate: 1.28508 });
   const response = await deliver(h);
   assert.equal(response.status, 200);
   assert.equal(h.ledger.processing_reconciliation_status, "manual_review");
