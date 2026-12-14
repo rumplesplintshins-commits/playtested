@@ -55,9 +55,21 @@ try {
 
   const verified = result.rows.find(row => String(row.verification_reference).startsWith("ACCOUNT_VERIFIED:"));
   assert.ok(verified);
-  assert.match(String(verified.verification_reference), /^ACCOUNT_VERIFIED:\\d{4}-\\d{2}-\\d{2}:/);
+  assert.match(String(verified.verification_reference), /^ACCOUNT_VERIFIED:\d{4}-\d{2}-\d{2}:/);
   assert.equal(verified.enabled, true,
     "a dated account-specific pricing confirmation must remain usable by the live quote route");
+
+  await assert.rejects(
+    db.query(`
+      INSERT INTO playtested_studios.tester_tip_processing_allowance_rules
+        (payout_country,charge_currency,card_origin,processing_rate_bps,processing_fixed_pence,
+         fx_rate_bps,fx_fixed_pence,enabled,verification_reference,verification_notes)
+      VALUES ('US','gbp','unknown',290,30,100,0,true,
+        'https://stripe.com/payments/pricing','Unverified published list price')
+    `),
+    /check constraint/i,
+    "the database must reject an enabled public list-price URL even if a caller sets enabled=true",
+  );
 
   const liveQuote = await readFile(new URL("../app/api/tester-tips/quote/route.ts", import.meta.url), "utf8");
   const liveAllowance = await readFile(new URL("../lib/tester-tips/processing-allowance.ts", import.meta.url), "utf8");
