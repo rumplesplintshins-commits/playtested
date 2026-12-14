@@ -49,12 +49,24 @@ export async function POST(request: Request) {
       .from("tester_tip_sandbox_accounts").select("stripe_account_id,payout_country,account_status")
       .eq("tester_id", TESTER_ID).order("updated_at", { ascending: false }).limit(1).maybeSingle();
     if (accountError || !account?.stripe_account_id) return reply(409, { error: "Complete Tip Tester sandbox Stripe onboarding first." }, origin);
-    const stripeAccount = await stripeSandboxV2Get("core/accounts/" + encodeURIComponent(account.stripe_account_id) + "?include[0]=configuration.merchant&include[1]=requirements");
+    const stripeAccount = await stripeSandboxV2Get("core/accounts/" + encodeURIComponent(account.stripe_account_id) + "?include[0]=configuration.merchant&include[1]=identity&include[2]=defaults&include[3]=requirements");
     const merchant = (stripeAccount.configuration as Record<string, any> | undefined)?.merchant;
     const cardStatus = merchant?.capabilities?.card_payments?.status;
     // This is a Merchant account taking direct charges; card_payments is
     // the v2 capability required before a sandbox Checkout can be created.
-    if (cardStatus !== "active") return reply(409, { error: "The sandbox merchant account is not yet authorised for direct card payments." }, origin);
+    if (cardStatus !== "active") return reply(409, { error: "The sandbox merchant account is not yet authorised for direct card payments. No payment has been started." }, origin);
+    const accountDefaults = stripeAccount.defaults as Record<string, unknown> | undefined;
+    const responsibilities = accountDefaults?.responsibilities as Record<string, unknown> | undefined;
+    const feesCollector = responsibilities?.fees_collector;
+    const lossesCollector = responsibilities?.losses_collector;
+    const dashboard = stripeAccount.dashboard;
+    const accountCountry = (stripeAccount.identity as Record<string, unknown> | undefined)?.country;
+    if (feesCollector !== "stripe" || lossesCollector !== "stripe" || dashboard !== "full") {
+      return reply(409, { error: "This sandbox account is not configured for Stripe-managed pricing, Stripe-covered losses and the full Stripe dashboard. No payment has been started." }, origin);
+    }
+    if (typeof accountCountry !== "string" || accountCountry.toUpperCase() !== account.payout_country) {
+      return reply(409, { error: "The Stripe account country does not match the selected sandbox country. No payment has been started." }, origin);
+    }
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError || !Array.isArray(rules) || rules.length === 0) return reply(503, { error: "The platform fee rules are not available." }, origin);
     const platformFee = calculateTesterTipFeePence(amount, rules as TesterTipFeeRule[], testerTipCountrySurchargePence(account.payout_country));
