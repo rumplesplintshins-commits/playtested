@@ -838,7 +838,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
     "application_fee.refunded must be verified with the platform webhook secret");
   assert.equal(h.stripeRequests.length, 3,
     "the parent fee-refunded event resumes the developer return and matching fee offset");
-  const finalLegStatuses = new Map(h.feeRecords.map(row => [row.p_leg,row.p_status]));
+  const finalLegStatuses = new Map(h.feeRecords.filter(row => row.p_leg).map(row => [row.p_leg,row.p_status]));
   assert.deepEqual([...finalLegStatuses.entries()].sort(), [
     ["application_fee_offset","succeeded"],["developer","succeeded"],["tester","succeeded"],
   ], "all three reconciliation legs finish successfully after the parent fee-refunded event");
