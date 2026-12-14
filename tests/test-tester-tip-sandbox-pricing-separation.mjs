@@ -58,12 +58,16 @@ try {
   const sandboxCheckout = await readFile(new URL("../app/api/tester-tips/sandbox/checkout/route.ts", import.meta.url), "utf8");
   assert.match(liveQuote, /calculateTesterTipProcessingAllowancePence\(/,
     "live checkout must use the shared verified allowance calculator");
-  assert.match(liveAllowance, /if \(!rule\.enabled \|\| !rule\.verification_reference\?\.trim\(\)\)/,
-    "the shared allowance calculator must reject disabled or unverified production rules");
+  assert.match(liveAllowance, /verificationReference\.startsWith\("ACCOUNT_VERIFIED:"\)/,
+    "live processing allowances must carry a dated account-verification reference");
+  assert.match(liveAllowance, /verificationReference\.startsWith\("STRIPE_SUPPORT_CASE:"\)/,
+    "written Stripe support confirmation must be an acceptable verification reference");
+  assert.match(liveAllowance, /!hasAccountVerification/,
+/    "public list-price URLs must not authorize live checkout");
   assert.match(sandboxCheckout, /verificationReference\.startsWith\("SANDBOX_ONLY:"\)/,
     "only the private sandbox may use public list-price estimates");
-  assert.match(sandboxCheckout, /allowanceCalculationRule[\s\S]*?enabled: true/,
-    "sandbox estimates are enabled only in the local calculation copy, not in the database rule");
+  assert.match(sandboxCheckout, /allowSandboxOnlyReference: hasSandboxOnlyEstimate/,
+    "only the private sandbox may explicitly opt in to sandbox-only pricing references");
 
   console.log("PASS Stripe rate separation: public list prices are sandbox-only; account-verified rules remain eligible for live pricing.");
 } finally {
