@@ -49,11 +49,13 @@ For each connected-account country and each supported charge/settlement currency
 5. Who pays non-refundable processing fees after a refund, and how dispute fees and losses are allocated.
 6. Whether this UK platform is enabled to create and operate the relevant connected-account country in this exact integration.
 
-## Sandbox evidence required
+## What sandbox testing can and cannot establish
 
-The private sandbox now has a fee-discovery path that can make a test-mode charge without adding a guessed processing allowance. It records the connected account's actual Stripe BalanceTransaction fee, charge currency, settlement currency, exchange rate and fee details.
+The private sandbox can validate Stripe-hosted onboarding, account capability state, Checkout creation, connected-account charge handling, webhook delivery, refunds and dispute-event handling. It records the BalanceTransaction fields returned by Stripe, including any fee, currencies, exchange rate and fee details.
 
-That first discovery charge is not the production pricing model and does not prove the final developer-funded reimbursement. For each corridor, use the recorded evidence plus Stripe's account-specific pricing confirmation to configure a conservative allowance, then perform a second sandbox test that verifies the full reimbursement and unused-allowance return.
+**Do not treat test-mode BalanceTransaction fees as live processing prices.** Stripe test payments simulate payment flows and do not move real money. A zero or simulated fee in test mode is not evidence that the corresponding live transaction is free, nor does it establish the negotiated rate for this Stripe account. The test transaction is technical integration evidence only.
+
+Set production processing allowances from Stripe's account-specific written pricing confirmation and the applicable published country/card-origin schedule. Use sandbox records to validate the shape and currency handling of the fee data and to exercise the refund/reconciliation logic, not to infer live fee amounts. Once the rates are confirmed, configure the evidence-backed rules and run a second sandbox pass to validate the calculation and the three-leg reimbursement/unused-allowance workflow.
 
 ## Sources
 
