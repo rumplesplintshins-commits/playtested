@@ -111,6 +111,8 @@ assert.match(usefulness, /Run private sandbox checkout/,
   "the private sandbox UI must clearly label the action as a test-mode checkout");
 assert.match(usefulness, /No live money moves/,
   "the UI must state that sandbox transactions do not move live money");
+assert.match(usefulness, /held for manual review rather than guessed/,
+  "the discovery test must disclose that cross-currency reimbursement is held safely for review");
 assert.match(usefulness, /reimburses the connected tester from the application fee/,
   "the UI must disclose the test-mode reimbursement being verified");
 assert.match(usefulness, /Target tester tip/,
