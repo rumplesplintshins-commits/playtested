@@ -102,8 +102,8 @@ export async function POST(request: Request) {
     if (existing && ["pending","checkout_created"].includes(existing.status)) {
       return reply(409, { error: "A sandbox checkout is already active for this feedback and tester account. Complete or expire it before starting another test." }, origin);
     }
-    if (existing?.processing_reconciliation_status === "pending") {
-      return reply(409, { error: "The previous sandbox payment is still reconciling with Stripe. Wait for its fee and tester reimbursement records to settle before another test." }, origin);
+    if (existing && ["pending","manual_review","failed"].includes(existing.processing_reconciliation_status)) {
+      return reply(409, { error: "The previous sandbox payment has not completed fee reconciliation. Resolve its tester reimbursement or manual review before starting another test." }, origin);
     }
     const { data: ledger, error: insertError } = await admin.schema("playtested_studios").from("tester_tip_sandbox_ledger").insert({
       feedback_id: FEEDBACK_ID, developer_id: DEVELOPER_ID, tester_id: TESTER_ID,
