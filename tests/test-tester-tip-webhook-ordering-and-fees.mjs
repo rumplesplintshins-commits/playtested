@@ -698,8 +698,6 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   await h.init();
   const tipId = "00000000-0000-4000-8000-000000000091";
   await addTip(h, tipId);
-  const tipId = "00000000-0000-4000-8000-000000000090";
-  await addTip(h, tipId);
   const f = feeFixture({ settlementCurrency: "eur", fee: 87, exchangeRate: 1.15 });
   h.setFxFeeTransactions([{
     id: "txn_fx_fee_1", type: "stripe_fx_fee", amount: 12, currency: "eur",
@@ -724,6 +722,8 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
 {
   const h = createHarness();
   await h.init();
+  const tipId = "00000000-0000-4000-8000-000000000090";
+  await addTip(h, tipId);
   const f = feeFixture({ settlementCurrency: "eur", fee: 87, exchangeRate: 1.15 });
   h.setFxFeeTransactions([
     ...Array.from({ length: 100 }, (_, index) => ({
