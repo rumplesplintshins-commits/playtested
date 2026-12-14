@@ -156,7 +156,7 @@ await db.exec(`
   );
 `);
 const countryPricingMigration = await readFile(new URL(
-  "../supabase/migrations/20261214096400_tester_tip_fee_floor_and_us_ca_pricing.sql", import.meta.url,
+  "../supabase/migrations/20261214096400_tester_tip_fee_evidence.sql", import.meta.url,
 ), "utf8");
 await db.exec(countryPricingMigration);
 const countryRules = await db.query(`
