@@ -114,6 +114,11 @@ assert.equal(getCardOrigin("GB", "OTHER"), "international",
 const migration = await readFile(new URL(
   "../supabase/migrations/20261213203809_tester_tip_processing_allowance_rules.sql", import.meta.url,
 ), "utf8");
+const verificationGuardMigration = await readFile(new URL(
+  "../supabase/migrations/20261214231000_tester_tip_allowance_verified_reference_guard.sql",
+  import.meta.url,
+), "utf8");
+
 const db = new PGlite();
 await db.exec(`
   CREATE SCHEMA playtested_studios;
@@ -122,6 +127,7 @@ await db.exec(`
   CREATE ROLE service_role;
 `);
 await db.exec(migration);
+await db.exec(verificationGuardMigration);
 
 const empty = await db.query(
   "SELECT count(*)::integer AS count FROM playtested_studios.tester_tip_processing_allowance_rules WHERE enabled",
@@ -156,11 +162,16 @@ await assert.rejects(
   db.query(`
     INSERT INTO playtested_studios.tester_tip_processing_allowance_rules
       (payout_country,charge_currency,card_origin,processing_rate_bps,enabled)
-    VALUES ('US','usd','domestic',300,true)
+    VALUES ('US','usd','domestic',300,true,'https://stripe.com/payments/pricing')
   `),
   /check constraint/i,
-  "A rate cannot be enabled without a verification reference.",
+  "A rate cannot be enabled without a dated account-verification reference.",
 );
+
+assert.throws(() => calculateAllowance(1000, 100, {
+  ...verifiedUkRule, verification_reference: "ACCOUNT_VERIFIED:not-a-date:unconfirmed",
+}), /pricing has not been verified/,
+  "account verification references must include a date and evidence description");
 
 const privileges = await db.query(`
   SELECT
