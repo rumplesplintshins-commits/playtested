@@ -26,14 +26,20 @@ export function calculateTesterTipProcessingAllowancePence(
       rule.processing_rate_bps > 10000 || rule.fx_rate_bps > 10000) {
     throw new Error("The configured Stripe processing allowance is invalid. No payment has been started.");
   }
-  // Card origin and settlement conversion cannot be known before card entry in
-  // hosted Checkout. The explicit 'unknown' rule must therefore be a verified
-  // conservative ceiling for every card origin and any expected FX exposure.
-  const variableBase = tipAmountPence + platformFeePence;
-  const processing = Math.ceil(variableBase * rule.processing_rate_bps / 10000) +
-    rule.processing_fixed_pence;
-  const fx = Math.ceil(variableBase * rule.fx_rate_bps / 10000) + rule.fx_fixed_pence;
-  const allowance = processing + fx;
+  // Stripe calculates processing on the full amount charged, including the
+  // processing allowance itself. Gross the allowance up so the connected
+  // tester's balance retains the full tip after Stripe deducts its fee.
+  const baseAmount = tipAmountPence + platformFeePence;
+  const combinedRateBps = rule.processing_rate_bps + rule.fx_rate_bps;
+  const combinedFixedPence = rule.processing_fixed_pence + rule.fx_fixed_pence;
+  if (combinedRateBps >= 10000) {
+    throw new Error("The configured Stripe processing and FX rates are too high.");
+  }
+  const rate = combinedRateBps / 10000;
+  const grossedUpAllowance = Math.ceil(
+    (baseAmount * rate + combinedFixedPence) / (1 - rate),
+  );
+  const allowance = grossedUpAllowance;
   if (!Number.isSafeInteger(allowance) || allowance < 0) {
     throw new Error("The Stripe processing allowance could not be calculated safely.");
   }
