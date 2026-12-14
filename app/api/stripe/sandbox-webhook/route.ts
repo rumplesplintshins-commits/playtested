@@ -309,7 +309,6 @@ export async function POST(request: Request) {
         actualTotalCostPence,
         actualProcessingFeeSettlementMinor: feeBreakdown.actualProcessingFeeSettlementMinor,
         actualFxFeeSettlementMinor: feeBreakdown.actualFxFeeSettlementMinor,
-        settlementCurrency: feeBreakdown.settlementCurrency,
         exchangeRate,
         feeDetails,
         requiresManualFxReview: feeBreakdown.requiresManualFxReview,
