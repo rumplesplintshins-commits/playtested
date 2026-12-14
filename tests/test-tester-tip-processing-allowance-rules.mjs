@@ -100,7 +100,32 @@ assert.equal(calculateAllowance(1000,150,rule("CA","domestic",290,25,200)),86,
 assert.equal(calculateAllowance(1000,150,rule("CA","international",370,25,200)),97,
   "Canadian international card surcharge plus 2% currency conversion");
 assert.equal(calculateAllowance(1000,150,rule("GB","domestic",280,20,0)),54,
-  "UK domestic published card pricing");
+  "UK domestic conservative premium-card pricing");
+
+// Tip tiers: £5, £10, £15, £20, £25 and £30. Platform fee schedule is
+// £1.50, £1.50, £2.50, £2.75, £3.00 and £3.50 respectively.
+const tiers = [
+  { tip:500, platform:150 },
+  { tip:1000, platform:150 },
+  { tip:1500, platform:250 },
+  { tip:2000, platform:275 },
+  { tip:2500, platform:300 },
+  { tip:3000, platform:350 },
+];
+const corridors = [
+  { name:"UK domestic", pricing:rule("GB","domestic",280,20,0), expected:[40,54,71,87,102,118] },
+  { name:"UK EEA", pricing:rule("GB","eea",250,20,0), expected:[38,50,66,79,93,107] },
+  { name:"UK international", pricing:rule("GB","international",315,20,0), expected:[42,59,78,95,112,130] },
+  { name:"US domestic", pricing:rule("US","domestic",290,30,100), expected:[58,78,103,124,145,168] },
+  { name:"US international", pricing:rule("US","international",440,30,100), expected:[69,98,132,162,192,223] },
+  { name:"Canada domestic", pricing:rule("CA","domestic",290,25,200), expected:[60,86,117,144,171,199] },
+  { name:"Canada international", pricing:rule("CA","international",370,25,200), expected:[66,97,133,165,196,230] },
+];
+for (const corridor of corridors) {
+  const actual = tiers.map(tier => calculateAllowance(tier.tip,tier.platform,corridor.pricing));
+  assert.deepEqual(actual,corridor.expected.map(value=>value),
+    corridor.name + " grossed-up allowance across all six tip tiers");
+}
 assert.throws(
   () => calculateAllowance(1000,99,rule("US","domestic",290,30,100)),
   /at least £1.00/,
