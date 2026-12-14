@@ -91,17 +91,30 @@ export async function POST(request: Request) {
         } }, origin);
     }
     const { data: existing, error: existingError } = await admin.schema("playtested_studios")
-      .from("tester_tip_sandbox_ledger").select("id,status,stripe_checkout_session_id,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,total_amount_pence")
-      .eq("feedback_id", FEEDBACK_ID).eq("stripe_account_id", account.stripe_account_id).maybeSingle();
+      .from("tester_tip_sandbox_ledger")
+      .select("id,status,processing_reconciliation_status")
+      .eq("feedback_id", FEEDBACK_ID)
+      .eq("stripe_account_id", account.stripe_account_id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
     if (existingError) throw existingError;
-    if (existing && ["paid","checkout_created"].includes(existing.status)) return reply(409, { error: "A sandbox tip already exists for this feedback. Use the existing test record or reset it after review." }, origin);
-    if (existing) return reply(409, { error: "A previous sandbox attempt exists and needs reconciliation before retrying." }, origin);
+    if (existing && ["pending","checkout_created"].includes(existing.status)) {
+      return reply(409, { error: "A sandbox checkout is already active for this feedback and tester account. Complete or expire it before starting another test." }, origin);
+    }
+    if (existing?.processing_reconciliation_status === "pending") {
+      return reply(409, { error: "The previous sandbox payment is still reconciling with Stripe. Wait for its fee and tester reimbursement records to settle before another test." }, origin);
+    }
     const { data: ledger, error: insertError } = await admin.schema("playtested_studios").from("tester_tip_sandbox_ledger").insert({
       feedback_id: FEEDBACK_ID, developer_id: DEVELOPER_ID, tester_id: TESTER_ID,
       stripe_account_id: account.stripe_account_id, tip_amount_pence: amount,
       platform_fee_pence: platformFee, processing_fee_allowance_pence: allowance,
-      total_amount_pence: total, status: "pending", stripe_livemode: false,
+      total_amount_pence: total, estimated_card_country: cardCountry,
+      status: "pending", stripe_livemode: false,
     }).select("id").single();
+    if (insertError?.code === "23505") {
+      return reply(409, { error: "Another sandbox checkout was started at the same time. Refresh the feedback page before trying again." }, origin);
+    }
     if (insertError || !ledger?.id) throw insertError ?? new Error("Could not create sandbox ledger record.");
     if (!origin) return reply(400, { error: "Request origin is missing." }, origin);
     const successUrl = new URL("/account?tip_sandbox=success", origin).toString();
