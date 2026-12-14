@@ -131,4 +131,49 @@ assert.throws(
   /at least £1.00/,
   "the fee estimator must reject a Playtested fee below the retained-profit floor",
 );
-console.log("Tester-tip processing allowance configuration and UK/US/Canada fee estimate tests passed.");
+
+const sandboxDb = new PGlite();
+await sandboxDb.exec(`
+  CREATE SCHEMA playtested_studios;
+  CREATE ROLE anon;
+  CREATE ROLE authenticated;
+  CREATE ROLE service_role;
+  CREATE TABLE playtested_studios.tester_tip_processing_allowance_rules (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    payout_country char(2) NOT NULL,
+    charge_currency char(3) NOT NULL,
+    card_origin text NOT NULL,
+    processing_rate_bps integer NOT NULL,
+    processing_fixed_pence integer NOT NULL DEFAULT 0,
+    fx_rate_bps integer NOT NULL DEFAULT 0,
+    fx_fixed_pence integer NOT NULL DEFAULT 0,
+    enabled boolean NOT NULL DEFAULT false,
+    verification_reference text,
+    verification_notes text,
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (payout_country,charge_currency,card_origin)
+  );
+  CREATE TABLE playtested_studios.tester_tip_sandbox_ledger (
+    id uuid PRIMARY KEY,
+    stripe_livemode boolean NOT NULL DEFAULT false,
+    processing_reconciliation_status text,
+    actual_processing_fee_pence integer,
+    actual_fx_fee_pence integer,
+    updated_at timestamptz
+  );
+`);
+const sandboxMigration = await readFile(new URL(
+  "../supabase/migrations/20261214210000_tester_tip_fee_currency_and_profit_floor.sql", import.meta.url,
+), "utf8");
+await sandboxDb.exec(sandboxMigration);
+const sandboxRows = await sandboxDb.query(`
+  SELECT payout_country,enabled,verification_reference
+  FROM playtested_studios.tester_tip_processing_allowance_rules
+  WHERE payout_country IN ('US','CA')
+`);
+assert.equal(sandboxRows.rows.length, 4);
+assert.ok(sandboxRows.rows.every(row => row.enabled === false));
+assert.ok(sandboxRows.rows.every(row => String(row.verification_reference).startsWith("SANDBOX_ONLY:")));
+await sandboxDb.close();
+
+console.log("Tester-tip processing allowance configuration and UK/US/Canada sandbox estimate tests passed.");
