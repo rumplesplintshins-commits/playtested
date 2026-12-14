@@ -75,8 +75,10 @@ export async function GET(request: Request) {
       "configuration.merchant", "requirements", "identity",
     ]);
     const cardPaymentsStatus = stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status;
-    const stripePayoutsStatus = stripeAccount.configuration?.merchant?.capabilities?.stripe_balance?.payouts?.status;
-    if (cardPaymentsStatus !== "active" || stripePayoutsStatus !== "active") {
+    // Merchant accounts use direct charges. Stripe's v2 readiness check is
+    // configuration.merchant.capabilities.card_payments.status; stripe_balance
+    // transfer capabilities belong to Recipient accounts.
+    if (cardPaymentsStatus !== "active") {
       if (testerTipNotificationsEnabled()) {
         const { error: notificationError } = await admin.rpc("notify_tester_tip_standard_account_required", {
           p_test_id: test.id, p_developer_id: user.id, p_tip_amount_pence: tipAmountPence,
@@ -88,7 +90,7 @@ export async function GET(request: Request) {
         });
       }
       return NextResponse.json({
-        error: "This tester's Stripe account is not ready to accept payments and payouts yet. Notifications are currently disabled. No payment has been started or charged.",
+        error: "This tester's Stripe merchant account is not yet authorised to accept direct card payments. Notifications are currently disabled. No payment has been started or charged.",
         code: "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED",
       }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
     }
