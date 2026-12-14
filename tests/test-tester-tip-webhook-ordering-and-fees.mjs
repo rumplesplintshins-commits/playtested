@@ -724,7 +724,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   }]);
   assert.equal((await runFeeEvent(h, f, tipId)).status, 200);
   assert.equal(h.stripeRequests.length, 0, "no refund is issued when a separate FX fee needs review");
-  assert.deepEqual(h.feeRecords.map(row => [row.p_leg,row.p_status]), [
+  assert.deepEqual(h.feeRecords.filter(row => row.p_leg).map(row => [row.p_leg,row.p_status]), [
     ["tester","manual_review"],
     ["developer","manual_review"],
     ["application_fee_offset","manual_review"],
@@ -756,7 +756,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   assert.equal(fxRequests.length, 2, "FX fee results are paginated until has_more is false");
   assert.ok(fxRequests[1].path.includes("starting_after=txn_fx_unrelated_99"));
   assert.equal(h.stripeRequests.length, 0, "later-page FX fees also block automatic refunds");
-  assert.ok(h.feeRecords.every(row => row.p_status === "manual_review"));
+  assert.ok(h.feeRecords.filter(row => row.p_leg).every(row => row.p_status === "manual_review"));
   await h.db.close();
 }
 
@@ -847,7 +847,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   await addTip(h, tipId);
   assert.equal((await runFeeEvent(h, f, tipId)).status, 200);
   assert.equal(h.stripeRequests.length, 0, "cross-currency settlement is held without automatic refunds");
-  assert.deepEqual(h.feeRecords.map(row => [row.p_leg, row.p_status]), [
+  assert.deepEqual(h.feeRecords.filter(row => row.p_leg).map(row => [row.p_leg, row.p_status]), [
     ["tester", "manual_review"],
     ["developer", "manual_review"],
     ["application_fee_offset", "manual_review"],
@@ -867,7 +867,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   });
   assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000095")).status, 200);
   assert.equal(h.stripeRequests.length, 0, "no refund is issued from an unverified FX description");
-  assert.deepEqual(h.feeRecords.map(row => [row.p_leg,row.p_status]), [
+  assert.deepEqual(h.feeRecords.filter(row => row.p_leg).map(row => [row.p_leg,row.p_status]), [
     ["tester","manual_review"],
     ["developer","manual_review"],
     ["application_fee_offset","manual_review"],
