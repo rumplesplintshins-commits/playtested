@@ -36,10 +36,10 @@ const verifiedUkRule = {
   fx_rate_bps: 0, fx_fixed_pence: 0,
   enabled: true, verification_reference: "Stripe GB online international card pricing",
 };
-const ukAllowance = calculateAllowance(1000, 150, verifiedUkRule);
+const ukAllowance = calculateAllowance(1000, 100, verifiedUkRule);
 assert.equal(ukAllowance, 59,
   "the processing allowance must gross up for the percentage fee on its own Checkout line");
-const ukFullCheckoutAmount = 1000 + 150 + ukAllowance;
+const ukFullCheckoutAmount = 1000 + 100 + ukAllowance;
 assert.equal(ukFullCheckoutAmount, 1209);
 assert.ok(ukAllowance >= Math.ceil(ukFullCheckoutAmount * 315 / 10000) + 20,
   "the allowance must cover Stripe's percentage and fixed fee on the full amount charged");
@@ -49,22 +49,33 @@ const fxRule = {
   processing_rate_bps: 315, processing_fixed_pence: 20,
   fx_rate_bps: 200, fx_fixed_pence: 5,
 };
-const combinedAllowance = calculateAllowance(1000, 150, fxRule);
-const combinedFullAmount = 1000 + 150 + combinedAllowance;
+const combinedAllowance = calculateAllowance(1000, 100, fxRule);
+const combinedFullAmount = 1000 + 100 + combinedAllowance;
 const combinedActualFees =
   Math.ceil(combinedFullAmount * 315 / 10000) + 20 +
   Math.ceil(combinedFullAmount * 200 / 10000) + 5;
-assert.equal(combinedAllowance, 90,
+assert.equal(combinedAllowance, 88,
   "processing and FX allowances must both be grossed up on the full Checkout amount");
 assert.ok(combinedAllowance >= combinedActualFees,
   "both independently rounded percentage fees must be covered");
+
+const countryCorridors = [
+  { name:"US domestic", rule:{ ...verifiedUkRule, payout_country:"US", processing_rate_bps:290, processing_fixed_pence:30, fx_rate_bps:100 }, expected:77 },
+  { name:"US international", rule:{ ...verifiedUkRule, payout_country:"US", processing_rate_bps:440, processing_fixed_pence:30, fx_rate_bps:100 }, expected:96 },
+  { name:"Canada domestic", rule:{ ...verifiedUkRule, payout_country:"CA", processing_rate_bps:290, processing_fixed_pence:25, fx_rate_bps:200 }, expected:85 },
+  { name:"Canada international", rule:{ ...verifiedUkRule, payout_country:"CA", processing_rate_bps:370, processing_fixed_pence:25, fx_rate_bps:200 }, expected:95 },
+];
+for (const corridor of countryCorridors) {
+  assert.equal(calculateAllowance(1000, 100, corridor.rule), corridor.expected,
+    corridor.name + " gross-up for a £10 reward and £1 Playtested fee");
+}
 
 const fixedOnlyRule = {
   ...verifiedUkRule,
   processing_rate_bps: 0, processing_fixed_pence: 20,
   fx_rate_bps: 0, fx_fixed_pence: 0,
 };
-assert.equal(calculateAllowance(1000, 150, fixedOnlyRule), 20);
+assert.equal(calculateAllowance(1000, 100, fixedOnlyRule), 20);
 assert.throws(() => calculateAllowance(1000, 150, {
   ...verifiedUkRule, processing_rate_bps: 7000, fx_rate_bps: 3000,
 }), /combined Stripe processing and FX rates must be below 100%/);
