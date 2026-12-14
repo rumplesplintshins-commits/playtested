@@ -75,8 +75,8 @@ export async function GET(request: Request) {
       "configuration.merchant", "requirements", "identity",
     ]);
     const cardPaymentsStatus = stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status;
-    const stripePayoutsStatus = stripeAccount.configuration?.merchant?.capabilities?.stripe_balance?.payouts?.status;
-    if (cardPaymentsStatus !== "active" || stripePayoutsStatus !== "active") {
+    // Merchant direct-charge readiness is verified via card_payments.
+    if (cardPaymentsStatus !== "active") {
       if (testerTipNotificationsEnabled()) {
         const { error: notificationError } = await admin.rpc("notify_tester_tip_standard_account_required", {
           p_test_id: test.id, p_developer_id: user.id, p_tip_amount_pence: tipAmountPence,
