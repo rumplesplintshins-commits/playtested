@@ -42,5 +42,9 @@ export async function POST(request: Request) {
     const link = await stripeSandboxV2Post("core/account_links", { account: accountId, use_case: { type: "account_onboarding", account_onboarding: { return_url: origin + "/account?tip_sandbox=onboarding-return", refresh_url: origin + "/account?tip_sandbox=onboarding-refresh" } } }, "playtested-tip-sandbox-onboarding-" + TESTER_ID + "-" + Date.now());
     if (typeof link.url !== "string") throw new Error("Stripe did not return an onboarding URL.");
     return reply(200, { url: link.url, country, sandbox: true }, origin);
-  } catch (cause) { return reply(503, { error: cause instanceof Error ? cause.message : "Sandbox payout setup failed." }, origin); }
+  } catch (cause) {
+    // Log safe Stripe/Supabase error details server-side for preview diagnosis.
+    console.error("[tester-tip-sandbox-connect] setup failed:", cause instanceof Error ? cause.message : "Unknown error");
+    return reply(503, { error: cause instanceof Error ? cause.message : "Sandbox payout setup failed." }, origin);
+  }
 }
