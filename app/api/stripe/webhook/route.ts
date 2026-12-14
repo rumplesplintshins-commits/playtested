@@ -146,6 +146,12 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   if (!Number.isSafeInteger(allowancePence) || allowancePence < 0) {
     throw new Error("Tester tip ledger contains an invalid processing-fee allowance.");
   }
+  const { error: actualFeeRecordError } = await admin.rpc("tester_tip_record_actual_stripe_fees", {
+    p_tip_id: tipId,
+    p_actual_processing_fee_pence: actualProcessingFeePence,
+    p_actual_fx_fee_pence: actualFxFeePence,
+  });
+  if (actualFeeRecordError) throw actualFeeRecordError;
   const split = calculateProcessingAllowanceReconciliation(feeBreakdown.totalFeeChargeMinor, allowancePence);
   const applicationFee = await stripeV1Get(`application_fees/${encodeURIComponent(feeId)}`);
   const feeAmount = Number(applicationFee.amount);
