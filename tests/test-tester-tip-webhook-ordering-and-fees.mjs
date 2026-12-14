@@ -570,13 +570,19 @@ process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_platform";
 }
 
 function feeFixture({ settlementCurrency, fee, exchangeRate, amountRefunded = 0 }) {
+  const applicationFeeSettlementMinor = settlementCurrency === "gbp"
+    ? 300
+    : Math.ceil(300 * exchangeRate);
   return {
     charge: { payment_intent: "pi_fee_test", balance_transaction: "txn_fee_test", currency: "gbp", amount: 1150, amount_refunded: 0, application_fee: "fee_test" },
     balance: {
       currency: settlementCurrency,
       exchange_rate: exchangeRate,
-      fee: fee,
-      fee_details: [{ type: "stripe_fee", amount: fee, currency: settlementCurrency }],
+      fee: fee + applicationFeeSettlementMinor,
+      fee_details: [
+        { type: "stripe_fee", amount: fee, currency: settlementCurrency, description: "Stripe processing fees" },
+        { type: "application_fee", amount: applicationFeeSettlementMinor, currency: settlementCurrency, description: "Playtested application fee" },
+      ],
     },
     applicationFee: {
       id: "fee_test", amount: 300, amount_refunded: amountRefunded, currency: "gbp",
@@ -725,7 +731,8 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   const h = createHarness();
   await h.init();
   const f = feeFixture({ settlementCurrency: "gbp", fee: 87, exchangeRate: null });
-  f.balance.fee = 100;
+  f.balance.fee = 400;
+  f.balance.fee_details[0].amount = 87;
   f.balance.fee_details.push({ type: "currency_conversion_fee", amount: 13, currency: "gbp" });
   assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000095")).status, 200);
   assert.equal(h.stripeRequests.length, 3);
