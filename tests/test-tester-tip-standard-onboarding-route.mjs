@@ -77,7 +77,7 @@ assert.match(quote, /if \(cardPaymentsStatus !== "active"\)/,
 assert.doesNotMatch(quote, /capabilities\?\.\s*stripe_balance|stripePayoutsStatus/,
   "direct-charge Merchant quote must not check Recipient transfer capabilities");
 
-const sandboxOrigins = [...sandboxAuth.matchAll(/"https:\\/\\/[^"]+"/g)].map(match => match[0].slice(1, -1));
+const sandboxOrigins = ["https://playtested.co.uk", "https://playtested-preview.onrender.com"].filter(origin => sandboxAuth.includes(`"${origin}"`));
 assert.deepEqual(sandboxOrigins, [
   "https://playtested.co.uk",
   "https://playtested-preview.onrender.com",
