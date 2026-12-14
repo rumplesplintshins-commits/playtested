@@ -175,8 +175,8 @@ export async function POST(request: Request) {
             feeAmount !== expectedApplicationFee || chargeAmount !== expectedChargeAmount ||
             applicationFeeCurrency !== "gbp" || chargeCurrency !== "gbp" ||
             feeRefunded > feeAmount || chargeRefunded > chargeAmount ||
-            (!applicationFeeRefundId && feeAmount - feeRefunded < applicationFeeRefundPence) ||
-            (!developerRefundId && chargeAmount - chargeRefunded < developerAllowanceRefundPence)) {
+            (!applicationFeeRefundId && feeAmount - feeRefunded < plan.applicationFeeRefundPence) ||
+            (!developerRefundId && chargeAmount - chargeRefunded < plan.developerAllowanceRefundPence)) {
           processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
           manualReviewReason = "Stripe charge/application-fee amounts or refund capacity do not match the sandbox ledger."; 
         } else {
