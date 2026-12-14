@@ -18,6 +18,10 @@ const apiCountriesMatch = connect.match(/const allowed = new Set\(\[([^\]]+)\]\)
 const apiCountries = [...apiCountriesMatch[1].matchAll(/"([A-Z]{2})"/g)].map(match => match[1]).sort();
 assert.deepEqual(uiCountries, apiCountries,
   "the sandbox country selector and server allowlist must be identical");
+assert.match(payoutUi, /id="sandbox-payout-country"/,
+  "sandbox country selection must be independent of the production payout-country selector");
+assert.match(payoutUi, /setSandboxPayoutCountry\(event\.target\.value\)/,
+  "sandbox country changes must update only the test account country");
 assert.ok(["GB","US","CA","AT","BE","FR","DE","IE","IT","NL","ES","SE"].every(code => apiCountries.includes(code)),
   "UK, USA, Canada and core EEA countries must be available in sandbox onboarding");
 assert.match(connect, /\.eq\("tester_id", TESTER_ID\)\.eq\("payout_country", country\)/,
