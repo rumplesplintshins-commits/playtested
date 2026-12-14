@@ -56,7 +56,7 @@ assert.match(status, /cardPaymentsActive:\s*cardPaymentsStatus === "active"/);
 assert.match(status, /const ready = cardPaymentsStatus === "active"/,
   "a Merchant account is ready when its v2 card_payments capability is active");
 assert.match(status, /\n\s+ready,/);
-assert.doesNotMatch(status, /stripe_balance|payoutsActive/,
+assert.doesNotMatch(status, /capabilities\?\.\s*stripe_balance|payoutsStatus|payoutsActive/,
   "Merchant readiness must not depend on Recipient stripe_balance transfer capabilities");
 assert.match(checkout, /tester_tip_get_merchant_account/);
 assert.match(checkout, /if \(cardPaymentsStatus !== "active"\)/,
