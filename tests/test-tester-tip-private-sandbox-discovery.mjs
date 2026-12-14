@@ -58,14 +58,14 @@ assert.match(webhook, /requiresManualFxReview/,
   "cross-currency or possible FX fees must be flagged rather than guessed");
 assert.match(webhook, /stripe_fx_fee/,
   "structured Stripe FX fee entries must be identified explicitly");
-assert.match(usefulness, /Run sandbox fee-discovery test/,
-  "the private sandbox UI must make the discovery-only test explicit");
-assert.match(usefulness, /does not prove the final reimbursement flow/,
-  "the UI must state that fee discovery is not final reimbursement validation");
-assert.match(usefulness, /does not yet reimburse the tester for Stripe processing costs/,
-  "the discovery checkout must not imply that the tester has already been reimbursed");
+assert.match(usefulness, /Run sandbox inspection test/,
+  "the private sandbox UI must clearly label the payment as a test-mode inspection");
+assert.match(usefulness, /do not move real money and cannot establish the live processing or FX price/,
+  "the UI must state that sandbox fee fields are not live pricing evidence");
+assert.match(usefulness, /No real processing fee is charged or reimbursed/,
+  "the discovery checkout must not imply that the tester has been reimbursed");
 assert.match(usefulness, /Target tester tip/,
-  "the discovery quote must distinguish the target tip from the amount actually reimbursed");
+  "the inspection quote must distinguish the target tip from a reimbursed amount");
 assert.match(usefulness, /feeDiscoveryMode !== true/,
   "a missing pricing rule may only bypass the disabled quote gate in explicit sandbox discovery mode");
 
