@@ -1,16 +1,24 @@
--- Store the card issuing country reported by Stripe for each tester tip.
+-- Persist Stripe-reported card issuing country using the existing tester-tip ledger field.
 -- The checkout UI's test-country selection is never treated as payment evidence.
 BEGIN;
 
 ALTER TABLE playtested_studios.tester_tips
-  ADD COLUMN IF NOT EXISTS card_issuing_country text,
-  ADD COLUMN IF NOT EXISTS card_issuing_country_recorded_at timestamptz;
+  ADD COLUMN IF NOT EXISTS stripe_card_country char(2),
+  ADD COLUMN IF NOT EXISTS stripe_card_country_recorded_at timestamptz;
 
-ALTER TABLE playtested_studios.tester_tips
-  DROP CONSTRAINT IF EXISTS tester_tips_card_issuing_country_check;
-ALTER TABLE playtested_studios.tester_tips
-  ADD CONSTRAINT tester_tips_card_issuing_country_check
-  CHECK (card_issuing_country IS NULL OR card_issuing_country ~ '^[A-Z]{2}$');
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'playtested_studios.tester_tips'::regclass
+      AND conname = 'tester_tips_stripe_card_country_format_check'
+  ) THEN
+    ALTER TABLE playtested_studios.tester_tips
+      ADD CONSTRAINT tester_tips_stripe_card_country_format_check
+      CHECK (stripe_card_country IS NULL OR stripe_card_country ~ '^[A-Z]{2}$');
+  END IF;
+END;
+$$;
 
 CREATE OR REPLACE FUNCTION public.tester_tip_record_card_issuing_country(
   p_tip_id uuid,
@@ -25,11 +33,11 @@ BEGIN
   END IF;
 
   UPDATE playtested_studios.tester_tips
-  SET card_issuing_country = coalesce(card_issuing_country, p_card_issuing_country),
-      card_issuing_country_recorded_at = coalesce(card_issuing_country_recorded_at, clock_timestamp()),
+  SET stripe_card_country = coalesce(stripe_card_country, p_card_issuing_country),
+      stripe_card_country_recorded_at = coalesce(stripe_card_country_recorded_at, clock_timestamp()),
       updated_at = clock_timestamp()
   WHERE id = p_tip_id
-    AND (card_issuing_country IS NULL OR card_issuing_country = p_card_issuing_country);
+    AND (stripe_card_country IS NULL OR stripe_card_country = p_card_issuing_country);
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Tester tip not found or Stripe card issuing country conflicts with its previous record.';
