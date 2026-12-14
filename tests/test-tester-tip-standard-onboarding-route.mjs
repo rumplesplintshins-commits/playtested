@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { testerTipNotificationsEnabled } from "../lib/tester-tips/notifications-enabled.mjs";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [route, selector, status, checkout, quote, migration, notificationGate, sandboxCheckout] = await Promise.all([
+const [route, selector, status, checkout, quote, migration, notificationGate, sandboxCheckout, sandboxAuth] = await Promise.all([
   read("../app/api/tester-tips/connect/route.ts"),
   read("../app/components/TesterPayoutSetup.tsx"),
   read("../app/api/tester-tips/connect/status/route.ts"),
@@ -12,6 +12,7 @@ const [route, selector, status, checkout, quote, migration, notificationGate, sa
   read("../supabase/migrations/20261213100000_tester_tip_standard_managed_accounts.sql"),
   read("../lib/tester-tips/notifications-enabled.mjs"),
   read("../app/api/tester-tips/sandbox/checkout/route.ts"),
+  read("../lib/tester-tips/sandbox-auth.ts"),
 ]);
 
 const serverCountries = [...route.match(/ALLOWED_PAYOUT_COUNTRIES = new Set\(\[([^\]]+)\]/)[1].matchAll(/"([A-Z]{2})"/g)].map(match => match[1]).sort();
@@ -74,6 +75,15 @@ assert.match(quote, /if \(cardPaymentsStatus !== "active"\)/,
   "quote must require an active Merchant card_payments capability");
 assert.doesNotMatch(quote, /capabilities\?\.\s*stripe_balance|stripePayoutsStatus/,
   "direct-charge Merchant quote must not check Recipient transfer capabilities");
+
+const sandboxOrigins = [...sandboxAuth.matchAll(/"https:\\/\\/[^"]+"/g)].map(match => match[0].slice(1, -1));
+assert.deepEqual(sandboxOrigins, [
+  "https://playtested.co.uk",
+  "https://playtested-preview.onrender.com",
+], "only the production app and isolated preview app may call the private sandbox API");
+assert.match(sandboxAuth, /user\.id/);
+assert.doesNotMatch(sandboxAuth, /Access-Control-Allow-Origin": "\\*"/,
+  "sandbox CORS must never allow every origin");
 
 assert.match(sandboxCheckout, /if \(cardStatus !== "active"\)/,
   "private sandbox Merchant checkout must require active card_payments capability");
