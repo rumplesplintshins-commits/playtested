@@ -202,3 +202,120 @@ export function calculateStripeChargeFeeBreakdown(input: {
       settlementCurrency.toLowerCase() !== chargeCurrency.toLowerCase(),
   };
 }
+
+
+export const MINIMUM_PLATFORM_RETAINED_PENCE = 100;
+
+export type StripeFeeDetailInput = {
+  amount?: unknown;
+  currency?: unknown;
+  type?: unknown;
+  description?: unknown;
+};
+
+export type StripeFeeComponents = {
+  processingFeeSettlementMinor: number;
+  fxFeeSettlementMinor: number;
+  itemizedFeeSettlementMinor: number;
+  hasUnknownFeeTypes: boolean;
+  itemizationMatchesBalanceFee: boolean;
+};
+
+/**
+ * Split Stripe's itemized BalanceTransaction fees. The connected-account
+ * application fee is not a Stripe cost and must not be reimbursed as one.
+ */
+export function extractStripeFeeComponents(
+  feeDetails: StripeFeeDetailInput[],
+  settlementCurrency: string,
+  balanceFeeMinor: number,
+): StripeFeeComponents {
+  const currency = settlementCurrency.trim().toLowerCase();
+  if (!currency || !Number.isSafeInteger(balanceFeeMinor) || balanceFeeMinor < 0) {
+    throw new Error("Stripe returned an invalid balance-transaction fee or currency.");
+  }
+
+  let processing = 0;
+  let fx = 0;
+  let itemizedTotal = 0;
+  let hasUnknownFeeTypes = false;
+
+  for (const detail of feeDetails) {
+    const type = typeof detail.type === "string" ? detail.type : "";
+    const amount = Number(detail.amount);
+    const detailCurrency = typeof detail.currency === "string" ? detail.currency.toLowerCase() : "";
+    const description = typeof detail.description === "string" ? detail.description : "";
+    if (!Number.isSafeInteger(amount) || amount < 0 || detailCurrency !== currency) {
+      throw new Error("Stripe returned an invalid or mismatched fee detail.");
+    }
+
+    itemizedTotal += amount;
+    if (!Number.isSafeInteger(itemizedTotal)) {
+      throw new Error("Stripe fee details exceed the supported amount range.");
+    }
+
+    if (type === "application_fee") continue;
+    if (type === "stripe_fx_fee" || type === "currency_conversion_fee" ||
+        /currency conversion|foreign exchange|\bfx fee\b/i.test(description)) {
+      fx += amount;
+    } else if (type === "stripe_fee") {
+      processing += amount;
+    } else {
+      hasUnknownFeeTypes = true;
+    }
+  }
+
+  if (!Number.isSafeInteger(processing) || !Number.isSafeInteger(fx)) {
+    throw new Error("Stripe fee details exceed the supported amount range.");
+  }
+
+  return {
+    processingFeeSettlementMinor: processing,
+    fxFeeSettlementMinor: fx,
+    itemizedFeeSettlementMinor: itemizedTotal,
+    hasUnknownFeeTypes,
+    itemizationMatchesBalanceFee: itemizedTotal === balanceFeeMinor,
+  };
+}
+
+/**
+ * Protect a hard £1 minimum Playtested retention. Developer allowance covers
+ * expected Stripe costs; only a small overrun may consume the portion of the
+ * platform fee above £1. If that is insufficient, stop all automatic refund
+ * legs and require manual review rather than partially reimbursing the tester.
+ */
+export function calculateProcessingAllowanceReconciliationWithMinimum(
+  actualCostPence: number,
+  allowancePence: number,
+  platformFeePence: number,
+  minimumPlatformRetainedPence = MINIMUM_PLATFORM_RETAINED_PENCE,
+): {
+  testerReimbursementPence: number;
+  unusedAllowancePence: number;
+  shortfallPence: number;
+  platformFeeAbsorbedPence: number;
+  platformFeeRetainedPence: number;
+  canReconcileAutomatically: boolean;
+} {
+  for (const amount of [actualCostPence, allowancePence, platformFeePence, minimumPlatformRetainedPence]) {
+    if (!Number.isSafeInteger(amount) || amount < 0) {
+      throw new Error("Invalid processing-fee reconciliation amounts.");
+    }
+  }
+
+  const overAllowance = Math.max(0, actualCostPence - allowancePence);
+  const maximumAbsorption = Math.max(0, platformFeePence - minimumPlatformRetainedPence);
+  const platformFeeAbsorbedPence = Math.min(maximumAbsorption, overAllowance);
+  const shortfallPence = Math.max(0, overAllowance - maximumAbsorption);
+  const canReconcileAutomatically =
+    platformFeePence >= minimumPlatformRetainedPence && shortfallPence === 0;
+
+  return {
+    testerReimbursementPence: canReconcileAutomatically ? actualCostPence : 0,
+    unusedAllowancePence: canReconcileAutomatically ? Math.max(0, allowancePence - actualCostPence) : 0,
+    shortfallPence,
+    platformFeeAbsorbedPence,
+    platformFeeRetainedPence: platformFeePence - platformFeeAbsorbedPence,
+    canReconcileAutomatically,
+  };
+}
