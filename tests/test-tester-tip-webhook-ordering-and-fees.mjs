@@ -696,12 +696,14 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
 {
   const h = createHarness();
   await h.init();
+  const tipId = "00000000-0000-4000-8000-000000000091";
+  await addTip(h, tipId);
   const f = feeFixture({ settlementCurrency: "eur", fee: 87, exchangeRate: 1.15 });
   h.setFxFeeTransactions([{
     id: "txn_fx_fee_1", type: "stripe_fx_fee", amount: 12, currency: "eur",
     source: "ch_fee_test", exchange_rate: null,
   }]);
-  assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000091")).status, 200);
+  assert.equal((await runFeeEvent(h, f, tipId)).status, 200);
   assert.equal(h.stripeRequests.length, 0, "no refund is issued when a separate FX fee needs review");
   assert.deepEqual(h.feeRecords.map(row => [row.p_leg,row.p_status]), [
     ["tester","manual_review"],
