@@ -64,6 +64,12 @@ assert.match(checkout, /const allowance = feeDiscoveryMode\s*\?\s*0/,
   "discovery mode must never invent or add a processing allowance");
 assert.match(payoutUi, /body: JSON\.stringify\(\{ country: sandboxPayoutCountry \}\)/,
   "sandbox status must check the country currently selected in the UI");
+assert.match(payoutUi, /fetch\("https:\/\/playtested-preview\.onrender\.com\/api\/tester-tips\/sandbox\/status"/,
+  "sandbox status checks must target the isolated preview API, not the production site's API routes");
+assert.match(payoutUi, /session\.user\.id !== "a4c98044-61ea-4999-a3cf-1d029a05bb32"/,
+  "the sandbox account status API must only be called for the designated test tester");
+assert.match(payoutUi, /data\.user\?\.id === "a4c98044-61ea-4999-a3cf-1d029a05bb32"/,
+  "the sandbox payout controls must only be displayed to the designated test tester");
 assert.match(payoutUi, /sandboxStatus === "not_connected"/,
   "a country with no sandbox account must be distinguished from incomplete Stripe onboarding");
 assert.match(payoutUi, /\}, \[sandboxPayoutCountry\]\);/,
