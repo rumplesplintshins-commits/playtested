@@ -55,10 +55,19 @@ export default function TesterPayoutSetup() {
           setSandboxStatus(response.status === 404 ? "not_connected" : "unavailable");
           return;
         }
-        setSandboxStatus(data.cardPaymentsActive === true ? "active" : "pending");
+        setSandboxStatus(data.accountReady === true ? "active" : "pending");
         setSandboxRequirements(Number.isSafeInteger(data.outstandingRequirementCount) ? data.outstandingRequirementCount : null);
-        if (data.cardPaymentsActive === true) setSandboxError("");
-        else setSandboxError("Stripe reports card payments as " + String(data.accountStatus ?? "pending") + ".");
+        if (data.accountReady === true) {
+          setSandboxError("");
+        } else if (data.stripePricingModelReady !== true) {
+          setSandboxError("The account does not yet confirm Stripe-managed fee collection, Stripe-covered losses and the full Stripe dashboard. Sandbox checkout is blocked.");
+        } else if (data.countryMatches !== true) {
+          setSandboxError("The connected Stripe account country does not match the selected sandbox country.");
+        } else if (data.detailsSubmitted !== true || data.payoutsEnabled !== true) {
+          setSandboxError("Stripe onboarding or payout activation is not complete for this country.");
+        } else {
+          setSandboxError("Stripe reports card payments as " + String(data.accountStatus ?? "pending") + ".");
+        }
       } catch {
         if (mounted) setSandboxStatus("unavailable");
       } finally {
@@ -254,9 +263,9 @@ export default function TesterPayoutSetup() {
           </div>
           <p role="status" className="mt-2 text-xs text-amber-100">
             {sandboxStatus === "checking" ? "Checking the selected country\u2019s Stripe test account directly..." :
-              sandboxStatus === "active" ? "Stripe confirms card payments are active for this country. Sandbox checkout is ready." :
+              sandboxStatus === "active" ? "Stripe confirms card payments and payouts are active, with Stripe-managed fees and Stripe-covered losses. Sandbox checkout is ready." :
               sandboxStatus === "not_connected" ? "No sandbox account has been created for this country yet. Choose Set up sandbox Stripe account to begin." :
-              sandboxStatus === "pending" ? "Stripe has not activated card payments for this country yet." :
+              sandboxStatus === "pending" ? "Stripe account setup or required pricing responsibilities are not yet verified for this country." :
               "Unable to verify the Stripe test account at the moment."}
             {sandboxRequirements !== null && sandboxRequirements > 0 ? " Outstanding Stripe requirements: " + sandboxRequirements + "." : ""}
           </p>
