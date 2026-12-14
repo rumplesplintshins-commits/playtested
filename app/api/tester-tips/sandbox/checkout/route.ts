@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     if (campaignError || campaign?.developer_id !== DEVELOPER_ID) return reply(403, { error: "The feedback does not belong to the designated developer." }, origin);
     const { data: account, error: accountError } = await admin.schema("playtested_studios")
       .from("tester_tip_sandbox_accounts").select("stripe_account_id,payout_country,account_status")
-      .eq("tester_id", TESTER_ID).maybeSingle();
+      .eq("tester_id", TESTER_ID).order("updated_at", { ascending: false }).limit(1).maybeSingle();
     if (accountError || !account?.stripe_account_id) return reply(409, { error: "Complete Tip Tester sandbox Stripe onboarding first." }, origin);
     const stripeAccount = await stripeSandboxV2Get("core/accounts/" + encodeURIComponent(account.stripe_account_id));
     const merchant = (stripeAccount.configuration as Record<string, any> | undefined)?.merchant;
