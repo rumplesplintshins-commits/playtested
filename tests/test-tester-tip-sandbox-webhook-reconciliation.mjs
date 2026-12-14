@@ -57,14 +57,20 @@ function createHarness({ actualFee = 54, allowance = 54, platformFee = 150, card
                 return query;
               },
               update(patch) {
-                return {
-                  async eq(_column, id) {
-                    assert.equal(id, ledger.id);
-                    Object.assign(ledger, structuredClone(patch));
-                    updates.push(structuredClone(patch));
-                    return { error: null };
-                  },
+                const apply = () => {
+                  Object.assign(ledger, structuredClone(patch));
+                  updates.push(structuredClone(patch));
+                  return { error: null };
                 };
+                const chain = {
+                  eq(_column, id) { assert.equal(id, ledger.id); return chain; },
+                  neq(_column, value) {
+                    if (value === "refunded" && ledger.status === "refunded") return chain;
+                    return chain;
+                  },
+                  then(resolve, reject) { return Promise.resolve(apply()).then(resolve, reject); },
+                };
+                return chain;
               },
             };
           }
