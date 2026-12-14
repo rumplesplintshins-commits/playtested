@@ -44,6 +44,27 @@ assert.equal(ukFullCheckoutAmount, 1157);
 assert.ok(ukAllowance >= Math.ceil(ukFullCheckoutAmount * 315 / 10000) + 20,
   "the allowance must cover Stripe's percentage and fixed fee on the full amount charged");
 
+// The private GB domestic sandbox estimate deliberately uses the published
+// premium-UK-card rate as a conservative ceiling. Standard UK cards have a
+// lower published rate; any excess allowance is returned after Stripe reports
+// the actual BalanceTransaction fee.
+const ukDomesticPremiumCeiling = {
+  ...verifiedUkRule,
+  card_origin: "domestic",
+  processing_rate_bps: 280,
+  processing_fixed_pence: 20,
+  fx_rate_bps: 0,
+  fx_fixed_pence: 0,
+};
+const ukDomesticStandard = { ...ukDomesticPremiumCeiling, processing_rate_bps: 150 };
+assert.equal(calculateAllowance(1000, 100, ukDomesticPremiumCeiling), 53,
+  "a £10 UK domestic sandbox reward with a £1 platform fee should reserve 53p using the 2.8% premium-card ceiling");
+assert.equal(calculateAllowance(1000, 100, ukDomesticStandard), 37,
+  "the same £10 UK domestic payment at the standard 1.5% rate should cost 37p");
+assert.ok(calculateAllowance(1000, 100, ukDomesticPremiumCeiling) >
+  calculateAllowance(1000, 100, ukDomesticStandard),
+  "the premium-card ceiling must safely over-reserve relative to the standard UK rate");
+
 const fxRule = {
   ...verifiedUkRule,
   processing_rate_bps: 315, processing_fixed_pence: 20,
