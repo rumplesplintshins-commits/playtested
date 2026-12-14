@@ -7,8 +7,8 @@ const quote = await readFile(new URL("../app/api/tester-tips/quote/route.ts", im
 
 assert.match(quote, /if \(!\/\^\\d\+\$\/.test\(amount\)\)/,
   "the quote endpoint must accept numeric tip amounts");
-assert.match(component, /Estimated Stripe processing and FX/,
-  "the developer quote must show a separate estimated Stripe processing-fee line");
+assert.match(component, /Estimated Stripe processing and FX \(included\)/,
+  "the developer quote must show the estimated processing cost as an included fee component");
 assert.match(component, /Country where your payment card was issued/,
   "the developer must identify the card country used for the fee estimate");
 assert.match(component, /cardCountryEstimate/,
@@ -19,12 +19,17 @@ assert.match(component, /Total you pay/,
   "the quote must show the full developer checkout total");
 assert.match(component, /Tester receives/,
   "the quote must make clear that the tester receives the full tip");
-assert.match(component, /Stripe confirms the actual processing and conversion charges after payment/,
-  "the quote must explain that Stripe's final card charge is authoritative");
-assert.match(checkout, /"line_items\[2\]\[price_data\]\[product_data\]\[name\]": "Estimated Stripe processing and FX"/,
-  "Stripe Checkout must show the processing fee as its own line item");
-assert.match(checkout, /"line_items\[2\]\[price_data\]\[unit_amount\]": String\(tip\.processing_fee_allowance_pence\)/,
-  "the processing-fee line must be included in the amount charged to the developer");
+assert.match(component, /Stripe confirms the actual processing and currency-conversion charges after payment/,
+  "the quote must explain that Stripe confirms the actual payment costs after payment");
+assert.match(checkout, /"line_items\[1\]\[price_data\]\[product_data\]\[name\]": "Playtested fee \(includes estimated payment costs\)"/,
+  "Stripe Checkout must present one all-in Playtested fee line");
+assert.match(checkout, /"line_items\[1\]\[price_data\]\[unit_amount\]": String\(tip\.application_fee_amount_pence\)/,
+  "the all-in fee line must equal the application fee including the processing allowance");
+assert.doesNotMatch(checkout, /line_items\[2\]/,
+  "Stripe Checkout must not charge the included processing allowance as a second line item");
 assert.match(checkout, /"payment_intent_data\[application_fee_amount\]": String\(tip\.application_fee_amount_pence\)/,
   "the application fee must include the platform fee and processing allowance");
+assert.match(await readFile(new URL("../lib/tester-tips/processing-allowance.ts", import.meta.url), "utf8"),
+  /Math\.ceil\(allowance \/ 10\) \* 10/,
+  "the included allowance must be rounded up to whole 10p steps");
 console.log("Tester-tip checkout processing-fee display tests passed.");
