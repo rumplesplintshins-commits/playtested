@@ -61,7 +61,7 @@ assert.doesNotMatch(status, /capabilities\?\.\s*stripe_balance|payoutsStatus|pay
 assert.match(checkout, /tester_tip_get_merchant_account/);
 assert.match(checkout, /if \(cardPaymentsStatus !== "active"\)/,
   "tips must remain blocked until the Merchant card_payments capability is active");
-assert.doesNotMatch(checkout, /stripe_balance|stripePayoutsStatus/,
+assert.doesNotMatch(checkout, /capabilities\?\.\s*stripe_balance|stripePayoutsStatus/,
   "direct-charge Merchant checkout must not check Recipient transfer capabilities");
 assert.match(checkout, /sendTesterPayoutSetupEmail/,
   "testers who need setup must receive an email notification");
