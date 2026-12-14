@@ -1,12 +1,17 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, verifyStripeWebhook } from "@/lib/tester-tips/server";
-import { stripeSandboxV1Get } from "@/lib/tester-tips/sandbox";
+import { stripeSandboxV1Get, stripeSandboxV1Post } from "@/lib/tester-tips/sandbox";
+import {
+  calculateSandboxFeeReconciliation,
+  extractSandboxStripeFeeBreakdown,
+} from "@/lib/tester-tips/sandbox-processing-reconciliation";
 
 type RecordValue = Record<string, unknown>;
 const isRecord = (value: unknown): value is RecordValue =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const asString = (value: unknown) => typeof value === "string" ? value : null;
 const asInteger = (value: unknown) => Number.isSafeInteger(value) && Number(value) >= 0 ? Number(value) : null;
+const asStripeId = (value: unknown) => asString(value) ?? (isRecord(value) ? asString(value.id) : null);
 
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_SANDBOX_WEBHOOK_SECRET;
@@ -66,7 +71,7 @@ export async function POST(request: Request) {
     if (!supportedLedgerEvents.has(eventType)) return NextResponse.json({ received: true, ignored: true });
 
     let query = admin.schema("playtested_studios").from("tester_tip_sandbox_ledger")
-      .select("id,status,stripe_account_id,stripe_payment_intent_id,total_amount_pence,tip_amount_pence");
+      .select("id,status,stripe_account_id,stripe_payment_intent_id,total_amount_pence,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,estimated_card_country,actual_processing_fee_pence,actual_fx_fee_pence,application_fee_refund_pence,developer_allowance_refund_pence,processing_shortfall_pence,stripe_application_fee_id,stripe_application_fee_refund_id,stripe_developer_refund_id,tester_reimbursement_status,developer_allowance_refund_status,processing_reconciliation_status");
     if (ledgerId) query = query.eq("id", ledgerId);
     else if (paymentIntentId) query = query.eq("stripe_payment_intent_id", paymentIntentId);
     else return NextResponse.json({ received: true, ignored: true });
@@ -89,53 +94,179 @@ export async function POST(request: Request) {
 
     if (eventType === "checkout.session.completed" && object.payment_status === "paid") {
       const intent = paymentIntentId;
-      const { error } = await table.update({
-        status: "paid", stripe_payment_intent_id: intent, updated_at: now,
-      }).eq("id", ledger.id).neq("status", "refunded");
-      if (error) throw error;
-
-      // Read the actual test-mode processing fee from the connected account's
-      // balance transaction. This is evidence gathering only: no automatic
-      // reimbursement or guessed FX adjustment is performed in sandbox.
       if (!intent) throw new Error("Paid sandbox Checkout is missing its PaymentIntent.");
       const accountId = ledger.stripe_account_id;
+      const { error: paidError } = await table.update({
+        status: "paid", stripe_payment_intent_id: intent,
+        processing_reconciliation_status: "pending", updated_at: now,
+      }).eq("id", ledger.id).neq("status", "refunded");
+      if (paidError) throw paidError;
+
       const paymentIntent = await stripeSandboxV1Get(
         `payment_intents/${encodeURIComponent(intent)}`, accountId,
       );
-      const latestChargeId = asString(paymentIntent.latest_charge);
+      const latestChargeId = asStripeId(paymentIntent.latest_charge);
       if (!latestChargeId) throw new Error("Stripe has not exposed the sandbox charge yet.");
       const charge = await stripeSandboxV1Get(
         `charges/${encodeURIComponent(latestChargeId)}`, accountId,
       );
-      const balanceTransactionId = asString(charge.balance_transaction);
+      const balanceTransactionId = asStripeId(charge.balance_transaction);
       if (!balanceTransactionId) throw new Error("Stripe has not exposed the sandbox balance transaction yet.");
       const balance = await stripeSandboxV1Get(
         `balance_transactions/${encodeURIComponent(balanceTransactionId)}`, accountId,
       );
       const chargeCurrency = asString(charge.currency)?.toLowerCase() ?? "";
       const settlementCurrency = asString(balance.currency)?.toLowerCase() ?? "";
-      const processingFeeMinor = asInteger(balance.fee);
-      if (!chargeCurrency || !settlementCurrency || processingFeeMinor === null) {
+      const balanceFeeMinor = asInteger(balance.fee);
+      const feeDetails = Array.isArray(balance.fee_details) ? balance.fee_details.filter(isRecord) : [];
+      if (!chargeCurrency || !settlementCurrency || balanceFeeMinor === null) {
         throw new Error("Stripe returned incomplete sandbox fee details.");
       }
-      const feeDetails = Array.isArray(balance.fee_details) ? balance.fee_details : [];
-      const possibleFxFee = feeDetails.some(detail =>
-        isRecord(detail) && (
-          asString(detail.type) === "stripe_fx_fee" ||
-          /currency conversion|\bfx fee\b|foreign exchange/i.test(asString(detail.description) ?? "")
-        )
-      );
+
+      // BalanceTransaction.fee includes the application fee for this direct
+      // charge. Use only the stripe_fee detail as the card-processing cost.
+      const feeBreakdown = extractSandboxStripeFeeBreakdown({
+        feeDetails, chargeCurrency, settlementCurrency, totalBalanceFeeMinor: balanceFeeMinor,
+      });
       const paymentMethodDetails = isRecord(charge.payment_method_details) ? charge.payment_method_details : {};
       const cardDetails = isRecord(paymentMethodDetails.card) ? paymentMethodDetails.card : {};
-      const actualCardCountry = asString(cardDetails.country)?.toUpperCase() ?? null;
+      const rawCardCountry = asString(cardDetails.country)?.toUpperCase() ?? null;
+      const actualCardCountry = rawCardCountry && /^[A-Z]{2}$/.test(rawCardCountry) ? rawCardCountry : null;
       const paymentMetadata = isRecord(paymentIntent.metadata) ? paymentIntent.metadata : {};
-      const estimatedCardCountry = asString(paymentMetadata.card_country_estimate)?.toUpperCase() ?? null;
+      const rawEstimatedCountry = asString(paymentMetadata.card_country_estimate)?.toUpperCase() ??
+        asString(ledger.estimated_card_country)?.toUpperCase() ?? null;
+      const estimatedCardCountry = rawEstimatedCountry && /^[A-Z]{2}$/.test(rawEstimatedCountry)
+        ? rawEstimatedCountry : null;
+      const applicationFeeId = asStripeId(charge.application_fee) ?? asString(ledger.stripe_application_fee_id);
+      const actualProcessingFeePence = feeBreakdown.actualProcessingFeePence;
+      const actualFxFeePence = feeBreakdown.actualFxFeePence;
+      const allowancePence = asInteger(ledger.processing_fee_allowance_pence) ?? 0;
+      const platformFeePence = asInteger(ledger.platform_fee_pence) ?? 0;
+      const plan = calculateSandboxFeeReconciliation(
+        actualProcessingFeePence, allowancePence, platformFeePence,
+      );
+      let processingStatus: "pending" | "reconciled" | "manual_review" = "pending";
+      let testerStatus: "pending" | "succeeded" | "manual_review" | "not_required" = "pending";
+      let developerStatus: "pending" | "succeeded" | "manual_review" | "not_required" = "pending";
+      let applicationFeeRefundId = asString(ledger.stripe_application_fee_refund_id);
+      let developerRefundId = asString(ledger.stripe_developer_refund_id);
+      let applicationFeeRefundPence = plan.applicationFeeRefundPence;
+      let developerAllowanceRefundPence = plan.developerAllowanceRefundPence;
+      let manualReviewReason = feeBreakdown.manualReviewReason;
+
+      if (feeBreakdown.requiresManualFxReview) {
+        processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
+      } else if (!plan.canReconcileAutomatically) {
+        processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
+        manualReviewReason = "The actual processing fee exceeds the allowance plus the Playtested fee."; 
+      } else if (!applicationFeeId) {
+        processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
+        manualReviewReason = "Stripe did not return the direct-charge application fee ID."; 
+      } else {
+        const applicationFee = await stripeSandboxV1Get(`application_fees/${encodeURIComponent(applicationFeeId)}`);
+        const feeAmount = asInteger(applicationFee.amount);
+        const feeRefunded = asInteger(applicationFee.amount_refunded) ?? 0;
+        const applicationFeeCurrency = asString(applicationFee.currency)?.toLowerCase() ?? "";
+        const chargeAmount = asInteger(charge.amount);
+        const chargeRefunded = asInteger(charge.amount_refunded) ?? 0;
+        const expectedApplicationFee = platformFeePence + allowancePence;
+        const expectedChargeAmount = asInteger(ledger.total_amount_pence);
+        if (feeAmount === null || chargeAmount === null || expectedChargeAmount === null ||
+            feeAmount !== expectedApplicationFee || chargeAmount !== expectedChargeAmount ||
+            applicationFeeCurrency !== "gbp" || chargeCurrency !== "gbp" ||
+            feeRefunded > feeAmount || chargeRefunded > chargeAmount ||
+            (!applicationFeeRefundId && feeAmount - feeRefunded < applicationFeeRefundPence) ||
+            (!developerRefundId && chargeAmount - chargeRefunded < developerAllowanceRefundPence)) {
+          processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
+          manualReviewReason = "Stripe charge/application-fee amounts or refund capacity do not match the sandbox ledger."; 
+        } else {
+          if (applicationFeeRefundPence === 0) {
+            testerStatus = "not_required";
+          } else if (!applicationFeeRefundId) {
+            const feeRefund = await stripeSandboxV1Post(
+              `application_fees/${encodeURIComponent(applicationFeeId)}/refunds`,
+              {
+                amount: String(applicationFeeRefundPence),
+                "metadata[tester_tip_sandbox_id]": String(ledger.id),
+                "metadata[purpose]": "tester_processing_fee_reimbursement",
+              },
+              `playtested-sandbox-tester-fee-${ledger.id}`,
+            );
+            applicationFeeRefundId = asString(feeRefund.id);
+            if (!applicationFeeRefundId) throw new Error("Stripe did not return the tester reimbursement refund ID.");
+            testerStatus = asString(feeRefund.status) === "pending" ? "pending" : "succeeded";
+            const { error: saveTesterRefundError } = await table.update({
+              stripe_application_fee_id: applicationFeeId,
+              stripe_application_fee_refund_id: applicationFeeRefundId,
+              application_fee_refund_pence: applicationFeeRefundPence,
+              tester_reimbursement_status: testerStatus,
+              actual_processing_fee_pence: actualProcessingFeePence,
+              actual_fx_fee_pence: actualFxFeePence,
+              stripe_card_country: actualCardCountry,
+              estimated_card_country: estimatedCardCountry,
+              updated_at: new Date().toISOString(),
+            }).eq("id", ledger.id);
+            if (saveTesterRefundError) throw saveTesterRefundError;
+          } else {
+            testerStatus = asString(ledger.tester_reimbursement_status) === "pending" ? "pending" : "succeeded";
+          }
+
+          if (developerAllowanceRefundPence === 0) {
+            developerStatus = "not_required";
+          } else if (!developerRefundId) {
+            const developerRefund = await stripeSandboxV1Post(
+              `charges/${encodeURIComponent(latestChargeId)}/refunds`,
+              {
+                amount: String(developerAllowanceRefundPence),
+                refund_application_fee: "false",
+                "metadata[tester_tip_sandbox_id]": String(ledger.id),
+                "metadata[purpose]": "sandbox_unused_allowance_return",
+              },
+              `playtested-sandbox-unused-allowance-${ledger.id}`,
+              accountId,
+            );
+            developerRefundId = asString(developerRefund.id);
+            if (!developerRefundId) throw new Error("Stripe did not return the unused-allowance refund ID.");
+            developerStatus = asString(developerRefund.status) === "pending" ? "pending" : "succeeded";
+            const { error: saveDeveloperRefundError } = await table.update({
+              stripe_developer_refund_id: developerRefundId,
+              developer_allowance_refund_pence: developerAllowanceRefundPence,
+              developer_allowance_refund_status: developerStatus,
+              updated_at: new Date().toISOString(),
+            }).eq("id", ledger.id);
+            if (saveDeveloperRefundError) throw saveDeveloperRefundError;
+          } else {
+            developerStatus = asString(ledger.developer_allowance_refund_status) === "pending" ? "pending" : "succeeded";
+          }
+          processingStatus = testerStatus === "pending" || developerStatus === "pending" ? "pending" : "reconciled";
+        }
+      }
+
+      const ledgerPatch = {
+        stripe_application_fee_id: applicationFeeId,
+        stripe_application_fee_refund_id: applicationFeeRefundId,
+        stripe_developer_refund_id: developerRefundId,
+        actual_processing_fee_pence: actualProcessingFeePence,
+        actual_fx_fee_pence: actualFxFeePence,
+        stripe_card_country: actualCardCountry,
+        estimated_card_country: estimatedCardCountry,
+        application_fee_refund_pence: applicationFeeRefundPence,
+        developer_allowance_refund_pence: developerAllowanceRefundPence,
+        processing_shortfall_pence: plan.platformShortfallPence,
+        tester_reimbursement_status: testerStatus,
+        developer_allowance_refund_status: developerStatus,
+        processing_reconciliation_status: processingStatus,
+        updated_at: new Date().toISOString(),
+      };
+      const { error: reconciliationSaveError } = await table.update(ledgerPatch).eq("id", ledger.id);
+      if (reconciliationSaveError) throw reconciliationSaveError;
+
       const feeSnapshot = {
         sandbox: true,
-        feeDiscoveryMode: metadata.fee_discovery_mode === "true",
         stripeAccountId: accountId,
         paymentIntentId: intent,
         chargeId: latestChargeId,
+        balanceTransactionId,
         estimatedCardCountry,
         actualCardCountry,
         actualCardOriginMatchedEstimate: actualCardCountry && estimatedCardCountry
@@ -144,11 +275,24 @@ export async function POST(request: Request) {
         cardFunding: asString(cardDetails.funding),
         chargeCurrency,
         settlementCurrency,
-        processingFeeMinor,
+        balanceTransactionTotalFeeMinor: balanceFeeMinor,
+        actualProcessingFeeMinor: actualProcessingFeePence,
+        actualFxFeeMinor: actualFxFeePence,
         exchangeRate: typeof balance.exchange_rate === "number" ? balance.exchange_rate : null,
         feeDetails,
-        requiresManualFxReview: possibleFxFee || chargeCurrency !== settlementCurrency,
-        capturedAt: now,
+        requiresManualFxReview: feeBreakdown.requiresManualFxReview,
+        manualReviewReason,
+        applicationFeeId,
+        applicationFeeRefundId,
+        applicationFeeRefundPence,
+        developerRefundId,
+        developerAllowanceRefundPence,
+        platformShortfallPence: plan.platformShortfallPence,
+        testerReimbursementStatus: testerStatus,
+        developerAllowanceRefundStatus: developerStatus,
+        processingReconciliationStatus: processingStatus,
+        expectedTesterNetRewardPence: processingStatus === "reconciled" ? ledger.tip_amount_pence : null,
+        capturedAt: new Date().toISOString(),
       };
       const { error: snapshotError } = await admin.schema("playtested_studios")
         .from("tester_tip_sandbox_events")
