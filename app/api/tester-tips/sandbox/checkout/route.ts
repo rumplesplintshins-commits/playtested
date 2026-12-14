@@ -46,33 +46,32 @@ export async function POST(request: Request) {
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError || !Array.isArray(rules) || rules.length === 0) return reply(503, { error: "The platform fee rules are not available." }, origin);
     const platformFee = calculateTesterTipFeePence(amount, rules as TesterTipFeeRule[], testerTipCountrySurchargePence(account.payout_country));
-    if (quoteOnly) {
-      const { data: quoteAllowanceRows, error: quoteAllowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
-        p_payout_country: account.payout_country, p_charge_currency: "gbp", p_card_origin: "unknown",
-      });
-      if (quoteAllowanceError) throw quoteAllowanceError;
-      const quoteAllowanceRule = Array.isArray(quoteAllowanceRows) ? quoteAllowanceRows[0] : null;
-      if (!quoteAllowanceRule || !String(quoteAllowanceRule.verification_reference ?? "").trim()) {
-        return reply(200, { sandbox: true, feeVerificationPending: true, breakdown: {
-          tipAmountPence: amount, platformFeePence: platformFee,
-          processingFeeAllowancePence: null, totalAmountPence: null,
-        } }, origin);
-      }
-    }
     const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
       p_payout_country: account.payout_country, p_charge_currency: "gbp", p_card_origin: "unknown",
     });
     if (allowanceError) throw allowanceError;
     const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
-    if (!allowanceRule || !String(allowanceRule.verification_reference ?? "").trim()) return reply(503, { error: "A verified processing allowance is not configured for this sandbox payout route. No payment has been started." }, origin);
-    const allowance = calculateTesterTipProcessingAllowancePence(amount, platformFee, allowanceRule);
+    const hasVerifiedAllowance = allowanceRule?.enabled === true &&
+      typeof allowanceRule.verification_reference === "string" &&
+      Boolean(allowanceRule.verification_reference.trim());
+
+    // The private sandbox can run one deliberately unpriced discovery charge.
+    // It adds no guessed allowance, never uses a live Stripe key, and captures
+    // Stripe's actual test-mode balance fee for review. Production checkout
+    // remains fail-closed when a verified allowance is absent.
+    const feeDiscoveryMode = !hasVerifiedAllowance;
+    const allowance = feeDiscoveryMode
+      ? 0
+      : calculateTesterTipProcessingAllowancePence(amount, platformFee, allowanceRule);
     const applicationFee = platformFee + allowance;
     const total = amount + applicationFee;
+
     if (quoteOnly) {
-      return reply(200, { sandbox: true, breakdown: {
-        tipAmountPence: amount, platformFeePence: platformFee,
-        processingFeeAllowancePence: allowance, totalAmountPence: total,
-      } }, origin);
+      return reply(200, { sandbox: true, feeVerificationPending: feeDiscoveryMode,
+        feeDiscoveryMode, breakdown: {
+          tipAmountPence: amount, platformFeePence: platformFee,
+          processingFeeAllowancePence: allowance, totalAmountPence: total,
+        } }, origin);
     }
     const { data: existing, error: existingError } = await admin.schema("playtested_studios")
       .from("tester_tip_sandbox_ledger").select("id,status,stripe_checkout_session_id,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,total_amount_pence")
@@ -107,7 +106,9 @@ export async function POST(request: Request) {
       } : {}),
       "payment_intent_data[application_fee_amount]": String(applicationFee),
       "payment_intent_data[metadata][tester_tip_sandbox_id]": String(ledger.id),
+      "payment_intent_data[metadata][fee_discovery_mode]": feeDiscoveryMode ? "true" : "false",
       "metadata[tester_tip_sandbox_id]": String(ledger.id),
+      "metadata[fee_discovery_mode]": feeDiscoveryMode ? "true" : "false",
       "metadata[environment]": "sandbox",
       "success_url": successUrl, "cancel_url": cancelUrl,
     };
@@ -122,7 +123,9 @@ export async function POST(request: Request) {
     const { error: updateError } = await admin.schema("playtested_studios").from("tester_tip_sandbox_ledger")
       .update({ stripe_checkout_session_id: session.id, status: "checkout_created", updated_at: new Date().toISOString() }).eq("id", ledger.id);
     if (updateError) throw updateError;
-    return reply(200, { url: session.url, sandbox: true, breakdown: { tipAmountPence: amount, platformFeePence: platformFee, processingFeeAllowancePence: allowance, totalAmountPence: total } }, origin);
+    return reply(200, { url: session.url, sandbox: true, feeDiscoveryMode,
+      breakdown: { tipAmountPence: amount, platformFeePence: platformFee,
+        processingFeeAllowancePence: allowance, totalAmountPence: total } }, origin);
   } catch (cause) {
     return reply(503, { error: cause instanceof Error ? cause.message : "Sandbox checkout could not be started." }, origin);
   }
