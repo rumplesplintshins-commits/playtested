@@ -25,11 +25,11 @@ export async function GET() {
     const capabilities = account.configuration?.merchant?.capabilities;
     const cardPaymentsStatus = typeof capabilities?.card_payments?.status === "string"
       ? capabilities.card_payments.status : "pending";
-    const payoutsStatus = typeof capabilities?.stripe_balance?.payouts?.status === "string"
-      ? capabilities.stripe_balance.payouts.status : "pending";
-    const ready = cardPaymentsStatus === "active" && payoutsStatus === "active";
-    const rawStatus = cardPaymentsStatus === "restricted" || payoutsStatus === "restricted" ? "restricted"
-      : cardPaymentsStatus === "inactive" || payoutsStatus === "inactive" ? "disabled"
+    // This is an Accounts v2 Merchant (direct-charge) account. Its readiness
+    // follows the merchant card_payments capability, not Recipient transfers.
+    const ready = cardPaymentsStatus === "active";
+    const rawStatus = cardPaymentsStatus === "restricted" ? "restricted"
+      : cardPaymentsStatus === "inactive" ? "disabled"
       : ready ? "active" : "pending";
     const status = rawStatus;
     const requirements = account.requirements ?? {};
@@ -43,7 +43,7 @@ export async function GET() {
     if (updateError) throw updateError;
 
     // Notify developers who previously tried to tip this tester, but only
-    // on the first observed transition into an active payout-ready state.
+    // on the first observed transition into an active direct-charge-ready state.
     if (testerTipNotificationsEnabled() && status === "active" && saved.merchant_status !== "active") {
       const { error: notifyError } = await admin.rpc("notify_developers_tester_tip_payout_ready", {
         p_tester_id: user.id,
@@ -55,12 +55,11 @@ export async function GET() {
       connected: true,
       country: typeof account.identity?.country === "string" ? account.identity.country.toUpperCase() : null,
       cardPaymentsActive: cardPaymentsStatus === "active",
-      payoutsActive: payoutsStatus === "active",
       ready,
       status,
       requirementsDue: due.length,
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
-    return NextResponse.json({ error: "Unable to check Stripe payout status." }, { status: 502, headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ error: "Unable to check Stripe account status." }, { status: 502, headers: { "Cache-Control": "private, no-store" } });
   }
 }
