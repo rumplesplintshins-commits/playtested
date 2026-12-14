@@ -118,16 +118,17 @@ export async function POST(request: Request) {
       const chargeCurrency = asString(charge.currency)?.toLowerCase() ?? "";
       const settlementCurrency = asString(balance.currency)?.toLowerCase() ?? "";
       const balanceFeeMinor = asInteger(balance.fee);
-      const connectedChargeNetPence = asInteger(balance.net);
+      const connectedChargeNetSettlementMinor = asInteger(balance.net);
       const feeDetails = Array.isArray(balance.fee_details) ? balance.fee_details.filter(isRecord) : [];
-      if (!chargeCurrency || !settlementCurrency || balanceFeeMinor === null || connectedChargeNetPence === null) {
+      const exchangeRate = typeof balance.exchange_rate === "number" ? balance.exchange_rate : null;
+      if (!chargeCurrency || !settlementCurrency || balanceFeeMinor === null || connectedChargeNetSettlementMinor === null) {
         throw new Error("Stripe returned incomplete sandbox fee details.");
       }
 
-      // BalanceTransaction.fee includes the application fee for this direct
-      // charge. Use only the stripe_fee detail as the card-processing cost.
+      // BalanceTransaction.fee includes the application fee. Reconcile only
+      // Stripe's itemized processing and conversion fees, converted back to GBP.
       const feeBreakdown = extractSandboxStripeFeeBreakdown({
-        feeDetails, chargeCurrency, settlementCurrency, totalBalanceFeeMinor: balanceFeeMinor,
+        feeDetails, chargeCurrency, settlementCurrency, exchangeRate, totalBalanceFeeMinor: balanceFeeMinor,
       });
       const paymentMethodDetails = isRecord(charge.payment_method_details) ? charge.payment_method_details : {};
       const cardDetails = isRecord(paymentMethodDetails.card) ? paymentMethodDetails.card : {};
@@ -141,10 +142,11 @@ export async function POST(request: Request) {
       const applicationFeeId = asStripeId(charge.application_fee) ?? asString(ledger.stripe_application_fee_id);
       const actualProcessingFeePence = feeBreakdown.actualProcessingFeePence;
       const actualFxFeePence = feeBreakdown.actualFxFeePence;
+      const actualTotalCostPence = actualProcessingFeePence + actualFxFeePence;
       const allowancePence = asInteger(ledger.processing_fee_allowance_pence) ?? 0;
       const platformFeePence = asInteger(ledger.platform_fee_pence) ?? 0;
       const plan = calculateSandboxFeeReconciliation(
-        actualProcessingFeePence, allowancePence, platformFeePence,
+        actualTotalCostPence, allowancePence, platformFeePence,
       );
       let processingStatus: "pending" | "reconciled" | "manual_review" = "pending";
       let testerStatus: "pending" | "succeeded" | "manual_review" | "not_required" = "pending";
@@ -159,7 +161,7 @@ export async function POST(request: Request) {
         processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
       } else if (!plan.canReconcileAutomatically) {
         processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
-        manualReviewReason = "The actual processing fee exceeds the allowance plus the Playtested fee."; 
+        manualReviewReason = "Automatic reimbursement would reduce the retained Playtested fee below £1.00."; 
       } else if (!applicationFeeId) {
         processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
         manualReviewReason = "Stripe did not return the direct-charge application fee ID."; 
@@ -294,13 +296,17 @@ export async function POST(request: Request) {
         chargeCurrency,
         settlementCurrency,
         balanceTransactionTotalFeeMinor: balanceFeeMinor,
-        connectedChargeNetBeforeReconciliationPence: connectedChargeNetPence,
-        connectedTesterNetAfterReconciliationPence: processingStatus === "reconciled"
-          ? connectedChargeNetPence + applicationFeeRefundPence - developerAllowanceRefundPence
+        connectedChargeNetBeforeReconciliationSettlementMinor: connectedChargeNetSettlementMinor,
+        connectedTesterNetAfterReconciliationSettlementMinor: processingStatus === "reconciled"
+          ? connectedChargeNetSettlementMinor + applicationFeeRefundPence - developerAllowanceRefundPence
           : null,
-        actualProcessingFeeMinor: actualProcessingFeePence,
-        actualFxFeeMinor: actualFxFeePence,
-        exchangeRate: typeof balance.exchange_rate === "number" ? balance.exchange_rate : null,
+        actualProcessingFeePence,
+        actualFxFeePence,
+        actualTotalCostPence,
+        actualProcessingFeeSettlementMinor: feeBreakdown.actualProcessingFeeSettlementMinor,
+        actualFxFeeSettlementMinor: feeBreakdown.actualFxFeeSettlementMinor,
+        settlementCurrency: feeBreakdown.settlementCurrency,
+        exchangeRate,
         feeDetails,
         requiresManualFxReview: feeBreakdown.requiresManualFxReview,
         manualReviewReason,
@@ -310,6 +316,9 @@ export async function POST(request: Request) {
         developerRefundId,
         developerAllowanceRefundPence,
         platformShortfallPence: plan.platformShortfallPence,
+        platformFeeAbsorbedPence: plan.platformFeeAbsorbedPence,
+        platformFeeRetainedPence: plan.platformFeeRetainedPence,
+        minimumPlatformRetainedPence: 100,
         testerReimbursementStatus: testerStatus,
         developerAllowanceRefundStatus: developerStatus,
         processingReconciliationStatus: processingStatus,
