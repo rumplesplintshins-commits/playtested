@@ -118,8 +118,9 @@ export async function POST(request: Request) {
       const chargeCurrency = asString(charge.currency)?.toLowerCase() ?? "";
       const settlementCurrency = asString(balance.currency)?.toLowerCase() ?? "";
       const balanceFeeMinor = asInteger(balance.fee);
+      const connectedChargeNetPence = asInteger(balance.net);
       const feeDetails = Array.isArray(balance.fee_details) ? balance.fee_details.filter(isRecord) : [];
-      if (!chargeCurrency || !settlementCurrency || balanceFeeMinor === null) {
+      if (!chargeCurrency || !settlementCurrency || balanceFeeMinor === null || connectedChargeNetPence === null) {
         throw new Error("Stripe returned incomplete sandbox fee details.");
       }
 
@@ -244,6 +245,17 @@ export async function POST(request: Request) {
         }
       }
 
+      if (processingStatus === "reconciled") {
+        const calculatedTesterNetPence =
+          connectedChargeNetPence + applicationFeeRefundPence - developerAllowanceRefundPence;
+        if (calculatedTesterNetPence !== Number(ledger.tip_amount_pence)) {
+          processingStatus = "manual_review";
+          testerStatus = "manual_review";
+          developerStatus = "manual_review";
+          manualReviewReason = "The connected-account Stripe balance does not reconcile to the full tester reward."; 
+        }
+      }
+
       const ledgerPatch = {
         stripe_application_fee_id: applicationFeeId,
         stripe_application_fee_refund_id: applicationFeeRefundId,
@@ -278,6 +290,10 @@ export async function POST(request: Request) {
         chargeCurrency,
         settlementCurrency,
         balanceTransactionTotalFeeMinor: balanceFeeMinor,
+        connectedChargeNetBeforeReconciliationPence: connectedChargeNetPence,
+        connectedTesterNetAfterReconciliationPence: processingStatus === "reconciled"
+          ? connectedChargeNetPence + applicationFeeRefundPence - developerAllowanceRefundPence
+          : null,
         actualProcessingFeeMinor: actualProcessingFeePence,
         actualFxFeeMinor: actualFxFeePence,
         exchangeRate: typeof balance.exchange_rate === "number" ? balance.exchange_rate : null,
