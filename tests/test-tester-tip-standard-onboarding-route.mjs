@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { testerTipNotificationsEnabled } from "../lib/tester-tips/notifications-enabled.mjs";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [route, selector, status, checkout, quote, migration, notificationGate] = await Promise.all([
+const [route, selector, status, checkout, quote, migration, notificationGate, feedbackUsefulness] = await Promise.all([
   read("../app/api/tester-tips/connect/route.ts"),
   read("../app/components/TesterPayoutSetup.tsx"),
   read("../app/api/tester-tips/connect/status/route.ts"),
@@ -11,6 +11,7 @@ const [route, selector, status, checkout, quote, migration, notificationGate] = 
   read("../app/api/tester-tips/quote/route.ts"),
   read("../supabase/migrations/20261213100000_tester_tip_standard_managed_accounts.sql"),
   read("../lib/tester-tips/notifications-enabled.mjs"),
+  read("../app/components/FeedbackUsefulness.tsx"),
 ]);
 
 const serverCountries = [...route.match(/ALLOWED_PAYOUT_COUNTRIES = new Set\(\[([^\]]+)\]/)[1].matchAll(/"([A-Z]{2})"/g)].map(match => match[1]).sort();
@@ -73,6 +74,13 @@ assert.match(quote, /if \(cardPaymentsStatus !== "active"\)/,
   "quote must require an active Merchant card_payments capability");
 assert.doesNotMatch(quote, /capabilities\?\.\s*stripe_balance|stripePayoutsStatus/,
   "direct-charge Merchant quote must not check Recipient transfer capabilities");
+
+assert.match(feedbackUsefulness, /quoteOnly: true/,
+  "private sandbox fee calculation must call the isolated test API in quote-only mode");
+assert.match(feedbackUsefulness, /data\.feeVerificationPending === true/,
+  "the UI must keep checkout disabled when the sandbox API has no verified allowance");
+assert.match(feedbackUsefulness, /privateSandboxMode && Boolean\(tipQuote\.feeVerificationPending\)/,
+  "the private sandbox checkout button must stay disabled while fee verification is pending");
 
 assert.match(migration, /standard_merchant_stripe_account_id/);
 assert.match(migration, /standard_merchant_stripe_account_id IS NULL/,
