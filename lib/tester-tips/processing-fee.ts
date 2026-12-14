@@ -176,7 +176,7 @@ export function calculateStripeChargeFeeBreakdown(input: {
       throw new Error("Stripe returned an unrecognised fee-detail type.");
     }
     const description = typeof detail.description === "string" ? detail.description : "";
-    if (/currency conversion|\\bfx fee\\b|foreign exchange/i.test(description)) {
+    if (/currency conversion|\bfx fee\b|foreign exchange/i.test(description)) {
       possibleEmbeddedFx = true;
     }
   }
