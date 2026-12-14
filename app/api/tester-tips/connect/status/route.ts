@@ -16,7 +16,16 @@ export async function GET() {
     if (lookupError) throw lookupError;
     const saved = savedRows?.[0];
     if (!saved?.merchant_stripe_account_id) {
-      return NextResponse.json({ connected: false }, { headers: { "Cache-Control": "private, no-store" } });
+      const { data: legacyData, error: legacyError } = await admin.rpc("tester_tip_has_legacy_express_account", {
+        p_tester_id: user.id,
+      });
+      if (legacyError) throw legacyError;
+      const hasLegacyExpressAccount = legacyData === true ||
+        legacyData?.[0]?.has_legacy_express_account === true;
+      return NextResponse.json({
+        connected: false,
+        hasLegacyExpressAccount,
+      }, { headers: { "Cache-Control": "private, no-store" } });
     }
 
     const account = await stripeV2Get(`core/accounts/${encodeURIComponent(saved.merchant_stripe_account_id)}`, [
