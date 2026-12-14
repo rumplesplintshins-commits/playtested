@@ -20,14 +20,22 @@ export async function GET() {
     }
 
     const account = await stripeV2Get(`core/accounts/${encodeURIComponent(saved.merchant_stripe_account_id)}`, [
-      "configuration.merchant", "requirements", "identity",
+      "configuration.merchant", "requirements", "identity", "defaults",
     ]);
     const capabilities = account.configuration?.merchant?.capabilities;
     const cardPaymentsStatus = typeof capabilities?.card_payments?.status === "string"
       ? capabilities.card_payments.status : "pending";
-    // This is an Accounts v2 Merchant (direct-charge) account. Its readiness
-    // follows the merchant card_payments capability, not Recipient transfers.
-    const ready = cardPaymentsStatus === "active";
+    // Merchant direct-charge readiness also requires Stripe-managed fee
+    // collection and Stripe-owned negative-balance liability. This prevents
+    // an account configured for platform-priced Connect from being marked ready.
+    const defaults = stripeAccount.defaults as Record<string, unknown> | undefined;
+    const responsibilities = defaults?.responsibilities as Record<string, unknown> | undefined;
+    const feesCollector = responsibilities?.fees_collector;
+    const lossesCollector = responsibilities?.losses_collector;
+    const dashboard = stripeAccount.dashboard;
+    const stripePricingModelReady =
+      feesCollector === "stripe" && lossesCollector === "stripe" && dashboard === "full";
+    const ready = cardPaymentsStatus === "active" && stripePricingModelReady;
     const rawStatus = cardPaymentsStatus === "restricted" ? "restricted"
       : cardPaymentsStatus === "inactive" ? "disabled"
       : ready ? "active" : "pending";
@@ -55,6 +63,10 @@ export async function GET() {
       connected: true,
       country: typeof account.identity?.country === "string" ? account.identity.country.toUpperCase() : null,
       cardPaymentsActive: cardPaymentsStatus === "active",
+      stripePricingModelReady,
+      feeCollector: feesCollector ?? "unknown",
+      lossesCollector: lossesCollector ?? "unknown",
+      dashboard: dashboard ?? "unknown",
       ready,
       status,
       requirementsDue: due.length,
