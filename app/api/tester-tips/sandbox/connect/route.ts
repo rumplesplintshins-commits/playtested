@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   if (user.id !== TESTER_ID) return reply(403, { error: "This private sandbox setup is restricted to the designated Tip Tester account." }, origin);
   let country = "";
   try { const body = await request.json(); country = typeof body?.country === "string" ? body.country.trim().toUpperCase() : ""; } catch { return reply(400, { error: "Invalid request." }, origin); }
-  const allowed = new Set(["GB","US","CA","AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE"]);
+  const allowed = new Set(["GB","US","CA","AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GI","GR","HU","IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","CH"]);
   if (!allowed.has(country)) return reply(400, { error: "Choose a supported sandbox payout country." }, origin);
   try {
     const admin = createAdminClient();
