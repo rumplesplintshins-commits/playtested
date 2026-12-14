@@ -30,8 +30,18 @@ assert.match(connect, /\.eq\("tester_id", TESTER_ID\)\.eq\("payout_country", cou
   "sandbox onboarding must create or resume a separate account for each country");
 assert.match(connect, /playtested-tip-sandbox-account-" \+ TESTER_ID \+ "-" \+ country/,
   "Stripe account idempotency must be country-scoped so different country accounts are not collapsed into one");
-assert.match(checkout, /\.order\("updated_at", \{ ascending: false \}\)\.limit\(1\)/,
-  "sandbox checkout must use the latest country account selected for the test");
+assert.match(checkout, /SANDBOX_PAYOUT_COUNTRIES\.has\(payoutCountry\)/,
+  "sandbox checkout must require an explicit supported tester payout country");
+assert.match(checkout, /\.eq\("tester_id", TESTER_ID\)\.eq\("payout_country", payoutCountry\)\.maybeSingle\(\)/,
+  "sandbox checkout must retrieve only the exact tester payout-country account, never the most recently refreshed account");
+assert.doesNotMatch(checkout, /\.order\("updated_at", \{ ascending: false \}\)\.limit\(1\)/,
+  "sandbox checkout must not infer payout country from update timestamps");
+assert.match(usefulness, /sandboxPayoutCountry.*useState\("US"\)/,
+  "the private test defaults to the intended US tester account");
+assert.match(usefulness, /sandbox-payout-country-/,
+  "the developer can explicitly select the tester's payout account country");
+assert.match(usefulness, /payoutCountry: sandboxPayoutCountry, cardCountry: sandboxCardCountry/,
+  "both quote and checkout requests carry payout and card countries separately");
 assert.match(multiCountryMigration, /PRIMARY KEY \(tester_id, payout_country\)/,
   "sandbox schema must permit one account per tester and country");
 assert.match(checkout, /\.eq\("feedback_id", FEEDBACK_ID\)[\s\S]*?\.eq\("stripe_account_id", account\.stripe_account_id\)[\s\S]*?\.order\("created_at", \{ ascending: false \}\)/,
