@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { testerTipNotificationsEnabled } from "../lib/tester-tips/notifications-enabled.mjs";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [route, selector, status, checkout, quote, migration, notificationGate] = await Promise.all([
+const [route, selector, status, checkout, quote, migration, notificationGate, sandboxCheckout] = await Promise.all([
   read("../app/api/tester-tips/connect/route.ts"),
   read("../app/components/TesterPayoutSetup.tsx"),
   read("../app/api/tester-tips/connect/status/route.ts"),
@@ -11,6 +11,7 @@ const [route, selector, status, checkout, quote, migration, notificationGate] = 
   read("../app/api/tester-tips/quote/route.ts"),
   read("../supabase/migrations/20261213100000_tester_tip_standard_managed_accounts.sql"),
   read("../lib/tester-tips/notifications-enabled.mjs"),
+  read("../app/api/tester-tips/sandbox/checkout/route.ts"),
 ]);
 
 const serverCountries = [...route.match(/ALLOWED_PAYOUT_COUNTRIES = new Set\(\[([^\]]+)\]/)[1].matchAll(/"([A-Z]{2})"/g)].map(match => match[1]).sort();
@@ -53,20 +54,31 @@ else process.env.PLAYTESTED_TESTER_TIP_NOTIFICATIONS_ENABLED = priorNotification
 assert.match(status, /tester_tip_get_merchant_account/,
   "status endpoint must read the Standard account mapping");
 assert.match(status, /cardPaymentsActive:\s*cardPaymentsStatus === "active"/);
-assert.match(status, /payoutsActive:\s*payoutsStatus === "active"/);
+assert.match(status, /const ready = cardPaymentsStatus === "active"/,
+  "a Merchant account is ready when its v2 card_payments capability is active");
 assert.match(status, /\n\s+ready,/);
-assert.match(status, /stripe_balance\?\.payouts\?\.status/);
+assert.doesNotMatch(status, /capabilities\?\.\s*stripe_balance|payoutsStatus|payoutsActive/,
+  "Merchant readiness must not depend on Recipient stripe_balance transfer capabilities");
 assert.match(checkout, /tester_tip_get_merchant_account/);
-assert.match(checkout, /cardPaymentsStatus !== "active" \|\| stripePayoutsStatus !== "active"/,
-  "tips must remain blocked until both card payments and Stripe payouts are active");
+assert.match(checkout, /if \(cardPaymentsStatus !== "active"\)/,
+  "tips must remain blocked until the Merchant card_payments capability is active");
+assert.doesNotMatch(checkout, /capabilities\?\.\s*stripe_balance|stripePayoutsStatus/,
+  "direct-charge Merchant checkout must not check Recipient transfer capabilities");
 assert.match(checkout, /sendTesterPayoutSetupEmail/,
   "testers who need setup must receive an email notification");
 assert.match(quote, /notify_tester_tip_standard_account_required/);
 assert.match(quote, /notify_tester_tip_payout_setup_required/);
 assert.match(quote, /sendTesterPayoutSetupEmail/,
   "the initial quote attempt must notify testers because checkout is not reached when quoting is blocked");
-assert.match(quote, /stripePayoutsStatus !== "active"/,
-  "quote must require active Stripe payouts as well as card payments");
+assert.match(quote, /if \(cardPaymentsStatus !== "active"\)/,
+  "quote must require an active Merchant card_payments capability");
+assert.doesNotMatch(quote, /capabilities\?\.\s*stripe_balance|stripePayoutsStatus/,
+  "direct-charge Merchant quote must not check Recipient transfer capabilities");
+
+assert.match(sandboxCheckout, /if \(cardStatus !== "active"\)/,
+  "private sandbox Merchant checkout must require active card_payments capability");
+assert.doesNotMatch(sandboxCheckout, /capabilities\?\.stripe_balance|payoutStatus/,
+  "private sandbox Merchant checkout must not check Recipient transfer capabilities");
 
 assert.match(migration, /standard_merchant_stripe_account_id/);
 assert.match(migration, /standard_merchant_stripe_account_id IS NULL/,
