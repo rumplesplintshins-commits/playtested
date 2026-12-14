@@ -163,15 +163,10 @@ export async function POST(request: Request) {
       "line_items[0][price_data][product_data][name]": "Tester reward",
       "line_items[0][quantity]": "1",
       "line_items[1][price_data][currency]": "gbp",
-      "line_items[1][price_data][unit_amount]": String(platformFee),
-      "line_items[1][price_data][product_data][name]": "Playtested fee",
+      "line_items[1][price_data][unit_amount]": String(applicationFee),
+      "line_items[1][price_data][product_data][name]": "Playtested fee (includes estimated payment costs)",
+      "line_items[1][price_data][product_data][description]": "Includes the Playtested retained fee and the estimated Stripe processing and currency-conversion allowance. Any unused allowance is returned after payment.",
       "line_items[1][quantity]": "1",
-      ...(allowance > 0 ? {
-        "line_items[2][price_data][currency]": "gbp",
-        "line_items[2][price_data][unit_amount]": String(allowance),
-        "line_items[2][price_data][product_data][name]": "Estimated Stripe processing fee (sandbox estimate)",
-        "line_items[2][quantity]": "1",
-      } : {}),
       "payment_intent_data[application_fee_amount]": String(applicationFee),
       "payment_intent_data[metadata][tester_tip_sandbox_id]": String(ledger.id),
       "payment_intent_data[metadata][fee_discovery_mode]": feeDiscoveryMode ? "true" : "false",
@@ -184,12 +179,6 @@ export async function POST(request: Request) {
       "metadata[card_origin_pricing_group]": cardOrigin,
       "success_url": successUrl, "cancel_url": cancelUrl,
     };
-    if (allowance > 0) {
-      values["line_items[2][price_data][currency]"] = "gbp";
-      values["line_items[2][price_data][unit_amount]"] = String(allowance);
-      values["line_items[2][price_data][product_data][name]"] = "Estimated Stripe processing fee";
-      values["line_items[2][quantity]"] = "1";
-    }
     const session = await stripeSandboxV1Post("checkout/sessions", values, "playtested-sandbox-checkout-" + ledger.id, account.stripe_account_id);
     if (typeof session.id !== "string" || typeof session.url !== "string" || session.livemode !== false) throw new Error("Stripe did not return a confirmed test-mode Checkout Session.");
     const { error: updateError } = await admin.schema("playtested_studios").from("tester_tip_sandbox_ledger")
