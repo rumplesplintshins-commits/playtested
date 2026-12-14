@@ -370,7 +370,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 {privateSandboxMode ? (
                   <p className="mt-2 text-xs leading-5 text-zinc-400">Private Stripe test-mode checkout. The processing amount is an estimate only. No live payment will be taken.</p>
                 ) : (
-                  <p className="mt-2 text-xs leading-5 text-zinc-400">Your checkout total includes the tester tip, Playtested fee and estimated Stripe processing and currency-conversion costs. The tester receives the full tip; any unused allowance is returned to you.</p>
+                  <p className="mt-2 text-xs leading-5 text-zinc-400">Playtested retains a flat £1.00 fee per successful tip, plus a small EEA adjustment where needed. Your checkout also includes estimated Stripe processing and currency-conversion costs. The tester receives the full tip; any unused allowance is returned to you.</p>
                 )}
               </div>
               <button type="button" onClick={() => setTipOpen(false)} disabled={tipCheckoutBusy} aria-label="Close tip dialog" title="Close" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 transition hover:border-white/20 hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-50">
