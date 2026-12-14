@@ -10,7 +10,7 @@ const progressiveFees = await readFile(
   new URL("../supabase/migrations/20261214095600_tester_tip_progressive_minimum_fee.sql", import.meta.url),
   "utf8",
 );
-const cases = await readFile(
+const flatFee = await readFile(\n  new URL("../supabase/migrations/20261214096400_tester_tip_flat_one_pound_platform_fee.sql", import.meta.url),\n  "utf8",\n);\nconst cases = await readFile(
   new URL("./test-tester-tip-fees.sql", import.meta.url),
   "utf8",
 );
