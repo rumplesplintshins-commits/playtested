@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
 const migration = await readFile(new URL(
-  "../supabase/migrations/20261214090000_tester_tip_actual_stripe_fee_breakdown.sql", import.meta.url,
+  "../supabase/migrations/20261214096200_tester_tip_actual_stripe_fee_breakdown.sql", import.meta.url,
 ), "utf8");
 
 const db = new PGlite();

@@ -3,11 +3,11 @@ import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
 const standardAccountMigration = await readFile(new URL(
-  "../supabase/migrations/20261213203810_tester_tip_standard_managed_accounts.sql",
+  "../supabase/migrations/20261214095000_tester_tip_standard_managed_accounts.sql",
   import.meta.url,
 ), "utf8");
 const migration = await readFile(new URL(
-  "../supabase/migrations/20261213203811_tester_tip_standard_account_migration_notifications.sql",
+  "../supabase/migrations/20261214095100_tester_tip_standard_account_migration_notifications.sql",
   import.meta.url,
 ), "utf8");
 

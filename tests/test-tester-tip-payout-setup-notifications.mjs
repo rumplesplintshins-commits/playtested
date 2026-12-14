@@ -8,7 +8,7 @@ const migration = await readFile(new URL(
 ), "utf8");
 
 const minimumMigration = await readFile(new URL(
-  "../supabase/migrations/20261213203819_tester_tip_setup_notification_minimum.sql",
+  "../supabase/migrations/20261214095900_tester_tip_setup_notification_minimum.sql",
   import.meta.url,
 ), "utf8");
 

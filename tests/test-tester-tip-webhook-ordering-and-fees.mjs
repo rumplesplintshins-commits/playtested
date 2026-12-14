@@ -13,13 +13,13 @@ const checkoutRecoveryMigration = await readFile(new URL(
   "../supabase/migrations/20261127130000_tester_tip_checkout_recovery.sql", import.meta.url,
 ), "utf8");
 const disputeLedgerMigration = await readFile(new URL(
-  "../supabase/migrations/20261213203814_tester_tip_dispute_ledger.sql", import.meta.url,
+  "../supabase/migrations/20261214095400_tester_tip_dispute_ledger.sql", import.meta.url,
 ), "utf8");
 const refundLedgerMigration = await readFile(new URL(
-  "../supabase/migrations/20261213203815_tester_tip_refund_ledger.sql", import.meta.url,
+  "../supabase/migrations/20261214095500_tester_tip_refund_ledger.sql", import.meta.url,
 ), "utf8");
 const disputeAssessmentMigration = await readFile(new URL(
-  "../supabase/migrations/20261213203817_tester_tip_dispute_fee_assessment.sql", import.meta.url,
+  "../supabase/migrations/20261214095700_tester_tip_dispute_fee_assessment.sql", import.meta.url,
 ), "utf8");
 const baseSchema = `
   CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;

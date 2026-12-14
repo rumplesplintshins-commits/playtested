@@ -7,7 +7,7 @@ const foundation = await readFile(
   "utf8",
 );
 const progressiveFees = await readFile(
-  new URL("../supabase/migrations/20261213203816_tester_tip_progressive_minimum_fee.sql", import.meta.url),
+  new URL("../supabase/migrations/20261214095600_tester_tip_progressive_minimum_fee.sql", import.meta.url),
   "utf8",
 );
 const cases = await readFile(
