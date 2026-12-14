@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
 const migration = await readFile(new URL(
-  "../supabase/migrations/20261213130000_tester_tip_minimum_alignment.sql", import.meta.url,
+  "../supabase/migrations/20261213203813_tester_tip_minimum_alignment.sql", import.meta.url,
 ), "utf8");
 
 const db = new PGlite();

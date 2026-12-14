@@ -9,7 +9,7 @@ const [route, selector, status, checkout, quote, migration, notificationGate, fe
   read("../app/api/tester-tips/connect/status/route.ts"),
   read("../app/api/tester-tips/checkout/route.ts"),
   read("../app/api/tester-tips/quote/route.ts"),
-  read("../supabase/migrations/20261213100000_tester_tip_standard_managed_accounts.sql"),
+  read("../supabase/migrations/20261213203810_tester_tip_standard_managed_accounts.sql"),
   read("../lib/tester-tips/notifications-enabled.mjs"),
   read("../app/components/FeedbackUsefulness.tsx"),
 ]);

@@ -3,13 +3,13 @@ import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
 const migration = await readFile(new URL(
-  "../supabase/migrations/20261213160000_tester_tip_refund_ledger.sql", import.meta.url,
+  "../supabase/migrations/20261213203815_tester_tip_refund_ledger.sql", import.meta.url,
 ), "utf8");
 const reconciliationMigration = await readFile(new URL(
-  "../supabase/migrations/20261213220000_tester_tip_processing_reconciliation_legs.sql", import.meta.url,
+  "../supabase/migrations/20261213203820_tester_tip_processing_reconciliation_legs.sql", import.meta.url,
 ), "utf8");
 const stateMigration = await readFile(new URL(
-  "../supabase/migrations/20261213230000_tester_tip_processing_reconciliation_state.sql", import.meta.url,
+  "../supabase/migrations/20261213203821_tester_tip_processing_reconciliation_state.sql", import.meta.url,
 ), "utf8");
 const db = new PGlite();
 try {
