@@ -1,5 +1,5 @@
 function decimalRational(value: number): { numerator: bigint; denominator: bigint } {
-  const match = value.toString().toLowerCase().match(/^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/);
+  const match = value.toString().toLowerCase().match(/^(\\d+)(?:\\.(\\d+))?(?:e([+-]?\\d+))?$/);
   if (!match) throw new Error("Stripe returned an invalid exchange rate.");
 
   const fraction = match[2] ?? "";
@@ -16,11 +16,83 @@ function decimalRational(value: number): { numerator: bigint; denominator: bigin
   return { numerator, denominator };
 }
 
+export const MINIMUM_PLATFORM_RETAINED_PENCE = 100;
+
+export type StripeFeeDetailInput = {
+  type?: unknown;
+  amount?: unknown;
+  currency?: unknown;
+  description?: unknown;
+};
+
+export type StripeFeeComponents = {
+  processingFeeSettlementMinor: number;
+  fxFeeSettlementMinor: number;
+  itemizedFeeSettlementMinor: number;
+  hasUnknownFeeTypes: boolean;
+  itemizationMatchesBalanceFee: boolean;
+};
+
 /**
- * Stripe's BalanceTransaction exchange_rate multiplies source minor units by
- * the rate to produce destination minor units. Processing fees are reported
- * in the settlement transaction currency, so convert them back to the charge
- * currency by dividing and round up to the smallest charge currency unit.
+ * Split Stripe's itemized BalanceTransaction fee details. Application fees are
+ * not Stripe processing costs and must never be counted as such.
+ */
+export function extractStripeFeeComponents(
+  feeDetails: StripeFeeDetailInput[],
+  settlementCurrency: string,
+  balanceFeeMinor: number,
+): StripeFeeComponents {
+  const currency = settlementCurrency.trim().toLowerCase();
+  if (!currency || !Number.isSafeInteger(balanceFeeMinor) || balanceFeeMinor < 0) {
+    throw new Error("Stripe returned an invalid balance-transaction fee or currency.");
+  }
+
+  let processing = 0;
+  let fx = 0;
+  let itemizedTotal = 0;
+  let hasUnknownFeeTypes = false;
+
+  for (const detail of feeDetails) {
+    const type = typeof detail.type === "string" ? detail.type : "";
+    const amount = Number(detail.amount);
+    const detailCurrency = typeof detail.currency === "string" ? detail.currency.toLowerCase() : "";
+    const description = typeof detail.description === "string" ? detail.description : "";
+    if (!Number.isSafeInteger(amount) || amount < 0 || detailCurrency !== currency) {
+      throw new Error("Stripe returned an invalid or mismatched fee detail.");
+    }
+    itemizedTotal += amount;
+    if (!Number.isSafeInteger(itemizedTotal)) {
+      throw new Error("Stripe fee details exceed the supported amount range.");
+    }
+
+    if (type === "application_fee") continue;
+    if (type === "stripe_fx_fee" || type === "currency_conversion_fee" ||
+        /currency conversion|foreign exchange|\\bfx fee\\b/i.test(description)) {
+      fx += amount;
+    } else if (type === "stripe_fee") {
+      processing += amount;
+    } else {
+      hasUnknownFeeTypes = true;
+    }
+  }
+
+  if (!Number.isSafeInteger(processing) || !Number.isSafeInteger(fx)) {
+    throw new Error("Stripe fee details exceed the supported amount range.");
+  }
+
+  return {
+    processingFeeSettlementMinor: processing,
+    fxFeeSettlementMinor: fx,
+    itemizedFeeSettlementMinor: itemizedTotal,
+    hasUnknownFeeTypes,
+    itemizationMatchesBalanceFee: itemizedTotal === balanceFeeMinor,
+  };
+}
+
+/**
+ * Stripe's BalanceTransaction exchange_rate multiplies charge/source minor
+ * units by the rate to produce settlement/destination minor units. Convert a
+ * settlement-currency fee back to the GBP charge currency and round up.
  */
 export function convertBalanceFeeToChargeMinorUnits(
   settlementFeeMinor: number,
@@ -62,38 +134,46 @@ export function availableApplicationFeeRefund(
   return Math.min(processingFeeChargeMinor, applicationFeeMinor - applicationFeeRefundedMinor);
 }
 
-
 /**
- * Split a developer-funded processing allowance without allowing Stripe fees
- * to consume the platform's configured fee. The tester reimbursement is
- * capped at the allowance; any remainder is eligible for return to the
- * developer after the corresponding application-fee refund is confirmed.
+ * Reconcile a developer-funded allowance while protecting a hard minimum
+ * platform retention. The allowance is passed through to cover Stripe costs;
+ * only an overrun may consume the Playtested fee.
+ *
+ * If the overrun would take retained Playtested fee below the configured
+ * floor, no automatic partial reimbursement is made: all refund legs require
+ * manual review so the tester is not left with a knowingly reduced reward.
  */
 export function calculateProcessingAllowanceReconciliation(
   actualProcessingFeePence: number,
   allowancePence: number,
   platformFeePence = 0,
+  minimumPlatformRetainedPence = MINIMUM_PLATFORM_RETAINED_PENCE,
 ): {
   testerReimbursementPence: number;
   unusedAllowancePence: number;
   shortfallPence: number;
   platformFeeAbsorbedPence: number;
+  platformFeeRetainedPence: number;
+  canReconcileAutomatically: boolean;
 } {
-  for (const amount of [actualProcessingFeePence, allowancePence, platformFeePence]) {
+  for (const amount of [actualProcessingFeePence, allowancePence, platformFeePence, minimumPlatformRetainedPence]) {
     if (!Number.isSafeInteger(amount) || amount < 0) {
       throw new Error("Invalid processing-fee reconciliation amounts.");
     }
   }
   const overAllowance = Math.max(0, actualProcessingFeePence - allowancePence);
-  const platformFeeAbsorbedPence = Math.min(platformFeePence, overAllowance);
+  const maximumAbsorption = Math.max(0, platformFeePence - minimumPlatformRetainedPence);
+  const platformFeeAbsorbedPence = Math.min(maximumAbsorption, overAllowance);
+  const shortfallPence = Math.max(0, overAllowance - maximumAbsorption);
+  const canReconcileAutomatically = shortfallPence === 0;
+
   return {
-    // Reimburse the full Stripe fee where the allowance plus platform fee can
-    // cover it. The developer-funded allowance is used first; Playtested's
-    // margin absorbs only the excess.
-    testerReimbursementPence: Math.min(actualProcessingFeePence, allowancePence + platformFeePence),
-    unusedAllowancePence: Math.max(0, allowancePence - actualProcessingFeePence),
-    shortfallPence: Math.max(0, overAllowance - platformFeePence),
+    testerReimbursementPence: canReconcileAutomatically ? actualProcessingFeePence : 0,
+    unusedAllowancePence: canReconcileAutomatically ? Math.max(0, allowancePence - actualProcessingFeePence) : 0,
+    shortfallPence,
     platformFeeAbsorbedPence,
+    platformFeeRetainedPence: platformFeePence - platformFeeAbsorbedPence,
+    canReconcileAutomatically,
   };
 }
 
