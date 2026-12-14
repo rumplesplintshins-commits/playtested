@@ -6,24 +6,10 @@ export const contentType = "image/png";
 export default function Icon() {
   return new ImageResponse(
     (
-      <div style={{
-        display: "flex",
-        width: "100%",
-        height: "100%",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "#050b09",
-        borderRadius: 112,
-        border: "20px solid #20d9a0",
-        color: "#20d9a0",
-        fontFamily: "Arial, sans-serif",
-        fontSize: 390,
-        fontWeight: 900,
-        lineHeight: 1,
-        letterSpacing: -28,
-        paddingBottom: 34,
-        paddingRight: 18,
-      }}>P</div>
+      <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64">
+        <rect x="2" y="2" width="60" height="60" rx="11" fill="#050b09" stroke="#20d9a0" strokeWidth="2.5"/>
+        <path d="M18 50V14h17.5c10.2 0 16.5 5.7 16.5 14.5S45.7 43 35.5 43H28v7H18Zm10-16h7.2c4.8 0 7.4-1.9 7.4-5.5S40 23 35.2 23H28v11Z" fill="#20d9a0"/>
+      </svg>
     ),
     size,
   );
