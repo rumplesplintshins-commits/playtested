@@ -101,14 +101,18 @@ export async function POST(request: Request) {
       verificationReference.startsWith("SANDBOX_ONLY:");
     const hasSandboxAllowance = hasVerifiedAllowance || hasSandboxOnlyEstimate;
 
-    // Use a pricing rule only for this exact tester payout country, currency
-    // and card-origin band. Without one, use zero-allowance fee discovery.
-    const feeDiscoveryMode = !hasSandboxAllowance;
-    const allowance = feeDiscoveryMode
-      ? 0
-      : calculateTesterTipProcessingAllowancePence(amount, platformFee, allowanceRule, {
-          allowSandboxOnlyReference: hasSandboxOnlyEstimate,
-        });
+    // A checkout without a conservative, explicit estimate cannot protect
+    // the retained Playtested amount. Fail closed rather than offering a
+    // zero-cost discovery quote that could underprice the transaction.
+    if (!hasSandboxAllowance) {
+      return reply(503, {
+        error: "A verified sandbox processing estimate is not configured for this tester account and card country. No checkout has been created.",
+      }, origin);
+    }
+    const feeDiscoveryMode = false;
+    const allowance = calculateTesterTipProcessingAllowancePence(amount, platformFee, allowanceRule, {
+      allowSandboxOnlyReference: hasSandboxOnlyEstimate,
+    });
     // Match the live flow: collect the processing allowance inside the
     // application fee, then the Stripe webhook reimburses the tester from that
     // fee using the actual BalanceTransaction fee. Any unused allowance is
