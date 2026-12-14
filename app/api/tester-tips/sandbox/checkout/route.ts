@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/tester-tips/server";
 import { stripeSandboxV1Post, stripeSandboxV2Get } from "@/lib/tester-tips/sandbox";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
-import { getTesterTipCardOriginPricingGroup, type TesterTipTesterTipCardCountryEstimate } from "@/lib/tester-tips/card-origin";
+import { getTesterTipCardOriginPricingGroup, type TesterTipCardCountryEstimate } from "@/lib/tester-tips/card-origin";
 import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "@/lib/tester-tips/sandbox-auth";
 const DEVELOPER_ID = "64acc8c1-c78d-47b8-b1d7-4fd9ac6e89d9"; // Preview Development developer identity
 const TESTER_ID = "a4c98044-61ea-4999-a3cf-1d029a05bb32"; // Preview Development tester identity
