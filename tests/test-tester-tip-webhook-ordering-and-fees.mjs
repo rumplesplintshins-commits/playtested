@@ -250,6 +250,7 @@ function createHarness() {
   const stripeGetRequests = [];
   let refundSequence = 1;
   let refundStatuses = [];
+  let lastRpcError = null;
   let webhookExports;
 
   const admin = {
@@ -317,6 +318,7 @@ function createHarness() {
         await db.query(`SELECT public.${name}(${values.map((_, index) => `$${index + 1}`).join(",")})`, values);
         return { data: null, error: null };
       } catch (error) {
+        lastRpcError = `${name}: ${error instanceof Error ? error.message : String(error)}`;
         return { data: null, error };
       }
     },
@@ -406,6 +408,7 @@ function createHarness() {
     feeRecords,
     disputeRecords,
     webhookSecrets,
+    get lastRpcError() { return lastRpcError; },
     get webhook() { return webhookExports; },
     setApplicationFee(value) { applicationFee = value; },
     setCharge(value) { charge = value; },
@@ -654,7 +657,8 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   const f = feeFixture({
     settlementCurrency: "gbp", fee: 87, exchangeRate: null, cardCountry: "CA",
   });
-  assert.equal((await runFeeEvent(h, f, tipId)).status, 200);
+  const countryResponse = await runFeeEvent(h, f, tipId);
+  assert.equal(countryResponse.status, 200, h.lastRpcError ?? "Stripe card-country reconciliation failed.");
   let stored = (await h.db.query(
     "SELECT stripe_card_country,stripe_card_country_recorded_at FROM playtested_studios.tester_tips WHERE id=$1",
     [tipId],
