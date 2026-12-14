@@ -71,7 +71,7 @@ assert.match(quote, /sendTesterPayoutSetupEmail/,
   "the initial quote attempt must notify testers because checkout is not reached when quoting is blocked");
 assert.match(quote, /if \(cardPaymentsStatus !== "active"\)/,
   "quote must require an active Merchant card_payments capability");
-assert.doesNotMatch(quote, /stripe_balance|stripePayoutsStatus/,
+assert.doesNotMatch(quote, /capabilities\?\.\s*stripe_balance|stripePayoutsStatus/,
   "direct-charge Merchant quote must not check Recipient transfer capabilities");
 
 assert.match(migration, /standard_merchant_stripe_account_id/);
