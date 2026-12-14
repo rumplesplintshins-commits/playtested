@@ -1,3 +1,5 @@
+import { MINIMUM_PLATFORM_RETAINED_PENCE } from "@/lib/tester-tips/processing-fee";
+
 export type TesterTipFeeRule = {
   rule_order: number;
   from_pence: number;
@@ -44,7 +46,11 @@ export function calculateTesterTipFeePence(tipAmountPence: number, rules: Tester
   if (!Number.isSafeInteger(fee) || fee < 0 || fee >= tipAmountPence * 2) {
     throw new Error("The current tester tip fee rules are invalid.");
   }
-  return fee + countrySurchargePence;
+  const finalFee = fee + countrySurchargePence;
+  if (finalFee < MINIMUM_PLATFORM_RETAINED_PENCE) {
+    throw new Error("The Playtested fee must be at least £1.00.");
+  }
+  return finalFee;
 }
 
 export function formatGbpPence(value: number) {
