@@ -19,6 +19,9 @@ export function getCardOriginPricingGroup(
   if (cardCountryEstimate === "OTHER") return "international";
   const card = cardCountryEstimate;
   if (card === payout) return "domestic";
+  // For UK-connected accounts, Stripe's UK schedule has a distinct EEA
+  // issuing-country band even though the UK is no longer an EEA member.
+  if (payout === "GB" && EEA_COUNTRIES.has(card)) return "eea";
   if (EEA_COUNTRIES.has(card) && EEA_COUNTRIES.has(payout)) return "eea";
   return "international";
 }
