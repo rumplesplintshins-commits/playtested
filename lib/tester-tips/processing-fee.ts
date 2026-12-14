@@ -72,16 +72,28 @@ export function availableApplicationFeeRefund(
 export function calculateProcessingAllowanceReconciliation(
   actualProcessingFeePence: number,
   allowancePence: number,
-): { testerReimbursementPence: number; unusedAllowancePence: number; shortfallPence: number } {
-  for (const amount of [actualProcessingFeePence, allowancePence]) {
+  platformFeePence = 0,
+): {
+  testerReimbursementPence: number;
+  unusedAllowancePence: number;
+  shortfallPence: number;
+  platformFeeAbsorbedPence: number;
+} {
+  for (const amount of [actualProcessingFeePence, allowancePence, platformFeePence]) {
     if (!Number.isSafeInteger(amount) || amount < 0) {
       throw new Error("Invalid processing-fee reconciliation amounts.");
     }
   }
+  const overAllowance = Math.max(0, actualProcessingFeePence - allowancePence);
+  const platformFeeAbsorbedPence = Math.min(platformFeePence, overAllowance);
   return {
-    testerReimbursementPence: Math.min(actualProcessingFeePence, allowancePence),
+    // Reimburse the full Stripe fee where the allowance plus platform fee can
+    // cover it. The developer-funded allowance is used first; Playtested's
+    // margin absorbs only the excess.
+    testerReimbursementPence: Math.min(actualProcessingFeePence, allowancePence + platformFeePence),
     unusedAllowancePence: Math.max(0, allowancePence - actualProcessingFeePence),
-    shortfallPence: Math.max(0, actualProcessingFeePence - allowancePence),
+    shortfallPence: Math.max(0, overAllowance - platformFeePence),
+    platformFeeAbsorbedPence,
   };
 }
 
