@@ -69,4 +69,4 @@ assert.match(usefulness, /Target tester tip/,
 assert.match(usefulness, /feeDiscoveryMode !== true/,
   "a missing pricing rule may only bypass the disabled quote gate in explicit sandbox discovery mode");
 
-console.log("PASS private sandbox fee-discovery: test-key boundary, no invented allowance, connected-account Stripe fee snapshot, FX review, and explicit UI disclosure.");
+console.log("PASS private sandbox fee inspection: test-key boundary, no invented allowance, connected-account BalanceTransaction snapshot, FX review, and no-live-pricing disclosure.");
