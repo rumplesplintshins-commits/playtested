@@ -349,14 +349,10 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
               <p className="mt-1 text-xs leading-5 text-zinc-500">Completely optional. Your tester stays anonymous and receives the full tip.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => { setPrivateSandboxMode(false); setTipAmount("10.00"); setCustomTipSelected(false); setTipOpen(true); setTipQuote(null); setTipError(""); }}
+              <button type="button" onClick={() => { setPrivateSandboxMode(privateSandboxAllowed); setTipAmount("10.00"); setCustomTipSelected(false); setTipOpen(true); setTipQuote(null); setTipError(""); }}
                 className="rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-3 py-2 text-xs font-semibold text-[#aef8c2] transition hover:bg-[#77f29b]/15">
                 Send a tip
               </button>
-              {privateSandboxAllowed && <button type="button" onClick={() => { setPrivateSandboxMode(true); setTipAmount("10.00"); setCustomTipSelected(false); setTipOpen(true); setTipQuote(null); setTipError(""); }}
-                className="rounded-lg border border-amber-300/35 bg-amber-300/10 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:bg-amber-300/15">
-                Private sandbox checkout
-              </button>}
             </div>
           </div>
         )
@@ -367,16 +363,10 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
           <section role="dialog" aria-modal="true" aria-labelledby={"tip-dialog-title-" + testId} className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-[#77f29b]/25 bg-[#0d110f] p-5 shadow-2xl sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h3 id={"tip-dialog-title-" + testId} className="text-lg font-bold text-white">{privateSandboxMode ? "Private sandbox checkout" : "Recognise great feedback"}</h3>
+                <h3 id={"tip-dialog-title-" + testId} className="text-lg font-bold text-white">Recognise great feedback</h3>
                 <p className="mt-1 text-sm leading-5 text-zinc-300">Good testers put time and effort into helping you improve your game. A tip is a simple way to thank them and encourage great testers to keep supporting indie developers on Playtested.</p>
-                {privateSandboxMode
-                  ? <p className="mt-1 text-xs leading-5 text-amber-200">Private Stripe test mode only. No real money moves. The sandbox records the actual card country, settlement currency, processing fee and FX details. If currencies differ or FX charges need verification, automatic reimbursement is held for manual review rather than guessed. This does not establish live processing pricing.</p>
-                  : <p className="mt-1 text-xs leading-5 text-zinc-500">Tipping is optional. Your tester stays anonymous and receives the full tip.</p>}
-                {privateSandboxMode ? (
-                  <p className="mt-2 text-xs leading-5 text-zinc-400">Private Stripe test-mode checkout. The processing and currency-conversion amounts are estimates only. No live payment will be taken.</p>
-                ) : (
-                  <p className="mt-2 text-xs leading-5 text-zinc-400">Playtested retains a flat £1.00 fee per successful tip, plus a 20p euro-area adjustment where applicable. Your checkout also includes estimated Stripe processing and currency-conversion costs. The tester receives the full tip; any unused allowance is returned to you.</p>
-                )}
+                <p className="mt-1 text-xs leading-5 text-zinc-500">Tipping is optional. Your tester stays anonymous and receives the full tip.</p>
+                <p className="mt-2 text-xs leading-5 text-zinc-400">The Playtested fee includes a £1.00 retained amount, any applicable euro-area adjustment, and an estimated Stripe processing and currency-conversion allowance. The allowance is rounded up to the next 10p; any unused amount is returned to you after payment. Your tester receives the full tip.</p>
               </div>
               <button type="button" onClick={() => setTipOpen(false)} disabled={tipCheckoutBusy} aria-label="Close tip dialog" title="Close" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 transition hover:border-white/20 hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-50">
                 <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -462,15 +452,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 <p className="mt-1 text-xs leading-5 text-zinc-500">
                   Used to estimate the fee before payment. Stripe confirms the actual card country from the completed transaction.
                 </p>
-                <p className="mt-1 text-xs leading-5 text-amber-100">
-                  Matching Stripe test card: <span className="font-mono font-semibold">
-                    {sandboxCardCountry === "GB" ? "4000 0082 6000 0000" :
-                     sandboxCardCountry === "US" ? "4242 4242 4242 4242" :
-                     sandboxCardCountry === "CA" ? "4000 0012 4000 0000" :
-                     sandboxCardCountry === "FR" ? "4000 0025 0000 0003" :
-                     "Use a Stripe test card for the issuing country"}
-                  </span>
-                </p>
+
                 </div>
               </div>
             )}
@@ -528,10 +510,10 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             {tipQuote && (
               <div className="mt-4 space-y-2 rounded-lg border border-white/10 bg-[#090b0a] p-4 text-sm">
                 <div className="flex justify-between gap-3 text-zinc-300"><span>{privateSandboxMode && tipQuote.feeDiscoveryMode ? "Target tester tip" : "Tester receives"}</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.tipAmountPence)}</span></div>
-                <div className="flex justify-between gap-3 text-zinc-400"><span>Playtested fee</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.platformFeePence)}</span></div>
-                <div className="flex justify-between gap-3 text-zinc-400"><span>Estimated Stripe processing and FX</span><span className="shrink-0 tabular-nums">{privateSandboxMode && tipQuote.feeDiscoveryMode ? "Not charged in test mode" : tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
+                <div className="flex justify-between gap-3 text-zinc-400"><span>Playtested fee (including estimated payment costs)</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.platformFeePence + (tipQuote.processingFeeAllowancePence ?? 0))}</span></div>
+                <div className="flex justify-between gap-3 text-zinc-500"><span>Estimated Stripe processing and FX (included)</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
                 <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatGbp(tipQuote.totalAmountPence)}</span></div>
-                {privateSandboxMode ? <p className="border-t border-white/10 pt-2 text-xs leading-5 text-amber-200">{tipQuote.feeDiscoveryMode ? "No processing allowance is added in this discovery quote. The sandbox records the actual Stripe fee and settlement/FX details. If the charge and settlement currencies differ, reimbursement is held for manual review rather than guessed. No live money moves, and this does not establish live processing or FX pricing." : "Sandbox estimate only. Stripe's final processing charge may differ. After payment, the sandbox records the actual Stripe fee, reimburses the connected tester from the application fee, and returns any unused allowance to the developer."}</p> : <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">The £1.00 Playtested fee is separate from the estimated Stripe processing and currency-conversion allowance. Stripe confirms the actual processing and conversion charges after payment. The actual processing cost is reimbursed to the tester, unused allowance is returned to you, and the tester receives the full tip.</p>}
+                <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">Stripe confirms the actual processing and currency-conversion charges after payment. We reimburse the tester for those actual costs, and any unused allowance is returned to you. Your tester receives the full tip.</p>
               </div>
             )}
             {tipError && <p role="alert" className="mt-3 text-xs text-red-300">{tipError}</p>}
@@ -539,7 +521,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
               <button type="button" onClick={() => setTipOpen(false)} disabled={tipCheckoutBusy} className="rounded-lg border border-white/15 px-4 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-white/5 disabled:opacity-50">Cancel</button>
               <button type="button" onClick={() => void startTipCheckout()} disabled={!tipQuote || (privateSandboxMode && Boolean(tipQuote.feeVerificationPending) && tipQuote.feeDiscoveryMode !== true) || tipCheckoutBusy}
                 className="rounded-lg bg-[#77f29b] px-4 py-2.5 text-sm font-bold text-[#071009] hover:bg-[#8af6a8] disabled:cursor-not-allowed disabled:opacity-40">
-                {tipCheckoutBusy ? "Opening checkout..." : privateSandboxMode ? "Run private sandbox checkout" : "Continue to secure checkout"}
+                {tipCheckoutBusy ? "Opening checkout..." : "Continue to secure checkout"}
               </button>
             </div>
           </section>
