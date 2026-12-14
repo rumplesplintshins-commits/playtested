@@ -21,12 +21,12 @@ export async function stripeSandboxV2Get(path: string) {
   return payload as JsonRecord;
 }
 
-export async function stripeSandboxV1Get(path: string, connectedAccountId: string) {
+export async function stripeSandboxV1Get(path: string, connectedAccountId?: string) {
   const response = await fetch(`https://api.stripe.com/v1/${path}`, {
     headers: {
       Authorization: `Bearer ${stripeSandboxSecret()}`,
       "Stripe-Version": STRIPE_API_VERSION,
-      "Stripe-Account": connectedAccountId,
+      ...(connectedAccountId ? { "Stripe-Account": connectedAccountId } : {}),
     },
     cache: "no-store",
   });
@@ -39,11 +39,12 @@ export async function stripeSandboxV1Get(path: string, connectedAccountId: strin
   return payload as JsonRecord;
 }
 
-export async function stripeSandboxV1Post(path: string, values: Record<string,string>, idempotencyKey: string, connectedAccountId: string) {
+export async function stripeSandboxV1Post(path: string, values: Record<string,string>, idempotencyKey: string, connectedAccountId?: string) {
   const response = await fetch(`https://api.stripe.com/v1/${path}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${stripeSandboxSecret()}`, "Content-Type": "application/x-www-form-urlencoded",
-      "Stripe-Version": STRIPE_API_VERSION, "Idempotency-Key": idempotencyKey, "Stripe-Account": connectedAccountId },
+      "Stripe-Version": STRIPE_API_VERSION, "Idempotency-Key": idempotencyKey,
+      ...(connectedAccountId ? { "Stripe-Account": connectedAccountId } : {}) },
     body: new URLSearchParams(values).toString(), cache: "no-store",
   });
   const payload: unknown = await response.json().catch(() => ({}));
