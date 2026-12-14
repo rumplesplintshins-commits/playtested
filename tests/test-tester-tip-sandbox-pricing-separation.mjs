@@ -10,6 +10,10 @@ const sandboxOnlyMigration = await readFile(new URL(
   "../supabase/migrations/20261214230000_tester_tip_disable_public_list_price_rules.sql",
   import.meta.url,
 ), "utf8");
+const verificationGuardMigration = await readFile(new URL(
+  "../supabase/migrations/20261214231000_tester_tip_allowance_verified_reference_guard.sql",
+  import.meta.url,
+), "utf8");
 const db = new PGlite();
 
 try {
@@ -34,6 +38,7 @@ try {
   `);
 
   await db.exec(sandboxOnlyMigration);
+  await db.exec(verificationGuardMigration);
 
   const result = await db.query(`
     SELECT payout_country,card_origin,enabled,verification_reference
@@ -50,6 +55,7 @@ try {
 
   const verified = result.rows.find(row => String(row.verification_reference).startsWith("ACCOUNT_VERIFIED:"));
   assert.ok(verified);
+  assert.match(String(verified.verification_reference), /^ACCOUNT_VERIFIED:\\d{4}-\\d{2}-\\d{2}:/);
   assert.equal(verified.enabled, true,
     "a dated account-specific pricing confirmation must remain usable by the live quote route");
 
@@ -58,12 +64,13 @@ try {
   const sandboxCheckout = await readFile(new URL("../app/api/tester-tips/sandbox/checkout/route.ts", import.meta.url), "utf8");
   assert.match(liveQuote, /calculateTesterTipProcessingAllowancePence\(/,
     "live checkout must use the shared verified allowance calculator");
-  assert.match(liveAllowance, /verificationReference\.startsWith\("ACCOUNT_VERIFIED:"\)/,
-    "live processing allowances must carry a dated account-verification reference");
-  assert.match(liveAllowance, /verificationReference\.startsWith\("STRIPE_SUPPORT_CASE:"\)/,
-    "written Stripe support confirmation must be an acceptable verification reference");
+  assert.ok(liveAllowance.includes("ACCOUNT_VERIFIED") && liveAllowance.includes("STRIPE_SUPPORT_CASE"),
+    "live processing allowances must accept only account-verified or Stripe support evidence");
+  assert.ok(liveAllowance.includes("\\d{4}-\\d{2}-\\d{2}"),
+    "live verification references must include a date");
   assert.ok(liveAllowance.includes("if (!rule.enabled || (!hasAccountVerification && !hasSandboxOnlyReference))"),
     "public list-price URLs must not authorize live checkout");
+  assert.match(verificationGuardMigration, /ACCOUNT_VERIFIED\|STRIPE_SUPPORT_CASE/);
   assert.match(sandboxCheckout, /verificationReference\.startsWith\("SANDBOX_ONLY:"\)/,
     "only the private sandbox may use public list-price estimates");
   assert.match(sandboxCheckout, /allowSandboxOnlyReference: hasSandboxOnlyEstimate/,
