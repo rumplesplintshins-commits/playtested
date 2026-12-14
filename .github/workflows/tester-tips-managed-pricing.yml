@@ -49,6 +49,8 @@ jobs:
         run: node tests/test-tester-tip-private-sandbox-discovery.mjs
       - name: Private sandbox processing-fee reconciliation maths
         run: node tests/test-tester-tip-sandbox-processing-reconciliation.mjs
+      - name: Private sandbox webhook and Stripe refund regressions
+        run: node tests/test-tester-tip-sandbox-webhook-reconciliation.mjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Production build
