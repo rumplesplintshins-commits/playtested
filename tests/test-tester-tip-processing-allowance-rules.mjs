@@ -5,15 +5,30 @@ import { runInNewContext } from "node:vm";
 import * as ts from "typescript";
 
 
-const allowanceSource = await readFile(new URL(
-  "../lib/tester-tips/processing-allowance.ts", import.meta.url,
-), "utf8");
-const compiledAllowance = ts.transpileModule(allowanceSource, {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const allowanceModule = { exports: {} };
-runInNewContext(compiledAllowance, { module: allowanceModule, exports: allowanceModule.exports });
-const calculateAllowance = allowanceModule.exports.calculateTesterTipProcessingAllowancePence;
+async function loadTs(path, dependencies = {}) {
+  const source = await readFile(new URL(path, import.meta.url), "utf8");
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const loaded = { exports: {} };
+  runInNewContext(compiled, {
+    module: loaded,
+    exports: loaded.exports,
+    require: name => {
+      if (Object.hasOwn(dependencies, name)) return dependencies[name];
+      throw new Error("Unexpected TypeScript dependency: " + name);
+    },
+  });
+  return loaded.exports;
+}
+
+const feeHelpers = await loadTs("../lib/tester-tips/processing-fee.ts");
+const allowanceHelpers = await loadTs("../lib/tester-tips/processing-allowance.ts", {
+  "@/lib/tester-tips/processing-fee": feeHelpers,
+});
+const calculateAllowance = allowanceHelpers.calculateTesterTipProcessingAllowancePence;
+const cardOriginHelpers = await loadTs("../lib/tester-tips/card-origin.ts");
+const getCardOrigin = cardOriginHelpers.getTesterTipCardOriginPricingGroup;
 
 const verifiedUkRule = {
   payout_country: "GB", charge_currency: "gbp", card_origin: "unknown",
@@ -57,6 +72,18 @@ assert.throws(() => calculateAllowance(-1, 150, verifiedUkRule), /tip or Playtes
 assert.throws(() => calculateAllowance(1000, 150, {
   ...verifiedUkRule, enabled: false,
 }), /pricing has not been verified/);
+assert.throws(() => calculateAllowance(1000, 99, verifiedUkRule),
+  /at least £1.00/, "Playtested must not quote below the £1 retained-fee target.");
+
+assert.equal(getCardOrigin("GB", "GB"), "domestic");
+assert.equal(getCardOrigin("GB", "FR"), "eea");
+assert.equal(getCardOrigin("DE", "FR"), "eea");
+assert.equal(getCardOrigin("US", "US"), "domestic");
+assert.equal(getCardOrigin("CA", "CA"), "domestic");
+assert.equal(getCardOrigin("US", "GB"), "international");
+assert.equal(getCardOrigin("CA", "US"), "international");
+assert.equal(getCardOrigin("GB", "OTHER"), "international",
+  "unknown card-country estimates use the international pricing corridor.");
 
 const migration = await readFile(new URL(
   "../supabase/migrations/20261213203809_tester_tip_processing_allowance_rules.sql", import.meta.url,
@@ -118,6 +145,44 @@ const privileges = await db.query(`
 assert.equal(privileges.rows[0].anon_select, false);
 assert.equal(privileges.rows[0].service_exec, true);
 assert.equal(privileges.rows[0].anon_exec, false);
+
+// Apply the production £1 retained-fee target and the US/Canada country rates.
+await db.exec(`
+  CREATE TABLE playtested_studios.tester_tips (
+    id uuid PRIMARY KEY,
+    actual_processing_fee_pence integer,
+    actual_fx_fee_pence integer,
+    processing_fee_platform_absorbed_pence integer NOT NULL DEFAULT 0
+  );
+`);
+const countryPricingMigration = await readFile(new URL(
+  "../supabase/migrations/20261214096400_tester_tip_fee_floor_and_us_ca_pricing.sql", import.meta.url,
+), "utf8");
+await db.exec(countryPricingMigration);
+const countryRules = await db.query(`
+  SELECT payout_country,card_origin,processing_rate_bps,processing_fixed_pence,fx_rate_bps
+  FROM playtested_studios.tester_tip_processing_allowance_rules
+  WHERE payout_country IN ('US','CA')
+  ORDER BY payout_country,card_origin
+`);
+assert.deepEqual(countryRules.rows.map(row => [
+  row.payout_country,row.card_origin,Number(row.processing_rate_bps),
+  Number(row.processing_fixed_pence),Number(row.fx_rate_bps),
+]), [
+  ["CA","domestic",290,25,200],
+  ["CA","international",370,25,200],
+  ["US","domestic",290,30,100],
+  ["US","international",440,30,100],
+]);
+const floorColumns = await db.query(`
+  SELECT column_name FROM information_schema.columns
+  WHERE table_schema='playtested_studios' AND table_name='tester_tips'
+    AND column_name IN ('platform_fee_retained_pence','actual_processing_fee_settlement_minor',
+      'actual_fx_fee_settlement_minor','fee_settlement_currency','fee_exchange_rate')
+  ORDER BY column_name
+`);
+assert.equal(floorColumns.rows.length, 5,
+  "the ledger stores actual settlement-currency costs and the retained platform fee.");
 
 await db.close();
 console.log("Tester-tip processing allowance configuration tests passed.");
