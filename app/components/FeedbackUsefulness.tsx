@@ -56,7 +56,8 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
   const privateSandboxAllowed = testId === "899de923-42bf-4388-89bd-62d85afbed2f" && authenticatedUserId === "64acc8c1-c78d-47b8-b1d7-4fd9ac6e89d9";
   const [privateSandboxMode, setPrivateSandboxMode] = useState(false);
-  const [sandboxCardCountry, setSandboxCardCountry] = useState<"GB" | "US" | "CA" | "FR" | "OTHER">("GB");
+  const [sandboxPayoutCountry, setSandboxPayoutCountry] = useState("US");
+  const [sandboxCardCountry, setSandboxCardCountry] = useState<"GB" | "US" | "CA" | "FR" | "OTHER">("US");
   const [tipQuoteBusy, setTipQuoteBusy] = useState(false);
   const [tipCheckoutBusy, setTipCheckoutBusy] = useState(false);
   const [tipError, setTipError] = useState("");
@@ -116,7 +117,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         const response = await fetch("https://playtested-preview.onrender.com/api/tester-tips/sandbox/checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-          body: JSON.stringify({ tipAmountPence: pence, quoteOnly: true, cardCountry: sandboxCardCountry }),
+          body: JSON.stringify({ tipAmountPence: pence, quoteOnly: true, payoutCountry: sandboxPayoutCountry, cardCountry: sandboxCardCountry }),
         });
         const data = await response.json().catch(() => ({}));
         const breakdown = data?.breakdown;
@@ -159,7 +160,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         if (authError || !token) throw new Error("Your live Playtested session could not be verified. Please sign in again.");
         response = await fetch("https://playtested-preview.onrender.com/api/tester-tips/sandbox/checkout", {
           method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-          body: JSON.stringify({ tipAmountPence: amountPence, cardCountry: sandboxCardCountry }),
+          body: JSON.stringify({ tipAmountPence: amountPence, payoutCountry: sandboxPayoutCountry, cardCountry: sandboxCardCountry }),
         });
       } else {
         response = await fetch("/api/tester-tips/checkout", {
@@ -384,6 +385,59 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             </div>
             {privateSandboxMode && (
               <div className="mt-5">
+                <label htmlFor={"sandbox-payout-country-" + testId} className="block text-xs font-semibold text-zinc-300">
+                  Tester&apos;s Stripe payout account country
+                </label>
+                <select
+                  id={"sandbox-payout-country-" + testId}
+                  value={sandboxPayoutCountry}
+                  onChange={(event) => {
+                    setSandboxPayoutCountry(event.target.value);
+                    setTipQuote(null);
+                    setTipError("");
+                  }}
+                  disabled={tipQuoteBusy || tipCheckoutBusy}
+                  className="mt-2 w-full rounded-lg border border-white/15 bg-[#090b0a] px-3 py-3 text-sm text-white"
+                >
+                  <option value="GB">United Kingdom</option>
+                  <option value="US">United States</option>
+                  <option value="CA">Canada</option>
+                  <option value="AT">Austria</option>
+                  <option value="BE">Belgium</option>
+                  <option value="BG">Bulgaria</option>
+                  <option value="HR">Croatia</option>
+                  <option value="CY">Cyprus</option>
+                  <option value="CZ">Czechia</option>
+                  <option value="DK">Denmark</option>
+                  <option value="EE">Estonia</option>
+                  <option value="FI">Finland</option>
+                  <option value="FR">France</option>
+                  <option value="DE">Germany</option>
+                  <option value="GI">Gibraltar</option>
+                  <option value="GR">Greece</option>
+                  <option value="HU">Hungary</option>
+                  <option value="IE">Ireland</option>
+                  <option value="IT">Italy</option>
+                  <option value="LV">Latvia</option>
+                  <option value="LI">Liechtenstein</option>
+                  <option value="LT">Lithuania</option>
+                  <option value="LU">Luxembourg</option>
+                  <option value="MT">Malta</option>
+                  <option value="NL">Netherlands</option>
+                  <option value="NO">Norway</option>
+                  <option value="PL">Poland</option>
+                  <option value="PT">Portugal</option>
+                  <option value="RO">Romania</option>
+                  <option value="SK">Slovakia</option>
+                  <option value="SI">Slovenia</option>
+                  <option value="ES">Spain</option>
+                  <option value="SE">Sweden</option>
+                  <option value="CH">Switzerland</option>
+                </select>
+                <p className="mt-1 text-xs leading-5 text-zinc-500">
+                  Selects the tester&apos;s connected Stripe test account. This is separate from the issuing country of your payment card.
+                </p>
+                <div className="mt-4">
                 <label htmlFor={"sandbox-card-country-" + testId} className="block text-xs font-semibold text-zinc-300">
                   Country where your payment card was issued
                 </label>
@@ -416,6 +470,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                      "Use a Stripe test card for the issuing country"}
                   </span>
                 </p>
+                </div>
               </div>
             )}
             <p className="mt-5 text-xs font-semibold text-zinc-300">Choose a tip amount</p>
