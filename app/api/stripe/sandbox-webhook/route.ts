@@ -120,7 +120,10 @@ export async function POST(request: Request) {
       }
       const feeDetails = Array.isArray(balance.fee_details) ? balance.fee_details : [];
       const possibleFxFee = feeDetails.some(detail =>
-        isRecord(detail) && /currency conversion|\\bfx fee\\b|foreign exchange/i.test(asString(detail.description) ?? "")
+        isRecord(detail) && (
+          asString(detail.type) === "stripe_fx_fee" ||
+          /currency conversion|\bfx fee\b|foreign exchange/i.test(asString(detail.description) ?? "")
+        )
       );
       const feeSnapshot = {
         sandbox: true,
