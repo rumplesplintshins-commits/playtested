@@ -1,5 +1,5 @@
 function decimalRational(value: number): { numerator: bigint; denominator: bigint } {
-  const match = value.toString().toLowerCase().match(/^(\\d+)(?:\\.(\\d+))?(?:e([+-]?\\d+))?$/);
+  const match = value.toString().toLowerCase().match(/^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/);
   if (!match) throw new Error("Stripe returned an invalid exchange rate.");
 
   const fraction = match[2] ?? "";
