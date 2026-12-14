@@ -22,6 +22,8 @@ assert.ok(["GB","US","CA","AT","BE","FR","DE","IE","IT","NL","ES","SE"].every(co
   "UK, USA, Canada and core EEA countries must be available in sandbox onboarding");
 assert.match(connect, /\.eq\("tester_id", TESTER_ID\)\.eq\("payout_country", country\)/,
   "sandbox onboarding must create or resume a separate account for each country");
+assert.match(connect, /playtested-tip-sandbox-account-" \+ TESTER_ID \+ "-" \+ country/,
+  "Stripe account idempotency must be country-scoped so different country accounts are not collapsed into one");
 assert.match(checkout, /\.order\("updated_at", \{ ascending: false \}\)\.limit\(1\)/,
   "sandbox checkout must use the latest country account selected for the test");
 assert.match(multiCountryMigration, /PRIMARY KEY \(tester_id, payout_country\)/,
