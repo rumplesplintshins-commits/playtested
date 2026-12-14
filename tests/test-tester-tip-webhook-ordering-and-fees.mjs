@@ -781,6 +781,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   });
   f.applicationFee.amount_refunded = 87;
   const tipId = "00000000-0000-4000-8000-000000000096";
+  await addTip(h, tipId);
   h.setCharge(f.charge);
   h.setBalanceTransaction(f.balance);
   h.setApplicationFee(f.applicationFee);
