@@ -144,8 +144,8 @@ assert.throws(() => calculateAllowance(1000, 100, sandboxOnlyRule),
   "sandbox-only references must be rejected by the live/default calculator");
 assert.equal(calculateAllowance(1000, 100, sandboxOnlyRule, {
   allowSandboxOnlyReference: true,
-}), 57,
-  "the isolated sandbox may explicitly opt in to a disabled public-price estimate after copying its rule for a test calculation");
+}), 60,
+  "the isolated sandbox may explicitly opt in to a disabled public-price estimate and rounds the copied rule up to 10p");
 assert.throws(() => calculateAllowance(1000, 99, verifiedUkRule),
   /at least £1.00/, "Playtested must not quote below the £1 retained-fee target.");
 
