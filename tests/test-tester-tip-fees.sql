@@ -1,16 +1,15 @@
--- Run after migrations 20261125140000_tester_tips_stripe_foundation.sql
--- and 20261213180000_tester_tip_progressive_minimum_fee.sql.
+-- Run after the tester-tip foundation, progressive-minimum and flat-fee migrations.
 DO $$
 DECLARE
   cases integer[][] := ARRAY[
     ARRAY[300,100],
-    ARRAY[400,125],
-    ARRAY[500,150],
-    ARRAY[1000,150],
-    ARRAY[1500,250],
-    ARRAY[2000,275],
-    ARRAY[2500,300],
-    ARRAY[3000,350]
+    ARRAY[400,100],
+    ARRAY[500,100],
+    ARRAY[1000,100],
+    ARRAY[1500,100],
+    ARRAY[2000,100],
+    ARRAY[2500,100],
+    ARRAY[3000,100]
   ];
   item integer[];
   rejected boolean := false;
