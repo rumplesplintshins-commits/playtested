@@ -14,10 +14,6 @@ const flatOnePoundFee = await readFile(
   new URL("../supabase/migrations/20261214096500_tester_tip_flat_one_pound_fee.sql", import.meta.url),
   "utf8",
 );
-const flatFee = await readFile(
-  new URL("../supabase/migrations/20261214096400_tester_tip_flat_one_pound_platform_fee.sql", import.meta.url),
-  "utf8",
-);
 const cases = await readFile(
   new URL("./test-tester-tip-fees.sql", import.meta.url),
   "utf8",
@@ -36,7 +32,7 @@ try {
   `);
   await db.exec(foundation);
   await db.exec(progressiveFees);
-  await db.exec(flatFee);
+  await db.exec(flatOnePoundFee);
   await db.exec(cases);
 
   const activeRules = await db.query(
