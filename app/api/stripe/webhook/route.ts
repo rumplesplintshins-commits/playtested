@@ -135,10 +135,27 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   if (tipLedgerError) throw tipLedgerError;
   if (!tipLedger) throw new Error("Tester tip ledger row was not found for processing-fee reconciliation.");
   const allowancePence = Number(tipLedger.processing_fee_allowance_pence ?? 0);
-  if (!Number.isSafeInteger(allowancePence) || allowancePence < 0) {
-    throw new Error("Tester tip ledger contains an invalid processing-fee allowance.");
+  const platformFeePence = Number(tipLedger.platform_fee_pence ?? 0);
+  if (!Number.isSafeInteger(allowancePence) || allowancePence < 0 ||
+      !Number.isSafeInteger(platformFeePence) || platformFeePence < 0) {
+    throw new Error("Tester tip ledger contains invalid processing-fee or platform-fee amounts.");
   }
-  const split = calculateProcessingAllowanceReconciliation(actualProcessingFeePence, allowancePence);
+  const split = calculateProcessingAllowanceReconciliation(
+    actualProcessingFeePence, allowancePence, platformFeePence,
+  );
+  const paymentMethodDetails = isRecord(charge.payment_method_details) ? charge.payment_method_details : {};
+  const cardDetails = isRecord(paymentMethodDetails.card) ? paymentMethodDetails.card : {};
+  const actualCardCountry = typeof cardDetails.country === "string"
+    ? cardDetails.country.toUpperCase() : null;
+  const { error: feeAuditError } = await admin.schema("playtested_studios")
+    .from("tester_tips")
+    .update({
+      stripe_card_country: actualCardCountry,
+      processing_fee_actual_pence: actualProcessingFeePence,
+      processing_fee_platform_absorbed_pence: split.platformFeeAbsorbedPence,
+    })
+    .eq("id", tipId);
+  if (feeAuditError) throw feeAuditError;
   const applicationFee = await stripeV1Get(`application_fees/${encodeURIComponent(feeId)}`);
   const feeAmount = Number(applicationFee.amount);
   const feeRefunded = Number(applicationFee.amount_refunded ?? 0);
