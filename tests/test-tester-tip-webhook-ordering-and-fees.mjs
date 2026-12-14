@@ -165,8 +165,8 @@ assert.deepEqual(
     separateFxTransactions: [],
     chargeId: "ch_test",
   }),
-  { processingFeeChargeMinor: 100, fxFeeChargeMinor: 0, totalFeeChargeMinor: 100, requiresManualReview: false },
-  "the reported charge fee is converted into charge currency when there is no FX fee indicator",
+  { processingFeeChargeMinor: 100, fxFeeChargeMinor: 0, totalFeeChargeMinor: 100, requiresManualReview: true },
+  "cross-currency settlement is held for manual review even when Stripe's fee description does not identify FX",
 );
 
 assert.throws(
