@@ -98,7 +98,8 @@ export function calculateSandboxFeeReconciliation(
   const maximumAbsorption = Math.max(0, platformFeePence - minimumPlatformRetainedPence);
   const platformFeeAbsorbedPence = Math.min(maximumAbsorption, overAllowance);
   const platformShortfallPence = Math.max(0, overAllowance - maximumAbsorption);
-  const canReconcileAutomatically = platformShortfallPence === 0;
+  const canReconcileAutomatically =
+    platformFeePence >= minimumPlatformRetainedPence && platformShortfallPence === 0;
 
   return {
     applicationFeeRefundPence: canReconcileAutomatically ? Math.max(actualCostPence, allowancePence) : 0,
