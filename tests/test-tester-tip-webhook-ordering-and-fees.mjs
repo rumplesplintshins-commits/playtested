@@ -760,6 +760,28 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   await h.db.close();
 }
 
+// BalanceTransaction.fee contains the application fee as well as Stripe's
+// own cost. The webhook must reimburse only the itemized processing component.
+{
+  const h = createHarness();
+  await h.init();
+  const tipId = "00000000-0000-4000-8000-000000000088";
+  await addTip(h, tipId);
+  const f = feeFixture({ settlementCurrency: "gbp", fee: 87, exchangeRate: null });
+  f.balance.fee = 387;
+  f.balance.fee_details.push({
+    type: "application_fee", amount: 300, currency: "gbp", description: "Playtested application fee",
+  });
+  assert.equal((await runFeeEvent(h, f, tipId)).status, 200);
+  assert.equal(h.stripeRequests[0].values.amount, "87",
+    "only Stripe's actual processing cost is reimbursed, not the £3 application fee");
+  assert.equal(h.ledgerAudits[0].actual_processing_fee_settlement_minor, 87);
+  assert.equal(h.ledgerAudits[0].actual_fx_fee_settlement_minor, 0);
+  assert.equal(h.ledgerAudits[0].fee_settlement_currency, "gbp");
+  assert.equal(h.ledgerAudits[0].platform_fee_retained_pence, 150);
+  await h.db.close();
+}
+
 // GBP settlement uses the itemized Stripe fee as-is. Duplicate delivery finds
 // the tagged fee refund and records it again without creating a second refund.
 {
