@@ -81,6 +81,7 @@ export async function POST(request: Request) {
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError || !Array.isArray(rules) || rules.length === 0) return reply(503, { error: "The platform fee rules are not available." }, origin);
     const platformFee = calculateTesterTipFeePence(amount, rules as TesterTipFeeRule[], testerTipCountrySurchargePence(account.payout_country));
+    if (platformFee < 100) return reply(503, { error: "The Playtested fee must be at least £1.00 before processing costs. No checkout was created." }, origin);
     const cardOrigin = getCardOriginPricingGroup(account.payout_country, cardCountry);
     const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
       p_payout_country: account.payout_country, p_charge_currency: "gbp", p_card_origin: cardOrigin,
