@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { testerTipNotificationsEnabled } from "../lib/tester-tips/notifications-enabled.mjs";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [route, selector, status, checkout, quote, migration, notificationGate, sandboxCheckout, sandboxAuth] = await Promise.all([
+const [route, selector, status, checkout, quote, migration, notificationGate, sandboxCheckout, sandboxAuth, feedbackUsefulness] = await Promise.all([
   read("../app/api/tester-tips/connect/route.ts"),
   read("../app/components/TesterPayoutSetup.tsx"),
   read("../app/api/tester-tips/connect/status/route.ts"),
@@ -13,6 +13,7 @@ const [route, selector, status, checkout, quote, migration, notificationGate, sa
   read("../lib/tester-tips/notifications-enabled.mjs"),
   read("../app/api/tester-tips/sandbox/checkout/route.ts"),
   read("../lib/tester-tips/sandbox-auth.ts"),
+  read("../app/components/FeedbackUsefulness.tsx"),
 ]);
 
 const serverCountries = [...route.match(/ALLOWED_PAYOUT_COUNTRIES = new Set\(\[([^\]]+)\]/)[1].matchAll(/"([A-Z]{2})"/g)].map(match => match[1]).sort();
@@ -84,6 +85,13 @@ assert.deepEqual(sandboxOrigins, [
 assert.match(sandboxAuth, /user\.id/);
 assert.doesNotMatch(sandboxAuth, /Access-Control-Allow-Origin": "\\*"/,
   "sandbox CORS must never allow every origin");
+
+assert.match(feedbackUsefulness, /quoteOnly: true/,
+  "private sandbox fee calculation must call the isolated test API in quote-only mode");
+assert.match(feedbackUsefulness, /data\.feeVerificationPending === true/,
+  "the UI must keep checkout disabled when the sandbox API has no verified allowance");
+assert.match(feedbackUsefulness, /privateSandboxMode && Boolean\(tipQuote\.feeVerificationPending\)/,
+  "the private sandbox checkout button must stay disabled while fee verification is pending");
 
 assert.match(sandboxCheckout, /if \(cardStatus !== "active"\)/,
   "private sandbox Merchant checkout must require active card_payments capability");
