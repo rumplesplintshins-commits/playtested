@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, verifyStripeWebhook } from "@/lib/tester-tips/server";
+import { stripeSandboxV1Get } from "@/lib/tester-tips/sandbox";
 
 type RecordValue = Record<string, unknown>;
 const isRecord = (value: unknown): value is RecordValue =>
@@ -92,6 +93,58 @@ export async function POST(request: Request) {
         status: "paid", stripe_payment_intent_id: intent, updated_at: now,
       }).eq("id", ledger.id).neq("status", "refunded");
       if (error) throw error;
+
+      // Read the actual test-mode processing fee from the connected account's
+      // balance transaction. This is evidence gathering only: no automatic
+      // reimbursement or guessed FX adjustment is performed in sandbox.
+      if (!intent) throw new Error("Paid sandbox Checkout is missing its PaymentIntent.");
+      const accountId = ledger.stripe_account_id;
+      const paymentIntent = await stripeSandboxV1Get(
+        `payment_intents/${encodeURIComponent(intent)}`, accountId,
+      );
+      const latestChargeId = asString(paymentIntent.latest_charge);
+      if (!latestChargeId) throw new Error("Stripe has not exposed the sandbox charge yet.");
+      const charge = await stripeSandboxV1Get(
+        `charges/${encodeURIComponent(latestChargeId)}`, accountId,
+      );
+      const balanceTransactionId = asString(charge.balance_transaction);
+      if (!balanceTransactionId) throw new Error("Stripe has not exposed the sandbox balance transaction yet.");
+      const balance = await stripeSandboxV1Get(
+        `balance_transactions/${encodeURIComponent(balanceTransactionId)}`, accountId,
+      );
+      const chargeCurrency = asString(charge.currency)?.toLowerCase() ?? "";
+      const settlementCurrency = asString(balance.currency)?.toLowerCase() ?? "";
+      const processingFeeMinor = asInteger(balance.fee);
+      if (!chargeCurrency || !settlementCurrency || processingFeeMinor === null) {
+        throw new Error("Stripe returned incomplete sandbox fee details.");
+      }
+      const feeDetails = Array.isArray(balance.fee_details) ? balance.fee_details : [];
+      const possibleFxFee = feeDetails.some(detail =>
+        isRecord(detail) && /currency conversion|\\bfx fee\\b|foreign exchange/i.test(asString(detail.description) ?? "")
+      );
+      const feeSnapshot = {
+        sandbox: true,
+        feeDiscoveryMode: metadata.fee_discovery_mode === "true",
+        stripeAccountId: accountId,
+        paymentIntentId: intent,
+        chargeId: latestChargeId,
+        chargeCurrency,
+        settlementCurrency,
+        processingFeeMinor,
+        exchangeRate: typeof balance.exchange_rate === "number" ? balance.exchange_rate : null,
+        feeDetails,
+        requiresManualFxReview: possibleFxFee || chargeCurrency !== settlementCurrency,
+        capturedAt: now,
+      };
+      const { error: snapshotError } = await admin.schema("playtested_studios")
+        .from("tester_tip_sandbox_events")
+        .insert({
+          stripe_event_id: "sandbox_fee_snapshot_" + event.id,
+          event_type: "sandbox.fee_snapshot",
+          sandbox_ledger_id: ledger.id,
+          payload: feeSnapshot,
+        });
+      if (snapshotError && snapshotError.code !== "23505") throw snapshotError;
     } else if (eventType === "checkout.session.expired") {
       const { error } = await table.update({ status: "expired", updated_at: now })
         .eq("id", ledger.id).in("status", ["pending", "checkout_created"]);
