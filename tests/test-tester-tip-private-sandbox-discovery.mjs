@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [checkout, connect, sandboxClient, webhook, usefulness, payoutUi, multiCountryMigration, perCountryLedgerMigration, feeReconciliationMigration] = await Promise.all([
+const [checkout, connect, sandboxClient, webhook, usefulness, payoutUi, multiCountryMigration, perCountryLedgerMigration, feeReconciliationMigration, processingHelper] = await Promise.all([
   read("../app/api/tester-tips/sandbox/checkout/route.ts"),
   read("../app/api/tester-tips/sandbox/connect/route.ts"),
   read("../lib/tester-tips/sandbox.ts"),
@@ -12,6 +12,7 @@ const [checkout, connect, sandboxClient, webhook, usefulness, payoutUi, multiCou
   read("../supabase/migrations/20261214120000_tester_tip_sandbox_multi_country_accounts.sql"),
   read("../supabase/migrations/20261214130000_tester_tip_sandbox_per_country_ledger.sql"),
   read("../supabase/migrations/20261214150000_tester_tip_sandbox_fee_reconciliation.sql"),
+  read("../lib/tester-tips/sandbox-processing-reconciliation.ts"),
 ]);
 
 const uiCountries = [...payoutUi.match(/const payoutCountries = \[([\s\S]*?)\n  \];/)[1].matchAll(/\["([A-Z]{2})","[^"]+"\]/g)].map(match => match[1]).sort();
@@ -36,7 +37,7 @@ assert.match(multiCountryMigration, /PRIMARY KEY \(tester_id, payout_country\)/,
 assert.match(checkout, /\.eq\("feedback_id", FEEDBACK_ID\)[\s\S]*?\.eq\("stripe_account_id", account\.stripe_account_id\)[\s\S]*?\.order\("created_at", \{ ascending: false \}\)/,
   "sandbox attempts must be scoped to the selected feedback/account and inspect the latest attempt");
 assert.match(perCountryLedgerMigration, /feedback_id, stripe_account_id/,
-  "sandbox ledger must allow one payment per feedback and country account while preventing same-country duplicates");
+  "the first sandbox ledger version scoped duplicate prevention to each feedback/account pair");
 assert.match(checkout, /feeDiscoveryMode = !hasVerifiedAllowance/,
   "a missing verified rule must enter the explicit private sandbox discovery path");
 assert.match(checkout, /const allowance = feeDiscoveryMode\s*\?\s*0/,
@@ -57,16 +58,18 @@ assert.match(webhook, /sandbox\.fee_snapshot/,
   "the actual test-mode fee snapshot must be stored in the isolated sandbox events table");
 assert.match(webhook, /requiresManualFxReview/,
   "cross-currency or possible FX fees must be flagged rather than guessed");
-assert.match(webhook, /stripe_fx_fee/,
+assert.match(processingHelper, /stripe_fx_fee/,
   "structured Stripe FX fee entries must be identified explicitly");
 assert.match(webhook, /extractSandboxStripeFeeBreakdown/,
   "only the Stripe processing-fee component, not the application fee, must be reimbursed");
-assert.match(webhook, /application_fees\\//,
+assert.match(webhook, /application_fees\//,
   "the sandbox must refund the application fee to restore the tester net reward");
 assert.match(webhook, /sandbox_unused_allowance_return/,
   "any unused allowance must be returned to the developer");
 assert.match(feeReconciliationMigration, /WHERE status IN/,
   "the sandbox may keep only one active attempt while retaining completed payment history");
+assert.match(feeReconciliationMigration, /DROP INDEX IF EXISTS playtested_studios\.tester_tip_sandbox_ledger_feedback_account_uidx/,
+  "completed sandbox payment history must be retained while sequential attempts are enabled");
 assert.match(usefulness, /Run private sandbox checkout/,
   "the private sandbox UI must clearly label the action as a test-mode checkout");
 assert.match(usefulness, /No live money moves/,
