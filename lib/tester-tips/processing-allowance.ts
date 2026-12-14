@@ -18,6 +18,12 @@ export function calculateTesterTipProcessingAllowancePence(
   if (!rule.enabled || !rule.verification_reference?.trim()) {
     throw new Error("Stripe processing pricing has not been verified for this tester payout route. No payment has been started.");
   }
+
+  const amounts = [tipAmountPence, platformFeePence];
+  if (amounts.some(value => !Number.isSafeInteger(value) || value < 0)) {
+    throw new Error("The tester tip or Playtested fee is invalid. No payment has been started.");
+  }
+
   const values = [
     rule.processing_rate_bps, rule.processing_fixed_pence,
     rule.fx_rate_bps, rule.fx_fixed_pence,
@@ -26,16 +32,50 @@ export function calculateTesterTipProcessingAllowancePence(
       rule.processing_rate_bps > 10000 || rule.fx_rate_bps > 10000) {
     throw new Error("The configured Stripe processing allowance is invalid. No payment has been started.");
   }
+
+  const totalRateBps = rule.processing_rate_bps + rule.fx_rate_bps;
+  if (totalRateBps >= 10000) {
+    throw new Error("The combined Stripe processing and FX rates must be below 100%. No payment has been started.");
+  }
+
   // Card origin and settlement conversion cannot be known before card entry in
   // hosted Checkout. The explicit 'unknown' rule must therefore be a verified
   // conservative ceiling for every card origin and any expected FX exposure.
+  //
+  // The allowance itself is a Checkout line item, so Stripe charges percentage
+  // fees on it too. Gross up against the full amount (tip + platform fee +
+  // allowance). When both percentage components apply, reserve one extra penny
+  // for the sum of their independent round-ups. Any unused allowance is
+  // returned to the developer after Stripe confirms the actual fee.
   const variableBase = tipAmountPence + platformFeePence;
-  const processing = Math.ceil(variableBase * rule.processing_rate_bps / 10000) +
-    rule.processing_fixed_pence;
-  const fx = Math.ceil(variableBase * rule.fx_rate_bps / 10000) + rule.fx_fixed_pence;
-  const allowance = processing + fx;
-  if (!Number.isSafeInteger(allowance) || allowance < 0) {
+  const fixedTotalPence = rule.processing_fixed_pence + rule.fx_fixed_pence;
+  const activePercentageRates =
+    Number(rule.processing_rate_bps > 0) + Number(rule.fx_rate_bps > 0);
+  const roundingReservePence = Math.max(0, activePercentageRates - 1);
+  const denominator = 10000 - totalRateBps;
+  const numerator =
+    variableBase * totalRateBps +
+    (fixedTotalPence + roundingReservePence) * 10000;
+
+  if (!Number.isSafeInteger(variableBase) || !Number.isSafeInteger(fixedTotalPence) ||
+      !Number.isSafeInteger(numerator) || denominator <= 0) {
     throw new Error("The Stripe processing allowance could not be calculated safely.");
   }
+
+  const allowance = Math.ceil(numerator / denominator);
+  const fullCheckoutAmountPence = variableBase + allowance;
+  if (!Number.isSafeInteger(allowance) || allowance < 0 ||
+      !Number.isSafeInteger(fullCheckoutAmountPence)) {
+    throw new Error("The Stripe processing allowance could not be calculated safely.");
+  }
+
+  const processingRequired = Math.ceil(fullCheckoutAmountPence * rule.processing_rate_bps / 10000) +
+    rule.processing_fixed_pence;
+  const fxRequired = Math.ceil(fullCheckoutAmountPence * rule.fx_rate_bps / 10000) +
+    rule.fx_fixed_pence;
+  if (allowance < processingRequired + fxRequired) {
+    throw new Error("The Stripe processing allowance did not cover the full Checkout amount.");
+  }
+
   return allowance;
 }

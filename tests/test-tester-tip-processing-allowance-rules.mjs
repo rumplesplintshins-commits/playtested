@@ -1,6 +1,62 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
+import { runInNewContext } from "node:vm";
+import * as ts from "typescript";
+
+
+const allowanceSource = await readFile(new URL(
+  "../lib/tester-tips/processing-allowance.ts", import.meta.url,
+), "utf8");
+const compiledAllowance = ts.transpileModule(allowanceSource, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const allowanceModule = { exports: {} };
+runInNewContext(compiledAllowance, { module: allowanceModule, exports: allowanceModule.exports });
+const calculateAllowance = allowanceModule.exports.calculateTesterTipProcessingAllowancePence;
+
+const verifiedUkRule = {
+  payout_country: "GB", charge_currency: "gbp", card_origin: "unknown",
+  processing_rate_bps: 315, processing_fixed_pence: 20,
+  fx_rate_bps: 0, fx_fixed_pence: 0,
+  enabled: true, verification_reference: "Stripe GB online international card pricing",
+};
+const ukAllowance = calculateAllowance(1000, 150, verifiedUkRule);
+assert.equal(ukAllowance, 59,
+  "the processing allowance must gross up for the percentage fee on its own Checkout line");
+const ukFullCheckoutAmount = 1000 + 150 + ukAllowance;
+assert.equal(ukFullCheckoutAmount, 1209);
+assert.ok(ukAllowance >= Math.ceil(ukFullCheckoutAmount * 315 / 10000) + 20,
+  "the allowance must cover Stripe's percentage and fixed fee on the full amount charged");
+
+const fxRule = {
+  ...verifiedUkRule,
+  processing_rate_bps: 315, processing_fixed_pence: 20,
+  fx_rate_bps: 200, fx_fixed_pence: 5,
+};
+const combinedAllowance = calculateAllowance(1000, 150, fxRule);
+const combinedFullAmount = 1000 + 150 + combinedAllowance;
+const combinedActualFees =
+  Math.ceil(combinedFullAmount * 315 / 10000) + 20 +
+  Math.ceil(combinedFullAmount * 200 / 10000) + 5;
+assert.equal(combinedAllowance, 90,
+  "processing and FX allowances must both be grossed up on the full Checkout amount");
+assert.ok(combinedAllowance >= combinedActualFees,
+  "both independently rounded percentage fees must be covered");
+
+const fixedOnlyRule = {
+  ...verifiedUkRule,
+  processing_rate_bps: 0, processing_fixed_pence: 20,
+  fx_rate_bps: 0, fx_fixed_pence: 0,
+};
+assert.equal(calculateAllowance(1000, 150, fixedOnlyRule), 20);
+assert.throws(() => calculateAllowance(1000, 150, {
+  ...verifiedUkRule, processing_rate_bps: 7000, fx_rate_bps: 3000,
+}), /combined Stripe processing and FX rates must be below 100%/);
+assert.throws(() => calculateAllowance(-1, 150, verifiedUkRule), /tip or Playtested fee is invalid/);
+assert.throws(() => calculateAllowance(1000, 150, {
+  ...verifiedUkRule, enabled: false,
+}), /pricing has not been verified/);
 
 const migration = await readFile(new URL(
   "../supabase/migrations/20261213203809_tester_tip_processing_allowance_rules.sql", import.meta.url,
