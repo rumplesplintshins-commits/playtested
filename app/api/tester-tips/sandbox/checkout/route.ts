@@ -88,14 +88,20 @@ export async function POST(request: Request) {
     });
     if (allowanceError) throw allowanceError;
     const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
-    const hasVerifiedAllowance = allowanceRule?.enabled === true &&
-      typeof allowanceRule.verification_reference === "string" &&
-      Boolean(allowanceRule.verification_reference.trim());
+    const verificationReference = typeof allowanceRule?.verification_reference === "string"
+      ? allowanceRule.verification_reference.trim()
+      : "";
+    const hasVerifiedAllowance = allowanceRule?.enabled === true && Boolean(verificationReference);
+    // Public list-price estimates may be used only by this isolated test-mode
+    // route. They remain disabled in the shared rules table, so the live quote
+    // route cannot use them as account-verified production pricing.
+    const hasSandboxOnlyEstimate = allowanceRule?.enabled === false &&
+      verificationReference.startsWith("SANDBOX_ONLY:");
+    const hasSandboxAllowance = hasVerifiedAllowance || hasSandboxOnlyEstimate;
 
-    // Use a pricing rule only for this exact tester payout country, charge
-    // currency and card-origin band. Without one, use a zero-allowance discovery
-    // quote; the completed Charge and BalanceTransaction remain authoritative.
-    const feeDiscoveryMode = !hasVerifiedAllowance;
+    // Use a pricing rule only for this exact tester payout country, currency
+    // and card-origin band. Without one, use zero-allowance fee discovery.
+    const feeDiscoveryMode = !hasSandboxAllowance;
     const allowance = feeDiscoveryMode
       ? 0
       : calculateTesterTipProcessingAllowancePence(amount, platformFee, allowanceRule);
@@ -159,7 +165,7 @@ export async function POST(request: Request) {
       ...(allowance > 0 ? {
         "line_items[2][price_data][currency]": "gbp",
         "line_items[2][price_data][unit_amount]": String(allowance),
-        "line_items[2][price_data][product_data][name]": "Estimated Stripe processing fee",
+        "line_items[2][price_data][product_data][name]": "Estimated Stripe processing fee (sandbox estimate)",
         "line_items[2][quantity]": "1",
       } : {}),
       "payment_intent_data[application_fee_amount]": String(applicationFee),
