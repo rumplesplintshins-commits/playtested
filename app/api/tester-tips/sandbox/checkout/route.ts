@@ -124,6 +124,8 @@ export async function POST(request: Request) {
       "payment_intent_data[application_fee_amount]": String(applicationFee),
       "payment_intent_data[metadata][tester_tip_sandbox_id]": String(ledger.id),
       "payment_intent_data[metadata][fee_discovery_mode]": feeDiscoveryMode ? "true" : "false",
+      "payment_intent_data[metadata][card_country_estimate]": cardCountry,
+      "payment_intent_data[metadata][card_origin_pricing_group]": cardOrigin,
       "metadata[tester_tip_sandbox_id]": String(ledger.id),
       "metadata[fee_discovery_mode]": feeDiscoveryMode ? "true" : "false",
       "metadata[environment]": "sandbox",
