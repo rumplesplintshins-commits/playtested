@@ -108,7 +108,7 @@ assert.match(processingFeeHelper, /stripe_fx_fee/,
   "structured Stripe FX fee entries must be identified in the shared fee classifier");
 assert.match(processingHelper, /extractStripeFeeComponents/,
   "sandbox reconciliation must use the shared itemized-fee classifier");
-assert.match(await read("../lib/tester-tips/processing-allowance.ts"), /Math\.ceil\(allowance \/ 10\) \* 10/,
+assert.match(await read("../lib/tester-tips/processing-allowance.ts"), /Math\.ceil\(minimumAllowance \/ 10\) \* 10/,
   "the developer-funded processing allowance and all-in checkout fee must round up to 10p increments");
 assert.match(usefulness, /Estimated Stripe processing and FX \(included\)/,
   "the processing estimate must be visible as an included component, not an added second fee");
