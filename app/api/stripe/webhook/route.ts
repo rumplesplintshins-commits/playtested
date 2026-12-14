@@ -104,6 +104,16 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   // and their refunds belong to the platform account.
   const charge = await stripeV1Get(`charges/${encodeURIComponent(chargeId)}`, connectedAccountId);
 
+  const paymentIntentId = stripeId(charge.payment_intent);
+  const balanceTransactionId = stripeId(charge.balance_transaction);
+  if (!paymentIntentId || !balanceTransactionId) {
+    throw new Error("The connected-account charge is missing its PaymentIntent or balance transaction.");
+  }
+  const paymentIntent = await stripeV1Get(`payment_intents/${encodeURIComponent(paymentIntentId)}`, connectedAccountId);
+  const paymentMetadata = isRecord(paymentIntent.metadata) ? paymentIntent.metadata : {};
+  const tipId = typeof paymentMetadata.tester_tip_id === "string" ? paymentMetadata.tester_tip_id : null;
+  if (!tipId) throw new Error("The PaymentIntent is not linked to a tester tip.");
+
   // The issuing country is authoritative only when returned by Stripe on the
   // connected-account Charge. Never substitute the tester's payout country or
   // a country selected in the private test UI.
@@ -118,16 +128,6 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
     });
     if (countryError) throw countryError;
   }
-
-  const paymentIntentId = stripeId(charge.payment_intent);
-  const balanceTransactionId = stripeId(charge.balance_transaction);
-  if (!paymentIntentId || !balanceTransactionId) {
-    throw new Error("The connected-account charge is missing its PaymentIntent or balance transaction.");
-  }
-  const paymentIntent = await stripeV1Get(`payment_intents/${encodeURIComponent(paymentIntentId)}`, connectedAccountId);
-  const paymentMetadata = isRecord(paymentIntent.metadata) ? paymentIntent.metadata : {};
-  const tipId = typeof paymentMetadata.tester_tip_id === "string" ? paymentMetadata.tester_tip_id : null;
-  if (!tipId) throw new Error("The PaymentIntent is not linked to a tester tip.");
 
   const balance = await stripeV1Get(`balance_transactions/${encodeURIComponent(balanceTransactionId)}`, connectedAccountId);
   const fxFeeTransactions = await listChargeFxFeeTransactions(chargeId, connectedAccountId);
