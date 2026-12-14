@@ -50,7 +50,7 @@ try {
   assert.doesNotMatch(feeSource, /"GB"\s*,/);
   assert.doesNotMatch(feeSource, /"DK"\s*,/);
   assert.doesNotMatch(feeSource, /"PL"\s*,/);
-  assert.match(feeSource, /EURO_COUNTRY_CODES\\.has\\(countryCode\\.trim\\(\\)\\.toUpperCase\\(\\)\\) \\? 20 : 0/);
+  assert.ok(feeSource.includes("EURO_COUNTRY_CODES.has(countryCode.trim().toUpperCase()) ? 20 : 0"));
   console.log("Tester tip flat £1 platform fee tests passed.");
 } finally {
   await db.close();
