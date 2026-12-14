@@ -661,7 +661,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   )).rows[0];
   assert.equal(stored.stripe_card_country, "CA",
     "the connected-account Charge's Stripe-reported card country is stored");
-  assert.ok(stored.card_issuing_country_recorded_at,
+  assert.ok(stored.stripe_card_country_recorded_at,
     "the card-country evidence is timestamped");
 
   // Delivery retries with the same Stripe country are idempotent.
@@ -670,7 +670,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
     "SELECT stripe_card_country FROM playtested_studios.tester_tips WHERE id=$1",
     [tipId],
   )).rows[0];
-  assert.equal(stored.card_issuing_country, "CA");
+  assert.equal(stored.stripe_card_country, "CA");
 
   // A later conflicting value must not overwrite the original Stripe evidence.
   const conflicting = feeFixture({
@@ -678,10 +678,10 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   });
   assert.equal((await runFeeEvent(h, conflicting, tipId)).status, 500);
   stored = (await h.db.query(
-    "SELECT card_issuing_country FROM playtested_studios.tester_tips WHERE id=$1",
+    "SELECT stripe_card_country FROM playtested_studios.tester_tips WHERE id=$1",
     [tipId],
   )).rows[0];
-  assert.equal(stored.card_issuing_country, "CA",
+  assert.equal(stored.stripe_card_country, "CA",
     "a conflicting replay is rejected and the original country remains unchanged");
   await h.db.close();
 }
