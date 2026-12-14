@@ -4,6 +4,11 @@ import { createAdminClient, stripeV1Get, stripeV2Get, stripePostForm } from "@/l
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { hasTrustedOrigin } from "@/lib/request-origin";
 import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
+import {
+  getTesterTipCardOriginPricingGroup,
+  TESTER_TIP_CARD_COUNTRY_ESTIMATES,
+  type TesterTipCardCountryEstimate,
+} from "@/lib/tester-tips/card-origin";
 import { sendTesterPayoutSetupEmail } from "@/lib/tester-tips/payout-setup-email.mjs";
 import { testerTipNotificationsEnabled } from "@/lib/tester-tips/notifications-enabled.mjs";
 
@@ -19,6 +24,7 @@ export async function POST(request: Request) {
   let testId = "";
   let tipAmountPence = 0;
   let requestedReturnUrl = "";
+  let cardCountryEstimate: string = "GB";
   try {
     const raw = await request.text();
     if (raw.length > 512) return reply(413, { error: "Request too large." });
@@ -26,6 +32,8 @@ export async function POST(request: Request) {
     testId = typeof body?.testId === "string" ? body.testId : "";
     tipAmountPence = Number(body?.tipAmountPence);
     requestedReturnUrl = typeof body?.returnUrl === "string" ? body.returnUrl : "";
+    cardCountryEstimate = typeof body?.cardCountryEstimate === "string"
+      ? body.cardCountryEstimate.trim().toUpperCase() : "GB";
   } catch {
     return reply(400, { error: "Invalid request." });
   }
@@ -34,6 +42,9 @@ export async function POST(request: Request) {
   }
   if (!Number.isSafeInteger(tipAmountPence) || tipAmountPence < 300 || tipAmountPence > 3000) {
     return reply(400, { error: "Choose a tip between £3 and £30." });
+  }
+  if (!TESTER_TIP_CARD_COUNTRY_ESTIMATES.includes(cardCountryEstimate as TesterTipCardCountryEstimate)) {
+    return reply(400, { error: "Choose the country where your payment card was issued." });
   }
 
   const supabase = await createClient();
@@ -172,9 +183,12 @@ export async function POST(request: Request) {
       if (rulesError) throw rulesError;
       const activeRules = (rules ?? []) as TesterTipFeeRule[];
       const countrySurchargePence = testerTipCountrySurchargePence(payoutCountry);
+      const cardOriginPricing = getTesterTipCardOriginPricingGroup(
+        payoutCountry, cardCountryEstimate as TesterTipCardCountryEstimate,
+      );
       platformFeePence = calculateTesterTipFeePence(tipAmountPence, activeRules, countrySurchargePence);
       const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
-        p_payout_country: payoutCountry, p_charge_currency: "gbp", p_card_origin: "unknown",
+        p_payout_country: payoutCountry, p_charge_currency: "gbp", p_card_origin: cardOriginPricing,
       });
       if (allowanceError) throw allowanceError;
       const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
@@ -189,7 +203,8 @@ export async function POST(request: Request) {
         fee_type: rule.fee_type, fee_value: rule.fee_value, description: rule.description,
         ...(index === 0 ? {
           country_surcharge_pence: countrySurchargePence, payout_country: payoutCountry,
-          charge_currency: "gbp", card_origin_rule: "unknown",
+          charge_currency: "gbp", card_origin_rule: cardOriginPricing,
+          card_country_estimate: cardCountryEstimate,
           processing_allowance_rule_id: allowanceRule.id ?? null,
           processing_fee_allowance_pence: processingFeeAllowancePence,
           processing_rate_bps: allowanceRule.processing_rate_bps,
