@@ -232,6 +232,19 @@ assert.throws(
   () => feeExports.calculateProcessingAllowanceReconciliation(-1, 70),
   /Invalid processing-fee reconciliation amounts/,
 );
+assert.deepEqual(
+  feeExports.calculateProcessingAllowanceReconciliationWithMinimum(200, 150, 150),
+  {
+    testerReimbursementPence: 200, unusedAllowancePence: 0, shortfallPence: 0,
+    platformFeeAbsorbedPence: 50, platformFeeRetainedPence: 100, canReconcileAutomatically: true,
+  },
+  "an allowance overrun may use the platform fee only down to the £1 retained target",
+);
+assert.equal(
+  feeExports.calculateProcessingAllowanceReconciliationWithMinimum(201, 150, 150).canReconcileAutomatically,
+  false,
+  "a one-penny breach of the £1 floor must stop automated refunds",
+);
 
 
 function createHarness() {
@@ -275,6 +288,10 @@ function createHarness() {
                   };
                 },
               };
+            },
+            update(values) {
+              feeRecords.push({ ledgerAudit: structuredClone(values) });
+              return { eq: async () => ({ error: null }) };
             },
           };
         },
