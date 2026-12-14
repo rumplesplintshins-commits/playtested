@@ -36,9 +36,9 @@ assert.match(checkout, /feeDiscoveryMode = !hasVerifiedAllowance/,
   "a missing verified rule must enter the explicit private sandbox discovery path");
 assert.match(checkout, /const allowance = feeDiscoveryMode\s*\?\s*0/,
   "discovery mode must never invent or add a processing allowance");
-assert.match(checkout, /fees_collector:\s*"stripe"/,
+assert.match(connect, /fees_collector:\s*"stripe"/,
   "the sandbox Merchant account must use Stripe-collected processing fees");
-assert.match(checkout, /STRIPE_SANDBOX_SECRET_KEY/,
+assert.match(sandboxClient, /STRIPE_SANDBOX_SECRET_KEY/,
   "sandbox operations must use a dedicated test-mode secret");
 assert.match(checkout, /metadata\[fee_discovery_mode\]/,
   "the discovery mode must be auditable in Stripe metadata");
