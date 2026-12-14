@@ -21,6 +21,24 @@ export async function stripeSandboxV2Get(path: string) {
   return payload as JsonRecord;
 }
 
+export async function stripeSandboxV1Get(path: string, connectedAccountId: string) {
+  const response = await fetch(`https://api.stripe.com/v1/${path}`, {
+    headers: {
+      Authorization: `Bearer ${stripeSandboxSecret()}`,
+      "Stripe-Version": STRIPE_API_VERSION,
+      "Stripe-Account": connectedAccountId,
+    },
+    cache: "no-store",
+  });
+  const payload: unknown = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = payload && typeof payload === "object" && "error" in payload
+      ? (payload as {error?:{message?:string}}).error?.message : null;
+    throw new Error(message || "Stripe sandbox fee details could not be retrieved.");
+  }
+  return payload as JsonRecord;
+}
+
 export async function stripeSandboxV1Post(path: string, values: Record<string,string>, idempotencyKey: string, connectedAccountId: string) {
   const response = await fetch(`https://api.stripe.com/v1/${path}`, {
     method: "POST",
