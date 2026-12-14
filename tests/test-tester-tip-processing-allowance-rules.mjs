@@ -146,7 +146,7 @@ assert.equal(privileges.rows[0].anon_select, false);
 assert.equal(privileges.rows[0].service_exec, true);
 assert.equal(privileges.rows[0].anon_exec, false);
 
-// Apply the production £1 retained-fee target and the US/Canada country rates.
+// Apply the production £1 retained-fee target and fee-evidence columns.
 await db.exec(`
   CREATE TABLE playtested_studios.tester_tips (
     id uuid PRIMARY KEY,
@@ -160,20 +160,11 @@ const countryPricingMigration = await readFile(new URL(
 ), "utf8");
 await db.exec(countryPricingMigration);
 const countryRules = await db.query(`
-  SELECT payout_country,card_origin,processing_rate_bps,processing_fixed_pence,fx_rate_bps
+  SELECT count(*)::integer AS count
   FROM playtested_studios.tester_tip_processing_allowance_rules
-  WHERE payout_country IN ('US','CA')
-  ORDER BY payout_country,card_origin
 `);
-assert.deepEqual(countryRules.rows.map(row => [
-  row.payout_country,row.card_origin,Number(row.processing_rate_bps),
-  Number(row.processing_fixed_pence),Number(row.fx_rate_bps),
-]), [
-  ["CA","domestic",290,25,200],
-  ["CA","international",370,25,200],
-  ["US","domestic",290,30,100],
-  ["US","international",440,30,100],
-]);
+assert.equal(Number(countryRules.rows[0].count), 0,
+  "public pricing is research only; no unverified production processing rules may be seeded or enabled.");
 const floorColumns = await db.query(`
   SELECT column_name FROM information_schema.columns
   WHERE table_schema='playtested_studios' AND table_name='tester_tips'
