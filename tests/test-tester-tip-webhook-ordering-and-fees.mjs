@@ -219,6 +219,14 @@ function createHarness() {
                 },
               };
             },
+            update(values) {
+              return {
+                async eq() {
+                  feeRecords.push({ auditUpdate: structuredClone(values) });
+                  return { error: null };
+                },
+              };
+            },
           };
         },
       };
