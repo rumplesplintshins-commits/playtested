@@ -54,7 +54,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [customTipSelected, setCustomTipSelected] = useState(false);
   const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;processingFeePolicy?:string;feeVerificationPending?:boolean;feeDiscoveryMode?:boolean}|null>(null);
   const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
-  const privateSandboxAllowed = testId === "c34faacc-5877-4ec6-93b4-b0ff67b62e80" && authenticatedUserId === "1281af8d-0681-4f06-8cfa-9b045b39e883";
+  const privateSandboxAllowed = testId === "899de923-42bf-4388-89bd-62d85afbed2f" && authenticatedUserId === "64acc8c1-c78d-47b8-b1d7-4fd9ac6e89d9";
   const [privateSandboxMode, setPrivateSandboxMode] = useState(false);
   const [tipQuoteBusy, setTipQuoteBusy] = useState(false);
   const [tipCheckoutBusy, setTipCheckoutBusy] = useState(false);
@@ -65,7 +65,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
 
   useEffect(() => {
     let active = true;
-    if (testId === "c34faacc-5877-4ec6-93b4-b0ff67b62e80") {
+    if (testId === "899de923-42bf-4388-89bd-62d85afbed2f") {
       void createClient().auth.getUser().then(({ data }) => {
         if (active) setAuthenticatedUserId(data.user?.id ?? null);
       }).catch(() => { if (active) setAuthenticatedUserId(null); });
