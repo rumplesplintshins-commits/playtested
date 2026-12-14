@@ -14,16 +14,20 @@
 These two transactions pre-date the flat £1 platform-fee rollout and were charged with a £1.50 application fee and no developer-funded processing allowance. They prove that the connected-account charge and the UK/US BalanceTransaction evidence paths have worked in test mode. They do **not** prove the new £1 plus processing-allowance arrangement is complete.
 
 
-## UK domestic quote check
+## UK domestic all-in fee check
 
-For a £10.00 reward and £1.00 Playtested fee, the current private UK domestic sandbox estimate uses a deliberately conservative 2.8% + 20p ceiling:
+For a £10.00 reward, the current UK domestic sandbox quote uses the conservative 2.8% + 20p premium-card ceiling:
 
-- Processing allowance: **53p**
-- Checkout total: **£11.53**
-- If Stripe's actual standard UK card rate applies (1.5% + 20p), the corresponding fee estimate is **37p** and the 16p excess should be returned to the developer after actual fee reconciliation.
-- Premium UK cards are publicly listed at 2.8% + 20p. The 53p estimate is therefore a ceiling for this test scenario, not a claim that every UK card is charged at the premium rate.
+- Raw calculated Stripe allowance: **53p**
+- Developer-funded allowance, rounded up to 10p: **60p**
+- All-in Playtested fee shown to the developer: **£1.60** (£1.00 retained amount + 60p allowance)
+- Total checkout: **£11.60**
+- If actual Stripe cost is 53p, 53p is reimbursed to the tester and the unused 7p is returned to the developer. Playtested retains **£1.00**.
+- If the standard UK card rate applies (1.5% + 20p), its raw estimate is about 37p, rounded to a 40p allowance. The unused 3p is returned to the developer, and Playtested still retains **£1.00**.
 
-Source: Stripe UK public pricing, https://stripe.com/gb/pricing. Public pricing is a sandbox comparison only and remains disabled for live quote calculation. The connected account's actual Stripe BalanceTransaction and account-specific price agreement remain authoritative.
+The customer sees one Playtested fee line in the modal and Stripe Checkout. The estimated processing/FX amount is shown as an included component, not as a second fee on top. The all-in fee increases as the reward and payment-cost estimate increase; the £1 retained amount is protected separately.
+
+Public Stripe list prices are sandbox estimates only and remain disabled for live quote calculation. The connected account's actual Stripe BalanceTransaction and account-specific price agreement remain authoritative.
 
 ## Country and card-origin coverage
 
@@ -52,11 +56,12 @@ These tests are code-level regression evidence. They are not additional Stripe t
 
 ## Commercial target and safeguards
 
-- Retained Playtested platform fee: £1.00 per successful tip, plus the separately defined euro-area country adjustment where applicable.
+- Playtested targets at least £1.00 retained per successful tip, plus the separately defined euro-area adjustment where applicable.
+- The developer sees one all-in Playtested fee: retained amount plus the processing/FX allowance. The included estimate is shown as a breakdown, not added twice.
+- The allowance is rounded up to the next 10p so customer-facing fee amounts use 10p increments.
 - Tester receives the full tip.
-- Developer-funded processing and FX allowance is itemised separately.
 - Actual Stripe processing and FX evidence is captured from the connected-account BalanceTransaction, excluding the application fee from Stripe operating costs.
-- Unused allowance is returned to the developer after the paired refund legs are verified.
+- Unused allowance, including the 10p rounding reserve, is returned to the developer after the paired refund legs are verified.
 - If automatic reimbursement would reduce Playtested retention below £1.00, the transaction is held for manual review rather than partially reimbursed.
 - Public Stripe list-price references are disabled and marked `SANDBOX_ONLY:`. Live checkout must fail closed unless the exact route has a dated, account-specific pricing confirmation.
 
