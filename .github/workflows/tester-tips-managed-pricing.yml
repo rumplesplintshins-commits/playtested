@@ -45,6 +45,8 @@ jobs:
         run: node tests/test-tester-tip-webhook-ordering-and-fees.mjs
       - name: Tester tip processing allowance configuration regressions
         run: node tests/test-tester-tip-processing-allowance-rules.mjs
+      - name: Private sandbox pricing separation regressions
+        run: node tests/test-tester-tip-sandbox-pricing-separation.mjs
       - name: Private sandbox fee-discovery and reimbursement regressions
         run: node tests/test-tester-tip-private-sandbox-discovery.mjs
       - name: Private sandbox processing-fee reconciliation maths
