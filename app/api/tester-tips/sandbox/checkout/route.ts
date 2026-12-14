@@ -102,7 +102,11 @@ export async function POST(request: Request) {
     if (existing && ["pending","checkout_created"].includes(existing.status)) {
       return reply(409, { error: "A sandbox checkout is already active for this feedback and tester account. Complete or expire it before starting another test." }, origin);
     }
-    if (existing && ["pending","manual_review","failed"].includes(existing.processing_reconciliation_status)) {
+    const previousPaidAttemptIsUnreconciled = existing &&
+      ["paid","partially_refunded","refunded","disputed"].includes(existing.status) &&
+      existing.processing_reconciliation_status !== "reconciled";
+    if (previousPaidAttemptIsUnreconciled ||
+        (existing && ["pending","manual_review","failed"].includes(existing.processing_reconciliation_status))) {
       return reply(409, { error: "The previous sandbox payment has not completed fee reconciliation. Resolve its tester reimbursement or manual review before starting another test." }, origin);
     }
     const { data: ledger, error: insertError } = await admin.schema("playtested_studios").from("tester_tip_sandbox_ledger").insert({
