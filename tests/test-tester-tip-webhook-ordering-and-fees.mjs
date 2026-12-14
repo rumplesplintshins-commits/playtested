@@ -252,6 +252,7 @@ function createHarness() {
   const paymentIntentTips = new Map();
   const stripeRequests = [];
   const feeRecords = [];
+  const ledgerAudits = [];
   const disputeRecords = [];
   const webhookSecrets = [];
   let applicationFee = null;
@@ -290,7 +291,7 @@ function createHarness() {
               };
             },
             update(values) {
-              feeRecords.push({ ledgerAudit: structuredClone(values) });
+              ledgerAudits.push(structuredClone(values));
               return { eq: async () => ({ error: null }) };
             },
           };
@@ -423,6 +424,7 @@ function createHarness() {
     paymentIntentTips,
     stripeRequests,
     feeRecords,
+    ledgerAudits,
     disputeRecords,
     webhookSecrets,
     get lastRpcError() { return lastRpcError; },
