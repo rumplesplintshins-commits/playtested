@@ -253,7 +253,7 @@ export async function POST(request: Request) {
 
       if (processingStatus === "reconciled") {
         const calculatedTesterNetPence =
-          connectedChargeNetPence + applicationFeeRefundPence - developerAllowanceRefundPence;
+          connectedChargeNetSettlementMinor + applicationFeeRefundPence - developerAllowanceRefundPence;
         if (calculatedTesterNetPence !== Number(ledger.tip_amount_pence)) {
           processingStatus = "manual_review";
           testerStatus = "manual_review";
@@ -273,6 +273,10 @@ export async function POST(request: Request) {
         application_fee_refund_pence: applicationFeeRefundPence,
         developer_allowance_refund_pence: developerAllowanceRefundPence,
         processing_shortfall_pence: plan.platformShortfallPence,
+        actual_processing_fee_settlement_minor: feeBreakdown.actualProcessingFeeSettlementMinor,
+        actual_fx_fee_settlement_minor: feeBreakdown.actualFxFeeSettlementMinor,
+        fee_settlement_currency: feeBreakdown.settlementCurrency,
+        fee_exchange_rate: exchangeRate,
         tester_reimbursement_status: testerStatus,
         developer_allowance_refund_status: developerStatus,
         processing_reconciliation_status: processingStatus,
