@@ -92,7 +92,7 @@ export async function POST(request: Request) {
       ? allowanceRule.verification_reference.trim()
       : "";
     const hasAccountVerification =
-      /^(ACCOUNT_VERIFIED|STRIPE_SUPPORT_CASE):\\d{4}-\\d{2}-\\d{2}:.+$/.test(verificationReference);
+      /^(ACCOUNT_VERIFIED|STRIPE_SUPPORT_CASE):\d{4}-\d{2}-\d{2}:.+$/.test(verificationReference);
     const hasVerifiedAllowance = allowanceRule?.enabled === true && hasAccountVerification;
     // Public list-price estimates may be used only by this isolated test-mode
     // route. They remain disabled in the shared rules table, so the live quote
