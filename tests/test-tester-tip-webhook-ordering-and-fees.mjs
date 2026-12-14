@@ -708,21 +708,22 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   await h.db.close();
 }
 
-// USD settlement uses Stripe's documented source-to-destination rate in minor
-// units. The conversion rounds 131 USD cents / 1.3 up to 101 GBP pence, then
-// reconciles the 101 pence tester reimbursement and 49 pence unused allowance.
+// USD settlement converts the processing-fee component back to GBP for
+// audit, but the live flow must hold automatic refunds while charge and
+// settlement currencies differ until the cross-currency refund semantics have
+// been verified. It must not refund the BalanceTransaction total (which also
+// includes the application fee).
 {
   const h = createHarness();
   await h.init();
   const f = feeFixture({ settlementCurrency: "usd", fee: 131, exchangeRate: 1.3, amountRefunded: 80 });
-  const availableBeforeRefund = f.applicationFee.amount - f.applicationFee.amount_refunded;
   assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000098")).status, 200);
-  assert.equal(h.stripeRequests.length, 3);
-  assert.equal(h.stripeRequests[0].values.amount, "101");
-  assert.ok(Number(h.stripeRequests[0].values.amount) <= availableBeforeRefund);
-  assert.equal(h.feeRecords[0].p_leg, "tester");
-  assert.equal(h.stripeRequests[1].values.amount, "49");
-  assert.equal(h.stripeRequests[2].values.amount, "49");
+  assert.equal(h.stripeRequests.length, 0, "cross-currency live refunds remain held for manual review");
+  assert.deepEqual(h.feeRecords.map(row => [row.p_leg,row.p_status]), [
+    ["tester","manual_review"],
+    ["developer","manual_review"],
+    ["application_fee_offset","manual_review"],
+  ]);
   await h.db.close();
 }
 
