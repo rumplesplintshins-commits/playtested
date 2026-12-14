@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import ts from "typescript";
 import { PGlite } from "@electric-sql/pglite";
 
 const migration = await readFile(new URL(
@@ -64,4 +65,45 @@ assert.equal(privileges.rows[0].service_exec, true);
 assert.equal(privileges.rows[0].anon_exec, false);
 
 await db.close();
-console.log("Tester-tip processing allowance configuration tests passed.");
+
+// Verify that the fee estimator calculates a separate, grossed-up developer
+// allowance using each payout-country/card-origin corridor. The estimate
+// includes processing plus currency conversion and is rounded up to pence.
+async function loadTypeScript(path, requires = {}) {
+  const source = await readFile(new URL(path, import.meta.url), "utf8");
+  const js = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const loaded = {};
+  new Function("exports", "require", js)(loaded, name => {
+    if (Object.hasOwn(requires, name)) return requires[name];
+    throw new Error("Unexpected import: " + name);
+  });
+  return loaded;
+}
+const feeMath = await loadTypeScript("../lib/tester-tips/processing-fee.ts");
+const allowanceMath = await loadTypeScript("../lib/tester-tips/processing-allowance.ts", {
+  "@/lib/tester-tips/processing-fee": feeMath,
+});
+const calculateAllowance = allowanceMath.calculateTesterTipProcessingAllowancePence;
+const rule = (payout_country, card_origin, processing_rate_bps, processing_fixed_pence, fx_rate_bps) => ({
+  payout_country, charge_currency:"gbp", card_origin,
+  processing_rate_bps, processing_fixed_pence, fx_rate_bps, fx_fixed_pence:0,
+  enabled:true, verification_reference:"Stripe published pricing",
+});
+assert.equal(calculateAllowance(1000,150,rule("US","domestic",290,30,100)),78,
+  "US domestic 2.9% + $0.30 processing plus 1% currency conversion");
+assert.equal(calculateAllowance(1000,150,rule("US","international",440,30,100)),98,
+  "US international 1.5% card surcharge plus 1% currency conversion");
+assert.equal(calculateAllowance(1000,150,rule("CA","domestic",290,25,200)),86,
+  "Canadian domestic 2.9% + C$0.30 plus 2% currency conversion");
+assert.equal(calculateAllowance(1000,150,rule("CA","international",370,25,200)),97,
+  "Canadian international card surcharge plus 2% currency conversion");
+assert.equal(calculateAllowance(1000,150,rule("GB","domestic",280,20,0)),54,
+  "UK domestic published card pricing");
+assert.throws(
+  () => calculateAllowance(1000,99,rule("US","domestic",290,30,100)),
+  /at least £1.00/,
+  "the fee estimator must reject a Playtested fee below the retained-profit floor",
+);
+console.log("Tester-tip processing allowance configuration and UK/US/Canada fee estimate tests passed.");
