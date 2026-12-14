@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/tester-tips/server";
 import { stripeSandboxV2Get, stripeSandboxV2Post } from "@/lib/tester-tips/sandbox";
 import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "@/lib/tester-tips/sandbox-auth";
-const TESTER_ID = "b229421a-2d31-455d-82c5-ab96cc72f2e9";
+const TESTER_ID = "a4c98044-61ea-4999-a3cf-1d029a05bb32"; // Preview Development Supabase tester identity
 const reply = (status: number, body: Record<string, unknown>, origin: string | null) => NextResponse.json(body, { status, headers: sandboxCorsHeaders(origin) });
 export async function OPTIONS(request: Request) { return sandboxOptions(request); }
 export async function POST(request: Request) {
