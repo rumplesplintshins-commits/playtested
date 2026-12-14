@@ -318,13 +318,13 @@ export async function POST(request: Request) {
       };
       const { error: snapshotError } = await admin.schema("playtested_studios")
         .from("tester_tip_sandbox_events")
-        .insert({
+        .upsert({
           stripe_event_id: "sandbox_fee_snapshot_" + event.id,
           event_type: "sandbox.fee_snapshot",
           sandbox_ledger_id: ledger.id,
           payload: feeSnapshot,
-        });
-      if (snapshotError && snapshotError.code !== "23505") throw snapshotError;
+        }, { onConflict: "stripe_event_id" });
+      if (snapshotError) throw snapshotError;
     } else if (eventType === "checkout.session.expired") {
       const { error } = await table.update({ status: "expired", updated_at: now })
         .eq("id", ledger.id).in("status", ["pending", "checkout_created"]);
