@@ -57,6 +57,8 @@ export async function GET() {
         platformFeesPence: sum(settled, "platform_fee_pence"),
         processingContributionsPence: sum(settled, "processing_fee_allowance_pence"),
         actualProcessingFeesPence: sum(actualKnown, "actual_processing_fee_pence"),
+        actualFxFeesPence: sum(actualKnown, "actual_fx_fee_pence"),
+        actualTotalStripeFeesPence: sum(actualKnown, "actual_processing_fee_pence") + sum(actualKnown, "actual_fx_fee_pence"),
         testerReimbursementsPence: sum(settled, "stripe_processing_fee_refund_pence"),
         processingShortfallsPence: sum(settled, "processing_fee_shortfall_pence"),
         unreconciledTips: pendingReconciliation.length,
@@ -76,6 +78,9 @@ export async function GET() {
         platformFeePence: pence(row.platform_fee_pence),
         processingContributionPence: pence(row.processing_fee_allowance_pence),
         actualProcessingFeePence: row.actual_processing_fee_pence === null ? null : pence(row.actual_processing_fee_pence),
+        actualFxFeePence: row.actual_processing_fee_pence === null ? null : pence(row.actual_fx_fee_pence),
+        actualTotalStripeFeePence: row.actual_processing_fee_pence === null ? null
+          : pence(row.actual_processing_fee_pence) + pence(row.actual_fx_fee_pence),
         testerReimbursementPence: pence(row.stripe_processing_fee_refund_pence),
         shortfallPence: pence(row.processing_fee_shortfall_pence),
         reconciliationStatus: row.processing_fee_reconciliation_status ?? "not_started",
