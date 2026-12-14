@@ -58,6 +58,16 @@ assert.match(connect, /fees_collector:\s*"stripe"/,
   "the sandbox Merchant account must use Stripe-collected processing fees");
 assert.match(sandboxClient, /STRIPE_SANDBOX_SECRET_KEY/,
   "sandbox operations must use a dedicated test-mode secret");
+assert.match(checkout, /feesCollector !== "stripe"/,
+  "sandbox checkout must block accounts that are not configured for Stripe-collected processing fees");
+assert.match(checkout, /lossesCollector !== "stripe"/,
+  "sandbox checkout must block accounts without Stripe negative-balance liability");
+assert.match(checkout, /dashboard !== "full"/,
+  "sandbox checkout must require the full Stripe dashboard configuration");
+assert.match(await read("../app/api/tester-tips/sandbox/status/route.ts"), /stripePricingModelReady/,
+  "sandbox status must verify the Stripe-managed pricing configuration directly");
+assert.match(await read("../app/api/tester-tips/sandbox/status/route.ts"), /payoutsEnabled/,
+  "sandbox status must confirm payout activation in addition to card capability");
 assert.match(checkout, /metadata\[fee_discovery_mode\]/,
   "the discovery mode must be auditable in Stripe metadata");
 assert.match(sandboxClient, /startsWith\("sk_test_"\)/,
