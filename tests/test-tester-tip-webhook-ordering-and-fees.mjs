@@ -9,6 +9,9 @@ const migration = await readFile(new URL(
 const reconciliationMigration = await readFile(new URL(
   "../supabase/migrations/20261127100000_tester_tip_payment_reconciliation_hardening.sql", import.meta.url,
 ), "utf8");
+const cardCountryMigration = await readFile(new URL(
+  "../supabase/migrations/20261214096300_tester_tip_card_issuing_country.sql", import.meta.url,
+), "utf8");
 const checkoutRecoveryMigration = await readFile(new URL(
   "../supabase/migrations/20261127130000_tester_tip_checkout_recovery.sql", import.meta.url,
 ), "utf8");
@@ -417,6 +420,7 @@ function createHarness() {
     async init({ migrate = true } = {}) {
       await db.exec(baseSchema);
       await db.exec(reconciliationMigration);
+      await db.exec(cardCountryMigration);
       if (migrate) {
         await db.exec(migration);
         await db.exec(checkoutRecoveryMigration);
@@ -602,9 +606,13 @@ process.env.STRIPE_WEBHOOK_SECRET = "whsec_test_platform";
   await h.db.close();
 }
 
-function feeFixture({ settlementCurrency, fee, exchangeRate, amountRefunded = 0 }) {
+function feeFixture({ settlementCurrency, fee, exchangeRate, amountRefunded = 0, cardCountry = "US" }) {
   return {
-    charge: { payment_intent: "pi_fee_test", balance_transaction: "txn_fee_test", currency: "gbp", amount: 1150, amount_refunded: 0, application_fee: "fee_test" },
+    charge: {
+      payment_intent: "pi_fee_test", balance_transaction: "txn_fee_test", currency: "gbp",
+      amount: 1150, amount_refunded: 0, application_fee: "fee_test",
+      payment_method_details: { type: "card", card: { country: cardCountry } },
+    },
     balance: {
       currency: settlementCurrency,
       exchange_rate: exchangeRate,
@@ -634,6 +642,48 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   return deliver(h, "application_fee.created", {
     object: "application_fee", id: "fee_test", account: accountId, charge: "ch_fee_test", amount: 300,
   }, undefined);
+}
+
+// Stripe's actual card issuing country is persisted on the tip, independently
+// of the tester payout country or any country chosen in a sandbox UI.
+{
+  const h = createHarness();
+  await h.init();
+  const tipId = "00000000-0000-4000-8000-000000000096";
+  await addTip(h, tipId);
+  const f = feeFixture({
+    settlementCurrency: "gbp", fee: 87, exchangeRate: null, cardCountry: "CA",
+  });
+  assert.equal((await runFeeEvent(h, f, tipId)).status, 200);
+  let stored = (await h.db.query(
+    "SELECT card_issuing_country,card_issuing_country_recorded_at FROM playtested_studios.tester_tips WHERE id=$1",
+    [tipId],
+  )).rows[0];
+  assert.equal(stored.card_issuing_country, "CA",
+    "the connected-account Charge's Stripe-reported card country is stored");
+  assert.ok(stored.card_issuing_country_recorded_at,
+    "the card-country evidence is timestamped");
+
+  // Delivery retries with the same Stripe country are idempotent.
+  assert.equal((await runFeeEvent(h, f, tipId)).status, 200);
+  stored = (await h.db.query(
+    "SELECT card_issuing_country FROM playtested_studios.tester_tips WHERE id=$1",
+    [tipId],
+  )).rows[0];
+  assert.equal(stored.card_issuing_country, "CA");
+
+  // A later conflicting value must not overwrite the original Stripe evidence.
+  const conflicting = feeFixture({
+    settlementCurrency: "gbp", fee: 87, exchangeRate: null, cardCountry: "US",
+  });
+  assert.equal((await runFeeEvent(h, conflicting, tipId)).status, 500);
+  stored = (await h.db.query(
+    "SELECT card_issuing_country FROM playtested_studios.tester_tips WHERE id=$1",
+    [tipId],
+  )).rows[0];
+  assert.equal(stored.card_issuing_country, "CA",
+    "a conflicting replay is rejected and the original country remains unchanged");
+  await h.db.close();
 }
 
 // A separate Stripe FX-fee Balance Transaction is queried in the connected
