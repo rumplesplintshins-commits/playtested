@@ -53,6 +53,16 @@ else process.env.PLAYTESTED_TESTER_TIP_NOTIFICATIONS_ENABLED = priorNotification
 
 assert.match(status, /tester_tip_get_merchant_account/,
   "status endpoint must read the Standard account mapping");
+assert.match(status, /tester_tip_has_legacy_express_account/,
+  "status endpoint must identify legacy Express testers who need a new Standard account");
+assert.match(status, /hasLegacyExpressAccount/,
+  "status endpoint must expose the legacy migration state to the account UI");
+assert.match(selector, /hasLegacyExpressAccount && status === "not_connected"/,
+  "legacy Express testers must see a dedicated migration explanation");
+assert.match(selector, /cannot be converted in place/,
+  "the migration explanation must clarify that Express accounts are not converted in place");
+assert.match(selector, /historical Playtested tip records are not deleted/,
+  "the migration explanation must reassure testers that historical tip records are preserved");
 assert.match(status, /cardPaymentsActive:\s*cardPaymentsStatus === "active"/);
 assert.match(status, /const ready = cardPaymentsStatus === "active"/,
   "a Merchant account is ready when its v2 card_payments capability is active");
