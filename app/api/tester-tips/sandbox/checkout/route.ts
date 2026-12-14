@@ -91,7 +91,9 @@ export async function POST(request: Request) {
     const verificationReference = typeof allowanceRule?.verification_reference === "string"
       ? allowanceRule.verification_reference.trim()
       : "";
-    const hasVerifiedAllowance = allowanceRule?.enabled === true && Boolean(verificationReference);
+    const hasAccountVerification = verificationReference.startsWith("ACCOUNT_VERIFIED:") ||
+      verificationReference.startsWith("STRIPE_SUPPORT_CASE:");
+    const hasVerifiedAllowance = allowanceRule?.enabled === true && hasAccountVerification;
     // Public list-price estimates may be used only by this isolated test-mode
     // route. They remain disabled in the shared rules table, so the live quote
     // route cannot use them as account-verified production pricing.
@@ -102,12 +104,11 @@ export async function POST(request: Request) {
     // Use a pricing rule only for this exact tester payout country, currency
     // and card-origin band. Without one, use zero-allowance fee discovery.
     const feeDiscoveryMode = !hasSandboxAllowance;
-    const allowanceCalculationRule = hasSandboxOnlyEstimate
-      ? { ...allowanceRule, enabled: true }
-      : allowanceRule;
     const allowance = feeDiscoveryMode
       ? 0
-      : calculateTesterTipProcessingAllowancePence(amount, platformFee, allowanceCalculationRule);
+      : calculateTesterTipProcessingAllowancePence(amount, platformFee, allowanceRule, {
+          allowSandboxOnlyReference: hasSandboxOnlyEstimate,
+        });
     // Match the live flow: collect the processing allowance inside the
     // application fee, then the Stripe webhook reimburses the tester from that
     // fee using the actual BalanceTransaction fee. Any unused allowance is
