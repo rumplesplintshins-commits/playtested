@@ -56,6 +56,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
   const privateSandboxAllowed = testId === "899de923-42bf-4388-89bd-62d85afbed2f" && authenticatedUserId === "64acc8c1-c78d-47b8-b1d7-4fd9ac6e89d9";
   const [privateSandboxMode, setPrivateSandboxMode] = useState(false);
+  const [sandboxCardCountry, setSandboxCardCountry] = useState<"GB" | "US" | "CA" | "FR" | "OTHER">("GB");
   const [tipQuoteBusy, setTipQuoteBusy] = useState(false);
   const [tipCheckoutBusy, setTipCheckoutBusy] = useState(false);
   const [tipError, setTipError] = useState("");
@@ -115,7 +116,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         const response = await fetch("https://playtested-preview.onrender.com/api/tester-tips/sandbox/checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-          body: JSON.stringify({ tipAmountPence: pence, quoteOnly: true }),
+          body: JSON.stringify({ tipAmountPence: pence, quoteOnly: true, cardCountry: sandboxCardCountry }),
         });
         const data = await response.json().catch(() => ({}));
         const breakdown = data?.breakdown;
@@ -158,7 +159,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         if (authError || !token) throw new Error("Your live Playtested session could not be verified. Please sign in again.");
         response = await fetch("https://playtested-preview.onrender.com/api/tester-tips/sandbox/checkout", {
           method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-          body: JSON.stringify({ tipAmountPence: amountPence }),
+          body: JSON.stringify({ tipAmountPence: amountPence, cardCountry: sandboxCardCountry }),
         });
       } else {
         response = await fetch("/api/tester-tips/checkout", {
@@ -381,6 +382,33 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 </svg>
               </button>
             </div>
+            {privateSandboxMode && (
+              <div className="mt-5">
+                <label htmlFor={"sandbox-card-country-" + testId} className="block text-xs font-semibold text-zinc-300">
+                  Country where your payment card was issued
+                </label>
+                <select
+                  id={"sandbox-card-country-" + testId}
+                  value={sandboxCardCountry}
+                  onChange={(event) => {
+                    setSandboxCardCountry(event.target.value as "GB" | "US" | "CA" | "FR" | "OTHER");
+                    setTipQuote(null);
+                    setTipError("");
+                  }}
+                  disabled={tipQuoteBusy || tipCheckoutBusy}
+                  className="mt-2 w-full rounded-lg border border-white/15 bg-[#090b0a] px-3 py-3 text-sm text-white"
+                >
+                  <option value="GB">United Kingdom (UK card)</option>
+                  <option value="FR">France (EEA card example)</option>
+                  <option value="US">United States (US card)</option>
+                  <option value="CA">Canada (Canadian card)</option>
+                  <option value="OTHER">Other international card</option>
+                </select>
+                <p className="mt-1 text-xs leading-5 text-zinc-500">
+                  Used to estimate the fee before payment. Stripe confirms the actual card country from the completed transaction.
+                </p>
+              </div>
+            )}
             <p className="mt-5 text-xs font-semibold text-zinc-300">Choose a tip amount</p>
             <div className="mt-2 grid grid-cols-4 gap-2">
               {[5, 10, 15].map((amount) => (
