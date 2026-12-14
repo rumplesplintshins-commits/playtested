@@ -28,11 +28,11 @@ export async function GET() {
     // Merchant direct-charge readiness also requires Stripe-managed fee
     // collection and Stripe-owned negative-balance liability. This prevents
     // an account configured for platform-priced Connect from being marked ready.
-    const defaults = stripeAccount.defaults as Record<string, unknown> | undefined;
+    const defaults = account.defaults as Record<string, unknown> | undefined;
     const responsibilities = defaults?.responsibilities as Record<string, unknown> | undefined;
     const feesCollector = responsibilities?.fees_collector;
     const lossesCollector = responsibilities?.losses_collector;
-    const dashboard = stripeAccount.dashboard;
+    const dashboard = account.dashboard;
     const stripePricingModelReady =
       feesCollector === "stripe" && lossesCollector === "stripe" && dashboard === "full";
     const ready = cardPaymentsStatus === "active" && stripePricingModelReady;
