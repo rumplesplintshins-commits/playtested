@@ -10,6 +10,10 @@ const progressiveFees = await readFile(
   new URL("../supabase/migrations/20261214095600_tester_tip_progressive_minimum_fee.sql", import.meta.url),
   "utf8",
 );
+const flatOnePoundFee = await readFile(
+  new URL("../supabase/migrations/20261214096500_tester_tip_flat_one_pound_fee.sql", import.meta.url),
+  "utf8",
+);
 const flatFee = await readFile(
   new URL("../supabase/migrations/20261214096400_tester_tip_flat_one_pound_platform_fee.sql", import.meta.url),
   "utf8",
