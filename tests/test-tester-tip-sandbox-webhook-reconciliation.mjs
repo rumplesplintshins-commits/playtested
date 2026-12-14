@@ -128,6 +128,7 @@ function createHarness({ actualFee = 54, allowance = 54, platformFee = 150, card
             return {
               currency: "gbp",
               fee: actualFee + platformFee + allowance,
+              net: ledger.total_amount_pence - (actualFee + platformFee + allowance),
               fee_details: [
                 { type: "stripe_fee", amount: actualFee, currency: "gbp", description: "Stripe processing fees" },
                 { type: "application_fee", amount: platformFee + allowance, currency: "gbp", description: "Playtested application fee" },
@@ -211,6 +212,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
     "BalanceTransaction.fee includes the application fee as well as the Stripe fee");
   assert.equal(snapshot.payload.actualProcessingFeeMinor, 54);
   assert.equal(snapshot.payload.expectedTesterNetRewardPence, 1000);
+  assert.equal(snapshot.payload.connectedTesterNetAfterReconciliationPence, 1000);
 }
 
 // An unused 4p allowance is returned to the developer as a charge refund,
@@ -229,7 +231,9 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(h.stripePosts[1].values.amount, "4");
   assert.equal(h.stripePosts[1].values.refund_application_fee, "false");
   assert.equal(h.stripePosts[1].connectedAccountId, "acct_sandbox_123");
-  assert.equal(h.events.find(row => row.event_type === "sandbox.fee_snapshot").payload.expectedTesterNetRewardPence, 1000);
+  const snapshot = h.events.find(row => row.event_type === "sandbox.fee_snapshot").payload;
+  assert.equal(snapshot.expectedTesterNetRewardPence, 1000);
+  assert.equal(snapshot.connectedTesterNetAfterReconciliationPence, 1000);
 }
 
 // Small overruns are absorbed by the Playtested fee rather than reducing the tester reward.
