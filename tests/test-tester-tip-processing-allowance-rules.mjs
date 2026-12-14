@@ -37,10 +37,10 @@ const verifiedUkRule = {
   enabled: true, verification_reference: "ACCOUNT_VERIFIED:2026-12-14:Stripe Connect support confirmation",
 };
 const ukAllowance = calculateAllowance(1000, 100, verifiedUkRule);
-assert.equal(ukAllowance, 57,
+assert.equal(ukAllowance, 60,
   "the processing allowance must gross up for the percentage fee on its own Checkout line");
 const ukFullCheckoutAmount = 1000 + 100 + ukAllowance;
-assert.equal(ukFullCheckoutAmount, 1157);
+assert.equal(ukFullCheckoutAmount, 1160);
 assert.ok(ukAllowance >= Math.ceil(ukFullCheckoutAmount * 315 / 10000) + 20,
   "the allowance must cover Stripe's percentage and fixed fee on the full amount charged");
 
@@ -57,10 +57,10 @@ const ukDomesticPremiumCeiling = {
   fx_fixed_pence: 0,
 };
 const ukDomesticStandard = { ...ukDomesticPremiumCeiling, processing_rate_bps: 150 };
-assert.equal(calculateAllowance(1000, 100, ukDomesticPremiumCeiling), 53,
-  "a £10 UK domestic sandbox reward with a £1 platform fee should reserve 53p using the 2.8% premium-card ceiling");
-assert.equal(calculateAllowance(1000, 100, ukDomesticStandard), 37,
-  "the same £10 UK domestic payment at the standard 1.5% rate should cost 37p");
+assert.equal(calculateAllowance(1000, 100, ukDomesticPremiumCeiling), 60,
+  "a £10 UK domestic sandbox reward with a £1 platform fee should reserve 60p, rounded up from the 2.8% premium-card estimate");
+assert.equal(calculateAllowance(1000, 100, ukDomesticStandard), 40,
+  "the same £10 UK domestic payment at the standard 1.5% rate estimates 37p, rounded up to a 40p allowance");
 assert.ok(calculateAllowance(1000, 100, ukDomesticPremiumCeiling) >
   calculateAllowance(1000, 100, ukDomesticStandard),
   "the premium-card ceiling must safely over-reserve relative to the standard UK rate");
@@ -75,16 +75,16 @@ const combinedFullAmount = 1000 + 100 + combinedAllowance;
 const combinedActualFees =
   Math.ceil(combinedFullAmount * 315 / 10000) + 20 +
   Math.ceil(combinedFullAmount * 200 / 10000) + 5;
-assert.equal(combinedAllowance, 88,
+assert.equal(combinedAllowance, 90,
   "processing and FX allowances must both be grossed up on the full Checkout amount");
 assert.ok(combinedAllowance >= combinedActualFees,
   "both independently rounded percentage fees must be covered");
 
 const countryCorridors = [
-  { name:"US domestic", rule:{ ...verifiedUkRule, payout_country:"US", processing_rate_bps:290, processing_fixed_pence:30, fx_rate_bps:100 }, expected:77 },
-  { name:"US international", rule:{ ...verifiedUkRule, payout_country:"US", processing_rate_bps:440, processing_fixed_pence:30, fx_rate_bps:100 }, expected:96 },
-  { name:"Canada domestic", rule:{ ...verifiedUkRule, payout_country:"CA", processing_rate_bps:290, processing_fixed_pence:25, fx_rate_bps:200 }, expected:85 },
-  { name:"Canada international", rule:{ ...verifiedUkRule, payout_country:"CA", processing_rate_bps:370, processing_fixed_pence:25, fx_rate_bps:200 }, expected:95 },
+  { name:"US domestic", rule:{ ...verifiedUkRule, payout_country:"US", processing_rate_bps:290, processing_fixed_pence:30, fx_rate_bps:100 }, expected:80 },
+  { name:"US international", rule:{ ...verifiedUkRule, payout_country:"US", processing_rate_bps:440, processing_fixed_pence:30, fx_rate_bps:100 }, expected:100 },
+  { name:"Canada domestic", rule:{ ...verifiedUkRule, payout_country:"CA", processing_rate_bps:290, processing_fixed_pence:25, fx_rate_bps:200 }, expected:90 },
+  { name:"Canada international", rule:{ ...verifiedUkRule, payout_country:"CA", processing_rate_bps:370, processing_fixed_pence:25, fx_rate_bps:200 }, expected:100 },
 ];
 for (const corridor of countryCorridors) {
   assert.equal(calculateAllowance(1000, 100, corridor.rule), corridor.expected,
