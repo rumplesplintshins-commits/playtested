@@ -74,7 +74,10 @@ export function calculateTesterTipProcessingAllowancePence(
     throw new Error("The Stripe processing allowance could not be calculated safely.");
   }
 
-  const allowance = Math.ceil(numerator / denominator);
+  const minimumAllowance = Math.ceil(numerator / denominator);
+  // Round the developer-funded allowance up to 10p, then verify it against
+  // the larger Checkout amount that will actually be sent to Stripe.
+  const allowance = Math.ceil(minimumAllowance / 10) * 10;
   const fullCheckoutAmountPence = variableBase + allowance;
   if (!Number.isSafeInteger(allowance) || allowance < 0 ||
       !Number.isSafeInteger(fullCheckoutAmountPence)) {
@@ -89,8 +92,5 @@ export function calculateTesterTipProcessingAllowancePence(
     throw new Error("The Stripe processing allowance did not cover the full Checkout amount.");
   }
 
-  // Quote the developer-funded allowance in 10p increments. The small
-  // rounding reserve is returned after Stripe confirms the actual fee, so
-  // the Playtested retained amount stays distinct from payment costs.
-  return Math.ceil(allowance / 10) * 10;
+  return allowance;
 }
