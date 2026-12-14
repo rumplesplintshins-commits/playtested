@@ -10,7 +10,7 @@ export default function TesterPayoutSetup() {
   const [tipTotals, setTipTotals] = useState<{ total: number; count: number } | null>(null);
   const [payoutCountry, setPayoutCountry] = useState("GB");
   const [accountCountry, setAccountCountry] = useState<string | null>(null);
-  const [sandboxPayoutCountry, setSandboxPayoutCountry] = useState("GB");
+  const [sandboxPayoutCountry, setSandboxPayoutCountry] = useState("US");
   const [sandboxTester, setSandboxTester] = useState(false);
   const [sandboxBusy, setSandboxBusy] = useState(false);
   const [sandboxError, setSandboxError] = useState("");
