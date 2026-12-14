@@ -656,10 +656,10 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   });
   assert.equal((await runFeeEvent(h, f, tipId)).status, 200);
   let stored = (await h.db.query(
-    "SELECT card_issuing_country,card_issuing_country_recorded_at FROM playtested_studios.tester_tips WHERE id=$1",
+    "SELECT stripe_card_country,stripe_card_country_recorded_at FROM playtested_studios.tester_tips WHERE id=$1",
     [tipId],
   )).rows[0];
-  assert.equal(stored.card_issuing_country, "CA",
+  assert.equal(stored.stripe_card_country, "CA",
     "the connected-account Charge's Stripe-reported card country is stored");
   assert.ok(stored.card_issuing_country_recorded_at,
     "the card-country evidence is timestamped");
@@ -667,7 +667,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   // Delivery retries with the same Stripe country are idempotent.
   assert.equal((await runFeeEvent(h, f, tipId)).status, 200);
   stored = (await h.db.query(
-    "SELECT card_issuing_country FROM playtested_studios.tester_tips WHERE id=$1",
+    "SELECT stripe_card_country FROM playtested_studios.tester_tips WHERE id=$1",
     [tipId],
   )).rows[0];
   assert.equal(stored.card_issuing_country, "CA");
