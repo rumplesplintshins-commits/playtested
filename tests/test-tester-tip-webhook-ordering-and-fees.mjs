@@ -154,23 +154,38 @@ assert.throws(
 
 assert.deepEqual(
   feeExports.calculateProcessingAllowanceReconciliation(50, 70, 150),
-  { testerReimbursementPence: 50, unusedAllowancePence: 20, shortfallPence: 0, platformFeeAbsorbedPence: 0 },
-  "a £0.50 actual fee reimburses the tester and returns £0.20 unused allowance to the developer",
+  { testerReimbursementPence: 50, unusedAllowancePence: 20, shortfallPence: 0, platformFeeAbsorbedPence: 0, platformFeeRetainedPence: 150, canReconcileAutomatically: true },
+  "a £0.50 actual fee reimburses the tester, returns £0.20 unused allowance, and retains the full £1.50 Playtested fee",
 );
 assert.deepEqual(
   feeExports.calculateProcessingAllowanceReconciliation(90, 70, 150),
-  { testerReimbursementPence: 90, unusedAllowancePence: 0, shortfallPence: 0, platformFeeAbsorbedPence: 20 },
-  "a 20p estimate overrun is reimbursed from Playtested's platform fee",
+  { testerReimbursementPence: 90, unusedAllowancePence: 0, shortfallPence: 0, platformFeeAbsorbedPence: 20, platformFeeRetainedPence: 130, canReconcileAutomatically: true },
+  "a 20p estimate overrun is absorbed while more than £1 remains with Playtested",
+);
+assert.deepEqual(
+  feeExports.calculateProcessingAllowanceReconciliation(120, 70, 150),
+  { testerReimbursementPence: 120, unusedAllowancePence: 0, shortfallPence: 0, platformFeeAbsorbedPence: 50, platformFeeRetainedPence: 100, canReconcileAutomatically: true },
+  "an overrun may consume the platform fee down to exactly £1, but no further",
+);
+assert.deepEqual(
+  feeExports.calculateProcessingAllowanceReconciliation(121, 70, 150),
+  { testerReimbursementPence: 0, unusedAllowancePence: 0, shortfallPence: 1, platformFeeAbsorbedPence: 50, platformFeeRetainedPence: 100, canReconcileAutomatically: false },
+  "an overrun that would breach the £1 minimum blocks all automatic refund legs",
 );
 assert.deepEqual(
   feeExports.calculateProcessingAllowanceReconciliation(240, 70, 150),
-  { testerReimbursementPence: 220, unusedAllowancePence: 0, shortfallPence: 20, platformFeeAbsorbedPence: 150 },
-  "only an overrun larger than the allowance plus platform fee remains for manual review",
+  { testerReimbursementPence: 0, unusedAllowancePence: 0, shortfallPence: 120, platformFeeAbsorbedPence: 50, platformFeeRetainedPence: 100, canReconcileAutomatically: false },
+  "a large fee overrun requires manual review without partially reimbursing the tester",
 );
 assert.deepEqual(
   feeExports.calculateProcessingAllowanceReconciliation(0, 70, 150),
-  { testerReimbursementPence: 0, unusedAllowancePence: 70, shortfallPence: 0, platformFeeAbsorbedPence: 0 },
-  "a zero Stripe fee returns the entire allowance",
+  { testerReimbursementPence: 0, unusedAllowancePence: 70, shortfallPence: 0, platformFeeAbsorbedPence: 0, platformFeeRetainedPence: 150, canReconcileAutomatically: true },
+  "a zero Stripe fee returns the entire allowance while retaining the £1.50 Playtested fee",
+);
+assert.equal(
+  feeExports.calculateProcessingAllowanceReconciliation(0, 70, 99).canReconcileAutomatically,
+  false,
+  "a platform fee below £1 is blocked even when Stripe charges no processing fee",
 );
 assert.throws(
   () => feeExports.calculateProcessingAllowanceReconciliation(-1, 70),
