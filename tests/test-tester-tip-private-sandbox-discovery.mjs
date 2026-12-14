@@ -42,8 +42,8 @@ assert.match(checkout, /\.eq\("tester_id", TESTER_ID\)\.eq\("payout_country", pa
   "sandbox checkout must retrieve only the exact tester payout-country account, never the most recently refreshed account");
 assert.doesNotMatch(checkout, /\.order\("updated_at", \{ ascending: false \}\)\.limit\(1\)/,
   "sandbox checkout must not infer payout country from update timestamps");
-assert.match(usefulness, /sandboxPayoutCountry.*useState\("US"\)/,
-  "the private test defaults to the intended US tester account");
+assert.match(usefulness, /sandboxPayoutCountry.*useState\("GB"\)/,
+  "the private checkout defaults to the active UK tester account");
 assert.match(usefulness, /sandbox-payout-country-/,
   "the developer can explicitly select the tester's payout account country");
 assert.match(usefulness, /payoutCountry: sandboxPayoutCountry, cardCountry: sandboxCardCountry/,
@@ -54,14 +54,16 @@ assert.match(checkout, /\.eq\("feedback_id", FEEDBACK_ID\)[\s\S]*?\.eq\("stripe_
   "sandbox attempts must be scoped to the selected feedback/account and inspect the latest attempt");
 assert.match(perCountryLedgerMigration, /feedback_id, stripe_account_id/,
   "the first sandbox ledger version scoped duplicate prevention to each feedback/account pair");
-assert.match(checkout, /feeDiscoveryMode = !hasSandboxAllowance/,
-  "a missing verified rule must enter the explicit private sandbox discovery path");
+assert.doesNotMatch(checkout, /feeDiscoveryMode = !hasSandboxAllowance/,
+  "missing corridor pricing must not trigger a zero-cost discovery checkout");
+assert.match(checkout, /if \(!hasSandboxAllowance\)[\s\S]*?No checkout has been created/,
+  "sandbox checkout must fail closed when no explicit conservative estimate exists");
 assert.match(checkout, /previousPaidAttemptIsUnreconciled/,
   "a paid, refunded, partially refunded or disputed sandbox attempt must be checked before another checkout can start");
 assert.match(checkout, /processing_reconciliation_status !== "reconciled"/,
   "a paid, refunded, partially refunded or disputed sandbox attempt must be reconciled before another checkout can start");
-assert.match(checkout, /const allowance = feeDiscoveryMode\s*\?\s*0/,
-  "discovery mode must never invent or add a processing allowance");
+assert.match(checkout, /calculateTesterTipProcessingAllowancePence/,
+  "every eligible sandbox checkout must calculate an explicit processing allowance");
 assert.match(payoutUi, /body: JSON\.stringify\(\{ country: sandboxPayoutCountry \}\)/,
   "sandbox status must check the country currently selected in the UI");
 assert.match(payoutUi, /fetch\("https:\/\/playtested-preview\.onrender\.com\/api\/tester-tips\/sandbox\/status"/,
@@ -106,6 +108,17 @@ assert.match(processingFeeHelper, /stripe_fx_fee/,
   "structured Stripe FX fee entries must be identified in the shared fee classifier");
 assert.match(processingHelper, /extractStripeFeeComponents/,
   "sandbox reconciliation must use the shared itemized-fee classifier");
+assert.match(await read("../lib/tester-tips/processing-allowance.ts"), /Math\.ceil\(allowance \/ 10\) \* 10/,
+  "the developer-funded processing allowance and all-in checkout fee must round up to 10p increments");
+assert.match(usefulness, /Estimated Stripe processing and FX \(included\)/,
+  "the processing estimate must be visible as an included component, not an added second fee");
+assert.match(usefulness, /rounded up to the next 10p/,
+  "the customer-facing fee explanation must disclose the 10p rounding reserve");
+assert.match(await read("../app/api/tester-tips/sandbox/checkout/route.ts"), /line_items\[1\]\[price_data\]\[unit_amount\].*applicationFee/,
+  "Stripe hosted Checkout must show the combined fee in one line item");
+assert.doesNotMatch(await read("../app/api/tester-tips/sandbox/checkout/route.ts"), /line_items\[2\]\[price_data\]\[unit_amount\]/,
+  "Stripe hosted Checkout must not add the processing allowance a second time");
+
 assert.match(webhook, /extractSandboxStripeFeeBreakdown/,
   "only the Stripe processing-fee component, not the application fee, must be reimbursed");
 assert.match(webhook, /application_fees\//,
@@ -116,17 +129,19 @@ assert.match(feeReconciliationMigration, /WHERE status IN/,
   "the sandbox may keep only one active attempt while retaining completed payment history");
 assert.match(feeReconciliationMigration, /DROP INDEX IF EXISTS playtested_studios\.tester_tip_sandbox_ledger_feedback_account_uidx/,
   "completed sandbox payment history must be retained while sequential attempts are enabled");
-assert.match(usefulness, /Run private sandbox checkout/,
-  "the private sandbox UI must clearly label the action as a test-mode checkout");
-assert.match(usefulness, /No live money moves/,
-  "the UI must state that sandbox transactions do not move live money");
-assert.match(usefulness, /held for manual review rather than guessed/,
-  "the discovery test must disclose that cross-currency reimbursement is held safely for review");
-assert.match(usefulness, /reimburses the connected tester from the application fee/,
-  "the UI must disclose the test-mode reimbursement being verified");
-assert.match(usefulness, /Target tester tip/,
-  "the inspection quote must distinguish the target tip from a reimbursed amount");
-assert.match(usefulness, /feeDiscoveryMode !== true/,
-  "a missing pricing rule may only bypass the disabled quote gate in explicit sandbox discovery mode");
+assert.match(usefulness, /Send a tip/,
+  "the test account sees the same tip action label as the live site");
+assert.doesNotMatch(usefulness, /Private sandbox checkout/,
+  "the test-only checkout must not expose private sandbox wording");
+assert.doesNotMatch(usefulness, /No live money moves|Private Stripe test mode/,
+  "the test-only modal copy must match the customer-facing live wording");
+assert.match(usefulness, /Your tester stays anonymous and receives the full tip/,
+  "the live customer-facing reassurance must be shown in the test-only modal");
+assert.match(usefulness, /any unused amount is returned to you after payment/,
+  "the live checkout copy must explain the unused allowance return");
+assert.match(usefulness, /Playtested fee \(including estimated payment costs\)/,
+  "the customer sees one all-in Playtested fee rather than a £1 fee plus a second charge");
+assert.match(usefulness, /Continue to secure checkout/,
+  "the test-only checkout uses the same continuation action as the live checkout");
 
-console.log("PASS private sandbox fee inspection: test-key boundary, no invented allowance, connected-account BalanceTransaction snapshot, FX review, and no-live-pricing disclosure.");
+console.log("PASS tester-tip checkout: secure sandbox routing, fail-closed fee estimates, all-in 10p fee display, exact live-site copy, and separate tester/card countries.");
