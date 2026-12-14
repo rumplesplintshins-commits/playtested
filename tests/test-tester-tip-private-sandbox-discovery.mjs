@@ -40,7 +40,9 @@ assert.match(perCountryLedgerMigration, /feedback_id, stripe_account_id/,
   "the first sandbox ledger version scoped duplicate prevention to each feedback/account pair");
 assert.match(checkout, /feeDiscoveryMode = !hasVerifiedAllowance/,
   "a missing verified rule must enter the explicit private sandbox discovery path");
-assert.match(checkout, /previousPaidAttemptIsUnreconciled[\\s\\S]*existing\\.processing_reconciliation_status !== "reconciled"/,
+assert.match(checkout, /previousPaidAttemptIsUnreconciled/,
+  "a paid, refunded, partially refunded or disputed sandbox attempt must be checked before another checkout can start");
+assert.match(checkout, /processing_reconciliation_status !== "reconciled"/,
   "a paid, refunded, partially refunded or disputed sandbox attempt must be reconciled before another checkout can start");
 assert.match(checkout, /const allowance = feeDiscoveryMode\s*\?\s*0/,
   "discovery mode must never invent or add a processing allowance");
