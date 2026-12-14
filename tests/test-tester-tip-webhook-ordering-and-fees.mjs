@@ -135,8 +135,8 @@ assert.deepEqual(
     separateFxTransactions: [],
     chargeId: "ch_test",
   }),
-  { processingFeeChargeMinor: 150, fxFeeChargeMinor: 50, totalFeeChargeMinor: 200 },
-  "itemised currency-conversion fees are separated from processing fees without being double-counted",
+  { processingFeeChargeMinor: 200, fxFeeChargeMinor: 0, totalFeeChargeMinor: 200, requiresManualReview: true },
+  "arbitrary fee descriptions that suggest FX trigger manual review instead of guessed classification",
 );
 
 assert.deepEqual(
@@ -151,8 +151,8 @@ assert.deepEqual(
     }],
     chargeId: "ch_test",
   }),
-  { processingFeeChargeMinor: 150, fxFeeChargeMinor: 25, totalFeeChargeMinor: 175 },
-  "standalone FX fee balance transactions are included in the total fee",
+  { processingFeeChargeMinor: 150, fxFeeChargeMinor: 0, totalFeeChargeMinor: 150, requiresManualReview: true },
+  "standalone FX fee balance transactions block automatic reimbursement until verified",
 );
 
 assert.deepEqual(
@@ -161,15 +161,12 @@ assert.deepEqual(
     settlementCurrency: "usd",
     chargeCurrency: "gbp",
     exchangeRate: 1.25,
-    feeDetails: [
-      { amount: 100, currency: "usd", type: "stripe_fee", description: "Card processing fee" },
-      { amount: 25, currency: "usd", type: "stripe_fee", description: "Currency conversion fee" },
-    ],
+    feeDetails: [{ amount: 125, currency: "usd", type: "stripe_fee", description: "Card processing fee" }],
     separateFxTransactions: [],
     chargeId: "ch_test",
   }),
-  { processingFeeChargeMinor: 80, fxFeeChargeMinor: 20, totalFeeChargeMinor: 100 },
-  "processing and FX fee details are both converted from settlement currency into charge currency",
+  { processingFeeChargeMinor: 100, fxFeeChargeMinor: 0, totalFeeChargeMinor: 100, requiresManualReview: false },
+  "the reported charge fee is converted into charge currency when there is no FX fee indicator",
 );
 
 assert.throws(
