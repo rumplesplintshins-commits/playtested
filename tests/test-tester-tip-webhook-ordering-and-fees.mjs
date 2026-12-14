@@ -122,6 +122,67 @@ assert.equal(feeExports.convertBalanceFeeToChargeMinorUnits(131, "usd", "gbp", 1
 assert.equal(feeExports.convertBalanceFeeToChargeMinorUnits(100, "usd", "gbp", 1.25), 80,
   "an exact converted penny amount is not rounded up twice");
 assert.throws(() => feeExports.convertBalanceFeeToChargeMinorUnits(131, "usd", "gbp", null), /exchange rate/);
+assert.deepEqual(
+  feeExports.calculateStripeChargeFeeBreakdown({
+    balanceFeeMinor: 200,
+    settlementCurrency: "gbp",
+    chargeCurrency: "gbp",
+    exchangeRate: null,
+    feeDetails: [
+      { amount: 150, currency: "gbp", type: "stripe_fee", description: "Card processing fee" },
+      { amount: 50, currency: "gbp", type: "stripe_fee", description: "Currency conversion fee" },
+    ],
+    separateFxTransactions: [],
+    chargeId: "ch_test",
+  }),
+  { processingFeeChargeMinor: 150, fxFeeChargeMinor: 50, totalFeeChargeMinor: 200 },
+  "itemised currency-conversion fees are separated from processing fees without being double-counted",
+);
+
+assert.deepEqual(
+  feeExports.calculateStripeChargeFeeBreakdown({
+    balanceFeeMinor: 150,
+    settlementCurrency: "gbp",
+    chargeCurrency: "gbp",
+    exchangeRate: null,
+    feeDetails: [{ amount: 150, currency: "gbp", type: "stripe_fee", description: "Card processing fee" }],
+    separateFxTransactions: [{
+      amount: -25, currency: "gbp", type: "stripe_fx_fee", source: "ch_test",
+    }],
+    chargeId: "ch_test",
+  }),
+  { processingFeeChargeMinor: 150, fxFeeChargeMinor: 25, totalFeeChargeMinor: 175 },
+  "standalone FX fee balance transactions are included in the total fee",
+);
+
+assert.deepEqual(
+  feeExports.calculateStripeChargeFeeBreakdown({
+    balanceFeeMinor: 125,
+    settlementCurrency: "usd",
+    chargeCurrency: "gbp",
+    exchangeRate: 1.25,
+    feeDetails: [
+      { amount: 100, currency: "usd", type: "stripe_fee", description: "Card processing fee" },
+      { amount: 25, currency: "usd", type: "stripe_fee", description: "Currency conversion fee" },
+    ],
+    separateFxTransactions: [],
+    chargeId: "ch_test",
+  }),
+  { processingFeeChargeMinor: 80, fxFeeChargeMinor: 20, totalFeeChargeMinor: 100 },
+  "processing and FX fee details are both converted from settlement currency into charge currency",
+);
+
+assert.throws(
+  () => feeExports.calculateStripeChargeFeeBreakdown({
+    balanceFeeMinor: 10, settlementCurrency: "gbp", chargeCurrency: "gbp",
+    exchangeRate: null, feeDetails: [],
+    separateFxTransactions: [{ amount: -5, currency: "gbp", type: "adjustment", source: "ch_test" }],
+    chargeId: "ch_test",
+  }),
+  /ambiguous standalone FX fee/,
+  "unexpected standalone fee transaction shapes fail closed",
+);
+
 assert.equal(feeExports.availableApplicationFeeRefund(101, 150, 80), 70,
   "refund is capped to the currently unrefunded application fee");
 assert.equal(feeExports.availableApplicationFeeRefund(101, 150, 150), 0,
