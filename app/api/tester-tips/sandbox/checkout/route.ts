@@ -58,7 +58,12 @@ export async function POST(request: Request) {
       .from("tester_tip_sandbox_accounts").select("stripe_account_id,payout_country,account_status")
       .eq("tester_id", TESTER_ID).eq("payout_country", payoutCountry).maybeSingle();
     if (accountError || !account?.stripe_account_id) {
-      return reply(409, { error: "Complete Tip Tester sandbox Stripe onboarding for " + payoutCountry + " before checkout." }, origin);
+      return reply(409, {
+        error: "There is no tester Stripe test account set up in " + payoutCountry +
+          ". To test a card issued there, keep the tester payout account set to an active country and select " +
+          payoutCountry + " in the separate card-country field. To test a tester account based in " +
+          payoutCountry + ", complete sandbox onboarding for that country first.",
+      }, origin);
     }
     const stripeAccount = await stripeSandboxV2Get("core/accounts/" + encodeURIComponent(account.stripe_account_id) + "?include[0]=configuration.merchant&include[1]=identity&include[2]=defaults&include[3]=requirements");
     const merchant = (stripeAccount.configuration as Record<string, any> | undefined)?.merchant;
