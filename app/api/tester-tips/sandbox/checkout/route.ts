@@ -4,9 +4,9 @@ import { stripeSandboxV1Post, stripeSandboxV2Get } from "@/lib/tester-tips/sandb
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
 import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "@/lib/tester-tips/sandbox-auth";
-const DEVELOPER_ID = "1281af8d-0681-4f06-8cfa-9b045b39e883";
-const TESTER_ID = "b229421a-2d31-455d-82c5-ab96cc72f2e9";
-const FEEDBACK_ID = "c34faacc-5877-4ec6-93b4-b0ff67b62e80";
+const DEVELOPER_ID = "64acc8c1-c78d-47b8-b1d7-4fd9ac6e89d9"; // Preview Development developer identity
+const TESTER_ID = "a4c98044-61ea-4999-a3cf-1d029a05bb32"; // Preview Development tester identity
+const FEEDBACK_ID = "899de923-42bf-4388-89bd-62d85afbed2f"; // Preview-only accepted feedback fixture
 const reply = (status: number, body: Record<string, unknown>, origin: string | null) => NextResponse.json(body, { status, headers: sandboxCorsHeaders(origin) });
 export async function OPTIONS(request: Request) { return sandboxOptions(request); }
 export async function POST(request: Request) {
