@@ -257,7 +257,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(h.ledger.stripe_card_country, "FR");
   assert.equal(h.ledger.actual_processing_fee_pence, 50);
   assert.equal(h.ledger.actual_fx_fee_pence, 0);
-  assert.equal(h.ledger.platform_fee_retained_pence, 150);
+  assert.equal(h.ledger.platform_fee_retained_pence, 100);
   assert.equal(h.ledger.application_fee_refund_pence, 54);
   assert.equal(h.ledger.developer_allowance_refund_pence, 4);
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
@@ -336,4 +336,4 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
 }
 
-console.log("PASS sandbox webhook reconciliation: full tester net reward, unused-allowance return, platform-fee overrun absorption, FX hold, and duplicate-event idempotency.");
+console.log("PASS sandbox webhook reconciliation: full tester net reward, unused-allowance return, profit-floor manual review, FX hold, and duplicate-event idempotency.");
