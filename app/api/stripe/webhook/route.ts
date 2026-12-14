@@ -146,12 +146,6 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   if (!Number.isSafeInteger(allowancePence) || allowancePence < 0) {
     throw new Error("Tester tip ledger contains an invalid processing-fee allowance.");
   }
-  const { error: actualFeeRecordError } = await admin.rpc("tester_tip_record_actual_stripe_fees", {
-    p_tip_id: tipId,
-    p_actual_processing_fee_pence: actualProcessingFeePence,
-    p_actual_fx_fee_pence: actualFxFeePence,
-  });
-  if (actualFeeRecordError) throw actualFeeRecordError;
   const split = calculateProcessingAllowanceReconciliation(feeBreakdown.totalFeeChargeMinor, allowancePence);
   const applicationFee = await stripeV1Get(`application_fees/${encodeURIComponent(feeId)}`);
   const feeAmount = Number(applicationFee.amount);
@@ -210,9 +204,22 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
     if (error) throw error;
   };
 
-  // Both itemised FX fee details and standalone stripe_fx_fee balance
-  // transactions have now been converted into the charge currency. If Stripe
-  // returns an unrecognised shape, calculation throws before any refund occurs.
+  // Stripe's fee_details descriptions are arbitrary text, not a structured
+  // FX category. Do not estimate a separate FX amount or issue refunds when
+  // either fee_details or standalone balance transactions indicate FX.
+  if (feeBreakdown.requiresManualReview) {
+    await recordLeg("tester", "manual_review", null);
+    await recordLeg("developer", "manual_review", null);
+    await recordLeg("application_fee_offset", "manual_review", null);
+    return;
+  }
+
+  const { error: actualFeeRecordError } = await admin.rpc("tester_tip_record_actual_stripe_fees", {
+    p_tip_id: tipId,
+    p_actual_processing_fee_pence: actualProcessingFeePence,
+    p_actual_fx_fee_pence: actualFxFeePence,
+  });
+  if (actualFeeRecordError) throw actualFeeRecordError;
 
   // Leg 1: reimburse the tester from the platform application fee.
   if (split.testerReimbursementPence === 0) {
