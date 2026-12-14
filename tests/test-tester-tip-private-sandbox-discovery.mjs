@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [checkout, connect, sandboxClient, webhook, usefulness, payoutUi, multiCountryMigration, perCountryLedgerMigration, feeReconciliationMigration, processingHelper] = await Promise.all([
+const [checkout, connect, sandboxClient, webhook, usefulness, payoutUi, multiCountryMigration, perCountryLedgerMigration, feeReconciliationMigration, processingHelper, processingFeeHelper] = await Promise.all([
   read("../app/api/tester-tips/sandbox/checkout/route.ts"),
   read("../app/api/tester-tips/sandbox/connect/route.ts"),
   read("../lib/tester-tips/sandbox.ts"),
@@ -13,6 +13,7 @@ const [checkout, connect, sandboxClient, webhook, usefulness, payoutUi, multiCou
   read("../supabase/migrations/20261214130000_tester_tip_sandbox_per_country_ledger.sql"),
   read("../supabase/migrations/20261214150000_tester_tip_sandbox_fee_reconciliation.sql"),
   read("../lib/tester-tips/sandbox-processing-reconciliation.ts"),
+  read("../lib/tester-tips/processing-fee.ts"),
 ]);
 
 const uiCountries = [...payoutUi.match(/const payoutCountries = \[([\s\S]*?)\n  \];/)[1].matchAll(/\["([A-Z]{2})","[^"]+"\]/g)].map(match => match[1]).sort();
@@ -95,8 +96,10 @@ assert.match(webhook, /sandbox\.fee_snapshot/,
   "the actual test-mode fee snapshot must be stored in the isolated sandbox events table");
 assert.match(webhook, /requiresManualFxReview/,
   "cross-currency or possible FX fees must be flagged rather than guessed");
-assert.match(processingHelper, /stripe_fx_fee/,
-  "structured Stripe FX fee entries must be identified explicitly");
+assert.match(processingFeeHelper, /stripe_fx_fee/,
+  "structured Stripe FX fee entries must be identified in the shared fee classifier");
+assert.match(processingHelper, /extractStripeFeeComponents/,
+  "sandbox reconciliation must use the shared itemized-fee classifier");
 assert.match(webhook, /extractSandboxStripeFeeBreakdown/,
   "only the Stripe processing-fee component, not the application fee, must be reimbursed");
 assert.match(webhook, /application_fees\//,
