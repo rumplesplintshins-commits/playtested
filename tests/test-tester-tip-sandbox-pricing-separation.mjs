@@ -54,9 +54,12 @@ try {
     "a dated account-specific pricing confirmation must remain usable by the live quote route");
 
   const liveQuote = await readFile(new URL("../app/api/tester-tips/quote/route.ts", import.meta.url), "utf8");
+  const liveAllowance = await readFile(new URL("../lib/tester-tips/processing-allowance.ts", import.meta.url), "utf8");
   const sandboxCheckout = await readFile(new URL("../app/api/tester-tips/sandbox/checkout/route.ts", import.meta.url), "utf8");
-  assert.match(liveQuote, /allowanceRule\.enabled === true/,
-    "live checkout must require an enabled verified rate");
+  assert.match(liveQuote, /calculateTesterTipProcessingAllowancePence\(/,
+    "live checkout must use the shared verified allowance calculator");
+  assert.match(liveAllowance, /if \(!rule\.enabled \|\| !rule\.verification_reference\?\.trim\(\)\)/,
+    "the shared allowance calculator must reject disabled or unverified production rules");
   assert.match(sandboxCheckout, /verificationReference\.startsWith\("SANDBOX_ONLY:"\)/,
     "only the private sandbox may use public list-price estimates");
   assert.match(sandboxCheckout, /allowanceCalculationRule[\s\S]*?enabled: true/,
