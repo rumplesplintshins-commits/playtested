@@ -22,9 +22,10 @@ const migration = await readFile(new URL(
   const statusSource = await readFile(new URL(
     "../app/api/tester-tips/connect/status/route.ts", import.meta.url,
   ), "utf8");
-  assert.match(statusSource, /stripe_balance\?\.payouts\?\.status/);
-  assert.match(statusSource, /cardPaymentsStatus === "active" && payoutsStatus === "active"/,
-    "tester readiness requires both card payments and Stripe balance payouts to be active");
+  assert.match(statusSource, /const ready = cardPaymentsStatus === "active"/,
+    "Merchant readiness follows the v2 card_payments capability");
+  assert.doesNotMatch(statusSource, /stripe_balance|payoutsStatus/,
+    "Merchant readiness must not use Recipient-only stripe_balance capabilities");
   const accountStatusUi = await readFile(new URL(
     "../app/components/TesterPayoutSetup.tsx", import.meta.url,
   ), "utf8");
