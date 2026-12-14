@@ -53,20 +53,26 @@ else process.env.PLAYTESTED_TESTER_TIP_NOTIFICATIONS_ENABLED = priorNotification
 assert.match(status, /tester_tip_get_merchant_account/,
   "status endpoint must read the Standard account mapping");
 assert.match(status, /cardPaymentsActive:\s*cardPaymentsStatus === "active"/);
-assert.match(status, /payoutsActive:\s*payoutsStatus === "active"/);
+assert.match(status, /const ready = cardPaymentsStatus === "active"/,
+  "a Merchant account is ready when its v2 card_payments capability is active");
 assert.match(status, /\n\s+ready,/);
-assert.match(status, /stripe_balance\?\.payouts\?\.status/);
+assert.doesNotMatch(status, /stripe_balance|payoutsActive/,
+  "Merchant readiness must not depend on Recipient stripe_balance transfer capabilities");
 assert.match(checkout, /tester_tip_get_merchant_account/);
-assert.match(checkout, /cardPaymentsStatus !== "active" \|\| stripePayoutsStatus !== "active"/,
-  "tips must remain blocked until both card payments and Stripe payouts are active");
+assert.match(checkout, /if \(cardPaymentsStatus !== "active"\)/,
+  "tips must remain blocked until the Merchant card_payments capability is active");
+assert.doesNotMatch(checkout, /stripe_balance|stripePayoutsStatus/,
+  "direct-charge Merchant checkout must not check Recipient transfer capabilities");
 assert.match(checkout, /sendTesterPayoutSetupEmail/,
   "testers who need setup must receive an email notification");
 assert.match(quote, /notify_tester_tip_standard_account_required/);
 assert.match(quote, /notify_tester_tip_payout_setup_required/);
 assert.match(quote, /sendTesterPayoutSetupEmail/,
   "the initial quote attempt must notify testers because checkout is not reached when quoting is blocked");
-assert.match(quote, /stripePayoutsStatus !== "active"/,
-  "quote must require active Stripe payouts as well as card payments");
+assert.match(quote, /if \(cardPaymentsStatus !== "active"\)/,
+  "quote must require an active Merchant card_payments capability");
+assert.doesNotMatch(quote, /stripe_balance|stripePayoutsStatus/,
+  "direct-charge Merchant quote must not check Recipient transfer capabilities");
 
 assert.match(migration, /standard_merchant_stripe_account_id/);
 assert.match(migration, /standard_merchant_stripe_account_id IS NULL/,
