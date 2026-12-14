@@ -2,87 +2,124 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import ts from "typescript";
 
-const source = await readFile(new URL(
-  "../lib/tester-tips/sandbox-processing-reconciliation.ts", import.meta.url,
-), "utf8");
-const js = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const exports = {};
-new Function("exports", js)(exports);
+async function loadTypeScript(path, requires = {}) {
+  const source = await readFile(new URL(path, import.meta.url), "utf8");
+  const js = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const loaded = {};
+  new Function("exports", "require", js)(loaded, name => {
+    if (Object.hasOwn(requires, name)) return requires[name];
+    throw new Error("Unexpected import: " + name);
+  });
+  return loaded;
+}
 
-const extract = exports.extractSandboxStripeFeeBreakdown;
-const reconcile = exports.calculateSandboxFeeReconciliation;
+const processing = await loadTypeScript("../lib/tester-tips/processing-fee.ts");
+const helpers = await loadTypeScript("../lib/tester-tips/sandbox-processing-reconciliation.ts", {
+  "@/lib/tester-tips/processing-fee": processing,
+});
+const extract = helpers.extractSandboxStripeFeeBreakdown;
+const reconcile = helpers.calculateSandboxFeeReconciliation;
 
-// Stripe BalanceTransaction.fee includes the application fee on this direct
-// charge. The tester's actual processing cost is only the stripe_fee entry.
+// GBP settlement: Stripe processing is distinct from the application fee.
 assert.deepEqual(extract({
   chargeCurrency: "gbp",
   settlementCurrency: "gbp",
+  exchangeRate: null,
   totalBalanceFeeMinor: 206,
   feeDetails: [
     { type: "stripe_fee", amount: 56, currency: "gbp", description: "Stripe processing fees" },
     { type: "application_fee", amount: 150, currency: "gbp", description: "Playtested sandbox application fee" },
   ],
 }), {
+  actualProcessingFeeSettlementMinor: 56,
+  actualFxFeeSettlementMinor: 0,
+  settlementCurrency: "gbp",
   actualProcessingFeePence: 56,
   actualFxFeePence: 0,
   requiresManualFxReview: false,
   manualReviewReason: null,
 });
 
-// FX, unknown fee types and cross-currency settlement must not trigger guesses
-// or automatic refunds.
-assert.equal(extract({
-  chargeCurrency: "gbp", settlementCurrency: "gbp",
+// The real US £11.50 discovery transaction: 73 USD cents processing and
+// 15 USD cents currency conversion, with the $1.93 converted application fee
+// excluded from Stripe's operating costs.
+const usBreakdown = extract({
+  chargeCurrency: "gbp",
+  settlementCurrency: "usd",
+  exchangeRate: 1.28508,
+  totalBalanceFeeMinor: 281,
   feeDetails: [
-    { type: "stripe_fee", amount: 56, currency: "gbp" },
-    { type: "stripe_fx_fee", amount: 5, currency: "gbp" },
-    { type: "application_fee", amount: 150, currency: "gbp" },
+    { type: "stripe_fee", amount: 15, currency: "usd", description: "Stripe currency conversion fee" },
+    { type: "application_fee", amount: 193, currency: "usd", description: "Playtested sandbox application fee" },
+    { type: "stripe_fee", amount: 73, currency: "usd", description: "Stripe processing fees" },
   ],
-}).requiresManualFxReview, true);
+});
+assert.equal(usBreakdown.actualProcessingFeeSettlementMinor, 73);
+assert.equal(usBreakdown.actualFxFeeSettlementMinor, 15);
+assert.equal(usBreakdown.actualProcessingFeePence, 57);
+assert.equal(usBreakdown.actualFxFeePence, 12);
+assert.equal(usBreakdown.requiresManualFxReview, true);
+assert.equal(usBreakdown.manualReviewReason, "The charge and settlement currencies differ; refund FX conversion must be verified.");
 
+// Unclassified fee details and non-reconciled itemized totals must fail closed.
 assert.equal(extract({
-  chargeCurrency: "gbp", settlementCurrency: "eur",
-  feeDetails: [{ type: "stripe_fee", amount: 56, currency: "eur" }],
-}).requiresManualFxReview, true);
-
-assert.equal(extract({
-  chargeCurrency: "gbp", settlementCurrency: "gbp",
+  chargeCurrency: "gbp", settlementCurrency: "gbp", exchangeRate: null,
+  totalBalanceFeeMinor: 59,
   feeDetails: [
     { type: "stripe_fee", amount: 56, currency: "gbp" },
     { type: "other_fee", amount: 3, currency: "gbp" },
   ],
 }).requiresManualFxReview, true);
+assert.equal(extract({
+  chargeCurrency: "gbp", settlementCurrency: "gbp", exchangeRate: null,
+  totalBalanceFeeMinor: 60,
+  feeDetails: [{ type: "stripe_fee", amount: 56, currency: "gbp" }],
+}).requiresManualFxReview, true);
+assert.throws(() => extract({
+  chargeCurrency: "gbp", settlementCurrency: "usd",
+  totalBalanceFeeMinor: 56,
+  feeDetails: [{ type: "stripe_fee", amount: 56, currency: "usd" }],
+}), /exchange rate/);
 
-assert.deepEqual(reconcile(54, 54, 150), {
-  applicationFeeRefundPence: 54,
+// With a 78p developer-funded allowance, the real observed 69p fee is
+// reimbursed in full and the unused 9p goes back to the developer. Playtested
+// retains its full £1.50 fee.
+assert.deepEqual(reconcile(69, 78, 150), {
+  applicationFeeRefundPence: 78,
+  developerAllowanceRefundPence: 9,
+  platformShortfallPence: 0,
+  platformFeeAbsorbedPence: 0,
+  platformFeeRetainedPence: 150,
+  canReconcileAutomatically: true,
+});
+assert.deepEqual(reconcile(90, 78, 150), {
+  applicationFeeRefundPence: 90,
   developerAllowanceRefundPence: 0,
   platformShortfallPence: 0,
+  platformFeeAbsorbedPence: 12,
+  platformFeeRetainedPence: 138,
   canReconcileAutomatically: true,
 });
-
-assert.deepEqual(reconcile(50, 54, 150), {
-  applicationFeeRefundPence: 54,
-  developerAllowanceRefundPence: 4,
-  platformShortfallPence: 0,
-  canReconcileAutomatically: true,
-});
-
-assert.deepEqual(reconcile(60, 54, 150), {
-  applicationFeeRefundPence: 60,
+assert.deepEqual(reconcile(120, 70, 150), {
+  applicationFeeRefundPence: 120,
   developerAllowanceRefundPence: 0,
   platformShortfallPence: 0,
+  platformFeeAbsorbedPence: 50,
+  platformFeeRetainedPence: 100,
   canReconcileAutomatically: true,
 });
-
-assert.deepEqual(reconcile(210, 54, 150), {
+assert.deepEqual(reconcile(121, 70, 150), {
   applicationFeeRefundPence: 0,
   developerAllowanceRefundPence: 0,
-  platformShortfallPence: 6,
+  platformShortfallPence: 1,
+  platformFeeAbsorbedPence: 50,
+  platformFeeRetainedPence: 100,
   canReconcileAutomatically: false,
 });
-
+assert.equal(reconcile(0, 70, 99).canReconcileAutomatically, false,
+  "platform fees below £1 must not enter automatic reconciliation");
 assert.throws(() => reconcile(-1, 54, 150), /Invalid sandbox processing-fee/);
 
-console.log("PASS sandbox fee extraction and reconciliation: processing fees exclude application fees, tester reward is restored, unused allowance is returned, and shortfalls/FX fail closed.");
+console.log("PASS sandbox fee extraction and reconciliation: application fees excluded, USD processing/FX converted to GBP pence, £1 retained-profit floor enforced, and FX refunds held pending verification.");
