@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, stripeV1Get, stripePostForm, verifyStripeWebhook } from "@/lib/tester-tips/server";
-import { availableApplicationFeeRefund, calculateProcessingAllowanceReconciliation, convertBalanceFeeToChargeMinorUnits } from "@/lib/tester-tips/processing-fee";
+import { availableApplicationFeeRefund, calculateProcessingAllowanceReconciliation, calculateStripeChargeFeeBreakdown } from "@/lib/tester-tips/processing-fee";
 import { assessStripeCounteredDisputeFee } from "@/lib/tester-tips/dispute-fees";
 
 type JsonRecord = Record<string, unknown>;
@@ -121,10 +121,18 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   if (!settlementCurrency || !chargeCurrency || !Number.isSafeInteger(settlementFee) || settlementFee < 0) {
     throw new Error("Stripe omitted a valid balance-transaction fee or currency.");
   }
-  const actualProcessingFeePence = convertBalanceFeeToChargeMinorUnits(
-    settlementFee, settlementCurrency, chargeCurrency, balance.exchange_rate,
-  );
-  const actualFxFeePence = 0;
+  const feeDetails = Array.isArray(balance.fee_details) ? balance.fee_details.filter(isRecord) : [];
+  const feeBreakdown = calculateStripeChargeFeeBreakdown({
+    balanceFeeMinor: settlementFee,
+    settlementCurrency,
+    chargeCurrency,
+    exchangeRate: balance.exchange_rate,
+    feeDetails,
+    separateFxTransactions: fxFeeTransactions,
+    chargeId,
+  });
+  const actualProcessingFeePence = feeBreakdown.processingFeeChargeMinor;
+  const actualFxFeePence = feeBreakdown.fxFeeChargeMinor;
 
   const { data: tipLedger, error: tipLedgerError } = await admin
     .schema("playtested_studios")
@@ -138,7 +146,7 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   if (!Number.isSafeInteger(allowancePence) || allowancePence < 0) {
     throw new Error("Tester tip ledger contains an invalid processing-fee allowance.");
   }
-  const split = calculateProcessingAllowanceReconciliation(actualProcessingFeePence, allowancePence);
+  const split = calculateProcessingAllowanceReconciliation(feeBreakdown.totalFeeChargeMinor, allowancePence);
   const applicationFee = await stripeV1Get(`application_fees/${encodeURIComponent(feeId)}`);
   const feeAmount = Number(applicationFee.amount);
   const feeRefunded = Number(applicationFee.amount_refunded ?? 0);
@@ -196,15 +204,9 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
     if (error) throw error;
   };
 
-  // FX fees are separate Balance Transactions, not part of the charge's fee_details.
-  // Until the FX transaction amount/currency can be reconciled against the charge
-  // and settlement currencies with verified semantics, stop before issuing refunds.
-  if (fxFeeTransactions.length > 0) {
-    await recordLeg("tester", "manual_review", null);
-    await recordLeg("developer", "manual_review", null);
-    await recordLeg("application_fee_offset", "manual_review", null);
-    return;
-  }
+  // Both itemised FX fee details and standalone stripe_fx_fee balance
+  // transactions have now been converted into the charge currency. If Stripe
+  // returns an unrecognised shape, calculation throws before any refund occurs.
 
   // Leg 1: reimburse the tester from the platform application fee.
   if (split.testerReimbursementPence === 0) {
