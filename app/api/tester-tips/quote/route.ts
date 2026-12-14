@@ -72,10 +72,21 @@ export async function GET(request: Request) {
       }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
     }
     const stripeAccount = await stripeV2Get(`core/accounts/${encodeURIComponent(accountId)}`, [
-      "configuration.merchant", "requirements", "identity",
+      "configuration.merchant", "requirements", "identity", "defaults",
     ]);
     const cardPaymentsStatus = stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status;
-    // Merchant direct-charge readiness is verified via card_payments.
+    const connectedDefaults = stripeAccount.defaults as Record<string, unknown> | undefined;
+    const connectedResponsibilities = connectedDefaults?.responsibilities as Record<string, unknown> | undefined;
+    const feesCollector = connectedResponsibilities?.fees_collector;
+    const lossesCollector = connectedResponsibilities?.losses_collector;
+    const dashboard = stripeAccount.dashboard;
+    if (feesCollector !== "stripe" || lossesCollector !== "stripe" || dashboard !== "full") {
+      return NextResponse.json({
+        error: "This tester's Stripe account is not configured for Stripe-managed pricing and Stripe-covered negative balances. No payment has been started or charged.",
+        code: "TESTER_STRIPE_PRICING_CONFIGURATION_REQUIRED",
+      }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
+    }
+    // Merchant direct-charge readiness is verified via the v2 card_payments capability.
     if (cardPaymentsStatus !== "active") {
       if (testerTipNotificationsEnabled()) {
         const { error: notificationError } = await admin.rpc("notify_tester_tip_standard_account_required", {
