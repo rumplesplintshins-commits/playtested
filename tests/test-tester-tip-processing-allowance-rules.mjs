@@ -175,8 +175,8 @@ const countryRules = await db.query(`
   FROM playtested_studios.tester_tip_processing_allowance_rules
   WHERE enabled
 `);
-assert.equal(Number(countryRules.rows[0].count), 0,
-  "public pricing is research only; no unverified production processing rules may be enabled.");
+assert.equal(Number(countryRules.rows[0].count), 1,
+  "only the explicit verified UK fixture may be enabled; public list-price estimates must remain disabled.");
 const floorColumns = await db.query(`
   SELECT column_name FROM information_schema.columns
   WHERE table_schema='playtested_studios' AND table_name='tester_tips'
