@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       .from("tester_tip_sandbox_accounts").select("stripe_account_id,payout_country,account_status")
       .eq("tester_id", TESTER_ID).order("updated_at", { ascending: false }).limit(1).maybeSingle();
     if (accountError || !account?.stripe_account_id) return reply(409, { error: "Complete Tip Tester sandbox Stripe onboarding first." }, origin);
-    const stripeAccount = await stripeSandboxV2Get("core/accounts/" + encodeURIComponent(account.stripe_account_id));
+    const stripeAccount = await stripeSandboxV2Get("core/accounts/" + encodeURIComponent(account.stripe_account_id) + "?include[0]=configuration.merchant&include[1]=requirements");
     const merchant = (stripeAccount.configuration as Record<string, any> | undefined)?.merchant;
     const cardStatus = merchant?.capabilities?.card_payments?.status;
     // This is a Merchant account taking direct charges; card_payments is
