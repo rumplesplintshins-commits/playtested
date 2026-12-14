@@ -14,6 +14,8 @@ export default function TesterPayoutSetup() {
   const [sandboxTester, setSandboxTester] = useState(false);
   const [sandboxBusy, setSandboxBusy] = useState(false);
   const [sandboxError, setSandboxError] = useState("");
+  const [sandboxStatus, setSandboxStatus] = useState<"checking" | "active" | "pending" | "unavailable">("checking");
+  const [sandboxRequirements, setSandboxRequirements] = useState<number | null>(null);
   const payoutCountries = [
     ["AT","Austria"],["BE","Belgium"],["BG","Bulgaria"],["HR","Croatia"],["CY","Cyprus"],
     ["CZ","Czechia"],["DK","Denmark"],["EE","Estonia"],["FI","Finland"],["FR","France"],
@@ -29,6 +31,50 @@ export default function TesterPayoutSetup() {
   // designated tester ID and validates the signed-in Supabase token.
   useEffect(() => {
     setSandboxTester(true);
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    let checkingSandbox = false;
+    async function refreshSandboxStatus() {
+      if (checkingSandbox) return;
+      checkingSandbox = true;
+      try {
+        const { data: { session } } = await createClient().auth.getSession();
+        if (!session?.access_token) return;
+        const response = await fetch("/api/tester-tips/sandbox/status", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + session.access_token },
+          cache: "no-store",
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!mounted) return;
+        if (!response.ok) {
+          setSandboxStatus(response.status === 404 ? "pending" : "unavailable");
+          return;
+        }
+        setSandboxStatus(data.cardPaymentsActive === true ? "active" : "pending");
+        setSandboxRequirements(Number.isSafeInteger(data.outstandingRequirementCount) ? data.outstandingRequirementCount : null);
+        if (data.cardPaymentsActive === true) setSandboxError("");
+        else setSandboxError("Stripe reports card payments as " + String(data.accountStatus ?? "pending") + ".");
+      } catch {
+        if (mounted) setSandboxStatus("unavailable");
+      } finally {
+        checkingSandbox = false;
+      }
+    }
+    void refreshSandboxStatus();
+    const handleFocus = () => { void refreshSandboxStatus(); };
+    const handleVisibility = () => { if (document.visibilityState === "visible") void refreshSandboxStatus(); };
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("pageshow", handleFocus);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      mounted = false;
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("pageshow", handleFocus);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, []);
 
   useEffect(() => {
@@ -204,7 +250,14 @@ export default function TesterPayoutSetup() {
               {sandboxBusy ? "Opening sandbox onboarding..." : "Set up sandbox Stripe account"}
             </button>
           </div>
-          {sandboxError && <p role="alert" className="mt-2 text-xs text-amber-200">{sandboxError}</p>}
+          <p role="status" className="mt-2 text-xs text-amber-100">
+            {sandboxStatus === "checking" ? "Checking Stripe test account directly..." :
+              sandboxStatus === "active" ? "Stripe confirms card payments are active. Sandbox checkout is ready." :
+              sandboxStatus === "pending" ? "Stripe has not activated card payments yet." :
+              "Unable to verify the Stripe test account at the moment."}
+            {sandboxRequirements !== null && sandboxRequirements > 0 ? " Outstanding Stripe requirements: " + sandboxRequirements + "." : ""}
+          </p>
+          {sandboxError && <p role="alert" className="mt-1 text-xs text-amber-200">{sandboxError}</p>}
         </div>
       )}
       {status === "active" && <p role="status" className="mt-3 text-sm text-[#77f29b]">Your Stripe account can receive tester tips.</p>}
