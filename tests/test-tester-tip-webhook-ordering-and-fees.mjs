@@ -285,6 +285,10 @@ function createHarness() {
         feeRecords.push(structuredClone(args));
         return { data: null, error: null };
       }
+      if (name === "tester_tip_record_actual_stripe_fees") {
+        feeRecords.push(structuredClone(args));
+        return { data: null, error: null };
+      }
       if (name === "tester_tip_record_dispute_assessment") {
         disputeRecords.push(structuredClone(args));
         const values = Object.values(args);
