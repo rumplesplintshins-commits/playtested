@@ -23,7 +23,8 @@ export function calculateTesterTipProcessingAllowancePence(
     /^(ACCOUNT_VERIFIED|STRIPE_SUPPORT_CASE):\d{4}-\d{2}-\d{2}:.+$/.test(verificationReference);
   const hasSandboxOnlyReference = options.allowSandboxOnlyReference === true &&
     verificationReference.startsWith("SANDBOX_ONLY:");
-  if (!rule.enabled || (!hasAccountVerification && !hasSandboxOnlyReference)) {
+  if ((!rule.enabled && !hasSandboxOnlyReference) ||
+      (!hasAccountVerification && !hasSandboxOnlyReference)) {
     throw new Error("Stripe processing pricing has not been verified for this tester payout route. No payment has been started.");
   }
   if (!Number.isSafeInteger(platformFeePence) || platformFeePence < MINIMUM_PLATFORM_RETAINED_PENCE) {
