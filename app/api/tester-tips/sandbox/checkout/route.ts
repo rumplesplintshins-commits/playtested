@@ -68,7 +68,7 @@ export async function POST(request: Request) {
     // allowance stays in the connected account balance to offset Stripe's
     // processing deduction, so the tester can still receive the full tip.
     const applicationFee = platformFee;
-    const total = amount + applicationFee;
+    const total = amount + platformFee + allowance;
 
     if (quoteOnly) {
       return reply(200, { sandbox: true, feeVerificationPending: feeDiscoveryMode,
