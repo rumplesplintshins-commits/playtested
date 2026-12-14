@@ -140,7 +140,8 @@ export type StripeFxBalanceTransaction = {
  * Stripe's fee_details descriptions are arbitrary text and do not expose a
  * structured FX-fee category. Therefore this helper only calculates the
  * charge's reported balance-transaction fee and flags any possible FX fee
- * evidence for manual review. It deliberately never estimates an FX amount.
+ * evidence or cross-currency settlement for manual review. It deliberately
+ * never estimates an FX amount or assumes an exchange rate proves the FX fee.
  */
 export function calculateStripeChargeFeeBreakdown(input: {
   balanceFeeMinor: number;
