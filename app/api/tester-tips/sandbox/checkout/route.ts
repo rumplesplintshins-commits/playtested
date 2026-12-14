@@ -75,7 +75,7 @@ export async function POST(request: Request) {
     }
     const { data: existing, error: existingError } = await admin.schema("playtested_studios")
       .from("tester_tip_sandbox_ledger").select("id,status,stripe_checkout_session_id,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,total_amount_pence")
-      .eq("feedback_id", FEEDBACK_ID).maybeSingle();
+      .eq("feedback_id", FEEDBACK_ID).eq("stripe_account_id", account.stripe_account_id).maybeSingle();
     if (existingError) throw existingError;
     if (existing && ["paid","checkout_created"].includes(existing.status)) return reply(409, { error: "A sandbox tip already exists for this feedback. Use the existing test record or reset it after review." }, origin);
     if (existing) return reply(409, { error: "A previous sandbox attempt exists and needs reconciliation before retrying." }, origin);
