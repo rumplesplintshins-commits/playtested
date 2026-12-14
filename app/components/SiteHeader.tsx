@@ -133,11 +133,34 @@ export function SiteHeaderProvider({ children }: { children: React.ReactNode }) 
       applySession(session, event === "USER_UPDATED");
     });
 
-    void supabase.auth.getSession().then(({ data: { session } }) => {
-      if (mounted && !authEventSeen) applySession(session);
-    }).catch(() => {
-      if (mounted && !authEventSeen) applySession(null);
-    });
+    // Supabase dashboard-issued magic links can return access/refresh tokens
+    // in the URL fragment. Explicitly exchange that fragment into the browser
+    // session before the initial session read, then remove credentials from URL.
+    const authHash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const accessToken = authHash.get("access_token");
+    const refreshToken = authHash.get("refresh_token");
+    if (accessToken && refreshToken) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      void supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
+        .then(({ data: { session }, error }) => {
+          if (!mounted) return;
+          if (!error && session) applySession(session, true);
+          else void supabase.auth.getSession().then(({ data: { session: current } }) => {
+            if (mounted) applySession(current);
+          });
+        })
+        .catch(() => {
+          void supabase.auth.getSession().then(({ data: { session } }) => {
+            if (mounted) applySession(session);
+          });
+        });
+    } else {
+      void supabase.auth.getSession().then(({ data: { session } }) => {
+        if (mounted && !authEventSeen) applySession(session);
+      }).catch(() => {
+        if (mounted && !authEventSeen) applySession(null);
+      });
+    }
 
     function handleRolesUpdated() {
       void supabase.auth.getSession().then(({ data: { session } }) => {
