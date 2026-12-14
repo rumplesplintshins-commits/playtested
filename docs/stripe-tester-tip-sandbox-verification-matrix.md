@@ -23,7 +23,7 @@ For a £10.00 reward, the current UK domestic sandbox quote uses the conservativ
 - All-in Playtested fee shown to the developer: **£1.60** (£1.00 retained amount + 60p allowance)
 - Total checkout: **£11.60**
 - If actual Stripe cost is 53p, 53p is reimbursed to the tester and the unused 7p is returned to the developer. Playtested retains **£1.00**.
-- If the standard UK card rate applies (1.5% + 20p), its raw estimate is about 37p, rounded to a 40p allowance. The unused 3p is returned to the developer, and Playtested still retains **£1.00**.
+- A standard UK card may cost about 37p at 1.5% + 20p, but the current domestic allowance deliberately uses the higher 2.8% + 20p ceiling because the card's exact pricing tier is not known before payment. In that case 37p is reimbursed and 23p of the 60p allowance is returned to the developer. Playtested still retains **£1.00**.
 
 The customer sees one Playtested fee line in the modal and Stripe Checkout. The estimated processing/FX amount is shown as an included component, not as a second fee on top. The all-in fee increases as the reward and payment-cost estimate increase; the £1 retained amount is protected separately.
 
