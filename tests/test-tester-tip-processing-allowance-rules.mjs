@@ -161,7 +161,7 @@ assert.equal(unknownOrigin.rows.length, 0, "Unknown card origin must have its ow
 await assert.rejects(
   db.query(`
     INSERT INTO playtested_studios.tester_tip_processing_allowance_rules
-      (payout_country,charge_currency,card_origin,processing_rate_bps,enabled)
+      (payout_country,charge_currency,card_origin,processing_rate_bps,enabled,verification_reference)
     VALUES ('US','usd','domestic',300,true,'https://stripe.com/payments/pricing')
   `),
   /check constraint/i,
