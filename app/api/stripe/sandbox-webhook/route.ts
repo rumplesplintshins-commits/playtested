@@ -150,8 +150,8 @@ export async function POST(request: Request) {
       let developerStatus: "pending" | "succeeded" | "manual_review" | "not_required" = "pending";
       let applicationFeeRefundId = asString(ledger.stripe_application_fee_refund_id);
       let developerRefundId = asString(ledger.stripe_developer_refund_id);
-      let applicationFeeRefundPence = plan.applicationFeeRefundPence;
-      let developerAllowanceRefundPence = plan.developerAllowanceRefundPence;
+      let applicationFeeRefundPence = 0;
+      let developerAllowanceRefundPence = 0;
       let manualReviewReason = feeBreakdown.manualReviewReason;
 
       if (feeBreakdown.requiresManualFxReview) {
@@ -180,6 +180,8 @@ export async function POST(request: Request) {
           processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
           manualReviewReason = "Stripe charge/application-fee amounts or refund capacity do not match the sandbox ledger."; 
         } else {
+          applicationFeeRefundPence = plan.applicationFeeRefundPence;
+          developerAllowanceRefundPence = plan.developerAllowanceRefundPence;
           if (applicationFeeRefundPence === 0) {
             testerStatus = "not_required";
           } else if (!applicationFeeRefundId) {
