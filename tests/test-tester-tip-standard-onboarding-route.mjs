@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { testerTipNotificationsEnabled } from "../lib/tester-tips/notifications-enabled.mjs";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [route, selector, status, checkout, quote, migration, notificationGate, sandboxCheckout, sandboxAuth, feedbackUsefulness] = await Promise.all([
+const [route, selector, status, checkout, quote, migration, notificationGate, sandboxCheckout, sandboxAuth, sandboxConnect, feedbackUsefulness] = await Promise.all([
   read("../app/api/tester-tips/connect/route.ts"),
   read("../app/components/TesterPayoutSetup.tsx"),
   read("../app/api/tester-tips/connect/status/route.ts"),
@@ -13,6 +13,7 @@ const [route, selector, status, checkout, quote, migration, notificationGate, sa
   read("../lib/tester-tips/notifications-enabled.mjs"),
   read("../app/api/tester-tips/sandbox/checkout/route.ts"),
   read("../lib/tester-tips/sandbox-auth.ts"),
+  read("../app/api/tester-tips/sandbox/connect/route.ts"),
   read("../app/components/FeedbackUsefulness.tsx"),
 ]);
 
@@ -82,7 +83,10 @@ assert.deepEqual(sandboxOrigins, [
   "https://playtested.co.uk",
   "https://playtested-preview.onrender.com",
 ], "only the production app and isolated preview app may call the private sandbox API");
-assert.match(sandboxAuth, /user\.id/);
+assert.match(sandboxAuth, /supabase\.auth\.getUser\(token\)/,
+  "sandbox requests must validate the caller bearer token with Supabase Auth");
+assert.match(sandboxConnect, /user\.id !== TESTER_ID/,
+  "sandbox account creation must remain restricted to the designated tester identity");
 assert.doesNotMatch(sandboxAuth, /Access-Control-Allow-Origin": "\\*"/,
   "sandbox CORS must never allow every origin");
 
