@@ -19,7 +19,7 @@ export async function GET() {
     const admin = createAdminClient();
     const [tipsResult, rulesResult, accountsResult] = await Promise.all([
       admin.schema("playtested_studios").from("tester_tips")
-        .select("id,status,created_at,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,application_fee_amount_pence,actual_processing_fee_pence,actual_fx_fee_pence,stripe_processing_fee_refund_pence,processing_fee_shortfall_pence,processing_fee_reconciliation_status,card_issuing_country,card_issuing_country_recorded_at")
+        .select("id,status,created_at,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,application_fee_amount_pence,actual_processing_fee_pence,actual_fx_fee_pence,stripe_processing_fee_refund_pence,processing_fee_shortfall_pence,processing_fee_reconciliation_status,stripe_card_country,stripe_card_country_recorded_at")
         .order("created_at", { ascending: false })
         .limit(5000),
       admin.schema("playtested_studios").from("tester_tip_processing_allowance_rules")
@@ -74,8 +74,8 @@ export async function GET() {
         id: row.id,
         status: row.status,
         createdAt: row.created_at,
-        cardIssuingCountry: row.card_issuing_country ?? null,
-        cardIssuingCountryRecordedAt: row.card_issuing_country_recorded_at ?? null,
+        cardIssuingCountry: row.stripe_card_country ?? null,
+        cardIssuingCountryRecordedAt: row.stripe_card_country_recorded_at ?? null,
         tipAmountPence: pence(row.tip_amount_pence),
         platformFeePence: pence(row.platform_fee_pence),
         processingContributionPence: pence(row.processing_fee_allowance_pence),
