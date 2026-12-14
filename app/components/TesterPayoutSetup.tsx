@@ -10,6 +10,7 @@ export default function TesterPayoutSetup() {
   const [tipTotals, setTipTotals] = useState<{ total: number; count: number } | null>(null);
   const [payoutCountry, setPayoutCountry] = useState("GB");
   const [accountCountry, setAccountCountry] = useState<string | null>(null);
+  const [sandboxPayoutCountry, setSandboxPayoutCountry] = useState("GB");
   const [sandboxTester, setSandboxTester] = useState(false);
   const [sandboxBusy, setSandboxBusy] = useState(false);
   const [sandboxError, setSandboxError] = useState("");
@@ -126,7 +127,7 @@ export default function TesterPayoutSetup() {
       const response = await fetch("https://playtested-preview.onrender.com/api/tester-tips/sandbox/connect", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
-        body: JSON.stringify({ country: payoutCountry }),
+        body: JSON.stringify({ country: sandboxPayoutCountry }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || typeof data.url !== "string") throw new Error(data.error || "Unable to start sandbox payout setup.");
@@ -188,11 +189,22 @@ export default function TesterPayoutSetup() {
       {sandboxTester && (
         <div className="mt-6 rounded-xl border border-amber-300/30 bg-amber-300/[0.035] p-4">
           <p className="text-xs font-bold uppercase tracking-wide text-amber-200">Private Stripe sandbox setup</p>
-          <p className="mt-1 text-xs leading-5 text-zinc-300">For this Tip Tester account only. This creates a separate Stripe test-mode account and does not change your normal payout connection.</p>
-          <button type="button" onClick={() => void startSandboxSetup()} disabled={sandboxBusy}
-            className="mt-3 rounded-lg border border-amber-200/40 px-4 py-2 text-xs font-semibold text-amber-100 disabled:opacity-50">
-            {sandboxBusy ? "Opening sandbox onboarding..." : "Set up sandbox Stripe account"}
-          </button>
+          <p className="mt-1 text-xs leading-5 text-zinc-300">For this Tip Tester account only. Choose a country to create a separate Stripe test-mode account. This does not change your normal payout connection or production Stripe account.</p>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
+            <div className="w-full max-w-xs">
+              <label htmlFor="sandbox-payout-country" className="mb-1 block text-xs font-medium text-zinc-400">Sandbox payout country</label>
+              <select id="sandbox-payout-country" value={sandboxPayoutCountry}
+                onChange={event => setSandboxPayoutCountry(event.target.value)}
+                disabled={sandboxBusy}
+                className="w-full rounded-lg border border-white/10 bg-[#090b0a] px-3 py-2.5 text-sm text-white disabled:opacity-60">
+                {payoutCountries.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+              </select>
+            </div>
+            <button type="button" onClick={() => void startSandboxSetup()} disabled={sandboxBusy}
+              className="rounded-lg border border-amber-200/40 px-4 py-2.5 text-xs font-semibold text-amber-100 disabled:opacity-50">
+              {sandboxBusy ? "Opening sandbox onboarding..." : "Set up sandbox Stripe account"}
+            </button>
+          </div>
           {sandboxError && <p role="alert" className="mt-2 text-xs text-amber-200">{sandboxError}</p>}
         </div>
       )}
