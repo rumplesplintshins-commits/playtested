@@ -235,7 +235,14 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   if (actualFeeRecordError) throw actualFeeRecordError;
   const { error: retainedFeeAuditError } = await admin.schema("playtested_studios")
     .from("tester_tips")
-    .update({ processing_fee_platform_absorbed_pence: split.platformFeeAbsorbedPence })
+    .update({
+      processing_fee_platform_absorbed_pence: split.platformFeeAbsorbedPence,
+      platform_fee_retained_pence: split.platformFeeRetainedPence,
+      actual_processing_fee_settlement_minor: feeComponents.processingFeeSettlementMinor,
+      actual_fx_fee_settlement_minor: feeComponents.fxFeeSettlementMinor,
+      fee_settlement_currency: settlementCurrency,
+      fee_exchange_rate: typeof balance.exchange_rate === "number" ? balance.exchange_rate : null,
+    })
     .eq("id", tipId);
   if (retainedFeeAuditError) throw retainedFeeAuditError;
 
