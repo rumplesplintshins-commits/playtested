@@ -698,7 +698,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   assert.equal(h.stripeRequests[1].values.amount, "63");
   assert.equal(h.stripeRequests[1].connectedAccountId, accountId);
   assert.equal(h.stripeRequests[2].values.amount, "63");
-  assert.equal(h.feeRecords.length, 9, "duplicate delivery re-records the three confirmed ledger legs without issuing duplicate Stripe refunds");
+  assert.equal(h.feeRecords.length, 11, "duplicate delivery re-records the fee snapshot and three confirmed ledger legs without issuing duplicate Stripe refunds");
   assert.ok(h.feeRecords.some(row => row.p_leg === "tester" && row.p_status === "succeeded"),
     "the original tester reimbursement remains recorded as succeeded");
   assert.deepEqual(h.feeRecords.slice(-3).map(row => [row.p_leg,row.p_status]), [
@@ -731,7 +731,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   }, undefined)).status, 200);
   assert.equal(h.stripeRequests.length, 2, "the existing tester reimbursement is not repeated, but the other two legs still run");
   assert.equal(h.stripeRequests[0].values["metadata[purpose]"], "tester_tip_unused_allowance_return");
-  assert.equal(h.feeRecords[0].p_leg, "tester");
+  assert.ok(h.feeRecords.some(row => row.p_leg === "tester"), "tester reimbursement ledger leg is recorded");
   await h.db.close();
 }
 
