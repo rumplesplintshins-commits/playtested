@@ -33,7 +33,7 @@ Published conversion add-ons:
 
 Card origin and currency conversion are separate variables. The tester's connected-account country selects the local pricing schedule; the developer's card origin selects the card-origin band; the charge and settlement currencies determine whether conversion applies.
 
-For each completed tester-tip charge, the integration reads Stripe's connected-account Charge field `payment_method_details.card.country` and stores the two-letter issuing country on the tip ledger with a timestamp. The private test UI's selected card country is only a test scenario; it is not used as payment evidence and cannot overwrite the country returned by Stripe. If Stripe does not return a valid country, the ledger remains blank rather than inferring it from the tester's payout country or the developer's selection.
+For each completed tester-tip charge, the integration reads Stripe's connected-account Charge field `payment_method_details.card.country` and stores the two-letter issuing country in `tester_tips.stripe_card_country` with a timestamp. The private test UI's selected card country is only a test scenario; it is not used as payment evidence and cannot overwrite the country returned by Stripe. If Stripe does not return a valid country, the ledger remains blank rather than inferring it from the tester's payout country or the developer's selection.
 
 ## Connect pricing model
 
