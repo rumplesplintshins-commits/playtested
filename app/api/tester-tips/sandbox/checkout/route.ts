@@ -1,0 +1,201 @@
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/tester-tips/server";
+import { stripeSandboxV1Post, stripeSandboxV2Get } from "@/lib/tester-tips/sandbox";
+import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
+import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
+import { getCardOriginPricingGroup, type CardCountryEstimate } from "@/lib/tester-tips/card-origin";
+import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "@/lib/tester-tips/sandbox-auth";
+const DEVELOPER_ID = "64acc8c1-c78d-47b8-b1d7-4fd9ac6e89d9"; // Preview Development developer identity
+const TESTER_ID = "a4c98044-61ea-4999-a3cf-1d029a05bb32"; // Preview Development tester identity
+const FEEDBACK_ID = "899de923-42bf-4388-89bd-62d85afbed2f"; // Preview-only accepted feedback fixture
+const SANDBOX_PAYOUT_COUNTRIES = new Set([
+  "GB","US","CA","AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GI","GR","HU","IE",
+  "IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","CH",
+]);
+const reply = (status: number, body: Record<string, unknown>, origin: string | null) => NextResponse.json(body, { status, headers: sandboxCorsHeaders(origin) });
+export async function OPTIONS(request: Request) { return sandboxOptions(request); }
+export async function POST(request: Request) {
+  const origin = request.headers.get("origin");
+  const auth = await authenticateSandboxRequest(request);
+  const user = auth.user;
+  if (auth.error || !user) return reply(origin === "https://playtested.co.uk" ? 401 : 403, { error: auth.error ?? "Please sign in first." }, origin);
+  if (user.id !== DEVELOPER_ID) return reply(403, { error: "Private sandbox checkout is restricted to your developer account." }, origin);
+  let amount = 0;
+  let quoteOnly = false;
+  let cardCountry: CardCountryEstimate = "GB";
+  let payoutCountry = "";
+  try {
+    const body = await request.json();
+    amount = Number(body?.tipAmountPence);
+    quoteOnly = body?.quoteOnly === true;
+    payoutCountry = typeof body?.payoutCountry === "string" ? body.payoutCountry.trim().toUpperCase() : "";
+    if (!SANDBOX_PAYOUT_COUNTRIES.has(payoutCountry)) {
+      return reply(400, { error: "Choose the tester's Stripe sandbox payout country explicitly." }, origin);
+    }
+    if (body?.cardCountry !== undefined) {
+      if (!["GB","US","CA","FR","OTHER"].includes(body.cardCountry)) {
+        return reply(400, { error: "Choose a supported card issuing country." }, origin);
+      }
+      cardCountry = body.cardCountry as CardCountryEstimate;
+    }
+  } catch { return reply(400, { error: "Invalid request." }, origin); }
+  if (!Number.isSafeInteger(amount) || amount < 300 || amount > 3000) return reply(400, { error: "Choose a tip between £3 and £30." }, origin);
+  try {
+    const admin = createAdminClient();
+    const { data: profile, error: profileError } = await admin.from("profiles").select("roles").eq("id", user.id).maybeSingle();
+    if (profileError || !profile?.roles?.includes("developer")) return reply(403, { error: "Developer access is required." }, origin);
+    const { data: test, error: testError } = await admin.from("community_game_tests")
+      .select("id,playtest_id,tester_id,status,review_outcome,replacement_at,feedback_usefulness")
+      .eq("id", FEEDBACK_ID).maybeSingle();
+    if (testError || !test || test.tester_id !== TESTER_ID || test.status !== "reviewed" ||
+        test.review_outcome !== "accepted" || test.replacement_at !== null || test.feedback_usefulness !== "useful") {
+      return reply(409, { error: "The designated live feedback record is no longer eligible for sandbox testing." }, origin);
+    }
+    const { data: campaign, error: campaignError } = await admin.from("community_playtests")
+      .select("developer_id,title").eq("id", test.playtest_id).maybeSingle();
+    if (campaignError || campaign?.developer_id !== DEVELOPER_ID) return reply(403, { error: "The feedback does not belong to the designated developer." }, origin);
+    const { data: account, error: accountError } = await admin.schema("playtested_studios")
+      .from("tester_tip_sandbox_accounts").select("stripe_account_id,payout_country,account_status")
+      .eq("tester_id", TESTER_ID).eq("payout_country", payoutCountry).maybeSingle();
+    if (accountError || !account?.stripe_account_id) {
+      return reply(409, { error: "Complete Tip Tester sandbox Stripe onboarding for " + payoutCountry + " before checkout." }, origin);
+    }
+    const stripeAccount = await stripeSandboxV2Get("core/accounts/" + encodeURIComponent(account.stripe_account_id) + "?include[0]=configuration.merchant&include[1]=identity&include[2]=defaults&include[3]=requirements");
+    const merchant = (stripeAccount.configuration as Record<string, any> | undefined)?.merchant;
+    const cardStatus = merchant?.capabilities?.card_payments?.status;
+    // This is a Merchant account taking direct charges; card_payments is
+    // the v2 capability required before a sandbox Checkout can be created.
+    if (cardStatus !== "active") return reply(409, { error: "The sandbox merchant account is not yet authorised for direct card payments. No payment has been started." }, origin);
+    const accountDefaults = stripeAccount.defaults as Record<string, unknown> | undefined;
+    const responsibilities = accountDefaults?.responsibilities as Record<string, unknown> | undefined;
+    const feesCollector = responsibilities?.fees_collector;
+    const lossesCollector = responsibilities?.losses_collector;
+    const dashboard = stripeAccount.dashboard;
+    const accountCountry = (stripeAccount.identity as Record<string, unknown> | undefined)?.country;
+    if (feesCollector !== "stripe" || lossesCollector !== "stripe" || dashboard !== "full") {
+      return reply(409, { error: "This sandbox account is not configured for Stripe-managed pricing, Stripe-covered losses and the full Stripe dashboard. No payment has been started." }, origin);
+    }
+    if (typeof accountCountry !== "string" || accountCountry.toUpperCase() !== account.payout_country) {
+      return reply(409, { error: "The Stripe account country does not match the selected sandbox country. No payment has been started." }, origin);
+    }
+    const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
+    if (rulesError || !Array.isArray(rules) || rules.length === 0) return reply(503, { error: "The platform fee rules are not available." }, origin);
+    const platformFee = calculateTesterTipFeePence(amount, rules as TesterTipFeeRule[], testerTipCountrySurchargePence(account.payout_country));
+    if (platformFee < 100) return reply(503, { error: "The Playtested fee must be at least £1.00 before processing costs. No checkout was created." }, origin);
+    const cardOrigin = getCardOriginPricingGroup(account.payout_country, cardCountry);
+    const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
+      p_payout_country: account.payout_country, p_charge_currency: "gbp", p_card_origin: cardOrigin,
+    });
+    if (allowanceError) throw allowanceError;
+    const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
+    const verificationReference = typeof allowanceRule?.verification_reference === "string"
+      ? allowanceRule.verification_reference.trim()
+      : "";
+    const hasVerifiedAllowance = allowanceRule?.enabled === true && Boolean(verificationReference);
+    // Public list-price estimates may be used only by this isolated test-mode
+    // route. They remain disabled in the shared rules table, so the live quote
+    // route cannot use them as account-verified production pricing.
+    const hasSandboxOnlyEstimate = allowanceRule?.enabled === false &&
+      verificationReference.startsWith("SANDBOX_ONLY:");
+    const hasSandboxAllowance = hasVerifiedAllowance || hasSandboxOnlyEstimate;
+
+    // Use a pricing rule only for this exact tester payout country, currency
+    // and card-origin band. Without one, use zero-allowance fee discovery.
+    const feeDiscoveryMode = !hasSandboxAllowance;
+    const allowance = feeDiscoveryMode
+      ? 0
+      : calculateTesterTipProcessingAllowancePence(amount, platformFee, allowanceRule);
+    // Match the live flow: collect the processing allowance inside the
+    // application fee, then the Stripe webhook reimburses the tester from that
+    // fee using the actual BalanceTransaction fee. Any unused allowance is
+    // returned to the developer and offset against the application fee.
+    const applicationFee = platformFee + allowance;
+    const total = amount + applicationFee;
+
+    if (quoteOnly) {
+      return reply(200, { sandbox: true, payoutCountry: account.payout_country, feeVerificationPending: feeDiscoveryMode,
+        feeDiscoveryMode, cardCountryEstimate: cardCountry, cardOriginPricingGroup: cardOrigin,
+        breakdown: {
+          tipAmountPence: amount, platformFeePence: platformFee,
+          processingFeeAllowancePence: allowance, totalAmountPence: total,
+        } }, origin);
+    }
+    const { data: existing, error: existingError } = await admin.schema("playtested_studios")
+      .from("tester_tip_sandbox_ledger")
+      .select("id,status,processing_reconciliation_status")
+      .eq("feedback_id", FEEDBACK_ID)
+      .eq("stripe_account_id", account.stripe_account_id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (existing && ["pending","checkout_created"].includes(existing.status)) {
+      return reply(409, { error: "A sandbox checkout is already active for this feedback and tester account. Complete or expire it before starting another test." }, origin);
+    }
+    const previousPaidAttemptIsUnreconciled = existing &&
+      ["paid","partially_refunded","refunded","disputed"].includes(existing.status) &&
+      existing.processing_reconciliation_status !== "reconciled";
+    if (previousPaidAttemptIsUnreconciled ||
+        (existing && ["pending","manual_review","failed"].includes(existing.processing_reconciliation_status))) {
+      return reply(409, { error: "The previous sandbox payment has not completed fee reconciliation. Resolve its tester reimbursement or manual review before starting another test." }, origin);
+    }
+    const { data: ledger, error: insertError } = await admin.schema("playtested_studios").from("tester_tip_sandbox_ledger").insert({
+      feedback_id: FEEDBACK_ID, developer_id: DEVELOPER_ID, tester_id: TESTER_ID,
+      stripe_account_id: account.stripe_account_id, tip_amount_pence: amount,
+      platform_fee_pence: platformFee, processing_fee_allowance_pence: allowance,
+      total_amount_pence: total, estimated_card_country: cardCountry,
+      status: "pending", stripe_livemode: false,
+    }).select("id").single();
+    if (insertError?.code === "23505") {
+      return reply(409, { error: "Another sandbox checkout was started at the same time. Refresh the feedback page before trying again." }, origin);
+    }
+    if (insertError || !ledger?.id) throw insertError ?? new Error("Could not create sandbox ledger record.");
+    if (!origin) return reply(400, { error: "Request origin is missing." }, origin);
+    const successUrl = new URL("/account?tip_sandbox=success", origin).toString();
+    const cancelUrl = new URL("/account?tip_sandbox=cancelled", origin).toString();
+    const values: Record<string,string> = {
+      mode: "payment", "line_items[0][price_data][currency]": "gbp",
+      "line_items[0][price_data][unit_amount]": String(amount),
+      "line_items[0][price_data][product_data][name]": "Tester reward",
+      "line_items[0][quantity]": "1",
+      "line_items[1][price_data][currency]": "gbp",
+      "line_items[1][price_data][unit_amount]": String(platformFee),
+      "line_items[1][price_data][product_data][name]": "Playtested fee",
+      "line_items[1][quantity]": "1",
+      ...(allowance > 0 ? {
+        "line_items[2][price_data][currency]": "gbp",
+        "line_items[2][price_data][unit_amount]": String(allowance),
+        "line_items[2][price_data][product_data][name]": "Estimated Stripe processing fee (sandbox estimate)",
+        "line_items[2][quantity]": "1",
+      } : {}),
+      "payment_intent_data[application_fee_amount]": String(applicationFee),
+      "payment_intent_data[metadata][tester_tip_sandbox_id]": String(ledger.id),
+      "payment_intent_data[metadata][fee_discovery_mode]": feeDiscoveryMode ? "true" : "false",
+      "payment_intent_data[metadata][card_country_estimate]": cardCountry,
+      "payment_intent_data[metadata][card_origin_pricing_group]": cardOrigin,
+      "metadata[tester_tip_sandbox_id]": String(ledger.id),
+      "metadata[fee_discovery_mode]": feeDiscoveryMode ? "true" : "false",
+      "metadata[environment]": "sandbox",
+      "metadata[card_country_estimate]": cardCountry,
+      "metadata[card_origin_pricing_group]": cardOrigin,
+      "success_url": successUrl, "cancel_url": cancelUrl,
+    };
+    if (allowance > 0) {
+      values["line_items[2][price_data][currency]"] = "gbp";
+      values["line_items[2][price_data][unit_amount]"] = String(allowance);
+      values["line_items[2][price_data][product_data][name]"] = "Estimated Stripe processing fee";
+      values["line_items[2][quantity]"] = "1";
+    }
+    const session = await stripeSandboxV1Post("checkout/sessions", values, "playtested-sandbox-checkout-" + ledger.id, account.stripe_account_id);
+    if (typeof session.id !== "string" || typeof session.url !== "string" || session.livemode !== false) throw new Error("Stripe did not return a confirmed test-mode Checkout Session.");
+    const { error: updateError } = await admin.schema("playtested_studios").from("tester_tip_sandbox_ledger")
+      .update({ stripe_checkout_session_id: session.id, status: "checkout_created", updated_at: new Date().toISOString() }).eq("id", ledger.id);
+    if (updateError) throw updateError;
+    return reply(200, { url: session.url, sandbox: true, payoutCountry: account.payout_country, feeDiscoveryMode,
+      cardCountryEstimate: cardCountry, cardOriginPricingGroup: cardOrigin,
+      breakdown: { tipAmountPence: amount, platformFeePence: platformFee,
+        processingFeeAllowancePence: allowance, totalAmountPence: total } }, origin);
+  } catch (cause) {
+    return reply(503, { error: cause instanceof Error ? cause.message : "Sandbox checkout could not be started." }, origin);
+  }
+}

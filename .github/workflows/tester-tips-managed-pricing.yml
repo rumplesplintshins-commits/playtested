@@ -1,9 +1,9 @@
 name: Tester tips Stripe managed pricing
 on:
   push:
-    branches: [feature/tester-tips-stripe-managed-pricing, feature/admin-tester-tip-emergency-pause, feature/tip-payout-setup-notifications, feature/stripe-connect-standard-managed-pricing]
+    branches: [feature/tester-tips-stripe-managed-pricing, feature/admin-tester-tip-emergency-pause, feature/tip-payout-setup-notifications, feature/stripe-connect-standard-managed-pricing, feature/private-tip-sandbox]
   pull_request:
-    branches: [feature/tester-tips-stripe, feature/tester-tips-stripe-managed-pricing, v11, main]
+    branches: [feature/tester-tips-stripe, feature/tester-tips-stripe-managed-pricing, feature/stripe-connect-standard-managed-pricing, feature/private-tip-sandbox, v11, main]
 permissions:
   contents: read
 jobs:
@@ -45,8 +45,12 @@ jobs:
         run: node tests/test-tester-tip-webhook-ordering-and-fees.mjs
       - name: Tester tip processing allowance configuration regressions
         run: node tests/test-tester-tip-processing-allowance-rules.mjs
-      - name: Actual Stripe fee snapshot migration regressions
-        run: node tests/test-tester-tip-actual-stripe-fee-breakdown.mjs
+      - name: Private sandbox fee-discovery and reimbursement regressions
+        run: node tests/test-tester-tip-private-sandbox-discovery.mjs
+      - name: Private sandbox processing-fee reconciliation maths
+        run: node tests/test-tester-tip-sandbox-processing-reconciliation.mjs
+      - name: Private sandbox webhook and Stripe refund regressions
+        run: node tests/test-tester-tip-sandbox-webhook-reconciliation.mjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Production build

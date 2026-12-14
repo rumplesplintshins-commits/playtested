@@ -1,0 +1,339 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import ts from "typescript";
+
+async function loadTypeScript(path, requires = {}) {
+  const source = await readFile(new URL(path, import.meta.url), "utf8");
+  const js = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const loaded = {};
+  new Function("exports", "require", js)(loaded, name => {
+    if (Object.hasOwn(requires, name)) return requires[name];
+    throw new Error("Unexpected import: " + name);
+  });
+  return loaded;
+}
+
+const processingHelpers = await loadTypeScript("../lib/tester-tips/processing-fee.ts");
+const feeHelpers = await loadTypeScript("../lib/tester-tips/sandbox-processing-reconciliation.ts", {
+  "@/lib/tester-tips/processing-fee": processingHelpers,
+});
+const webhookSource = await readFile(new URL("../app/api/stripe/sandbox-webhook/route.ts", import.meta.url), "utf8");
+const webhookJs = ts.transpileModule(webhookSource, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+
+function createHarness({ actualFee = 54, allowance = 54, platformFee = 150, cardCountry = "GB", fx = false, settlementCurrency = "gbp", exchangeRate = null } = {}) {
+  const ledger = {
+    id: "00000000-0000-4000-8000-000000000001",
+    status: "checkout_created",
+    stripe_account_id: "acct_sandbox_123",
+    stripe_payment_intent_id: null,
+    total_amount_pence: 1000 + platformFee + allowance,
+    tip_amount_pence: 1000,
+    platform_fee_pence: platformFee,
+    processing_fee_allowance_pence: allowance,
+    estimated_card_country: cardCountry,
+    stripe_application_fee_id: null,
+    stripe_application_fee_refund_id: null,
+    stripe_developer_refund_id: null,
+    tester_reimbursement_status: "not_started",
+    developer_allowance_refund_status: "not_started",
+    processing_reconciliation_status: "not_started",
+  };
+  const updates = [];
+  const events = [];
+  const stripeGets = [];
+  const stripePosts = [];
+  const duplicateEventIds = new Set();
+
+  const admin = {
+    schema(schemaName) {
+      assert.equal(schemaName, "playtested_studios");
+      return {
+        from(tableName) {
+          if (tableName === "tester_tip_sandbox_ledger") {
+            return {
+              select() {
+                const query = {
+                  eq() { return query; },
+                  async maybeSingle() { return { data: ledger, error: null }; },
+                };
+                return query;
+              },
+              update(patch) {
+                const apply = () => {
+                  Object.assign(ledger, structuredClone(patch));
+                  updates.push(structuredClone(patch));
+                  return { error: null };
+                };
+                const chain = {
+                  eq(_column, id) { assert.equal(id, ledger.id); return chain; },
+                  neq(_column, value) {
+                    if (value === "refunded" && ledger.status === "refunded") return chain;
+                    return chain;
+                  },
+                  then(resolve, reject) { return Promise.resolve(apply()).then(resolve, reject); },
+                };
+                return chain;
+              },
+            };
+          }
+          if (tableName === "tester_tip_sandbox_events") {
+            return {
+              async insert(row) {
+                if (duplicateEventIds.has(row.stripe_event_id)) return { error: { code: "23505" } };
+                duplicateEventIds.add(row.stripe_event_id);
+                events.push(structuredClone(row));
+                return { error: null };
+              },
+              async upsert(row) {
+                const index = events.findIndex(existing => existing.stripe_event_id === row.stripe_event_id);
+                if (index >= 0) {
+                  events[index] = structuredClone(row);
+                } else {
+                  duplicateEventIds.add(row.stripe_event_id);
+                  events.push(structuredClone(row));
+                }
+                return { error: null };
+              },
+            };
+          }
+          throw new Error("Unexpected sandbox table: " + tableName);
+        },
+      };
+    },
+  };
+
+  const mockRequire = name => {
+    if (name === "next/server") {
+      return { NextResponse: { json: (body, init) => Response.json(body, init) } };
+    }
+    if (name === "@/lib/tester-tips/server") {
+      return {
+        createAdminClient: () => admin,
+        verifyStripeWebhook: () => true,
+      };
+    }
+    if (name === "@/lib/tester-tips/sandbox") {
+      return {
+        stripeSandboxV1Get: async (path, connectedAccountId) => {
+          stripeGets.push({ path, connectedAccountId });
+          if (path.startsWith("payment_intents/")) {
+            return {
+              latest_charge: "ch_sandbox_123",
+              metadata: { card_country_estimate: cardCountry },
+            };
+          }
+          if (path.startsWith("charges/")) {
+            return {
+              id: "ch_sandbox_123",
+              application_fee: "fee_sandbox_123",
+              amount: ledger.total_amount_pence,
+              amount_refunded: 0,
+              currency: "gbp",
+              balance_transaction: "txn_sandbox_123",
+              payment_method_details: {
+                type: "card",
+                card: { country: cardCountry, brand: "visa", funding: "debit" },
+              },
+            };
+          }
+          if (path.startsWith("balance_transactions/")) {
+            const applicationFeeSettlementMinor = settlementCurrency === "gbp"
+              ? platformFee + allowance
+              : Math.ceil((platformFee + allowance) * exchangeRate);
+            const fxFeeMinor = fx ? 5 : 0;
+            return {
+              currency: settlementCurrency,
+              exchange_rate: exchangeRate,
+              fee: actualFee + applicationFeeSettlementMinor + fxFeeMinor,
+              net: ledger.total_amount_pence - (actualFee + applicationFeeSettlementMinor + fxFeeMinor),
+              fee_details: [
+                { type: "stripe_fee", amount: actualFee, currency: settlementCurrency, description: "Stripe processing fees" },
+                ...(fx ? [{ type: "stripe_fee", amount: fxFeeMinor, currency: settlementCurrency, description: "Stripe currency conversion fee" }] : []),
+                { type: "application_fee", amount: applicationFeeSettlementMinor, currency: settlementCurrency, description: "Playtested application fee" },
+              ],
+            };
+          }
+          if (path.startsWith("application_fees/")) {
+            return {
+              id: "fee_sandbox_123",
+              amount: platformFee + allowance,
+              amount_refunded: 0,
+              currency: "gbp",
+            };
+          }
+          throw new Error("Unexpected Stripe GET: " + path);
+        },
+        stripeSandboxV1Post: async (path, values, idempotencyKey, connectedAccountId) => {
+          stripePosts.push({ path, values: structuredClone(values), idempotencyKey, connectedAccountId });
+          const id = path.startsWith("application_fees/") ? "fr_application_123" : "re_charge_123";
+          return { id, amount: Number(values.amount), status: "succeeded" };
+        },
+      };
+    }
+    if (name === "@/lib/tester-tips/sandbox-processing-reconciliation") return feeHelpers;
+    throw new Error("Unexpected import: " + name);
+  };
+
+  const exports = {};
+  new Function("exports", "require", webhookJs)(exports, mockRequire);
+  return {
+    webhook: exports, ledger, updates, events, stripeGets, stripePosts,
+    seedExistingSnapshot(payload = { actualCardCountry: null, expectedTesterNetRewardPence: null }) {
+      const row = {
+        stripe_event_id: "sandbox_fee_snapshot_evt_sandbox_paid_1",
+        event_type: "sandbox.fee_snapshot",
+        sandbox_ledger_id: ledger.id,
+        payload,
+      };
+      duplicateEventIds.add(row.stripe_event_id);
+      events.push(row);
+    },
+  };
+}
+
+async function deliver(harness, eventId = "evt_sandbox_paid_1") {
+  const event = {
+    id: eventId,
+    type: "checkout.session.completed",
+    livemode: false,
+    account: "acct_sandbox_123",
+    data: {
+      object: {
+        object: "checkout.session",
+        id: "cs_sandbox_123",
+        payment_status: "paid",
+        payment_intent: "pi_sandbox_123",
+        metadata: { tester_tip_sandbox_id: harness.ledger.id },
+      },
+    },
+  };
+  return harness.webhook.POST(new Request("https://playtested-preview.onrender.com/api/stripe/sandbox-webhook", {
+    method: "POST",
+    headers: { "stripe-signature": "sandbox-test-signature" },
+    body: JSON.stringify(event),
+  }));
+}
+
+process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
+
+// A UK £10 tip with a £0.54 allowance refunds the 54p processing fee to the
+// connected tester. The application fee is kept separate from the Stripe fee.
+{
+  const h = createHarness({ actualFee: 54, allowance: 54, platformFee: 100, cardCountry: "GB" });
+  const response = await deliver(h);
+  assert.equal(response.status, 200);
+  assert.equal(h.ledger.status, "paid");
+  assert.equal(h.ledger.stripe_card_country, "GB");
+  assert.equal(h.ledger.estimated_card_country, "GB");
+  assert.equal(h.ledger.actual_processing_fee_pence, 54);
+  assert.equal(h.ledger.application_fee_refund_pence, 54);
+  assert.equal(h.ledger.developer_allowance_refund_pence, 0);
+  assert.equal(h.ledger.tester_reimbursement_status, "succeeded");
+  assert.equal(h.ledger.developer_allowance_refund_status, "not_required");
+  assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
+  assert.equal(h.stripePosts.length, 1);
+  assert.match(h.stripePosts[0].path, /^application_fees\/fee_sandbox_123\/refunds$/);
+  assert.equal(h.stripePosts[0].values.amount, "54");
+  assert.equal(h.stripePosts[0].connectedAccountId, undefined,
+    "application-fee refunds must be made on the platform account, not with Stripe-Account");
+  const snapshot = h.events.find(row => row.event_type === "sandbox.fee_snapshot");
+  assert.equal(snapshot.payload.balanceTransactionTotalFeeMinor, 208,
+    "BalanceTransaction.fee includes the application fee as well as the Stripe fee");
+  assert.equal(snapshot.payload.actualProcessingFeePence, 54);
+  assert.equal(snapshot.payload.expectedTesterNetRewardPence, 1000);
+  assert.equal(snapshot.payload.connectedTesterNetAfterReconciliationSettlementMinor, 1000);
+}
+
+// An unused 4p allowance is returned to the developer as a charge refund,
+// while the tester reimbursement remains large enough to restore £10 net.
+{
+  const h = createHarness({ actualFee: 50, allowance: 54, platformFee: 100, cardCountry: "FR" });
+  const response = await deliver(h);
+  assert.equal(response.status, 200);
+  assert.equal(h.ledger.stripe_card_country, "FR");
+  assert.equal(h.ledger.actual_processing_fee_pence, 50);
+  assert.equal(h.ledger.actual_fx_fee_pence, 0);
+  assert.equal(h.ledger.platform_fee_retained_pence, 100);
+  assert.equal(h.ledger.application_fee_refund_pence, 54);
+  assert.equal(h.ledger.developer_allowance_refund_pence, 4);
+  assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
+  assert.equal(h.stripePosts.length, 2);
+  assert.match(h.stripePosts[1].path, /^charges\/ch_sandbox_123\/refunds$/);
+  assert.equal(h.stripePosts[1].values.amount, "4");
+  assert.equal(h.stripePosts[1].values.refund_application_fee, "false");
+  assert.equal(h.stripePosts[1].connectedAccountId, "acct_sandbox_123");
+  const snapshot = h.events.find(row => row.event_type === "sandbox.fee_snapshot").payload;
+  assert.equal(snapshot.expectedTesterNetRewardPence, 1000);
+  assert.equal(snapshot.connectedTesterNetAfterReconciliationSettlementMinor, 1000);
+}
+
+// With a flat £1 fee there is no automatic overrun buffer. Any overrun is held for manual review.
+{
+  const h = createHarness({ actualFee: 60, allowance: 54, platformFee: 100 });
+  const response = await deliver(h);
+  assert.equal(response.status, 200);
+  assert.equal(h.ledger.application_fee_refund_pence, 0);
+  assert.equal(h.ledger.developer_allowance_refund_pence, 0);
+  assert.equal(h.ledger.processing_shortfall_pence, 6);
+  assert.equal(h.ledger.platform_fee_absorbed_pence, 0);
+  assert.equal(h.ledger.platform_fee_retained_pence, 100);
+  assert.equal(h.ledger.processing_reconciliation_status, "manual_review");
+}
+
+// The £1 retained-profit floor is a hard stop: no platform-fee absorption is allowed.
+{
+  const h = createHarness({ actualFee: 125, allowance: 70, platformFee: 100 });
+  const response = await deliver(h);
+  assert.equal(response.status, 200);
+  assert.equal(h.ledger.processing_reconciliation_status, "manual_review");
+  assert.equal(h.ledger.tester_reimbursement_status, "manual_review");
+  assert.equal(h.ledger.application_fee_refund_pence, 0);
+  assert.equal(h.ledger.developer_allowance_refund_status, "manual_review");
+  assert.equal(h.ledger.platform_fee_absorbed_pence, 0);
+  assert.equal(h.ledger.platform_fee_retained_pence, 100);
+  assert.equal(h.stripePosts.length, 0);
+}
+
+// Cross-currency fee details are recorded in settlement currency and converted
+// to GBP pence for audit, but automatic refunds remain held for review.
+{
+  const h = createHarness({ actualFee: 73, allowance: 78, platformFee: 100, fx: true, settlementCurrency: "usd", exchangeRate: 1.28508 });
+  const response = await deliver(h);
+  assert.equal(response.status, 200);
+  assert.equal(h.ledger.processing_reconciliation_status, "manual_review");
+  assert.equal(h.ledger.tester_reimbursement_status, "manual_review");
+  assert.equal(h.ledger.application_fee_refund_pence, 0);
+  assert.equal(h.stripePosts.length, 0);
+}
+
+// Replaying an event from before reconciliation was deployed must refresh
+// its existing fee snapshot, not leave the old incomplete payload in place.
+{
+  const h = createHarness({ actualFee: 56, allowance: 70, platformFee: 100, cardCountry: "US" });
+  h.seedExistingSnapshot();
+  const response = await deliver(h);
+  assert.equal(response.status, 200);
+  const snapshots = h.events.filter(row => row.event_type === "sandbox.fee_snapshot");
+  assert.equal(snapshots.length, 1, "a replay must update the existing snapshot rather than duplicate it");
+  assert.equal(snapshots[0].payload.actualCardCountry, "US");
+  assert.equal(snapshots[0].payload.actualProcessingFeePence, 56);
+  assert.equal(snapshots[0].payload.expectedTesterNetRewardPence, 1000);
+  assert.equal(snapshots[0].payload.connectedTesterNetAfterReconciliationSettlementMinor, 1000);
+  assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
+}
+
+// An event retry must not create a second application-fee refund.
+{
+  const h = createHarness({ actualFee: 54, allowance: 54, platformFee: 100 });
+  assert.equal((await deliver(h)).status, 200);
+  assert.equal((await deliver(h)).status, 200);
+  assert.equal(h.stripePosts.length, 1);
+  assert.equal(h.ledger.stripe_application_fee_refund_id, "fr_application_123");
+  assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
+}
+
+console.log("PASS sandbox webhook reconciliation: full tester net reward, unused-allowance return, profit-floor manual review, FX hold, and duplicate-event idempotency.");

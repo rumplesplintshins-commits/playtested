@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = path => readFile(new URL(path, import.meta.url), "utf8");
+const [checkout, connect, sandboxClient, webhook, usefulness, payoutUi, multiCountryMigration, perCountryLedgerMigration, feeReconciliationMigration, processingHelper, processingFeeHelper] = await Promise.all([
+  read("../app/api/tester-tips/sandbox/checkout/route.ts"),
+  read("../app/api/tester-tips/sandbox/connect/route.ts"),
+  read("../lib/tester-tips/sandbox.ts"),
+  read("../app/api/stripe/sandbox-webhook/route.ts"),
+  read("../app/components/FeedbackUsefulness.tsx"),
+  read("../app/components/TesterPayoutSetup.tsx"),
+  read("../supabase/migrations/20261214120000_tester_tip_sandbox_multi_country_accounts.sql"),
+  read("../supabase/migrations/20261214130000_tester_tip_sandbox_per_country_ledger.sql"),
+  read("../supabase/migrations/20261214150000_tester_tip_sandbox_fee_reconciliation.sql"),
+  read("../lib/tester-tips/sandbox-processing-reconciliation.ts"),
+  read("../lib/tester-tips/processing-fee.ts"),
+]);
+
+const uiCountries = [...payoutUi.match(/const payoutCountries = \[([\s\S]*?)\n  \];/)[1].matchAll(/\["([A-Z]{2})","[^"]+"\]/g)].map(match => match[1]).sort();
+const apiCountriesMatch = connect.match(/const allowed = new Set\(\[([^\]]+)\]\)/);
+const apiCountries = [...apiCountriesMatch[1].matchAll(/"([A-Z]{2})"/g)].map(match => match[1]).sort();
+assert.deepEqual(uiCountries, apiCountries,
+  "the sandbox country selector and server allowlist must be identical");
+const payoutSelect = usefulness.split('id={"sandbox-payout-country-"')[1]?.split("</select>")[0] ?? "";
+const payoutSelectCountries = [...payoutSelect.matchAll(/<option value="([A-Z]{2})">/g)]
+  .map(match => match[1]).sort();
+assert.deepEqual(payoutSelectCountries, apiCountries,
+  "the developer test payout-country selector and server allowlist must be identical");
+assert.match(payoutUi, /id="sandbox-payout-country"/,
+  "sandbox country selection must be independent of the production payout-country selector");
+assert.match(payoutUi, /setSandboxPayoutCountry\(event\.target\.value\)/,
+  "sandbox country changes must update only the test account country");
+assert.ok(["GB","US","CA","AT","BE","FR","DE","IE","IT","NL","ES","SE"].every(code => apiCountries.includes(code)),
+  "UK, USA, Canada and core EEA countries must be available in sandbox onboarding");
+assert.match(connect, /\.eq\("tester_id", TESTER_ID\)\.eq\("payout_country", country\)/,
+  "sandbox onboarding must create or resume a separate account for each country");
+assert.match(connect, /playtested-tip-sandbox-account-" \+ TESTER_ID \+ "-" \+ country/,
+  "Stripe account idempotency must be country-scoped so different country accounts are not collapsed into one");
+assert.match(checkout, /SANDBOX_PAYOUT_COUNTRIES\.has\(payoutCountry\)/,
+  "sandbox checkout must require an explicit supported tester payout country");
+assert.match(checkout, /\.eq\("tester_id", TESTER_ID\)\.eq\("payout_country", payoutCountry\)\.maybeSingle\(\)/,
+  "sandbox checkout must retrieve only the exact tester payout-country account, never the most recently refreshed account");
+assert.doesNotMatch(checkout, /\.order\("updated_at", \{ ascending: false \}\)\.limit\(1\)/,
+  "sandbox checkout must not infer payout country from update timestamps");
+assert.match(usefulness, /sandboxPayoutCountry.*useState\("US"\)/,
+  "the private test defaults to the intended US tester account");
+assert.match(usefulness, /sandbox-payout-country-/,
+  "the developer can explicitly select the tester's payout account country");
+assert.match(usefulness, /payoutCountry: sandboxPayoutCountry, cardCountry: sandboxCardCountry/,
+  "both quote and checkout requests carry payout and card countries separately");
+assert.match(multiCountryMigration, /PRIMARY KEY \(tester_id, payout_country\)/,
+  "sandbox schema must permit one account per tester and country");
+assert.match(checkout, /\.eq\("feedback_id", FEEDBACK_ID\)[\s\S]*?\.eq\("stripe_account_id", account\.stripe_account_id\)[\s\S]*?\.order\("created_at", \{ ascending: false \}\)/,
+  "sandbox attempts must be scoped to the selected feedback/account and inspect the latest attempt");
+assert.match(perCountryLedgerMigration, /feedback_id, stripe_account_id/,
+  "the first sandbox ledger version scoped duplicate prevention to each feedback/account pair");
+assert.match(checkout, /feeDiscoveryMode = !hasSandboxAllowance/,
+  "a missing verified rule must enter the explicit private sandbox discovery path");
+assert.match(checkout, /previousPaidAttemptIsUnreconciled/,
+  "a paid, refunded, partially refunded or disputed sandbox attempt must be checked before another checkout can start");
+assert.match(checkout, /processing_reconciliation_status !== "reconciled"/,
+  "a paid, refunded, partially refunded or disputed sandbox attempt must be reconciled before another checkout can start");
+assert.match(checkout, /const allowance = feeDiscoveryMode\s*\?\s*0/,
+  "discovery mode must never invent or add a processing allowance");
+assert.match(payoutUi, /body: JSON\.stringify\(\{ country: sandboxPayoutCountry \}\)/,
+  "sandbox status must check the country currently selected in the UI");
+assert.match(payoutUi, /sandboxStatus === "not_connected"/,
+  "a country with no sandbox account must be distinguished from incomplete Stripe onboarding");
+assert.match(payoutUi, /\}, \[sandboxPayoutCountry\]\);/,
+  "changing the sandbox country must refresh the matching account status");
+assert.match(await read("../app/api/tester-tips/sandbox/status/route.ts"), /\.eq\("payout_country", country\)/,
+  "sandbox status must look up the selected country rather than always checking the UK account");
+assert.match(connect, /fees_collector:\s*"stripe"/,
+  "the sandbox Merchant account must use Stripe-collected processing fees");
+assert.match(sandboxClient, /STRIPE_SANDBOX_SECRET_KEY/,
+  "sandbox operations must use a dedicated test-mode secret");
+assert.match(checkout, /feesCollector !== "stripe"/,
+  "sandbox checkout must block accounts that are not configured for Stripe-collected processing fees");
+assert.match(checkout, /lossesCollector !== "stripe"/,
+  "sandbox checkout must block accounts without Stripe negative-balance liability");
+assert.match(checkout, /dashboard !== "full"/,
+  "sandbox checkout must require the full Stripe dashboard configuration");
+assert.match(await read("../app/api/tester-tips/sandbox/status/route.ts"), /stripePricingModelReady/,
+  "sandbox status must verify the Stripe-managed pricing configuration directly");
+assert.match(await read("../app/api/tester-tips/sandbox/status/route.ts"), /payoutsEnabled/,
+  "sandbox status must confirm payout activation in addition to card capability");
+assert.match(checkout, /metadata\[fee_discovery_mode\]/,
+  "the discovery mode must be auditable in Stripe metadata");
+assert.match(sandboxClient, /startsWith\("sk_test_"\)/,
+  "sandbox calls must reject live-mode keys");
+assert.match(sandboxClient, /stripeSandboxV1Get/,
+  "fee evidence must be retrieved through a sandbox-only API helper");
+assert.ok(webhook.includes('`balance_transactions/${encodeURIComponent(balanceTransactionId)}`'),
+  "the webhook must retrieve the actual connected-account BalanceTransaction");
+assert.match(webhook, /sandbox\.fee_snapshot/,
+  "the actual test-mode fee snapshot must be stored in the isolated sandbox events table");
+assert.match(webhook, /requiresManualFxReview/,
+  "cross-currency or possible FX fees must be flagged rather than guessed");
+assert.match(processingFeeHelper, /stripe_fx_fee/,
+  "structured Stripe FX fee entries must be identified in the shared fee classifier");
+assert.match(processingHelper, /extractStripeFeeComponents/,
+  "sandbox reconciliation must use the shared itemized-fee classifier");
+assert.match(webhook, /extractSandboxStripeFeeBreakdown/,
+  "only the Stripe processing-fee component, not the application fee, must be reimbursed");
+assert.match(webhook, /application_fees\//,
+  "the sandbox must refund the application fee to restore the tester net reward");
+assert.match(webhook, /sandbox_unused_allowance_return/,
+  "any unused allowance must be returned to the developer");
+assert.match(feeReconciliationMigration, /WHERE status IN/,
+  "the sandbox may keep only one active attempt while retaining completed payment history");
+assert.match(feeReconciliationMigration, /DROP INDEX IF EXISTS playtested_studios\.tester_tip_sandbox_ledger_feedback_account_uidx/,
+  "completed sandbox payment history must be retained while sequential attempts are enabled");
+assert.match(usefulness, /Run private sandbox checkout/,
+  "the private sandbox UI must clearly label the action as a test-mode checkout");
+assert.match(usefulness, /No live money moves/,
+  "the UI must state that sandbox transactions do not move live money");
+assert.match(usefulness, /held for manual review rather than guessed/,
+  "the discovery test must disclose that cross-currency reimbursement is held safely for review");
+assert.match(usefulness, /reimburses the connected tester from the application fee/,
+  "the UI must disclose the test-mode reimbursement being verified");
+assert.match(usefulness, /Target tester tip/,
+  "the inspection quote must distinguish the target tip from a reimbursed amount");
+assert.match(usefulness, /feeDiscoveryMode !== true/,
+  "a missing pricing rule may only bypass the disabled quote gate in explicit sandbox discovery mode");
+
+console.log("PASS private sandbox fee inspection: test-key boundary, no invented allowance, connected-account BalanceTransaction snapshot, FX review, and no-live-pricing disclosure.");

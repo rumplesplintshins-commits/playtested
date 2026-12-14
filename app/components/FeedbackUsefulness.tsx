@@ -51,12 +51,13 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [notice, setNotice] = useState("");
   const [tipOpen, setTipOpen] = useState(false);
   const [tipAmount, setTipAmount] = useState("10.00");
-  const [cardCountryEstimate, setCardCountryEstimate] = useState("GB");
   const [customTipSelected, setCustomTipSelected] = useState(false);
-  const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;processingFeePolicy?:string;feeVerificationPending?:boolean}|null>(null);
+  const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;processingFeePolicy?:string;feeVerificationPending?:boolean;feeDiscoveryMode?:boolean}|null>(null);
   const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
-  const privateSandboxAllowed = testId === "c34faacc-5877-4ec6-93b4-b0ff67b62e80" && authenticatedUserId === "1281af8d-0681-4f06-8cfa-9b045b39e883";
+  const privateSandboxAllowed = testId === "899de923-42bf-4388-89bd-62d85afbed2f" && authenticatedUserId === "64acc8c1-c78d-47b8-b1d7-4fd9ac6e89d9";
   const [privateSandboxMode, setPrivateSandboxMode] = useState(false);
+  const [sandboxPayoutCountry, setSandboxPayoutCountry] = useState("US");
+  const [sandboxCardCountry, setSandboxCardCountry] = useState<"GB" | "US" | "CA" | "FR" | "OTHER">("US");
   const [tipQuoteBusy, setTipQuoteBusy] = useState(false);
   const [tipCheckoutBusy, setTipCheckoutBusy] = useState(false);
   const [tipError, setTipError] = useState("");
@@ -66,7 +67,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
 
   useEffect(() => {
     let active = true;
-    if (testId === "c34faacc-5877-4ec6-93b4-b0ff67b62e80") {
+    if (testId === "899de923-42bf-4388-89bd-62d85afbed2f") {
       void createClient().auth.getUser().then(({ data }) => {
         if (active) setAuthenticatedUserId(data.user?.id ?? null);
       }).catch(() => { if (active) setAuthenticatedUserId(null); });
@@ -116,7 +117,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         const response = await fetch("https://playtested-preview.onrender.com/api/tester-tips/sandbox/checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-          body: JSON.stringify({ tipAmountPence: pence, quoteOnly: true }),
+          body: JSON.stringify({ tipAmountPence: pence, quoteOnly: true, payoutCountry: sandboxPayoutCountry, cardCountry: sandboxCardCountry }),
         });
         const data = await response.json().catch(() => ({}));
         const breakdown = data?.breakdown;
@@ -133,9 +134,10 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
           processingFeeAllowancePence: breakdown.processingFeeAllowancePence,
           totalAmountPence: breakdown.totalAmountPence,
           feeVerificationPending: data.feeVerificationPending === true,
+          feeDiscoveryMode: data.feeDiscoveryMode === true,
         });
       } else {
-        const response = await fetch("/api/tester-tips/quote?tipAmountPence=" + pence + "&testId=" + encodeURIComponent(testId) + "&cardCountry=" + encodeURIComponent(cardCountryEstimate), { cache: "no-store" });
+        const response = await fetch("/api/tester-tips/quote?tipAmountPence=" + pence + "&testId=" + encodeURIComponent(testId), { cache: "no-store" });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "Unable to calculate the fee.");
         setTipQuote(data);
@@ -158,12 +160,12 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         if (authError || !token) throw new Error("Your live Playtested session could not be verified. Please sign in again.");
         response = await fetch("https://playtested-preview.onrender.com/api/tester-tips/sandbox/checkout", {
           method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-          body: JSON.stringify({ tipAmountPence: amountPence }),
+          body: JSON.stringify({ tipAmountPence: amountPence, payoutCountry: sandboxPayoutCountry, cardCountry: sandboxCardCountry }),
         });
       } else {
         response = await fetch("/api/tester-tips/checkout", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ testId, tipAmountPence: amountPence, cardCountryEstimate, returnUrl: window.location.pathname + window.location.search + window.location.hash }),
+          body: JSON.stringify({ testId, tipAmountPence: amountPence, returnUrl: window.location.pathname + window.location.search + window.location.hash }),
         });
       }
       const data = await response.json().catch(() => ({}));
@@ -366,11 +368,13 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
               <div>
                 <h3 id={"tip-dialog-title-" + testId} className="text-lg font-bold text-white">{privateSandboxMode ? "Private sandbox checkout" : "Recognise great feedback"}</h3>
                 <p className="mt-1 text-sm leading-5 text-zinc-300">Good testers put time and effort into helping you improve your game. A tip is a simple way to thank them and encourage great testers to keep supporting indie developers on Playtested.</p>
-                <p className="mt-1 text-xs leading-5 text-zinc-500">Tipping is optional. Your tester stays anonymous and receives the full tip.</p>
+                {privateSandboxMode
+                  ? <p className="mt-1 text-xs leading-5 text-amber-200">Private Stripe test mode only. No real money moves. The sandbox records the actual card country, settlement currency, processing fee and FX details. If currencies differ or FX charges need verification, automatic reimbursement is held for manual review rather than guessed. This does not establish live processing pricing.</p>
+                  : <p className="mt-1 text-xs leading-5 text-zinc-500">Tipping is optional. Your tester stays anonymous and receives the full tip.</p>}
                 {privateSandboxMode ? (
-                  <p className="mt-2 text-xs leading-5 text-zinc-400">Private Stripe test-mode checkout. The processing amount is an estimate only. No live payment will be taken.</p>
+                  <p className="mt-2 text-xs leading-5 text-zinc-400">Private Stripe test-mode checkout. The processing and currency-conversion amounts are estimates only. No live payment will be taken.</p>
                 ) : (
-                  <p className="mt-2 text-xs leading-5 text-zinc-400">Playtested retains a flat £1.00 fee per successful tip, plus a small EEA adjustment where needed. Your checkout also includes estimated Stripe processing and currency-conversion costs. The tester receives the full tip; any unused allowance is returned to you.</p>
+                  <p className="mt-2 text-xs leading-5 text-zinc-400">Your checkout total includes the tester tip, Playtested fee and estimated Stripe processing and currency-conversion costs. The tester receives the full tip; any unused allowance is returned to you.</p>
                 )}
               </div>
               <button type="button" onClick={() => setTipOpen(false)} disabled={tipCheckoutBusy} aria-label="Close tip dialog" title="Close" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 transition hover:border-white/20 hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-50">
@@ -379,25 +383,94 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 </svg>
               </button>
             </div>
-            {!privateSandboxMode && (
-              <div className="mt-4">
-                <label htmlFor={"tip-card-country-" + testId} className="block text-xs font-semibold text-zinc-300">
+            {privateSandboxMode && (
+              <div className="mt-5">
+                <label htmlFor={"sandbox-payout-country-" + testId} className="block text-xs font-semibold text-zinc-300">
+                  Tester&apos;s Stripe payout account country
+                </label>
+                <select
+                  id={"sandbox-payout-country-" + testId}
+                  value={sandboxPayoutCountry}
+                  onChange={(event) => {
+                    setSandboxPayoutCountry(event.target.value);
+                    setTipQuote(null);
+                    setTipError("");
+                  }}
+                  disabled={tipQuoteBusy || tipCheckoutBusy}
+                  className="mt-2 w-full rounded-lg border border-white/15 bg-[#090b0a] px-3 py-3 text-sm text-white"
+                >
+                  <option value="GB">United Kingdom</option>
+                  <option value="US">United States</option>
+                  <option value="CA">Canada</option>
+                  <option value="AT">Austria</option>
+                  <option value="BE">Belgium</option>
+                  <option value="BG">Bulgaria</option>
+                  <option value="HR">Croatia</option>
+                  <option value="CY">Cyprus</option>
+                  <option value="CZ">Czechia</option>
+                  <option value="DK">Denmark</option>
+                  <option value="EE">Estonia</option>
+                  <option value="FI">Finland</option>
+                  <option value="FR">France</option>
+                  <option value="DE">Germany</option>
+                  <option value="GI">Gibraltar</option>
+                  <option value="GR">Greece</option>
+                  <option value="HU">Hungary</option>
+                  <option value="IE">Ireland</option>
+                  <option value="IT">Italy</option>
+                  <option value="LV">Latvia</option>
+                  <option value="LI">Liechtenstein</option>
+                  <option value="LT">Lithuania</option>
+                  <option value="LU">Luxembourg</option>
+                  <option value="MT">Malta</option>
+                  <option value="NL">Netherlands</option>
+                  <option value="NO">Norway</option>
+                  <option value="PL">Poland</option>
+                  <option value="PT">Portugal</option>
+                  <option value="RO">Romania</option>
+                  <option value="SK">Slovakia</option>
+                  <option value="SI">Slovenia</option>
+                  <option value="ES">Spain</option>
+                  <option value="SE">Sweden</option>
+                  <option value="CH">Switzerland</option>
+                </select>
+                <p className="mt-1 text-xs leading-5 text-zinc-500">
+                  Selects the tester&apos;s connected Stripe test account. This is separate from the issuing country of your payment card.
+                </p>
+                <div className="mt-4">
+                <label htmlFor={"sandbox-card-country-" + testId} className="block text-xs font-semibold text-zinc-300">
                   Country where your payment card was issued
                 </label>
                 <select
-                  id={"tip-card-country-" + testId}
-                  value={cardCountryEstimate}
-                  onChange={(event) => { setCardCountryEstimate(event.target.value); setTipQuote(null); setTipError(""); }}
-                  disabled={tipCheckoutBusy}
-                  className="mt-2 h-11 w-full rounded-lg border border-white/15 bg-[#090b0a] px-3 text-sm text-white outline-none focus:border-[#77f29b] disabled:opacity-50"
+                  id={"sandbox-card-country-" + testId}
+                  value={sandboxCardCountry}
+                  onChange={(event) => {
+                    setSandboxCardCountry(event.target.value as "GB" | "US" | "CA" | "FR" | "OTHER");
+                    setTipQuote(null);
+                    setTipError("");
+                  }}
+                  disabled={tipQuoteBusy || tipCheckoutBusy}
+                  className="mt-2 w-full rounded-lg border border-white/15 bg-[#090b0a] px-3 py-3 text-sm text-white"
                 >
-                  <option value="GB">United Kingdom</option>
-                  <option value="FR">European Economic Area</option>
-                  <option value="US">United States</option>
-                  <option value="CA">Canada</option>
-                  <option value="OTHER">Other country</option>
+                  <option value="GB">United Kingdom (UK card)</option>
+                  <option value="FR">France (EEA card example)</option>
+                  <option value="US">United States (US card)</option>
+                  <option value="CA">Canada (Canadian card)</option>
+                  <option value="OTHER">Other international card</option>
                 </select>
-                <p className="mt-1 text-xs leading-5 text-zinc-500">This estimates the card fee only. Stripe confirms the actual card country after payment.</p>
+                <p className="mt-1 text-xs leading-5 text-zinc-500">
+                  Used to estimate the fee before payment. Stripe confirms the actual card country from the completed transaction.
+                </p>
+                <p className="mt-1 text-xs leading-5 text-amber-100">
+                  Matching Stripe test card: <span className="font-mono font-semibold">
+                    {sandboxCardCountry === "GB" ? "4000 0082 6000 0000" :
+                     sandboxCardCountry === "US" ? "4242 4242 4242 4242" :
+                     sandboxCardCountry === "CA" ? "4000 0012 4000 0000" :
+                     sandboxCardCountry === "FR" ? "4000 0025 0000 0003" :
+                     "Use a Stripe test card for the issuing country"}
+                  </span>
+                </p>
+                </div>
               </div>
             )}
             <p className="mt-5 text-xs font-semibold text-zinc-300">Choose a tip amount</p>
@@ -432,19 +505,19 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             </button>
             {tipQuote && (
               <div className="mt-4 space-y-2 rounded-lg border border-white/10 bg-[#090b0a] p-4 text-sm">
-                <div className="flex justify-between gap-3 text-zinc-300"><span>Tester receives</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.tipAmountPence)}</span></div>
+                <div className="flex justify-between gap-3 text-zinc-300"><span>{privateSandboxMode && tipQuote.feeDiscoveryMode ? "Target tester tip" : "Tester receives"}</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.tipAmountPence)}</span></div>
                 <div className="flex justify-between gap-3 text-zinc-400"><span>Playtested fee</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.platformFeePence)}</span></div>
-                <div className="flex justify-between gap-3 text-zinc-400"><span>Estimated Stripe processing and FX</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
+                <div className="flex justify-between gap-3 text-zinc-400"><span>Estimated Stripe processing and FX</span><span className="shrink-0 tabular-nums">{privateSandboxMode && tipQuote.feeDiscoveryMode ? "Not charged in test mode" : tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
                 <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatGbp(tipQuote.totalAmountPence)}</span></div>
-                {privateSandboxMode ? <p className="border-t border-white/10 pt-2 text-xs leading-5 text-amber-200">{tipQuote.feeVerificationPending ? "Stripe processing rates are still awaiting verification. This is a quote preview only. Payment is disabled until the fee allowance is confirmed." : "Sandbox estimate only. Stripe's final processing charge may differ."}</p> : <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">This estimate uses the payout country and the card country selected above. Stripe confirms the actual processing and conversion charges after payment. The tester receives the full tip, unused allowance is returned to you, and Playtested targets around £1 retained per successful tip.</p>}
+                {privateSandboxMode ? <p className="border-t border-white/10 pt-2 text-xs leading-5 text-amber-200">{tipQuote.feeDiscoveryMode ? "No processing allowance is added in this discovery quote. The sandbox records the actual Stripe fee and settlement/FX details. If the charge and settlement currencies differ, reimbursement is held for manual review rather than guessed. No live money moves, and this does not establish live processing or FX pricing." : "Sandbox estimate only. Stripe's final processing charge may differ. After payment, the sandbox records the actual Stripe fee, reimburses the connected tester from the application fee, and returns any unused allowance to the developer."}</p> : <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">This is an estimate based on the verified pricing rule for this tester&apos;s payout route, not the final Stripe fee. The actual processing cost is reimbursed to the tester. Any unused allowance is returned to you. The tester receives the full tip.</p>}
               </div>
             )}
             {tipError && <p role="alert" className="mt-3 text-xs text-red-300">{tipError}</p>}
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button type="button" onClick={() => setTipOpen(false)} disabled={tipCheckoutBusy} className="rounded-lg border border-white/15 px-4 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-white/5 disabled:opacity-50">Cancel</button>
-              <button type="button" onClick={() => void startTipCheckout()} disabled={!tipQuote || (privateSandboxMode && Boolean(tipQuote.feeVerificationPending)) || tipCheckoutBusy}
+              <button type="button" onClick={() => void startTipCheckout()} disabled={!tipQuote || (privateSandboxMode && Boolean(tipQuote.feeVerificationPending) && tipQuote.feeDiscoveryMode !== true) || tipCheckoutBusy}
                 className="rounded-lg bg-[#77f29b] px-4 py-2.5 text-sm font-bold text-[#071009] hover:bg-[#8af6a8] disabled:cursor-not-allowed disabled:opacity-40">
-                {tipCheckoutBusy ? "Opening checkout..." : "Continue to secure checkout"}
+                {tipCheckoutBusy ? "Opening checkout..." : privateSandboxMode ? "Run private sandbox checkout" : "Continue to secure checkout"}
               </button>
             </div>
           </section>
