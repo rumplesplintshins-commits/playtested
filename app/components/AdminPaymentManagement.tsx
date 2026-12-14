@@ -11,6 +11,8 @@ type Summary = {
   platformFeesPence: number;
   processingContributionsPence: number;
   actualProcessingFeesPence: number;
+  actualFxFeesPence: number;
+  actualTotalStripeFeesPence: number;
   testerReimbursementsPence: number;
   processingShortfallsPence: number;
   unreconciledTips: number;
@@ -30,6 +32,8 @@ type RecentTip = {
   platformFeePence: number;
   processingContributionPence: number;
   actualProcessingFeePence: number | null;
+  actualFxFeePence: number | null;
+  actualTotalStripeFeePence: number | null;
   testerReimbursementPence: number;
   shortfallPence: number;
   reconciliationStatus: string;
@@ -94,7 +98,9 @@ function Results() {
         <Metric label="Tester rewards" value={money(data.summary.tipRewardsPence)}/>
         <Metric label="Playtested fees" value={money(data.summary.platformFeesPence)}/>
         <Metric label="Processing contributions" value={money(data.summary.processingContributionsPence)}/>
-        <Metric label="Actual Stripe fees recorded" value={money(data.summary.actualProcessingFeesPence)} detail={data.summary.feeDataComplete ? "Fee data recorded for all settled tips" : "Some settled tips are awaiting fee data"}/>
+        <Metric label="Actual processing fees" value={money(data.summary.actualProcessingFeesPence)} detail={data.summary.feeDataComplete ? "Processing fee data recorded for all settled tips" : "Some settled tips are awaiting fee data"}/>
+        <Metric label="Actual FX fees" value={money(data.summary.actualFxFeesPence)} detail="Separately recorded currency-conversion costs"/>
+        <Metric label="Total Stripe fees recorded" value={money(data.summary.actualTotalStripeFeesPence)}/>
         <Metric label="Tester reimbursements" value={money(data.summary.testerReimbursementsPence)}/>
         <Metric label="Processing shortfalls" value={money(data.summary.processingShortfallsPence)}/>
         <Metric label="Awaiting reconciliation" value={data.summary.unreconciledTips.toLocaleString("en-GB")}/>
@@ -125,7 +131,7 @@ function Results() {
         {!data.recent.length ? <p className="text-sm text-zinc-400">No tip records yet.</p> :
           <div className="overflow-x-auto rounded-lg border border-white/10">
             <table className="w-full min-w-[850px] text-left text-sm">
-              <thead className="bg-white/5 text-xs text-zinc-400"><tr>{["Date","Status","Tester reward","Platform fee","Contribution","Actual Stripe fee","Reimbursed","Shortfall","Reconciliation"].map(label=><th key={label} className="p-3">{label}</th>)}</tr></thead>
+              <thead className="bg-white/5 text-xs text-zinc-400"><tr>{["Date","Status","Tester reward","Platform fee","Contribution","Processing fee","FX fee","Total Stripe fee","Reimbursed","Shortfall","Reconciliation"].map(label=><th key={label} className="p-3">{label}</th>)}</tr></thead>
               <tbody>{data.recent.map(tip=><tr key={tip.id} className="border-t border-white/10">
                 <td className="p-3 whitespace-nowrap">{new Date(tip.createdAt).toLocaleString("en-GB")}</td>
                 <td className="p-3 capitalize">{tip.status.replaceAll("_"," ")}</td>
@@ -133,6 +139,8 @@ function Results() {
                 <td className="p-3">{money(tip.platformFeePence)}</td>
                 <td className="p-3">{money(tip.processingContributionPence)}</td>
                 <td className="p-3">{money(tip.actualProcessingFeePence)}</td>
+                <td className="p-3">{money(tip.actualFxFeePence)}</td>
+                <td className="p-3">{money(tip.actualTotalStripeFeePence)}</td>
                 <td className="p-3">{money(tip.testerReimbursementPence)}</td>
                 <td className="p-3">{money(tip.shortfallPence)}</td>
                 <td className="p-3 capitalize">{tip.reconciliationStatus.replaceAll("_"," ")}</td>
