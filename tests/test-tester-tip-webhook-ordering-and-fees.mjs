@@ -698,6 +698,8 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   await h.init();
   const tipId = "00000000-0000-4000-8000-000000000091";
   await addTip(h, tipId);
+  const tipId = "00000000-0000-4000-8000-000000000090";
+  await addTip(h, tipId);
   const f = feeFixture({ settlementCurrency: "eur", fee: 87, exchangeRate: 1.15 });
   h.setFxFeeTransactions([{
     id: "txn_fx_fee_1", type: "stripe_fx_fee", amount: 12, currency: "eur",
@@ -730,7 +732,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
     })),
     { id: "txn_fx_fee_late", type: "stripe_fx_fee", amount: 12, currency: "eur", source: "ch_fee_test" },
   ]);
-  assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000090")).status, 200);
+  assert.equal((await runFeeEvent(h, f, tipId)).status, 200);
   const fxRequests = h.stripeGetRequests.filter(row => row.path.startsWith("balance_transactions?"));
   assert.equal(fxRequests.length, 2, "FX fee results are paginated until has_more is false");
   assert.ok(fxRequests[1].path.includes("starting_after=txn_fx_unrelated_99"));
@@ -745,6 +747,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   const h = createHarness();
   await h.init();
   const f = feeFixture({ settlementCurrency: "gbp", fee: 87, exchangeRate: null, amountRefunded: 20 });
+  await addTip(h, "00000000-0000-4000-8000-000000000099");
   assert.equal((await runFeeEvent(h, f)).status, 200);
   assert.equal((await runFeeEvent(h, f)).status, 200);
   assert.equal(h.stripeRequests.length, 3);
@@ -798,7 +801,9 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   const h = createHarness();
   await h.init();
   const f = feeFixture({ settlementCurrency: "usd", fee: 131, exchangeRate: 1.3, amountRefunded: 80 });
-  assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000098")).status, 200);
+  const tipId = "00000000-0000-4000-8000-000000000098";
+  await addTip(h, tipId);
+  assert.equal((await runFeeEvent(h, f, tipId)).status, 200);
   assert.equal(h.stripeRequests.length, 0, "cross-currency settlement is held without automatic refunds");
   assert.deepEqual(h.feeRecords.map(row => [row.p_leg, row.p_status]), [
     ["tester", "manual_review"],
@@ -814,6 +819,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   const h = createHarness();
   await h.init();
   const f = feeFixture({ settlementCurrency: "gbp", fee: 100, exchangeRate: null });
+  await addTip(h, "00000000-0000-4000-8000-000000000095");
   f.balance.fee_details.push({
     type: "stripe_fee", amount: 13, currency: "gbp", description: "Currency conversion fee",
   });
@@ -833,6 +839,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   const h = createHarness();
   await h.init();
   const f = feeFixture({ settlementCurrency: "gbp", fee: 87, exchangeRate: null });
+  await addTip(h, "00000000-0000-4000-8000-000000000092");
   f.charge.amount_refunded = 1100;
   h.setCharge(f.charge);
   h.setChargeRefunds([{
@@ -927,6 +934,7 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   const h = createHarness();
   await h.init();
   const f = feeFixture({ settlementCurrency: "usd", fee: 131, exchangeRate: null });
+  await addTip(h, "00000000-0000-4000-8000-000000000097");
   assert.equal((await runFeeEvent(h, f, "00000000-0000-4000-8000-000000000097")).status, 500);
   assert.equal(h.stripeRequests.length, 0);
   assert.equal(h.feeRecords.length, 0);
