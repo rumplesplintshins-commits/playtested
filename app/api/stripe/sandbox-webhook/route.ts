@@ -142,7 +142,8 @@ export async function POST(request: Request) {
       const applicationFeeId = asStripeId(charge.application_fee) ?? asString(ledger.stripe_application_fee_id);
       const actualProcessingFeePence = feeBreakdown.actualProcessingFeePence;
       const actualFxFeePence = feeBreakdown.actualFxFeePence;
-      const actualTotalCostPence = actualProcessingFeePence + actualFxFeePence;
+      const actualUnclassifiedFeePence = feeBreakdown.actualUnclassifiedFeePence;
+      const actualTotalCostPence = actualProcessingFeePence + actualFxFeePence + actualUnclassifiedFeePence;
       const allowancePence = asInteger(ledger.processing_fee_allowance_pence) ?? 0;
       const platformFeePence = asInteger(ledger.platform_fee_pence) ?? 0;
       const plan = calculateSandboxFeeReconciliation(
@@ -277,6 +278,8 @@ export async function POST(request: Request) {
         platform_fee_retained_pence: plan.platformFeeRetainedPence,
         actual_processing_fee_settlement_minor: feeBreakdown.actualProcessingFeeSettlementMinor,
         actual_fx_fee_settlement_minor: feeBreakdown.actualFxFeeSettlementMinor,
+        actual_unclassified_fee_settlement_minor: feeBreakdown.actualUnclassifiedFeeSettlementMinor,
+        actual_unclassified_fee_pence: actualUnclassifiedFeePence,
         fee_settlement_currency: feeBreakdown.settlementCurrency,
         fee_exchange_rate: exchangeRate,
         tester_reimbursement_status: testerStatus,
@@ -308,9 +311,11 @@ export async function POST(request: Request) {
           : null,
         actualProcessingFeePence,
         actualFxFeePence,
+        actualUnclassifiedFeePence,
         actualTotalCostPence,
         actualProcessingFeeSettlementMinor: feeBreakdown.actualProcessingFeeSettlementMinor,
         actualFxFeeSettlementMinor: feeBreakdown.actualFxFeeSettlementMinor,
+        actualUnclassifiedFeeSettlementMinor: feeBreakdown.actualUnclassifiedFeeSettlementMinor,
         exchangeRate,
         feeDetails,
         requiresManualFxReview: feeBreakdown.requiresManualFxReview,
