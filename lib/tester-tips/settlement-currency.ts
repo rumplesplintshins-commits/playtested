@@ -69,3 +69,28 @@ export function resolveTesterTipSettlementCurrency(input: {
     currencyConversionRequired: chargeCurrency !== defaultCurrency,
   };
 }
+
+/**
+ * Read Stripe's live account default currency and its bank-account currencies
+ * before making a quote. The callback must use the correct live or test-mode
+ * Stripe key for its environment.
+ */
+export async function loadTesterTipSettlementCurrency(
+  accountId: string,
+  getV1: (path: string) => Promise<Record<string, unknown>>,
+  chargeCurrency = "gbp",
+): Promise<TesterTipSettlementCurrency> {
+  if (!/^acct_[A-Za-z0-9]+$/.test(accountId)) {
+    throw new Error("The tester Stripe account could not be verified. No payment has been started.");
+  }
+  const encodedAccountId = encodeURIComponent(accountId);
+  const [account, externalAccounts] = await Promise.all([
+    getV1("accounts/" + encodedAccountId),
+    getV1("accounts/" + encodedAccountId + "/external_accounts?object=bank_account&limit=100"),
+  ]);
+  return resolveTesterTipSettlementCurrency({
+    defaultCurrency: account.default_currency,
+    chargeCurrency,
+    externalAccounts: externalAccounts as StripeExternalAccountsResponse,
+  });
+}
