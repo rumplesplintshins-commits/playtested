@@ -18,6 +18,10 @@ const scaledMarginFee = await readFile(
   new URL("../supabase/migrations/20261215175823_tester_tip_scaled_margin_schedule.sql", import.meta.url),
   "utf8",
 );
+const scaledMarginBasisPointsFix = await readFile(
+  new URL("../supabase/migrations/20261215180203_tester_tip_scaled_margin_basis_points_fix.sql", import.meta.url),
+  "utf8",
+);
 const cases = await readFile(
   new URL("./test-tester-tip-fees.sql", import.meta.url),
   "utf8",
@@ -38,6 +42,7 @@ try {
   await db.exec(progressiveFees);
   await db.exec(flatOnePoundFee);
   await db.exec(scaledMarginFee);
+  await db.exec(scaledMarginBasisPointsFix);
   await db.exec(cases);
 
   const activeRules = await db.query(
