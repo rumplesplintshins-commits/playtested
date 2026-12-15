@@ -16,7 +16,7 @@ These two transactions pre-date the flat £1 platform-fee rollout and were charg
 
 ## UK domestic scaled-margin check
 
-The Playtested service margin scales with the tip amount. Stripe processing and FX estimates are added on top, then shown as one all-in Playtested fee. The UK domestic sandbox allowance uses the conservative 2.8% + 20p premium-card ceiling and is rounded up to the next 10p.
+The Playtested service margin scales with the tip amount. Stripe processing and FX estimates are added on top, then shown as one all-in Playtested fee. The fee table below is the UK-issued, premium-UK-card ceiling (2.8% + 20p), rounded up to the next 10p. Other card regions have separate allowance rules. For example, the £15 UK-payout / US-issued-card quote uses an 80p allowance, making the checkout total £16.85 (£15 tip + £1.05 service fee + 80p estimated Stripe cost).
 
 The card-region selector is limited to four options: UK, EEA / Europe, United States and Canada. The UK estimate deliberately uses the 2.8% + 20p premium-card ceiling because the payer's card type is not known before payment. Standard UK cards are 1.5% + 20p; EEA cards are 2.5% + 20p. This explains why the conservative UK ceiling can be higher than the EEA estimate even though a standard UK card is cheaper. Any unused allowance is returned after Stripe confirms the actual fee.
 
@@ -43,17 +43,18 @@ Public Stripe list prices are sandbox estimates only and remain disabled for liv
 | Connected-account country | Account in Development database | Actual completed charge | Remaining work |
 |---|---|---|---|
 | UK | Active | One UK account / US-issued card charge | Repeat using a UK-issued card and the scaled-margin schedule |
-| EEA | No account recorded. France-only sandbox allowance rows are configured; other EEA payout countries remain unconfigured. | None | Create a France sandbox tester account, complete onboarding and test the EEA payout route. Add country-specific pricing before enabling other EEA payout countries. |
+| EEA | No EEA account recorded yet. Disabled sandbox-only pricing rows now cover 29 supported EEA / Europe payout-account countries, each keyed to its local settlement currency and three separate card-origin bands. | None | Create a France or other EEA sandbox tester account, complete onboarding and test EEA-card, UK-card and US/Canada-card corridors. Add account-specific evidence before enabling any EEA rule for live checkout. |
 | USA | Active | One US account / US-issued card charge. The older £1.50-fee / no-allowance attempt is still held for manual review because charge currency GBP differs from settlement currency USD. | Resolve cross-currency reimbursement before another US-payout test. The sandbox webhook deliberately holds all cross-currency fee refunds for manual review. |
 | Canada | No account recorded. Domestic and international sandbox allowance rows are configured. | None | Create a Canadian sandbox tester account, complete onboarding and test domestic/international card corridors. |
 
-The card issuing country is not the tester's payout-account country. The Stripe-reported Charge card country is the payment evidence; the checkout selector is an estimate for choosing a test card. The Development database currently has nine pricing rows, all marked `SANDBOX_ONLY:` and disabled for live checkout. There are zero live-enabled processing rules.
+The card issuing country is not the tester's payout-account country. The Stripe-reported Charge card country is the payment evidence; the checkout selector is an estimate for choosing a test card. The Development database currently has 94 pricing rows across 32 payout countries, including 29 EEA / Europe countries. All 94 are marked `SANDBOX_ONLY:` and disabled for live checkout. There are zero live-enabled processing rules.
 
 ## Current preview and safety status
 
 - Integrated sandbox branch commit `105ef046` is deployed to the dedicated `playtested-preview` Render service.
 - GitHub Actions run 1298 passed the tipping regression suite, TypeScript and production build for that commit.
 - The customer card-origin selector offers only UK, EEA / Europe, USA and Canada; the payout selector uses actual supported Stripe account countries grouped into those regions.
+- The fee quote retrieves the tester account's Stripe `default_currency` and external bank accounts. The rule lookup is keyed by payout country, GBP charge currency, actual account settlement currency and card-origin band. An additional GBP settlement bank account on a non-GBP-primary account is blocked until the separate multi-currency settlement fee is priced.
 - The Playtested production service and live tipping state were not changed by this preview deployment.
 
 ## Automated verification versus Stripe transaction evidence
@@ -80,6 +81,14 @@ These tests are code-level regression evidence. They are not additional Stripe t
 - Unused allowance, including the 10p rounding reserve, is returned to the developer after the paired refund legs are verified.
 - If automatic reimbursement would reduce the margin below 90p, the transaction is held for manual review rather than partially reimbursed.
 - Public Stripe list-price references are disabled and marked `SANDBOX_ONLY:`. Live checkout must fail closed unless the exact route has a dated, account-specific pricing confirmation.
+
+## Connect pricing model and cost boundaries
+
+- New connected Merchant accounts request `fees_collector = stripe`, `losses_collector = stripe` and `dashboard = full`. Quote and checkout re-read these settings and reject an account that does not match. This is the Stripe-handles-pricing configuration, not the old platform-priced Express setup.
+- Stripe's published UK Connect pricing lists no platform account, payout-volume or per-payout fees when Stripe handles connected-account pricing. The £2 monthly active-account fee and 0.25% + 10p per payout are listed under the platform-handles-pricing model. Stripe separately lists cross-border payout pricing from 0.25% for cross-border payout flows. Playtested uses direct charges on the connected account rather than platform transfers; Stripe must confirm the account's live country eligibility and whether any Connect cross-border charge applies to that exact funds flow before launch. See [Stripe Connect pricing](https://stripe.com/gb/connect/pricing) and [direct charge documentation](https://docs.stripe.com/connect/charges).
+- For direct charges, Stripe's FX guidance says a conversion occurs when charge currency differs from the connected account settlement currency and no matching additional settlement bank account is enabled. Stripe's public FX monetisation guidance describes a 2% additional application-fee allowance for direct charges with currency conversion. The code estimates this conservatively and captures Stripe's actual BalanceTransaction fee after payment. See [Stripe FX monetisation guidance](https://support.stripe.com/questions/monetizing-currency-conversion-%28fx%29-fees?locale=en-GB).
+- If an account has a GBP settlement bank account in addition to a non-GBP primary account, Stripe may apply a multi-currency settlement fee rather than ordinary FX. Those accounts currently fail closed before checkout; no multi-currency settlement allowance is seeded.
+- Stripe's published Connect pricing is not a guarantee of Playtested's negotiated account-level rate or country approval. No claim of “zero Stripe fees” is made: connected accounts still incur card processing, currency conversion where applicable, and any country-specific payout or dispute costs.
 
 ## Release gate
 
