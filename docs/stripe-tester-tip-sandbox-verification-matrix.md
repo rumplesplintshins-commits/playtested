@@ -51,8 +51,8 @@ The card issuing country is not the tester's payout-account country. The Stripe-
 
 ## Current preview and safety status
 
-- Integrated sandbox application commit `ac5b1044` is deployed and live on the dedicated `playtested-preview` Render service at `https://playtested-preview.onrender.com`.
-- GitHub Actions run 1362 passed all tipping regressions, settlement-currency checks, unclassified-fee audit and admin reporting, TypeScript and production build for the deployed PR head.
+- Integrated sandbox application commit `486e8480` is deployed and live on the dedicated `playtested-preview` Render service at `https://playtested-preview.onrender.com`.
+- GitHub Actions run 1373 passed all tipping regressions, settlement-currency checks, unclassified-fee audit and admin reporting, TypeScript and production build for the deployed PR head.
 - The customer card-origin selector offers only UK, EEA / Europe, USA and Canada; the payout selector uses actual supported Stripe account countries grouped into those regions.
 - The fee quote retrieves the tester account's Stripe `default_currency` and external bank accounts. The rule lookup is keyed by payout country, GBP charge currency, actual account settlement currency and card-origin band. An additional GBP settlement bank account on a non-GBP-primary account is blocked until the separate multi-currency settlement fee is priced.
 - The Playtested production service and live tipping state were not changed by this preview deployment.
