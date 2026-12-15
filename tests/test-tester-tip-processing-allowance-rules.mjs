@@ -80,6 +80,16 @@ const ukEeaCardRule = {
 };
 assert.equal(calculateAllowance(1000, 100, ukEeaCardRule), 50,
   "a £10 UK account charge with an EEA-issued card uses the 2.5% EEA rate and a 50p rounded allowance");
+const ukInternationalCardRule = {
+  ...verifiedUkRule,
+  card_origin: "international",
+  processing_rate_bps: 315,
+  processing_fixed_pence: 20,
+  fx_rate_bps: 0,
+  fx_fixed_pence: 0,
+};
+assert.equal(calculateAllowance(1500, 105, ukInternationalCardRule), 80,
+  "a £15 UK payout with a US-issued card must show an 80p temporary allowance, separate from the £1.05 net Playtested margin");
 assert.ok(calculateAllowance(1000, 100, ukDomesticPremiumCeiling) >
   calculateAllowance(1000, 100, ukDomesticStandard),
   "the premium-card ceiling must safely over-reserve relative to the standard UK rate");
