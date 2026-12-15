@@ -7,13 +7,13 @@ const quote = await readFile(new URL("../app/api/tester-tips/quote/route.ts", im
 
 assert.match(quote, /if \(!\/\^\\d\+\$\/.test\(amount\)\)/,
   "the quote endpoint must accept numeric tip amounts");
-assert.match(component, /Estimated Stripe cost allowance \(temporary\)/,
+assert.match(component, /Estimated Stripe processing and FX/,
   "the developer quote must show the Stripe cost allowance as a separate temporary amount");
 assert.match(component, /Playtested service fee/,
   "the developer quote must distinguish the Playtested service fee from the Stripe cost allowance");
 assert.match(component, /service fee is your separate target margin/,
   "the quote must explain that the allowance is not deducted from the Playtested service fee");
-assert.match(component, /Country or region where your payment card was issued/,
+assert.match(component, /Country where your payment card was issued/,
   "the developer must identify the card region used for the fee estimate");
 assert.match(component, /<option value="GB">United Kingdom<\/option>[\s\S]*?<option value="FR">EEA \/ Europe<\/option>[\s\S]*?<option value="US">United States<\/option>[\s\S]*?<option value="CA">Canada<\/option>/,
   "the customer-facing card selector must offer only UK, EEA / Europe, US and Canada");
@@ -27,9 +27,9 @@ assert.match(component, /Tester receives/,
   "the quote must make clear that the tester receives the full tip");
 assert.doesNotMatch(component, /£1\.00 retained amount|£1\.00 retained|retained fee/,
   "the customer-facing modal must not disclose internal margin or retained-profit mechanics");
-assert.match(component, /The Playtested service fee is separate from the temporary Stripe cost allowance/,
+assert.match(component, /The Playtested service fee is your separate target margin/,
   "the quote must make clear that the service fee remains separate from payment costs");
-assert.match(component, /Stripe confirms the final fees/,
+assert.match(component, /Stripe confirms the actual fees after payment/,
   "the quote must explain that Stripe confirms actual costs and any unused allowance is returned after checkout");
 assert.match(checkout, /"line_items\[1\]\[price_data\]\[product_data\]\[name\]": "Playtested fee \(includes estimated payment costs\)"/,
   "Stripe Checkout must present one all-in Playtested fee line");
