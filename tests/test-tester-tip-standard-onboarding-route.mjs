@@ -93,7 +93,7 @@ for (const [name, source] of [["onboarding", route], ["status", status], ["quote
 }
 assert.match(managedMerchant, /record\.dashboard/,
   "Stripe Accounts v2 readiness must use the top-level dashboard field");
-assert.doesNotMatch(managedMerchant, /record\.controller|stripe_dashboard/,
+assert.doesNotMatch(managedMerchant, /record\.controller|stripeDashboard/,
   "Stripe Accounts v2 readiness must not depend on the legacy Accounts v1 controller shape");
 
 assert.match(status, /getStripeManagedMerchantPricing/,
