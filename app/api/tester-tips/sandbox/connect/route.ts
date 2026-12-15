@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/tester-tips/server";
 import { stripeSandboxV2Get, stripeSandboxV2Post } from "@/lib/tester-tips/sandbox";
 import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "@/lib/tester-tips/sandbox-auth";
 import { TESTER_TIP_PAYOUT_COUNTRIES } from "@/lib/tester-tips/supported-countries";
+import { getStripeManagedMerchantPricing } from "@/lib/tester-tips/stripe-managed-merchant";
 const TESTER_ID = "a4c98044-61ea-4999-a3cf-1d029a05bb32"; // Preview Development Supabase tester identity
 const reply = (status: number, body: Record<string, unknown>, origin: string | null) => NextResponse.json(body, { status, headers: sandboxCorsHeaders(origin) });
 export async function OPTIONS(request: Request) { return sandboxOptions(request); }
@@ -25,8 +26,20 @@ export async function POST(request: Request) {
       .eq("tester_id", TESTER_ID).eq("payout_country", country).maybeSingle();
     if (lookupError) throw lookupError;
     let accountId = existing?.stripe_account_id as string | undefined;
-    if (accountId) await stripeSandboxV2Get("core/accounts/" + encodeURIComponent(accountId));
-    else {
+    if (accountId) {
+      const existingAccount = await stripeSandboxV2Get(
+        "core/accounts/" + encodeURIComponent(accountId) + "?include[0]=identity&include[1]=defaults"
+      );
+      const existingCountry = typeof existingAccount.identity === "object" && existingAccount.identity !== null &&
+        "country" in existingAccount.identity && typeof existingAccount.identity.country === "string"
+        ? existingAccount.identity.country.toUpperCase() : "";
+      if (existingCountry !== country) {
+        return reply(409, { error: "The saved sandbox Stripe account country does not match the selected country. No payment has been started." }, origin);
+      }
+      if (!getStripeManagedMerchantPricing(existingAccount).ready) {
+        return reply(409, { error: "The saved sandbox Stripe account does not use Stripe-managed fee collection, Stripe-covered losses and the full Stripe dashboard. It cannot be converted in place; a replacement test account is required. No payment has been started." }, origin);
+      }
+    } else {
       const account = await stripeSandboxV2Post("core/accounts", {
         contact_email: user.email, display_name: "Playtested Tip Tester (Sandbox)", identity: { country: country.toLowerCase() },
         configuration: { merchant: { capabilities: { card_payments: { requested: true } } } },
@@ -35,6 +48,13 @@ export async function POST(request: Request) {
         include: ["configuration.merchant", "identity", "defaults", "requirements"],
       }, "playtested-tip-sandbox-account-" + TESTER_ID + "-" + country);
       if (typeof account.id !== "string") throw new Error("Stripe did not return a sandbox account ID.");
+      const createdCountry = typeof account.identity === "object" && account.identity !== null &&
+        "country" in account.identity && typeof account.identity.country === "string"
+        ? account.identity.country.toUpperCase() : "";
+      if (createdCountry !== country) throw new Error("Stripe did not confirm the requested country on the new sandbox account.");
+      if (!getStripeManagedMerchantPricing(account).ready) {
+        throw new Error("Stripe did not confirm Stripe-managed fee collection, Stripe-covered losses and the full Stripe dashboard on the new sandbox account.");
+      }
       accountId = account.id;
       const { error: saveError } = await admin.schema("playtested_studios").from("tester_tip_sandbox_accounts").insert({ tester_id: TESTER_ID, stripe_account_id: accountId, payout_country: country, account_status: "onboarding" });
       if (saveError) throw saveError;
