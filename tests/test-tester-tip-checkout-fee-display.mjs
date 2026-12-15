@@ -27,7 +27,7 @@ assert.match(component, /Tester receives/,
   "the quote must make clear that the tester receives the full tip");
 assert.doesNotMatch(component, /£1\.00 retained amount|£1\.00 retained|retained fee/,
   "the customer-facing modal must not disclose internal margin or retained-profit mechanics");
-assert.match(component, /The Playtested service fee is your separate target margin/,
+assert.match(component, /The Playtested service fee is separate from the estimated Stripe processing and currency-conversion cost/,
   "the quote must make clear that the service fee remains separate from payment costs");
 assert.match(component, /Stripe confirms the actual fees after payment/,
   "the quote must explain that Stripe confirms actual costs and any unused allowance is returned after checkout");
