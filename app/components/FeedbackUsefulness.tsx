@@ -394,7 +394,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 </p>
                 <div className="mt-4">
                 <label htmlFor={"sandbox-card-country-" + testId} className="block text-xs font-semibold text-zinc-300">
-                  Country where your payment card was issued
+                  Country or region where your payment card was issued
                 </label>
                 <select
                   id={"sandbox-card-country-" + testId}
@@ -424,7 +424,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             {!privateSandboxMode && (
               <div className="mt-4">
                 <label htmlFor={"tip-card-country-" + testId} className="block text-xs font-semibold text-zinc-300">
-                  Country where your payment card was issued
+                  Country or region where your payment card was issued
                 </label>
                 <select
                   id={"tip-card-country-" + testId}
