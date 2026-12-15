@@ -43,7 +43,7 @@ const cardOriginHelpers = await loadTs("../lib/tester-tips/card-origin.ts", {
 const getCardOrigin = cardOriginHelpers.getTesterTipCardOriginPricingGroup;
 
 const verifiedUkRule = {
-  payout_country: "GB", charge_currency: "gbp", card_origin: "unknown",
+  payout_country: "GB", charge_currency: "gbp", settlement_currency: "gbp", card_origin: "unknown",
   processing_rate_bps: 315, processing_fixed_pence: 20,
   fx_rate_bps: 0, fx_fixed_pence: 0,
   enabled: true, verification_reference: "ACCOUNT_VERIFIED:2026-12-14:Stripe Connect support confirmation",
@@ -144,13 +144,13 @@ assert.ok(combinedAllowance >= combinedActualFees,
   "both independently rounded percentage fees must be covered");
 
 const countryCorridors = [
-  { name:"US domestic", rule:{ ...verifiedUkRule, payout_country:"US", processing_rate_bps:290, processing_fixed_pence:30, fx_rate_bps:100 }, expected:80 },
-  { name:"US international", rule:{ ...verifiedUkRule, payout_country:"US", processing_rate_bps:440, processing_fixed_pence:30, fx_rate_bps:100 }, expected:100 },
-  { name:"Canada domestic", rule:{ ...verifiedUkRule, payout_country:"CA", processing_rate_bps:290, processing_fixed_pence:25, fx_rate_bps:200 }, expected:90 },
-  { name:"Canada international", rule:{ ...verifiedUkRule, payout_country:"CA", processing_rate_bps:370, processing_fixed_pence:25, fx_rate_bps:200 }, expected:100 },
-  { name:"France EEA premium-card ceiling with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", processing_rate_bps:280, processing_fixed_pence:30, fx_rate_bps:200 }, expected:90 },
-  { name:"France UK-issued card pricing with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", processing_rate_bps:250, processing_fixed_pence:30, fx_rate_bps:200 }, expected:90 },
-  { name:"France international-card ceiling with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", processing_rate_bps:315, processing_fixed_pence:30, fx_rate_bps:200 }, expected:100 },
+  { name:"US domestic", rule:{ ...verifiedUkRule, payout_country:"US", settlement_currency:"usd", processing_rate_bps:290, processing_fixed_pence:30, fx_rate_bps:100 }, expected:80 },
+  { name:"US international", rule:{ ...verifiedUkRule, payout_country:"US", settlement_currency:"usd", processing_rate_bps:440, processing_fixed_pence:30, fx_rate_bps:100 }, expected:100 },
+  { name:"Canada domestic", rule:{ ...verifiedUkRule, payout_country:"CA", settlement_currency:"cad", processing_rate_bps:290, processing_fixed_pence:25, fx_rate_bps:200 }, expected:90 },
+  { name:"Canada international", rule:{ ...verifiedUkRule, payout_country:"CA", settlement_currency:"cad", processing_rate_bps:370, processing_fixed_pence:25, fx_rate_bps:200 }, expected:100 },
+  { name:"France EEA premium-card ceiling with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", settlement_currency:"eur", processing_rate_bps:280, processing_fixed_pence:30, fx_rate_bps:200 }, expected:90 },
+  { name:"France UK-issued card pricing with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", settlement_currency:"eur", processing_rate_bps:250, processing_fixed_pence:30, fx_rate_bps:200 }, expected:90 },
+  { name:"France international-card ceiling with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", settlement_currency:"eur", processing_rate_bps:315, processing_fixed_pence:30, fx_rate_bps:200 }, expected:100 },
 ];
 for (const corridor of countryCorridors) {
   assert.equal(calculateAllowance(1000, 100, corridor.rule), corridor.expected,
@@ -200,7 +200,6 @@ assert.equal(getCardOrigin("US", "FR"), "international");
 assert.equal(getCardOrigin("FR", "US"), "international");
 assert.equal(getCardOrigin("FR", "GB"), "uk",
   "UK-issued cards on EEA accounts use the separate EEA cross-border card rate");
-assert.equal(getCardOrigin("FR", "GB"), "international");
 assert.equal(getCardOrigin("US", "US"), "domestic");
 assert.equal(getCardOrigin("CA", "CA"), "domestic");
 assert.equal(getCardOrigin("US", "GB"), "international");
@@ -215,6 +214,10 @@ const verificationGuardMigration = await readFile(new URL(
   "../supabase/migrations/20261214231000_tester_tip_allowance_verified_reference_guard.sql",
   import.meta.url,
 ), "utf8");
+const settlementCurrencyMigration = await readFile(new URL(
+  "../supabase/migrations/20261215205000_tester_tip_settlement_currency_allowance_rules.sql",
+  import.meta.url,
+), "utf8");
 
 const db = new PGlite();
 await db.exec(`
@@ -225,6 +228,7 @@ await db.exec(`
 `);
 await db.exec(migration);
 await db.exec(verificationGuardMigration);
+await db.exec(settlementCurrencyMigration);
 
 const empty = await db.query(
   "SELECT count(*)::integer AS count FROM playtested_studios.tester_tip_processing_allowance_rules WHERE enabled",
@@ -238,7 +242,7 @@ await db.query(`
   VALUES ('GB','gbp','domestic',150,20,0,0,true,'ACCOUNT_VERIFIED:2026-12-14:Stripe Connect support confirmation')
 `);
 const exact = await db.query(
-  "SELECT * FROM public.tester_tip_get_processing_allowance_rule('gb','GBP','DOMESTIC')",
+  "SELECT * FROM public.tester_tip_get_processing_allowance_rule('gb','GBP','GBP','DOMESTIC')",
 );
 assert.equal(exact.rows.length, 1);
 assert.equal(exact.rows[0].enabled, true);
@@ -247,11 +251,11 @@ assert.equal(Number(exact.rows[0].processing_rate_bps), 150);
 assert.equal(Number(exact.rows[0].processing_fixed_pence), 20);
 
 const wrongOrigin = await db.query(
-  "SELECT * FROM public.tester_tip_get_processing_allowance_rule('GB','gbp','international')",
+  "SELECT * FROM public.tester_tip_get_processing_allowance_rule('GB','gbp','gbp','international')",
 );
 assert.equal(wrongOrigin.rows.length, 0, "A different card-origin corridor must not inherit another rate.");
 const unknownOrigin = await db.query(
-  "SELECT * FROM public.tester_tip_get_processing_allowance_rule('GB','gbp','unknown')",
+  "SELECT * FROM public.tester_tip_get_processing_allowance_rule('GB','gbp','gbp','unknown')",
 );
 assert.equal(unknownOrigin.rows.length, 0, "Unknown card origin must have its own explicit conservative rule.");
 
@@ -273,7 +277,7 @@ assert.throws(() => calculateAllowance(1000, 100, {
 const privileges = await db.query(`
   SELECT
     has_table_privilege('anon','playtested_studios.tester_tip_processing_allowance_rules','SELECT') AS anon_select,
-    has_function_privilege('service_role','public.tester_tip_get_processing_allowance_rule(text,text,text)','EXECUTE') AS service_exec,
+    has_function_privilege('service_role','public.tester_tip_get_processing_allowance_rule(text,text,text,text)','EXECUTE') AS service_exec,
     has_function_privilege('anon','public.tester_tip_get_processing_allowance_rule(text,text,text)','EXECUTE') AS anon_exec
 `);
 assert.equal(privileges.rows[0].anon_select, false);
