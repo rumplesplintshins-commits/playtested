@@ -172,12 +172,14 @@ assert.equal(calculateAllowance(1000, 100, sandboxOnlyRule, {
 assert.throws(() => calculateAllowance(1000, 89, verifiedUkRule),
   /configured minimum/, "Playtested must not quote below its 90p minimum margin.");
 
-assert.deepEqual([...cardOriginHelpers.TESTER_TIP_CARD_COUNTRY_ESTIMATES], ["GB","EEA","US","CA"],
+assert.deepEqual([...cardOriginHelpers.TESTER_TIP_CARD_COUNTRY_ESTIMATES], ["GB","FR","US","CA"],
   "the only supported card regions are UK, EEA / Europe, USA and Canada");
 assert.equal(getCardOrigin("GB", "GB"), "domestic");
-assert.equal(getCardOrigin("GB", "EEA"), "eea");
-assert.equal(getCardOrigin("DE", "EEA"), "eea");
-assert.equal(getCardOrigin("US", "EEA"), "international");
+assert.equal(getCardOrigin("GB", "FR"), "eea");
+assert.equal(getCardOrigin("DE", "FR"), "eea");
+assert.equal(getCardOrigin("FR", "FR"), "eea",
+  "the visible EEA region estimate must stay in the EEA corridor even for a French tester account");
+assert.equal(getCardOrigin("US", "FR"), "international");
 assert.equal(getCardOrigin("US", "US"), "domestic");
 assert.equal(getCardOrigin("CA", "CA"), "domestic");
 assert.equal(getCardOrigin("US", "GB"), "international");
