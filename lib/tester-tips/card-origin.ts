@@ -8,7 +8,7 @@ const EEA_PAYOUT_COUNTRIES = new Set<string>(EEA_PAYOUT_COUNTRY_CODES);
 export const EEA_CARD_COUNTRY_ESTIMATE_CODE = "FR" as const;
 export const TESTER_TIP_CARD_COUNTRY_ESTIMATES = ["GB",EEA_CARD_COUNTRY_ESTIMATE_CODE,"US","CA"] as const;
 export type TesterTipCardCountryEstimate = typeof TESTER_TIP_CARD_COUNTRY_ESTIMATES[number];
-export type TesterTipCardOriginPricingGroup = "domestic" | "eea" | "international";
+export type TesterTipCardOriginPricingGroup = "domestic" | "eea" | "uk" | "international";
 
 /**
  * Selects a conservative pricing band from the payer's stated card region.
@@ -26,6 +26,10 @@ export function getTesterTipCardOriginPricingGroup(
   if (cardCountryEstimate === EEA_CARD_COUNTRY_ESTIMATE_CODE) {
     return payout === "GB" || EEA_PAYOUT_COUNTRIES.has(payout) ? "eea" : "international";
   }
+  // Stripe's EEA pricing distinguishes cards issued in the UK from other
+  // international cards: UK-issued cards use the EEA cross-border card rate,
+  // while US/Canadian cards use the international-card rate.
+  if (EEA_PAYOUT_COUNTRIES.has(payout) && cardCountryEstimate === "GB") return "uk";
   if (cardCountryEstimate === payout) return "domestic";
   return "international";
 }
