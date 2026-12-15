@@ -20,11 +20,13 @@ assert.match(route, /new Set<string>\(TESTER_TIP_PAYOUT_COUNTRIES\)/,
   "the live payout API must use the shared four-region country allowlist");
 assert.match(selector, /TESTER_TIP_PAYOUT_COUNTRY_GROUPS\.map/,
   "the payout selector must group actual countries under UK, EEA / Europe, USA and Canada");
-assert.equal(serverCountries.length, 33, "supported payout countries must be GB, 30 EEA members, US and CA");
+assert.equal(serverCountries.length, 32, "supported payout countries must be GB, 30 EEA members, US and CA");
 assert.ok(serverCountries.includes("US"), "United States must be selectable");
 assert.ok(serverCountries.includes("CA"), "Canada must be selectable");
-assert.ok(serverCountries.includes("IS") && serverCountries.includes("LI") && serverCountries.includes("NO"),
-  "all three EEA EFTA countries must be selectable");
+assert.ok(serverCountries.includes("LI") && serverCountries.includes("NO"),
+  "the Stripe-supported EEA EFTA account countries must be selectable");
+assert.ok(!serverCountries.includes("IS"),
+  "Iceland is an EEA card-pricing country but is not currently offered for Stripe payout-account onboarding");
 assert.ok(!serverCountries.includes("CH") && !serverCountries.includes("GI"),
   "Switzerland and Gibraltar must not be presented as EEA payout countries");
 
