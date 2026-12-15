@@ -36,7 +36,10 @@ const scaledFeeRules = [
   { rule_order:3, from_pence:1000, to_pence:null, fee_type:"percentage", fee_value:100, description:"1% above £10" },
 ];
 const calculateAllowance = allowanceHelpers.calculateTesterTipProcessingAllowancePence;
-const cardOriginHelpers = await loadTs("../lib/tester-tips/card-origin.ts");
+const supportedCountryHelpers = await loadTs("../lib/tester-tips/supported-countries.ts");
+const cardOriginHelpers = await loadTs("../lib/tester-tips/card-origin.ts", {
+  "@/lib/tester-tips/supported-countries": supportedCountryHelpers,
+});
 const getCardOrigin = cardOriginHelpers.getTesterTipCardOriginPricingGroup;
 
 const verifiedUkRule = {
@@ -70,6 +73,13 @@ assert.equal(calculateAllowance(1000, 100, ukDomesticPremiumCeiling), 60,
   "a £10 UK domestic sandbox reward with a £1 platform fee should reserve 60p, rounded up from the 2.8% premium-card estimate");
 assert.equal(calculateAllowance(1000, 100, ukDomesticStandard), 40,
   "the same £10 UK domestic payment at the standard 1.5% rate estimates 37p, rounded up to a 40p allowance");
+const ukEeaCardRule = {
+  ...ukDomesticPremiumCeiling,
+  card_origin: "eea",
+  processing_rate_bps: 250,
+};
+assert.equal(calculateAllowance(1000, 100, ukEeaCardRule), 50,
+  "a £10 UK account charge with an EEA-issued card uses the 2.5% EEA rate and a 50p rounded allowance");
 assert.ok(calculateAllowance(1000, 100, ukDomesticPremiumCeiling) >
   calculateAllowance(1000, 100, ukDomesticStandard),
   "the premium-card ceiling must safely over-reserve relative to the standard UK rate");
@@ -162,15 +172,18 @@ assert.equal(calculateAllowance(1000, 100, sandboxOnlyRule, {
 assert.throws(() => calculateAllowance(1000, 89, verifiedUkRule),
   /configured minimum/, "Playtested must not quote below its 90p minimum margin.");
 
+assert.deepEqual([...cardOriginHelpers.TESTER_TIP_CARD_COUNTRY_ESTIMATES], ["GB","EEA","US","CA"],
+  "the only supported card regions are UK, EEA / Europe, USA and Canada");
 assert.equal(getCardOrigin("GB", "GB"), "domestic");
-assert.equal(getCardOrigin("GB", "FR"), "eea");
-assert.equal(getCardOrigin("DE", "FR"), "eea");
+assert.equal(getCardOrigin("GB", "EEA"), "eea");
+assert.equal(getCardOrigin("DE", "EEA"), "eea");
+assert.equal(getCardOrigin("US", "EEA"), "international");
 assert.equal(getCardOrigin("US", "US"), "domestic");
 assert.equal(getCardOrigin("CA", "CA"), "domestic");
 assert.equal(getCardOrigin("US", "GB"), "international");
 assert.equal(getCardOrigin("CA", "US"), "international");
-assert.equal(getCardOrigin("GB", "OTHER"), "international",
-  "unknown card-country estimates use the international pricing corridor.");
+assert.throws(() => getCardOrigin("GB", "OTHER"), /supported payment card region/,
+  "card countries outside the four supported regions must be rejected.");
 
 const migration = await readFile(new URL(
   "../supabase/migrations/20261213203809_tester_tip_processing_allowance_rules.sql", import.meta.url,
