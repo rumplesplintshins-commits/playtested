@@ -139,7 +139,7 @@ assert.match(processingHelper, /extractStripeFeeComponents/,
   "sandbox reconciliation must use the shared itemized-fee classifier");
 assert.match(await read("../lib/tester-tips/processing-allowance.ts"), /Math\.ceil\(minimumAllowance \/ 10\) \* 10/,
   "the developer-funded processing allowance and all-in checkout fee must round up to 10p increments");
-assert.match(usefulness, /Estimated Stripe cost allowance \(temporary\)/,
+assert.match(usefulness, /Estimated Stripe processing and FX/,
   "the temporary Stripe allowance must be shown separately from Playtested's service fee");
 assert.doesNotMatch(usefulness, /£1\.00 retained amount|£1\.00 retained|retained fee|rounded up to the next 10p/,
   "customer-facing checkout copy must not expose internal margin or allowance-rounding mechanics");
