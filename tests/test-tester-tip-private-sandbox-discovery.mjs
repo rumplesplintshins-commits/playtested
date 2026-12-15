@@ -19,7 +19,7 @@ const [checkout, connect, sandboxClient, webhook, usefulness, payoutUi, multiCou
   read("../app/api/tester-tips/sandbox/status/route.ts"),
 ]);
 
-const supportedPayoutCountries = [...supportedCountries.matchAll(/\["([A-Z]{2})","[^"]+"\]/g)].map(match => match[1]).sort();
+const supportedPayoutCountries = [...supportedCountries.matchAll(/\["([A-Z]{2})",\s*"[^"]+"\]/g)].map(match => match[1]).sort();
 assert.equal(supportedPayoutCountries.length, 33,
   "payout coverage must be UK, the 30 EEA member countries, USA and Canada only");
 assert.ok(["GB","US","CA","AT","BE","FR","DE","IE","IT","NL","ES","SE","IS","LI","NO"].every(code => supportedPayoutCountries.includes(code)),
