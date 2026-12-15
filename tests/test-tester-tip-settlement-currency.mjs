@@ -12,31 +12,31 @@ runInNewContext(compiled, { module: loaded, exports: loaded.exports });
 const resolve = loaded.exports.resolveTesterTipSettlementCurrency;
 
 assert.deepEqual(
-  resolve({
+  JSON.parse(JSON.stringify(resolve({
     defaultCurrency: "gbp",
     chargeCurrency: "gbp",
     externalAccounts: { data: [{ object: "bank_account", currency: "gbp" }], has_more: false },
-  }),
+  }))),
   { settlementCurrency: "gbp", currencyConversionRequired: false },
   "UK direct charges settle in the account's primary GBP currency without FX conversion",
 );
 
 assert.deepEqual(
-  resolve({
+  JSON.parse(JSON.stringify(resolve({
     defaultCurrency: "usd",
     chargeCurrency: "gbp",
     externalAccounts: { data: [{ object: "bank_account", currency: "usd" }], has_more: false },
-  }),
+  }))),
   { settlementCurrency: "usd", currencyConversionRequired: true },
   "a US account with only a USD settlement bank account converts GBP charges into USD",
 );
 
 assert.deepEqual(
-  resolve({
+  JSON.parse(JSON.stringify(resolve({
     defaultCurrency: "eur",
     chargeCurrency: "gbp",
     externalAccounts: { data: [{ object: "bank_account", currency: "eur" }], has_more: false },
-  }),
+  }))),
   { settlementCurrency: "eur", currencyConversionRequired: true },
   "an EEA account with only a EUR settlement bank account converts GBP charges into EUR",
 );
