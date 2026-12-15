@@ -11,7 +11,7 @@ assert.match(component, /Estimated Stripe cost allowance \(temporary\)/,
   "the developer quote must show the Stripe cost allowance as a separate temporary amount");
 assert.match(component, /Playtested service fee/,
   "the developer quote must distinguish the Playtested service fee from the Stripe cost allowance");
-assert.match(component, /service fee is separate from the temporary Stripe cost allowance/,
+assert.match(component, /service fee is your separate target margin/,
   "the quote must explain that the allowance is not deducted from the Playtested service fee");
 assert.match(component, /Country or region where your payment card was issued/,
   "the developer must identify the card region used for the fee estimate");
