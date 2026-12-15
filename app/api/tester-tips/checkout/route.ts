@@ -5,6 +5,7 @@ import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type Tester
 import { hasTrustedOrigin } from "@/lib/request-origin";
 import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
 import { loadTesterTipSettlementCurrency, readTesterTipSettlementCurrencySnapshot } from "@/lib/tester-tips/settlement-currency";
+import { getStripeManagedMerchantPricing } from "@/lib/tester-tips/stripe-managed-merchant";
 import {
   getTesterTipCardOriginPricingGroup,
   TESTER_TIP_CARD_COUNTRY_ESTIMATES,
@@ -117,12 +118,8 @@ export async function POST(request: Request) {
     const cardPaymentsStatus = stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status;
     // The connected account must use Stripe-managed pricing. Verify its
     // immutable v2 responsibilities again immediately before checkout.
-    const connectedDefaults = stripeAccount.defaults as Record<string, unknown> | undefined;
-    const connectedResponsibilities = connectedDefaults?.responsibilities as Record<string, unknown> | undefined;
-    const feesCollector = connectedResponsibilities?.fees_collector;
-    const lossesCollector = connectedResponsibilities?.losses_collector;
-    const dashboard = stripeAccount.dashboard;
-    if (feesCollector !== "stripe" || lossesCollector !== "stripe" || dashboard !== "full") {
+    const managedPricing = getStripeManagedMerchantPricing(stripeAccount);
+    if (!managedPricing.ready) {
       return reply(409, {
         error: "This tester's Stripe account is not configured for Stripe-managed pricing and Stripe-covered negative balances. No payment has been started.",
         code: "TESTER_STRIPE_PRICING_CONFIGURATION_REQUIRED",
