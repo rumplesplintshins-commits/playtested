@@ -394,7 +394,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 </p>
                 <div className="mt-4">
                 <label htmlFor={"sandbox-card-country-" + testId} className="block text-xs font-semibold text-zinc-300">
-                  Country or region where your payment card was issued
+                  Country where your payment card was issued
                 </label>
                 <select
                   id={"sandbox-card-country-" + testId}
@@ -424,7 +424,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             {!privateSandboxMode && (
               <div className="mt-4">
                 <label htmlFor={"tip-card-country-" + testId} className="block text-xs font-semibold text-zinc-300">
-                  Country or region where your payment card was issued
+                  Country where your payment card was issued
                 </label>
                 <select
                   id={"tip-card-country-" + testId}
@@ -476,7 +476,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             {tipQuote && (
               <div className="mt-4 space-y-2 rounded-lg border border-white/10 bg-[#090b0a] p-4 text-sm">
                 <div className="flex justify-between gap-3 text-zinc-300"><span>{privateSandboxMode && tipQuote.feeDiscoveryMode ? "Target tester tip" : "Tester receives"}</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.tipAmountPence)}</span></div>
-                <div className="flex justify-between gap-3 text-zinc-400"><span>Playtested fee</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.platformFeePence + (tipQuote.processingFeeAllowancePence ?? 0))}</span></div>
+                <div className="flex justify-between gap-3 text-zinc-400"><span>Playtested fee</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.platformFeePence)}</span></div>
                 <div className="flex justify-between gap-3 text-zinc-500"><span>Estimated Stripe processing and FX (included in fee)</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
                 <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatGbp(tipQuote.totalAmountPence)}</span></div>
                 <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">Stripe confirms the actual payment costs after checkout. Any unused estimate is returned to you.</p>
