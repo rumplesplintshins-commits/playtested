@@ -19,8 +19,8 @@ assert.match(component, /Total you pay/,
   "the quote must show the full developer checkout total");
 assert.match(component, /Tester receives/,
   "the quote must make clear that the tester receives the full tip");
-assert.match(component, /Stripe confirms the actual payment costs after checkout/
-  "the quote must explain that Stripe confirms the actual payment costs after payment");
+assert.match(component, /Stripe confirms the actual payment costs after checkout/,
+  "the quote must explain that Stripe confirms the actual payment costs after checkout");
 assert.match(checkout, /"line_items\[1\]\[price_data\]\[product_data\]\[name\]": "Playtested fee \(includes estimated payment costs\)"/,
   "Stripe Checkout must present one all-in Playtested fee line");
 assert.match(checkout, /"line_items\[1\]\[price_data\]\[unit_amount\]": String\(tip\.application_fee_amount_pence\)/,
