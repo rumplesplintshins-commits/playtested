@@ -8,11 +8,17 @@ export const EEA_PAYOUT_COUNTRY_CODES = [
 
 // Full EEA membership, used only to recognise EEA card-origin pricing.
 export const EEA_CARD_COUNTRY_CODES = [
-  ...EEA_PAYOUT_COUNTRY_CODES.filter(code => code !== "GB"),
+  ...EEA_PAYOUT_COUNTRY_CODES,
   "IS",
 ] as const;
 
-export const TESTER_TIP_PAYOUT_COUNTRY_GROUPS = [
+type TesterTipPayoutCountryOption = readonly [code: string, name: string];
+type TesterTipPayoutCountryGroup = {
+  readonly label: string;
+  readonly countries: readonly TesterTipPayoutCountryOption[];
+};
+
+export const TESTER_TIP_PAYOUT_COUNTRY_GROUPS: readonly TesterTipPayoutCountryGroup[] = [
   { label: "United Kingdom", countries: [["GB", "United Kingdom"]] },
   {
     label: "EEA / Europe",
