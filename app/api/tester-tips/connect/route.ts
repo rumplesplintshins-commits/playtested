@@ -56,7 +56,10 @@ export async function POST(request: Request) {
         return reply(409, { error: "Your saved Stripe account does not use Stripe-managed fee collection, Stripe-covered losses and the full Stripe dashboard. It cannot be converted in place. Please contact Playtested support so a correctly configured replacement account can be arranged. No payment has been started." });
       }
       const existingCountry = typeof existingAccount.identity?.country === "string" ? existingAccount.identity.country.toUpperCase() : "";
-      if (existingCountry && existingCountry !== country) {
+      if (!existingCountry) {
+        return reply(409, { error: "Playtested could not verify the country on your saved Stripe account. Please contact support before continuing. No payment has been started." });
+      }
+      if (existingCountry !== country) {
         return reply(409, { error: "Your Stripe payout account is already registered in " + existingCountry + ". Stripe does not allow changing its country." });
       }
     }
@@ -79,6 +82,14 @@ export async function POST(request: Request) {
         include: ["configuration.merchant", "identity", "defaults", "requirements"],
       }, `playtested-tester-merchant-v2-${user.id}`);
       if (typeof account.id !== "string" || !account.id) throw new Error("Stripe did not return an account ID.");
+      const createdCountry = typeof account.identity?.country === "string" ? account.identity.country.toUpperCase() : "";
+      if (createdCountry !== country) {
+        throw new Error("Stripe did not confirm the requested payout country on the new account. No payment has been started.");
+      }
+      const createdPricing = getStripeManagedMerchantPricing(account);
+      if (!createdPricing.ready) {
+        throw new Error("Stripe did not confirm Stripe-managed fee collection, Stripe-covered losses and the full Stripe dashboard on the new account. No payment has been started.");
+      }
       accountId = account.id;
       const { error: saveError } = await admin.rpc("tester_tip_save_standard_merchant_account", {
         p_tester_id: user.id, p_stripe_account_id: accountId,
