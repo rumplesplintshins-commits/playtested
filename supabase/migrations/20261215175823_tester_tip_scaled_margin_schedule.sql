@@ -52,7 +52,7 @@ WHERE rule_order = 1002;
 INSERT INTO playtested_studios.tester_tip_fee_rules
   (rule_order, from_pence, to_pence, fee_type, fee_value, description, active)
 VALUES
-  (3, 1000, NULL, 'percentage', 1000,
+  (3, 1000, NULL, 'percentage', 100,
    '1% of the portion above £10.00', true);
 
 CREATE OR REPLACE FUNCTION playtested_studios.calculate_tester_tip_fee_pence(p_tip_amount_pence integer)
