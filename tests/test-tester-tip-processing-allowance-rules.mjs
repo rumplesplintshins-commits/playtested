@@ -134,6 +134,8 @@ const countryCorridors = [
   { name:"US international", rule:{ ...verifiedUkRule, payout_country:"US", processing_rate_bps:440, processing_fixed_pence:30, fx_rate_bps:100 }, expected:100 },
   { name:"Canada domestic", rule:{ ...verifiedUkRule, payout_country:"CA", processing_rate_bps:290, processing_fixed_pence:25, fx_rate_bps:200 }, expected:90 },
   { name:"Canada international", rule:{ ...verifiedUkRule, payout_country:"CA", processing_rate_bps:370, processing_fixed_pence:25, fx_rate_bps:200 }, expected:100 },
+  { name:"France EEA premium-card ceiling with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", processing_rate_bps:280, processing_fixed_pence:30, fx_rate_bps:200 }, expected:90 },
+  { name:"France international-card ceiling with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", processing_rate_bps:315, processing_fixed_pence:30, fx_rate_bps:200 }, expected:100 },
 ];
 for (const corridor of countryCorridors) {
   assert.equal(calculateAllowance(1000, 100, corridor.rule), corridor.expected,
@@ -180,6 +182,8 @@ assert.equal(getCardOrigin("DE", "FR"), "eea");
 assert.equal(getCardOrigin("FR", "FR"), "eea",
   "the visible EEA region estimate must stay in the EEA corridor even for a French tester account");
 assert.equal(getCardOrigin("US", "FR"), "international");
+assert.equal(getCardOrigin("FR", "US"), "international");
+assert.equal(getCardOrigin("FR", "GB"), "international");
 assert.equal(getCardOrigin("US", "US"), "domestic");
 assert.equal(getCardOrigin("CA", "CA"), "domestic");
 assert.equal(getCardOrigin("US", "GB"), "international");
