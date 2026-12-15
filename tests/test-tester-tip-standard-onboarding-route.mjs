@@ -74,24 +74,21 @@ assert.match(selector, /cannot be converted in place/,
 assert.match(selector, /historical Playtested tip records are not deleted/,
   "the migration explanation must reassure testers that historical tip records are preserved");
 assert.match(status, /cardPaymentsActive:\s*cardPaymentsStatus === "active"/);
-assert.match(status, /feesCollector === "stripe"/,
-  "payout-ready status must confirm Stripe collects processing fees");
-assert.match(status, /lossesCollector === "stripe"/,
-  "payout-ready status must confirm Stripe owns negative-balance liability");
-assert.match(status, /dashboard === "full"/,
-  "payout-ready status must confirm the full Stripe dashboard");
+assert.match(status, /getStripeManagedMerchantPricing/,
+  "payout-ready status must use the shared Stripe-managed account settings resolver");
+assert.match(status, /stripePricingModelReady/,
+  "payout-ready status must include the shared Stripe pricing-model readiness result");
+
 assert.match(status, /const ready = cardPaymentsStatus === "active"/,
   "a Merchant account is ready when its v2 card_payments capability is active");
 assert.match(status, /\n\s+ready,/);
 assert.doesNotMatch(status, /capabilities\?\.\s*stripe_balance|payoutsStatus|payoutsActive/,
   "Merchant readiness must not depend on Recipient stripe_balance transfer capabilities");
 assert.match(checkout, /tester_tip_get_merchant_account/);
-assert.match(checkout, /feesCollector !== "stripe"/,
-  "production checkout must block accounts not using Stripe-managed pricing");
-assert.match(checkout, /lossesCollector !== "stripe"/,
-  "production checkout must block accounts without Stripe-covered negative balances");
-assert.match(checkout, /dashboard !== "full"/,
-  "production checkout must block accounts without the full Stripe dashboard");
+assert.match(checkout, /getStripeManagedMerchantPricing/,
+  "production checkout must use the shared Stripe-managed account settings resolver");
+assert.match(checkout, /if \(!managedPricing\.ready\)/,
+  "production checkout must fail closed unless the account is configured for Stripe-managed pricing");
 assert.match(checkout, /if \(cardPaymentsStatus !== "active"\)/,
   "tips must remain blocked until the Merchant card_payments capability is active");
 assert.doesNotMatch(checkout, /capabilities\?\.\s*stripe_balance|stripePayoutsStatus/,
@@ -102,8 +99,10 @@ assert.match(quote, /notify_tester_tip_standard_account_required/);
 assert.match(quote, /notify_tester_tip_payout_setup_required/);
 assert.match(quote, /sendTesterPayoutSetupEmail/,
   "the initial quote attempt must notify testers because checkout is not reached when quoting is blocked");
-assert.match(quote, /feesCollector !== "stripe"/,
-  "the quote must reject accounts not configured for Stripe-managed pricing");
+assert.match(quote, /getStripeManagedMerchantPricing/,
+  "the quote must use the shared Stripe-managed account settings resolver");
+assert.match(quote, /if \(!managedPricing\.ready\)/,
+  "the quote must fail closed unless the account is configured for Stripe-managed pricing");
 assert.match(quote, /if \(cardPaymentsStatus !== "active"\)/,
   "quote must require an active Merchant card_payments capability");
 assert.doesNotMatch(quote, /capabilities\?\.\s*stripe_balance|stripePayoutsStatus/,
