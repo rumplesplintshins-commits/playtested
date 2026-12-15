@@ -18,6 +18,10 @@ These two transactions pre-date the flat £1 platform-fee rollout and were charg
 
 The Playtested service margin scales with the tip amount. Stripe processing and FX estimates are added on top, then shown as one all-in Playtested fee. The UK domestic sandbox allowance uses the conservative 2.8% + 20p premium-card ceiling and is rounded up to the next 10p.
 
+The card-region selector is limited to four options: UK, EEA / Europe, United States and Canada. The UK estimate deliberately uses the 2.8% + 20p premium-card ceiling because the payer's card type is not known before payment. Standard UK cards are 1.5% + 20p; EEA cards are 2.5% + 20p. This explains why the conservative UK ceiling can be higher than the EEA estimate even though a standard UK card is cheaper. Any unused allowance is returned after Stripe confirms the actual fee.
+
+The customer-facing EEA / Europe option uses France as an internal two-letter representative value only, to preserve the existing two-character estimate ledger field. It is displayed as EEA / Europe, and Stripe's actual two-letter card country is recorded after payment. Tester payout-account choices remain actual Stripe account countries, grouped under UK, EEA / Europe, United States and Canada; only EEA member countries are included.
+
 | Tip | Playtested margin | Estimated Stripe allowance | All-in Playtested fee | Total checkout |
 |---:|---:|---:|---:|---:|
 | £3.00 | £0.90 | £0.40 | £1.30 | £4.30 |
