@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase";
+import { TESTER_TIP_PAYOUT_COUNTRY_GROUPS } from "@/lib/tester-tips/supported-countries";
 import { showToast } from "./ToastHost";
 
 export type FeedbackUsefulnessValue = "useful" | "not_useful" | null;
@@ -60,7 +61,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const privateSandboxAllowed = testId === "899de923-42bf-4388-89bd-62d85afbed2f";
   const [privateSandboxMode, setPrivateSandboxMode] = useState(false);
   const [sandboxPayoutCountry, setSandboxPayoutCountry] = useState("GB");
-  const [sandboxCardCountry, setSandboxCardCountry] = useState<"GB" | "US" | "CA" | "FR" | "OTHER">("GB");
+  const [sandboxCardCountry, setSandboxCardCountry] = useState<"GB" | "EEA" | "US" | "CA">("GB");
   const [tipQuoteBusy, setTipQuoteBusy] = useState(false);
   const [tipCheckoutBusy, setTipCheckoutBusy] = useState(false);
   const [tipError, setTipError] = useState("");
@@ -380,67 +381,41 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                   disabled={tipQuoteBusy || tipCheckoutBusy}
                   className="mt-2 w-full rounded-lg border border-white/15 bg-[#090b0a] px-3 py-3 text-sm text-white"
                 >
-                  <option value="GB">United Kingdom</option>
-                  <option value="US">United States</option>
-                  <option value="CA">Canada</option>
-                  <option value="AT">Austria</option>
-                  <option value="BE">Belgium</option>
-                  <option value="BG">Bulgaria</option>
-                  <option value="HR">Croatia</option>
-                  <option value="CY">Cyprus</option>
-                  <option value="CZ">Czechia</option>
-                  <option value="DK">Denmark</option>
-                  <option value="EE">Estonia</option>
-                  <option value="FI">Finland</option>
-                  <option value="FR">France</option>
-                  <option value="DE">Germany</option>
-                  <option value="GI">Gibraltar</option>
-                  <option value="GR">Greece</option>
-                  <option value="HU">Hungary</option>
-                  <option value="IE">Ireland</option>
-                  <option value="IT">Italy</option>
-                  <option value="LV">Latvia</option>
-                  <option value="LI">Liechtenstein</option>
-                  <option value="LT">Lithuania</option>
-                  <option value="LU">Luxembourg</option>
-                  <option value="MT">Malta</option>
-                  <option value="NL">Netherlands</option>
-                  <option value="NO">Norway</option>
-                  <option value="PL">Poland</option>
-                  <option value="PT">Portugal</option>
-                  <option value="RO">Romania</option>
-                  <option value="SK">Slovakia</option>
-                  <option value="SI">Slovenia</option>
-                  <option value="ES">Spain</option>
-                  <option value="SE">Sweden</option>
-                  <option value="CH">Switzerland</option>
+                  {TESTER_TIP_PAYOUT_COUNTRY_GROUPS.map(group => (
+                    <optgroup key={group.label} label={group.label}>
+                      {group.countries.map(([code, name]) => (
+                        <option key={code} value={code}>{name}</option>
+                      ))}
+                    </optgroup>
+                  ))}
                 </select>
                 <p className="mt-1 text-xs leading-5 text-zinc-500">
-                  Selects the tester&apos;s connected Stripe account country, separately from your card&apos;s issuing country. To test a French-issued card with a UK tester account, select United Kingdom here and France below.
+                  Choose the tester&apos;s actual Stripe connected-account country here. Card issuing region is selected separately below.
                 </p>
                 <div className="mt-4">
                 <label htmlFor={"sandbox-card-country-" + testId} className="block text-xs font-semibold text-zinc-300">
-                  Country where your payment card was issued
+                  Country or region where your payment card was issued
                 </label>
                 <select
                   id={"sandbox-card-country-" + testId}
                   value={sandboxCardCountry}
                   onChange={(event) => {
-                    setSandboxCardCountry(event.target.value as "GB" | "US" | "CA" | "FR" | "OTHER");
+                    setSandboxCardCountry(event.target.value as "GB" | "EEA" | "US" | "CA");
                     setTipQuote(null);
                     setTipError("");
                   }}
                   disabled={tipQuoteBusy || tipCheckoutBusy}
                   className="mt-2 w-full rounded-lg border border-white/15 bg-[#090b0a] px-3 py-3 text-sm text-white"
                 >
-                  <option value="GB">United Kingdom (UK card)</option>
-                  <option value="FR">France (EEA card example)</option>
-                  <option value="US">United States (US card)</option>
-                  <option value="CA">Canada (Canadian card)</option>
-                  <option value="OTHER">Other international card</option>
+                  <option value="GB">United Kingdom</option>
+                  <option value="EEA">EEA / Europe</option>
+                  <option value="US">United States</option>
+                  <option value="CA">Canada</option>
                 </select>
                 <p className="mt-1 text-xs leading-5 text-zinc-500">
-                  Used to estimate the fee before payment. Stripe confirms the actual card country from the completed transaction.
+                  {sandboxCardCountry === "GB"
+                    ? "UK card rates vary: standard cards are 1.5% + 20p and premium cards are 2.8% + 20p. This estimate uses the higher premium rate; any unused amount is returned after payment."
+                    : "This estimates the selected region. Stripe confirms the actual card country and fee after payment."}
                 </p>
 
                 </div>
@@ -449,7 +424,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             {!privateSandboxMode && (
               <div className="mt-4">
                 <label htmlFor={"tip-card-country-" + testId} className="block text-xs font-semibold text-zinc-300">
-                  Country where your payment card was issued
+                  Country or region where your payment card was issued
                 </label>
                 <select
                   id={"tip-card-country-" + testId}
@@ -459,12 +434,13 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                   className="mt-2 h-11 w-full rounded-lg border border-white/15 bg-[#090b0a] px-3 text-sm text-white outline-none focus:border-[#77f29b] disabled:opacity-50"
                 >
                   <option value="GB">United Kingdom</option>
-                  <option value="FR">European Economic Area</option>
+                  <option value="EEA">EEA / Europe</option>
                   <option value="US">United States</option>
                   <option value="CA">Canada</option>
-                  <option value="OTHER">Other country</option>
                 </select>
-                <p className="mt-1 text-xs leading-5 text-zinc-500">This estimates the card fee only. Stripe confirms the actual card country after payment.</p>
+                <p className="mt-1 text-xs leading-5 text-zinc-500">{cardCountryEstimate === "GB"
+                  ? "UK card rates vary: standard cards are 1.5% + 20p and premium cards are 2.8% + 20p. This estimate uses the higher premium rate; any unused amount is returned after payment."
+                  : "This estimates the selected region. Stripe confirms the actual card country and fee after payment."}</p>
               </div>
             )}
             <p className="mt-5 text-xs font-semibold text-zinc-300">Choose a tip amount</p>
