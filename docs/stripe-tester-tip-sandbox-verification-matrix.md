@@ -1,6 +1,6 @@
 # Tester tip sandbox verification matrix
 
-**Evidence checked:** 14 December 2026  
+**Evidence checked:** 15 December 2026  
 **Environment:** Playtested Development Supabase project and Stripe test mode  
 **Purpose:** Keep completed Stripe transactions distinct from automated regression coverage and outstanding country/currency work.
 
@@ -43,11 +43,18 @@ Public Stripe list prices are sandbox estimates only and remain disabled for liv
 | Connected-account country | Account in Development database | Actual completed charge | Remaining work |
 |---|---|---|---|
 | UK | Active | One UK account / US-issued card charge | Repeat using a UK-issued card and the scaled-margin schedule |
-| EEA | No account recorded | None | Create a supported EEA test account, complete onboarding and test domestic/UK card corridors |
-| USA | Active | One US account / US-issued card charge | Resolve cross-currency reimbursement and repeat with the scaled margin and allowance |
-| Canada | No account recorded | None | Create Canadian test account, complete onboarding and test domestic/international card corridors |
+| EEA | No account recorded. France-only sandbox allowance rows are configured; other EEA payout countries remain unconfigured. | None | Create a France sandbox tester account, complete onboarding and test the EEA payout route. Add country-specific pricing before enabling other EEA payout countries. |
+| USA | Active | One US account / US-issued card charge. The older £1.50-fee / no-allowance attempt is still held for manual review because charge currency GBP differs from settlement currency USD. | Resolve cross-currency reimbursement before another US-payout test. The sandbox webhook deliberately holds all cross-currency fee refunds for manual review. |
+| Canada | No account recorded. Domestic and international sandbox allowance rows are configured. | None | Create a Canadian sandbox tester account, complete onboarding and test domestic/international card corridors. |
 
-The card issuing country is not the tester's payout-account country. The Stripe-reported Charge card country is the payment evidence; the checkout selector is an estimate for choosing a test card.
+The card issuing country is not the tester's payout-account country. The Stripe-reported Charge card country is the payment evidence; the checkout selector is an estimate for choosing a test card. The Development database currently has nine pricing rows, all marked `SANDBOX_ONLY:` and disabled for live checkout. There are zero live-enabled processing rules.
+
+## Current preview and safety status
+
+- Integrated sandbox branch commit `105ef046` is deployed to the dedicated `playtested-preview` Render service.
+- GitHub Actions run 1298 passed the tipping regression suite, TypeScript and production build for that commit.
+- The customer card-origin selector offers only UK, EEA / Europe, USA and Canada; the payout selector uses actual supported Stripe account countries grouped into those regions.
+- The Playtested production service and live tipping state were not changed by this preview deployment.
 
 ## Automated verification versus Stripe transaction evidence
 
