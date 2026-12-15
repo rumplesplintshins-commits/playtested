@@ -166,7 +166,7 @@ assert.doesNotMatch(usefulness, /No live money moves|Private Stripe test mode/,
   "the test-only modal copy must match the customer-facing live wording");
 assert.doesNotMatch(usefulness, /Tipping is optional\. Your tester receives the full tip\./,
   "the modal must not repeat the full-tip reassurance above the tester receives line");
-assert.match(usefulness, /any unused amount is returned to you after Stripe confirms the final fees/,
+assert.match(usefulness, /Stripe confirms the actual fees after payment and returns any unused allowance to you/,
   "the checkout breakdown must explain the unused allowance refund after Stripe confirms actual costs");
 assert.doesNotMatch(usefulness, /£1\.00 retained amount|Your tester receives the full tip\. Your tester receives the full tip/,
   "the modal must not expose internal retained-fee mechanics or repeat the full-tip reassurance");
