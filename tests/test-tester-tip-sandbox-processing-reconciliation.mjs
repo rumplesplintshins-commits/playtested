@@ -186,7 +186,7 @@ assert.deepEqual(reconcile(121, 70, 100), {
   platformFeeRetainedPence: 90,
   canReconcileAutomatically: false,
 });
-assert.equal(reconcile(0, 70, 99).canReconcileAutomatically, false,
+assert.equal(reconcile(0, 70, 89).canReconcileAutomatically, false,
   "platform fees below the 90p retained-margin floor must not enter automatic reconciliation");
 assert.throws(() => reconcile(-1, 54, 100), /Invalid sandbox processing-fee/);
 
