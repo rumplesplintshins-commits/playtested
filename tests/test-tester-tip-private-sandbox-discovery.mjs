@@ -36,7 +36,7 @@ assert.match(payoutUi, /TESTER_TIP_PAYOUT_COUNTRY_GROUPS\.map/,
   "tester payout selectors must group exact Stripe account countries into UK, EEA, USA and Canada");
 assert.match(usefulness, /TESTER_TIP_PAYOUT_COUNTRY_GROUPS\.map/,
   "the private checkout payout selector must use the same grouped real account countries");
-const cardOptions = [...usefulness.matchAll(/<option value="(GB|EEA|US|CA)">/g)].map(match => match[1]);
+const cardOptions = [...usefulness.matchAll(/<option value="(GB|FR|US|CA)">/g)].map(match => match[1]);
 assert.ok(["GB","FR","US","CA"].every(code => cardOptions.includes(code)),
   "card selectors must offer UK, EEA / Europe, USA and Canada");
 assert.doesNotMatch(usefulness, /<option value="OTHER">/,
