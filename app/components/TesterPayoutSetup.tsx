@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase";
+import { TESTER_TIP_PAYOUT_COUNTRY_GROUPS } from "@/lib/tester-tips/supported-countries";
 
 export default function TesterPayoutSetup() {
   const [busy, setBusy] = useState(false);
@@ -17,15 +18,7 @@ export default function TesterPayoutSetup() {
   const [sandboxError, setSandboxError] = useState("");
   const [sandboxStatus, setSandboxStatus] = useState<"checking" | "not_connected" | "active" | "pending" | "unavailable">("checking");
   const [sandboxRequirements, setSandboxRequirements] = useState<number | null>(null);
-  const payoutCountries = [
-    ["AT","Austria"],["BE","Belgium"],["BG","Bulgaria"],["HR","Croatia"],["CY","Cyprus"],
-    ["CZ","Czechia"],["DK","Denmark"],["EE","Estonia"],["FI","Finland"],["FR","France"],
-    ["DE","Germany"],["GI","Gibraltar"],["GR","Greece"],["HU","Hungary"],["IE","Ireland"],
-    ["IT","Italy"],["LV","Latvia"],["LI","Liechtenstein"],["LT","Lithuania"],["LU","Luxembourg"],
-    ["MT","Malta"],["NL","Netherlands"],["NO","Norway"],["PL","Poland"],["PT","Portugal"],
-    ["RO","Romania"],["SK","Slovakia"],["SI","Slovenia"],["ES","Spain"],["SE","Sweden"],
-    ["CH","Switzerland"],["GB","United Kingdom"],["US","United States"],["CA","Canada"],
-  ];
+  const payoutCountries = TESTER_TIP_PAYOUT_COUNTRY_GROUPS.flatMap(group => group.countries);
 
   // This component is deployed on the isolated preview branch. Show the
   // sandbox controls there; the server endpoint independently enforces the
@@ -254,7 +247,11 @@ export default function TesterPayoutSetup() {
             <select id="tester-payout-country" value={payoutCountry} onChange={event => setPayoutCountry(event.target.value)}
               disabled={busy || status === "checking"}
               className="w-full rounded-lg border border-white/10 bg-[#090b0a] px-3 py-3 text-sm text-white disabled:opacity-60">
-              {payoutCountries.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+              {TESTER_TIP_PAYOUT_COUNTRY_GROUPS.map(group => (
+                <optgroup key={group.label} label={group.label}>
+                  {group.countries.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+                </optgroup>
+              ))}
             </select>
           ) : (
             <p className="rounded-lg border border-white/10 bg-[#090b0a] px-3 py-3 text-sm text-white">
@@ -278,7 +275,11 @@ export default function TesterPayoutSetup() {
                 onChange={event => setSandboxPayoutCountry(event.target.value)}
                 disabled={sandboxBusy}
                 className="w-full rounded-lg border border-white/10 bg-[#090b0a] px-3 py-2.5 text-sm text-white disabled:opacity-60">
-                {payoutCountries.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+                {TESTER_TIP_PAYOUT_COUNTRY_GROUPS.map(group => (
+                <optgroup key={group.label} label={group.label}>
+                  {group.countries.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+                </optgroup>
+              ))}
               </select>
             </div>
             <button type="button" onClick={() => void startSandboxSetup()} disabled={sandboxBusy}
