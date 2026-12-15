@@ -161,7 +161,7 @@ export async function POST(request: Request) {
         processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
       } else if (!plan.canReconcileAutomatically) {
         processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
-        manualReviewReason = "Automatic reimbursement would reduce the retained Playtested fee below £1.00."; 
+        manualReviewReason = "Automatic reimbursement would reduce the Playtested service margin below its configured minimum."; 
       } else if (!applicationFeeId) {
         processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
         manualReviewReason = "Stripe did not return the direct-charge application fee ID."; 
