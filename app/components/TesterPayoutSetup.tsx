@@ -18,7 +18,9 @@ export default function TesterPayoutSetup() {
   const [sandboxError, setSandboxError] = useState("");
   const [sandboxStatus, setSandboxStatus] = useState<"checking" | "not_connected" | "active" | "pending" | "unavailable">("checking");
   const [sandboxRequirements, setSandboxRequirements] = useState<number | null>(null);
-  const payoutCountries = TESTER_TIP_PAYOUT_COUNTRY_GROUPS.flatMap(group => group.countries);
+  const payoutCountries: Array<[string, string]> = TESTER_TIP_PAYOUT_COUNTRY_GROUPS.flatMap(group =>
+    group.countries.map(([code, name]) => [code, name] as [string, string])
+  );
 
   // This component is deployed on the isolated preview branch. Show the
   // sandbox controls there; the server endpoint independently enforces the
