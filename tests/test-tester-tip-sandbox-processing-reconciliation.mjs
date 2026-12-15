@@ -112,6 +112,23 @@ assert.equal(
   "the unknown MCS fee remains part of the total Stripe cost, even though automatic reimbursement is blocked",
 );
 
+const usdMultiCurrencySettlement = extract({
+  chargeCurrency: "gbp",
+  settlementCurrency: "usd",
+  exchangeRate: 1.28508,
+  totalBalanceFeeMinor: 56,
+  feeDetails: [{
+    type: "stripe_fee", amount: 56, currency: "usd",
+    description: "Stripe multi-currency settlement fee",
+  }],
+});
+assert.equal(usdMultiCurrencySettlement.actualUnclassifiedFeeSettlementMinor, 56,
+  "the raw MCS fee is kept in the settlement currency");
+assert.equal(usdMultiCurrencySettlement.actualUnclassifiedFeePence, 44,
+  "the unclassified USD fee is conservatively converted to GBP for cost and margin accounting");
+assert.equal(usdMultiCurrencySettlement.requiresManualFxReview, true,
+  "unclassified multi-currency settlement fees remain manual-review only");
+
 // With a 78p developer-funded allowance, the real observed 69p fee is
 // reimbursed in full and the unused 9p goes back to the developer. The
 // configured Playtested margin remains intact.
