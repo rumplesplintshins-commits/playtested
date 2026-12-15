@@ -32,7 +32,7 @@ The customer-facing EEA / Europe option uses France as an internal two-letter re
 | £25.00 | £1.15 | £1.00 | £2.15 | £27.15 |
 | £30.00 | £1.20 | £1.20 | £2.40 | £32.40 |
 
-For the £10 example, a 53p actual fee returns 7p of the 60p allowance to the developer. If the actual standard UK rate applies (about 37p on the example amount), 23p is returned. The actual Stripe BalanceTransaction remains authoritative.
+For a UK-issued premium-card £10 example, a 53p actual fee returns 7p of the 60p allowance to the developer. The recorded UK connected-account / US-issued-card transaction cost 56p, so the same 60p allowance would return 4p. If a standard UK card is actually charged (about 37p on the same amount), 23p is returned. The actual Stripe BalanceTransaction remains authoritative.
 
 The customer sees one Playtested fee line in the modal and Stripe Checkout. The estimated processing/FX amount is shown as an included component, not charged a second time. The service margin increases with the tip amount, while the processing allowance separately covers estimated payment costs.
 
@@ -51,8 +51,8 @@ The card issuing country is not the tester's payout-account country. The Stripe-
 
 ## Current preview and safety status
 
-- Integrated sandbox branch commit `105ef046` is deployed to the dedicated `playtested-preview` Render service.
-- GitHub Actions run 1298 passed the tipping regression suite, TypeScript and production build for that commit.
+- Integrated sandbox application commit `29d51b39` is deployed and live on the dedicated `playtested-preview` Render service at `https://playtested-preview.onrender.com`.
+- GitHub Actions run 1345 passed all tipping regressions, settlement-currency checks, TypeScript and production build for the current PR head. The only commit after the deployed application commit is a documentation-only update.
 - The customer card-origin selector offers only UK, EEA / Europe, USA and Canada; the payout selector uses actual supported Stripe account countries grouped into those regions.
 - The fee quote retrieves the tester account's Stripe `default_currency` and external bank accounts. The rule lookup is keyed by payout country, GBP charge currency, actual account settlement currency and card-origin band. An additional GBP settlement bank account on a non-GBP-primary account is blocked until the separate multi-currency settlement fee is priced.
 - The Playtested production service and live tipping state were not changed by this preview deployment.
