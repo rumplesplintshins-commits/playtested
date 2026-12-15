@@ -255,7 +255,13 @@ export function extractStripeFeeComponents(
     }
 
     if (type === "application_fee") continue;
-    if (type === "stripe_fx_fee" || type === "currency_conversion_fee" ||
+    // Stripe's multi-currency settlement fee is not the same as a normal
+    // currency-conversion fee. Its rate/minimum and payer depend on the
+    // connected account's settlement setup. Until that exact route is priced,
+    // keep the entire reconciliation in manual review.
+    if (/multi[\s_-]?currency[\s_-]?settlement/i.test(description)) {
+      hasUnknownFeeTypes = true;
+    } else if (type === "stripe_fx_fee" || type === "currency_conversion_fee" ||
         /currency conversion|foreign exchange|\bfx fee\b/i.test(description)) {
       fx += amount;
     } else if (type === "stripe_fee") {
