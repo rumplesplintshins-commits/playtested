@@ -13,7 +13,7 @@ assert.match(component, /Playtested service fee/,
   "the developer quote must distinguish the Playtested service fee from the Stripe cost allowance");
 assert.match(component, /service fee is your separate target margin/,
   "the quote must explain that the allowance is not deducted from the Playtested service fee");
-assert.match(component, /Country where your payment card was issued/,
+assert.match(component, /Country or region where your payment card was issued/,
   "the developer must identify the card region used for the fee estimate");
 assert.match(component, /<option value="GB">United Kingdom<\/option>[\s\S]*?<option value="FR">EEA \/ Europe<\/option>[\s\S]*?<option value="US">United States<\/option>[\s\S]*?<option value="CA">Canada<\/option>/,
   "the customer-facing card selector must offer only UK, EEA / Europe, US and Canada");
