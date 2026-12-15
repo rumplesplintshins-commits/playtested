@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV1Get, stripeV2Get } from "@/lib/tester-tips/server";
 import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-currency";
+import { getStripeManagedMerchantPricing } from "@/lib/tester-tips/stripe-managed-merchant";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence } from "@/lib/tester-tips/fees";
 import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
 import {
@@ -85,12 +86,8 @@ export async function GET(request: Request) {
       "configuration.merchant", "requirements", "identity", "defaults",
     ]);
     const cardPaymentsStatus = stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status;
-    const connectedDefaults = stripeAccount.defaults as Record<string, unknown> | undefined;
-    const connectedResponsibilities = connectedDefaults?.responsibilities as Record<string, unknown> | undefined;
-    const feesCollector = connectedResponsibilities?.fees_collector;
-    const lossesCollector = connectedResponsibilities?.losses_collector;
-    const dashboard = stripeAccount.dashboard;
-    if (feesCollector !== "stripe" || lossesCollector !== "stripe" || dashboard !== "full") {
+    const managedPricing = getStripeManagedMerchantPricing(stripeAccount);
+    if (!managedPricing.ready) {
       return NextResponse.json({
         error: "This tester's Stripe account is not configured for Stripe-managed pricing and Stripe-covered negative balances. No payment has been started or charged.",
         code: "TESTER_STRIPE_PRICING_CONFIGURATION_REQUIRED",
