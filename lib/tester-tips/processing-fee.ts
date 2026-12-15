@@ -216,6 +216,7 @@ export type StripeFeeDetailInput = {
 export type StripeFeeComponents = {
   processingFeeSettlementMinor: number;
   fxFeeSettlementMinor: number;
+  unclassifiedFeeSettlementMinor: number;
   itemizedFeeSettlementMinor: number;
   hasUnknownFeeTypes: boolean;
   itemizationMatchesBalanceFee: boolean;
@@ -237,6 +238,7 @@ export function extractStripeFeeComponents(
 
   let processing = 0;
   let fx = 0;
+  let unclassified = 0;
   let itemizedTotal = 0;
   let hasUnknownFeeTypes = false;
 
@@ -260,6 +262,7 @@ export function extractStripeFeeComponents(
     // connected account's settlement setup. Until that exact route is priced,
     // keep the entire reconciliation in manual review.
     if (/multi[\s_-]?currency[\s_-]?settlement/i.test(description)) {
+      unclassified += amount;
       hasUnknownFeeTypes = true;
     } else if (type === "stripe_fx_fee" || type === "currency_conversion_fee" ||
         /currency conversion|foreign exchange|\bfx fee\b/i.test(description)) {
@@ -267,17 +270,20 @@ export function extractStripeFeeComponents(
     } else if (type === "stripe_fee") {
       processing += amount;
     } else {
+      unclassified += amount;
       hasUnknownFeeTypes = true;
     }
   }
 
-  if (!Number.isSafeInteger(processing) || !Number.isSafeInteger(fx)) {
+  if (!Number.isSafeInteger(processing) || !Number.isSafeInteger(fx) ||
+      !Number.isSafeInteger(unclassified)) {
     throw new Error("Stripe fee details exceed the supported amount range.");
   }
 
   return {
     processingFeeSettlementMinor: processing,
     fxFeeSettlementMinor: fx,
+    unclassifiedFeeSettlementMinor: unclassified,
     itemizedFeeSettlementMinor: itemizedTotal,
     hasUnknownFeeTypes,
     itemizationMatchesBalanceFee: itemizedTotal === balanceFeeMinor,
