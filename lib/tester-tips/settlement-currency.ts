@@ -94,3 +94,26 @@ export async function loadTesterTipSettlementCurrency(
     externalAccounts: externalAccounts as StripeExternalAccountsResponse,
   });
 }
+
+/**
+ * Read the actual settlement currency used when a pending checkout was first
+ * quoted. Old or malformed snapshots fail closed instead of reusing an amount
+ * that may no longer cover the account's currency-conversion costs.
+ */
+export function readTesterTipSettlementCurrencySnapshot(snapshot: unknown): string {
+  if (!Array.isArray(snapshot)) {
+    throw new Error("The saved tester-tip quote has no settlement-currency evidence. Recalculate before checkout.");
+  }
+  const entry = snapshot.find((candidate) =>
+    typeof candidate === "object" && candidate !== null && !Array.isArray(candidate) &&
+    "settlement_currency" in candidate,
+  );
+  if (!entry || typeof (entry as {settlement_currency?:unknown}).settlement_currency !== "string") {
+    throw new Error("The saved tester-tip quote has no settlement-currency evidence. Recalculate before checkout.");
+  }
+  const currency = (entry as {settlement_currency:string}).settlement_currency.trim().toLowerCase();
+  if (!/^[a-z]{3}$/.test(currency)) {
+    throw new Error("The saved tester-tip quote contains an invalid settlement currency. Recalculate before checkout.");
+  }
+  return currency;
+}
