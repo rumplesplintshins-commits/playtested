@@ -17,12 +17,11 @@ assert.deepEqual(resolve({
   feesCollector: "stripe", lossesCollector: "stripe", dashboard: "full", ready: true,
 }, "top-level full-dashboard configuration is accepted only with Stripe collecting fees and losses");
 
-assert.deepEqual(resolve({
+assert.equal(resolve({
   defaults: { responsibilities: { fees_collector: "stripe", losses_collector: "stripe" } },
   controller: { stripe_dashboard: { type: "full" } },
-}), {
-  feesCollector: "stripe", lossesCollector: "stripe", dashboard: "full", ready: true,
-}, "Accounts v2 controller dashboard representation is equivalent to the top-level full dashboard field");
+}).ready, false,
+"the legacy Accounts v1 controller object must not be accepted as proof of the Accounts v2 dashboard setting");
 
 for (const account of [
   { defaults: { responsibilities: { fees_collector: "application", losses_collector: "stripe" } }, dashboard: "full" },
@@ -45,4 +44,4 @@ for (const path of [
     path + " must use the same Stripe-managed responsibility and dashboard resolver");
 }
 
-console.log("PASS Stripe-managed Merchant readiness: both Accounts v2 dashboard representations are handled consistently; every route fails closed unless Stripe collects fees and losses and the account has a full dashboard.");
+console.log("PASS Stripe-managed Merchant readiness: the Accounts v2 top-level dashboard field is required; every route fails closed unless Stripe collects fees and losses and the account has a full dashboard.");
