@@ -54,8 +54,10 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [cardCountryEstimate, setCardCountryEstimate] = useState("GB");
   const [customTipSelected, setCustomTipSelected] = useState(false);
   const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;processingFeePolicy?:string;feeVerificationPending?:boolean;feeDiscoveryMode?:boolean}|null>(null);
-  const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
-  const privateSandboxAllowed = testId === "899de923-42bf-4388-89bd-62d85afbed2f" && authenticatedUserId === "64acc8c1-c78d-47b8-b1d7-4fd9ac6e89d9";
+  // Show the dedicated sandbox flow only on the single preview fixture.
+  // The sandbox API independently authenticates and enforces the designated
+  // developer identity before returning a quote or creating any Checkout.
+  const privateSandboxAllowed = testId === "899de923-42bf-4388-89bd-62d85afbed2f";
   const [privateSandboxMode, setPrivateSandboxMode] = useState(false);
   const [sandboxPayoutCountry, setSandboxPayoutCountry] = useState("GB");
   const [sandboxCardCountry, setSandboxCardCountry] = useState<"GB" | "US" | "CA" | "FR" | "OTHER">("GB");
@@ -65,16 +67,6 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [tipStatus,setTipStatus]=useState<TipStatus|null>(null);
   const [tipStatusLoading,setTipStatusLoading]=useState(true);
   const [tipStatusError,setTipStatusError]=useState("");
-
-  useEffect(() => {
-    let active = true;
-    if (testId === "899de923-42bf-4388-89bd-62d85afbed2f") {
-      void createClient().auth.getUser().then(({ data }) => {
-        if (active) setAuthenticatedUserId(data.user?.id ?? null);
-      }).catch(() => { if (active) setAuthenticatedUserId(null); });
-    }
-    return () => { active = false; };
-  }, [testId]);
 
   async function refreshTipStatus(){
     const {data,error}=await createClient().rpc("get_developer_tester_tip",{p_test_id:testId});
