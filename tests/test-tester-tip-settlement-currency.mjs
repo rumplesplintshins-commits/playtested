@@ -10,6 +10,8 @@ const compiled = ts.transpileModule(source, {
 const loaded = { exports: {} };
 runInNewContext(compiled, { module: loaded, exports: loaded.exports });
 const resolve = loaded.exports.resolveTesterTipSettlementCurrency;
+const readSnapshot = loaded.exports.readTesterTipSettlementCurrencySnapshot;
+const checkoutRoute = await readFile(new URL("../app/api/tester-tips/checkout/route.ts", import.meta.url), "utf8");
 
 assert.deepEqual(
   JSON.parse(JSON.stringify(resolve({
@@ -87,4 +89,23 @@ assert.throws(
   "a missing external-account list must fail closed",
 );
 
+assert.equal(
+  readSnapshot([{ rule_order: 1 }, { settlement_currency: "USD" }]),
+  "usd",
+  "a saved checkout snapshot must preserve its original settlement currency",
+);
+assert.throws(
+  () => readSnapshot([{ rule_order: 1 }]),
+  /no settlement-currency evidence/,
+  "legacy or incomplete checkout snapshots must not be silently reused",
+);
+assert.throws(
+  () => readSnapshot([{ settlement_currency: "US" }]),
+  /invalid settlement currency/,
+  "malformed saved settlement currencies must fail closed",
+);
+assert.match(checkoutRoute, /readTesterTipSettlementCurrencySnapshot/,
+  "checkout recovery must read the saved settlement-currency snapshot");
+assert.match(checkoutRoute, /savedSettlementCurrency !== settlementCurrency/,
+  "checkout recovery must reject reuse after the tester changes their settlement currency");
 console.log("PASS tester-tip settlement currency: account default currency is explicit and unpriced multi-currency settlement is blocked.");
