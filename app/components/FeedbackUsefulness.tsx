@@ -478,11 +478,11 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             {tipQuote && (
               <div className="mt-4 space-y-2 rounded-lg border border-white/10 bg-[#090b0a] p-4 text-sm">
                 <div className="flex justify-between gap-3 text-zinc-300"><span>{privateSandboxMode && tipQuote.feeDiscoveryMode ? "Target tester tip" : "Tester receives"}</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.tipAmountPence)}</span></div>
-                <div className="flex justify-between gap-3 text-zinc-300"><span>Playtested service fee</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.platformFeePence)}</span></div>
-                <div className="flex justify-between gap-3 text-zinc-500"><span>Estimated Stripe processing and FX</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
+                <div className="flex justify-between gap-3 text-zinc-300"><span>Playtested service fee (retained by Playtested)</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.platformFeePence)}</span></div>
+                <div className="flex justify-between gap-3 text-zinc-500"><span>Estimated Stripe cost allowance (reimburses tester)</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
                 {tipQuote.settlementCurrency && <div className="text-xs text-zinc-500">Tester account settles in {tipQuote.settlementCurrency}{tipQuote.currencyConversionRequired ? " (GBP conversion estimated)" : " (no settlement conversion expected)"}.</div>}
                 <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatGbp(tipQuote.totalAmountPence)}</span></div>
-                <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">The Playtested service fee is separate from the estimated Stripe processing and currency-conversion cost. Stripe confirms the actual fee after payment and returns any unused allowance to you.</p>
+                <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">Your total includes the tip, Playtested service fee and a temporary Stripe cost allowance. After payment, the allowance reimburses the tester for the actual Stripe processing and currency-conversion costs. Any unused allowance is refunded to you. The allowance is not deducted from the Playtested service fee.</p>
               </div>
             )}
             {tipError && <p role="alert" className="mt-3 text-xs text-red-300">{tipError}</p>}
