@@ -365,8 +365,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
               <div>
                 <h3 id={"tip-dialog-title-" + testId} className="text-lg font-bold text-white">Recognise great feedback</h3>
                 <p className="mt-1 text-sm leading-5 text-zinc-300">Good testers put time and effort into helping you improve your game. A tip is a simple way to thank them and encourage great testers to keep supporting indie developers on Playtested.</p>
-                <p className="mt-1 text-xs leading-5 text-zinc-500">Tipping is optional. Your tester stays anonymous and receives the full tip.</p>
-                <p className="mt-2 text-xs leading-5 text-zinc-400">The Playtested fee includes a £1.00 retained amount, any applicable euro-area adjustment, and an estimated Stripe processing and currency-conversion allowance. The allowance is rounded up to the next 10p; any unused amount is returned to you after payment. Your tester receives the full tip.</p>
+                <p className="mt-1 text-xs leading-5 text-zinc-500">Tipping is optional. Your tester receives the full tip.</p>
               </div>
               <button type="button" onClick={() => setTipOpen(false)} disabled={tipCheckoutBusy} aria-label="Close tip dialog" title="Close" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 transition hover:border-white/20 hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-50">
                 <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
@@ -513,7 +512,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 <div className="flex justify-between gap-3 text-zinc-400"><span>Playtested fee (including estimated payment costs)</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.platformFeePence + (tipQuote.processingFeeAllowancePence ?? 0))}</span></div>
                 <div className="flex justify-between gap-3 text-zinc-500"><span>Estimated Stripe processing and FX (included)</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
                 <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatGbp(tipQuote.totalAmountPence)}</span></div>
-                <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">Stripe confirms the actual processing and currency-conversion charges after payment. We reimburse the tester for those actual costs, and any unused allowance is returned to you. Your tester receives the full tip.</p>
+                <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">Stripe confirms the actual processing and currency-conversion charges after payment. Any unused allowance is returned to you.</p>
               </div>
             )}
             {tipError && <p role="alert" className="mt-3 text-xs text-red-300">{tipError}</p>}
