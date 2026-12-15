@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
-import { createAdminClient, stripeV2Get } from "@/lib/tester-tips/server";
+import { createAdminClient, stripeV1Get, stripeV2Get } from "@/lib/tester-tips/server";
+import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-currency";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence } from "@/lib/tester-tips/fees";
 import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
 import {
@@ -115,6 +116,8 @@ export async function GET(request: Request) {
     }
     const country = typeof stripeAccount.identity?.country === "string" ? stripeAccount.identity.country.toUpperCase() : "";
     if (!country) throw new Error("The tester payout country could not be confirmed.");
+    const settlement = await loadTesterTipSettlementCurrency(accountId, stripeV1Get, "gbp");
+    const settlementCurrency = settlement.settlementCurrency;
     const countrySurchargePence = testerTipCountrySurchargePence(country);
     const cardOriginPricing = getTesterTipCardOriginPricingGroup(
       country, cardCountry as TesterTipCardCountryEstimate,
@@ -123,7 +126,8 @@ export async function GET(request: Request) {
     if (rulesError) throw rulesError;
     const platformFeePence = calculateTesterTipFeePence(tipAmountPence, rules ?? [], countrySurchargePence);
     const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
-      p_payout_country: country, p_charge_currency: "gbp", p_card_origin: cardOriginPricing,
+      p_payout_country: country, p_charge_currency: "gbp",
+      p_settlement_currency: settlementCurrency, p_card_origin: cardOriginPricing,
     });
     if (allowanceError) throw allowanceError;
     const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
@@ -147,6 +151,8 @@ export async function GET(request: Request) {
       countrySurchargePence,
       payoutCountry: country,
       chargeCurrency: "GBP",
+      settlementCurrency: settlementCurrency.toUpperCase(),
+      currencyConversionRequired: settlement.currencyConversionRequired,
       cardOriginPricing,
       cardCountryEstimate: cardCountry,
     }, { headers: { "Cache-Control": "private, no-store" } });
