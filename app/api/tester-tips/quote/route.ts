@@ -83,7 +83,7 @@ export async function GET(request: Request) {
       }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
     }
     const stripeAccount = await stripeV2Get(`core/accounts/${encodeURIComponent(accountId)}`, [
-      "configuration.merchant", "requirements", "identity", "defaults", "controller",
+      "configuration.merchant", "requirements", "identity", "defaults",
     ]);
     const cardPaymentsStatus = stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status;
     const managedPricing = getStripeManagedMerchantPricing(stripeAccount);
