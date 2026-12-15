@@ -19,11 +19,11 @@ export async function GET() {
     const admin = createAdminClient();
     const [tipsResult, rulesResult, accountsResult] = await Promise.all([
       admin.schema("playtested_studios").from("tester_tips")
-        .select("id,status,created_at,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,application_fee_amount_pence,actual_processing_fee_pence,actual_fx_fee_pence,stripe_processing_fee_refund_pence,processing_fee_shortfall_pence,processing_fee_reconciliation_status,stripe_card_country,stripe_card_country_recorded_at")
+        .select("id,status,created_at,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,application_fee_amount_pence,actual_processing_fee_pence,actual_fx_fee_pence,actual_unclassified_fee_pence,actual_unclassified_fee_settlement_minor,stripe_processing_fee_refund_pence,processing_fee_shortfall_pence,processing_fee_reconciliation_status,stripe_card_country,stripe_card_country_recorded_at")
         .order("created_at", { ascending: false })
         .limit(5000),
       admin.schema("playtested_studios").from("tester_tip_processing_allowance_rules")
-        .select("id,payout_country,charge_currency,card_origin,processing_rate_bps,processing_fixed_pence,fx_rate_bps,fx_fixed_pence,enabled,verification_reference,updated_at")
+        .select("id,payout_country,charge_currency,settlement_currency,card_origin,processing_rate_bps,processing_fixed_pence,fx_rate_bps,fx_fixed_pence,enabled,verification_reference,updated_at")
         .order("payout_country", { ascending: true })
         .order("card_origin", { ascending: true }),
       admin.schema("playtested_studios").from("tester_stripe_accounts")
@@ -58,7 +58,9 @@ export async function GET() {
         processingContributionsPence: sum(settled, "processing_fee_allowance_pence"),
         actualProcessingFeesPence: sum(actualKnown, "actual_processing_fee_pence"),
         actualFxFeesPence: sum(actualKnown, "actual_fx_fee_pence"),
-        actualTotalStripeFeesPence: sum(actualKnown, "actual_processing_fee_pence") + sum(actualKnown, "actual_fx_fee_pence"),
+        actualUnclassifiedFeesPence: sum(actualKnown, "actual_unclassified_fee_pence"),
+        actualTotalStripeFeesPence: sum(actualKnown, "actual_processing_fee_pence") +
+          sum(actualKnown, "actual_fx_fee_pence") + sum(actualKnown, "actual_unclassified_fee_pence"),
         testerReimbursementsPence: sum(settled, "stripe_processing_fee_refund_pence"),
         processingShortfallsPence: sum(settled, "processing_fee_shortfall_pence"),
         unreconciledTips: pendingReconciliation.length,
@@ -81,8 +83,9 @@ export async function GET() {
         processingContributionPence: pence(row.processing_fee_allowance_pence),
         actualProcessingFeePence: row.actual_processing_fee_pence === null ? null : pence(row.actual_processing_fee_pence),
         actualFxFeePence: row.actual_processing_fee_pence === null ? null : pence(row.actual_fx_fee_pence),
+        actualUnclassifiedFeePence: row.actual_processing_fee_pence === null ? null : pence(row.actual_unclassified_fee_pence),
         actualTotalStripeFeePence: row.actual_processing_fee_pence === null ? null
-          : pence(row.actual_processing_fee_pence) + pence(row.actual_fx_fee_pence),
+          : pence(row.actual_processing_fee_pence) + pence(row.actual_fx_fee_pence) + pence(row.actual_unclassified_fee_pence),
         testerReimbursementPence: pence(row.stripe_processing_fee_refund_pence),
         shortfallPence: pence(row.processing_fee_shortfall_pence),
         reconciliationStatus: row.processing_fee_reconciliation_status ?? "not_started",
@@ -91,6 +94,7 @@ export async function GET() {
         id: rule.id,
         payoutCountry: rule.payout_country,
         chargeCurrency: rule.charge_currency,
+        settlementCurrency: rule.settlement_currency,
         cardOrigin: rule.card_origin,
         processingRateBps: rule.processing_rate_bps,
         processingFixedPence: rule.processing_fixed_pence,
