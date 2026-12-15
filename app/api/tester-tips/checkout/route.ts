@@ -113,7 +113,7 @@ export async function POST(request: Request) {
       });
     }
     const stripeAccount = await stripeV2Get(`core/accounts/${encodeURIComponent(connectedAccountId)}`, [
-      "configuration.merchant", "requirements", "identity", "defaults",
+      "configuration.merchant", "requirements", "identity", "defaults", "controller",
     ]);
     const cardPaymentsStatus = stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status;
     // The connected account must use Stripe-managed pricing. Verify its
