@@ -149,6 +149,7 @@ const countryCorridors = [
   { name:"Canada domestic", rule:{ ...verifiedUkRule, payout_country:"CA", processing_rate_bps:290, processing_fixed_pence:25, fx_rate_bps:200 }, expected:90 },
   { name:"Canada international", rule:{ ...verifiedUkRule, payout_country:"CA", processing_rate_bps:370, processing_fixed_pence:25, fx_rate_bps:200 }, expected:100 },
   { name:"France EEA premium-card ceiling with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", processing_rate_bps:280, processing_fixed_pence:30, fx_rate_bps:200 }, expected:90 },
+  { name:"France UK-issued card pricing with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", processing_rate_bps:250, processing_fixed_pence:30, fx_rate_bps:200 }, expected:90 },
   { name:"France international-card ceiling with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", processing_rate_bps:315, processing_fixed_pence:30, fx_rate_bps:200 }, expected:100 },
 ];
 for (const corridor of countryCorridors) {
@@ -197,6 +198,8 @@ assert.equal(getCardOrigin("FR", "FR"), "eea",
   "the visible EEA region estimate must stay in the EEA corridor even for a French tester account");
 assert.equal(getCardOrigin("US", "FR"), "international");
 assert.equal(getCardOrigin("FR", "US"), "international");
+assert.equal(getCardOrigin("FR", "GB"), "uk",
+  "UK-issued cards on EEA accounts use the separate EEA cross-border card rate");
 assert.equal(getCardOrigin("FR", "GB"), "international");
 assert.equal(getCardOrigin("US", "US"), "domestic");
 assert.equal(getCardOrigin("CA", "CA"), "domestic");
