@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/tester-tips/server";
-import { stripeSandboxV1Post, stripeSandboxV2Get } from "@/lib/tester-tips/sandbox";
+import { stripeSandboxV1Get, stripeSandboxV1Post, stripeSandboxV2Get } from "@/lib/tester-tips/sandbox";
+import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-currency";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
 import { MINIMUM_PLATFORM_RETAINED_PENCE } from "@/lib/tester-tips/processing-fee";
@@ -82,13 +83,18 @@ export async function POST(request: Request) {
     if (typeof accountCountry !== "string" || accountCountry.toUpperCase() !== account.payout_country) {
       return reply(409, { error: "The Stripe account country does not match the selected sandbox country. No payment has been started." }, origin);
     }
+    const settlement = await loadTesterTipSettlementCurrency(
+      account.stripe_account_id, stripeSandboxV1Get, "gbp",
+    );
+    const settlementCurrency = settlement.settlementCurrency;
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError || !Array.isArray(rules) || rules.length === 0) return reply(503, { error: "The platform fee rules are not available." }, origin);
     const platformFee = calculateTesterTipFeePence(amount, rules as TesterTipFeeRule[], testerTipCountrySurchargePence(account.payout_country));
     if (platformFee < MINIMUM_PLATFORM_RETAINED_PENCE) return reply(503, { error: "The calculated Playtested fee is below the configured minimum. No checkout was created." }, origin);
     const cardOrigin = getTesterTipCardOriginPricingGroup(account.payout_country, cardCountry);
     const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
-      p_payout_country: account.payout_country, p_charge_currency: "gbp", p_card_origin: cardOrigin,
+      p_payout_country: account.payout_country, p_charge_currency: "gbp",
+      p_settlement_currency: settlementCurrency, p_card_origin: cardOrigin,
     });
     if (allowanceError) throw allowanceError;
     const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
@@ -129,7 +135,8 @@ export async function POST(request: Request) {
         feeDiscoveryMode, cardCountryEstimate: cardCountry, cardOriginPricingGroup: cardOrigin,
         breakdown: {
           tipAmountPence: amount, platformFeePence: platformFee,
-          processingFeeAllowancePence: allowance, totalAmountPence: total,
+          processingFeeAllowancePence: allowance, totalAmountPence: total, settlementCurrency: settlementCurrency.toUpperCase(),
+          currencyConversionRequired: settlement.currencyConversionRequired,
         } }, origin);
     }
     const { data: existing, error: existingError } = await admin.schema("playtested_studios")
@@ -156,6 +163,7 @@ export async function POST(request: Request) {
       stripe_account_id: account.stripe_account_id, tip_amount_pence: amount,
       platform_fee_pence: platformFee, processing_fee_allowance_pence: allowance,
       total_amount_pence: total, estimated_card_country: cardCountry,
+      estimated_settlement_currency: settlementCurrency,
       status: "pending", stripe_livemode: false,
     }).select("id").single();
     if (insertError?.code === "23505") {
@@ -180,11 +188,13 @@ export async function POST(request: Request) {
       "payment_intent_data[metadata][fee_discovery_mode]": feeDiscoveryMode ? "true" : "false",
       "payment_intent_data[metadata][card_country_estimate]": cardCountry,
       "payment_intent_data[metadata][card_origin_pricing_group]": cardOrigin,
+      "payment_intent_data[metadata][settlement_currency_estimate]": settlementCurrency,
       "metadata[tester_tip_sandbox_id]": String(ledger.id),
       "metadata[fee_discovery_mode]": feeDiscoveryMode ? "true" : "false",
       "metadata[environment]": "sandbox",
       "metadata[card_country_estimate]": cardCountry,
       "metadata[card_origin_pricing_group]": cardOrigin,
+      "metadata[settlement_currency_estimate]": settlementCurrency,
       "success_url": successUrl, "cancel_url": cancelUrl,
     };
     const session = await stripeSandboxV1Post("checkout/sessions", values, "playtested-sandbox-checkout-" + ledger.id, account.stripe_account_id);
@@ -194,6 +204,7 @@ export async function POST(request: Request) {
     if (updateError) throw updateError;
     return reply(200, { url: session.url, sandbox: true, payoutCountry: account.payout_country, feeDiscoveryMode,
       cardCountryEstimate: cardCountry, cardOriginPricingGroup: cardOrigin,
+      settlementCurrency: settlementCurrency.toUpperCase(), currencyConversionRequired: settlement.currencyConversionRequired,
       breakdown: { tipAmountPence: amount, platformFeePence: platformFee,
         processingFeeAllowancePence: allowance, totalAmountPence: total } }, origin);
   } catch (cause) {
