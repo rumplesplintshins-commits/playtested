@@ -100,6 +100,17 @@ assert.equal(multiCurrencySettlement.requiresManualFxReview, true);
 assert.equal(multiCurrencySettlement.manualReviewReason, "Stripe returned a fee component that has not been classified.");
 assert.equal(multiCurrencySettlement.actualProcessingFeePence, 0,
   "an unpriced MCS fee must never be silently classified as a normal processing fee");
+assert.equal(multiCurrencySettlement.actualUnclassifiedFeeSettlementMinor, 56,
+  "the full unknown MCS fee remains visible in its original settlement currency");
+assert.equal(multiCurrencySettlement.actualUnclassifiedFeePence, 56,
+  "a GBP-settled MCS fee is converted into GBP pence for actual cost accounting");
+assert.equal(
+  multiCurrencySettlement.actualProcessingFeePence +
+  multiCurrencySettlement.actualFxFeePence +
+  multiCurrencySettlement.actualUnclassifiedFeePence,
+  56,
+  "the unknown MCS fee remains part of the total Stripe cost, even though automatic reimbursement is blocked",
+);
 
 // With a 78p developer-funded allowance, the real observed 69p fee is
 // reimbursed in full and the unused 9p goes back to the developer. The
@@ -159,5 +170,14 @@ assert.deepEqual(reconcile(121, 70, 100), {
 assert.equal(reconcile(0, 70, 89).canReconcileAutomatically, false,
   "platform fees below the 90p configured minimum must not enter automatic reconciliation");
 assert.throws(() => reconcile(-1, 54, 100), /Invalid sandbox processing-fee/);
+
+
+const sandboxWebhookSource = await readFile(new URL("../app/api/stripe/sandbox-webhook/route.ts", import.meta.url), "utf8");
+assert.match(sandboxWebhookSource, /actualProcessingFeePence \+ actualFxFeePence \+ actualUnclassifiedFeePence/,
+  "sandbox webhook must include unclassified Stripe fee components in total cost");
+assert.match(sandboxWebhookSource, /actual_unclassified_fee_settlement_minor/,
+  "sandbox ledger must retain the unclassified fee in the original settlement currency");
+assert.match(sandboxWebhookSource, /actual_unclassified_fee_pence/,
+  "sandbox ledger must retain the unclassified fee converted into GBP pence");
 
 console.log("PASS sandbox fee extraction and reconciliation: application fees excluded, USD processing/FX converted to GBP pence, scaled 90p minimum margin enforced, and FX refunds held pending verification.");
