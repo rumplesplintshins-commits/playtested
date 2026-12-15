@@ -6,13 +6,11 @@ import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/pr
 import { MINIMUM_PLATFORM_RETAINED_PENCE } from "@/lib/tester-tips/processing-fee";
 import { getTesterTipCardOriginPricingGroup, type TesterTipCardCountryEstimate } from "@/lib/tester-tips/card-origin";
 import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "@/lib/tester-tips/sandbox-auth";
+import { TESTER_TIP_PAYOUT_COUNTRIES } from "@/lib/tester-tips/supported-countries";
 const DEVELOPER_ID = "64acc8c1-c78d-47b8-b1d7-4fd9ac6e89d9"; // Preview Development developer identity
 const TESTER_ID = "a4c98044-61ea-4999-a3cf-1d029a05bb32"; // Preview Development tester identity
 const FEEDBACK_ID = "899de923-42bf-4388-89bd-62d85afbed2f"; // Preview-only accepted feedback fixture
-const SANDBOX_PAYOUT_COUNTRIES = new Set([
-  "GB","US","CA","AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GI","GR","HU","IE",
-  "IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","CH",
-]);
+const SANDBOX_PAYOUT_COUNTRIES = new Set<string>(TESTER_TIP_PAYOUT_COUNTRIES);
 const reply = (status: number, body: Record<string, unknown>, origin: string | null) => NextResponse.json(body, { status, headers: sandboxCorsHeaders(origin) });
 export async function OPTIONS(request: Request) { return sandboxOptions(request); }
 export async function POST(request: Request) {
@@ -34,8 +32,8 @@ export async function POST(request: Request) {
       return reply(400, { error: "Choose the tester's Stripe sandbox payout country explicitly." }, origin);
     }
     if (body?.cardCountry !== undefined) {
-      if (!["GB","US","CA","FR","OTHER"].includes(body.cardCountry)) {
-        return reply(400, { error: "Choose a supported card issuing country." }, origin);
+      if (!["GB","EEA","US","CA"].includes(body.cardCountry)) {
+        return reply(400, { error: "Choose UK, EEA / Europe, United States or Canada as the card region." }, origin);
       }
       cardCountry = body.cardCountry as TesterTipCardCountryEstimate;
     }
