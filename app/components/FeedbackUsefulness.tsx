@@ -61,7 +61,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const privateSandboxAllowed = testId === "899de923-42bf-4388-89bd-62d85afbed2f";
   const [privateSandboxMode, setPrivateSandboxMode] = useState(false);
   const [sandboxPayoutCountry, setSandboxPayoutCountry] = useState("GB");
-  const [sandboxCardCountry, setSandboxCardCountry] = useState<"GB" | "EEA" | "US" | "CA">("GB");
+  const [sandboxCardCountry, setSandboxCardCountry] = useState<"GB" | "FR" | "US" | "CA">("GB");
   const [tipQuoteBusy, setTipQuoteBusy] = useState(false);
   const [tipCheckoutBusy, setTipCheckoutBusy] = useState(false);
   const [tipError, setTipError] = useState("");
@@ -400,7 +400,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                   id={"sandbox-card-country-" + testId}
                   value={sandboxCardCountry}
                   onChange={(event) => {
-                    setSandboxCardCountry(event.target.value as "GB" | "EEA" | "US" | "CA");
+                    setSandboxCardCountry(event.target.value as "GB" | "FR" | "US" | "CA");
                     setTipQuote(null);
                     setTipError("");
                   }}
@@ -408,7 +408,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                   className="mt-2 w-full rounded-lg border border-white/15 bg-[#090b0a] px-3 py-3 text-sm text-white"
                 >
                   <option value="GB">United Kingdom</option>
-                  <option value="EEA">EEA / Europe</option>
+                  <option value="FR">EEA / Europe</option>
                   <option value="US">United States</option>
                   <option value="CA">Canada</option>
                 </select>
