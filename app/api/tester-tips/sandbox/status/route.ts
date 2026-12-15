@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/tester-tips/server";
-import { stripeSandboxV1Get, stripeSandboxV2Get } from "@/lib/tester-tips/sandbox";
+import { stripeSandboxV2Get } from "@/lib/tester-tips/sandbox";
+import { getStripeAccountUserRequirementsDue } from "@/lib/tester-tips/stripe-account-requirements";
 import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "@/lib/tester-tips/sandbox-auth";
 import { TESTER_TIP_PAYOUT_COUNTRIES } from "@/lib/tester-tips/supported-countries";
 import { getStripeManagedMerchantPricing } from "@/lib/tester-tips/stripe-managed-merchant";
@@ -62,21 +63,17 @@ export async function POST(request: Request) {
     const { feesCollector, lossesCollector, dashboard, ready: stripePricingModelReady } =
       getStripeManagedMerchantPricing(account);
 
-    // V1 compatibility fields are used only for descriptive onboarding/payout
-    // indicators. The v2 card_payments capability above remains the payment gate.
-    const legacyAccount = await stripeSandboxV1Get(
-      "accounts/" + encodeURIComponent(existing.stripe_account_id),
-    );
-    const detailsSubmitted = legacyAccount.details_submitted === true;
-    const payoutsEnabled = legacyAccount.payouts_enabled === true;
-    const requirements = isRecord(legacyAccount.requirements) ? legacyAccount.requirements : {};
-    const due = [
-      ...(Array.isArray(requirements.currently_due) ? requirements.currently_due : []),
-      ...(Array.isArray(requirements.past_due) ? requirements.past_due : []),
-      ...(Array.isArray(requirements.pending_verification) ? requirements.pending_verification : []),
-    ];
+    // Accounts v2 requirements are structured entries. Do not use legacy
+    // Accounts v1 currently_due/payouts_enabled fields to gate a v2 Merchant
+    // direct-charge account. For this model, Stripe's v2 card_payments
+    // capability is the payment-readiness signal; user-action requirements
+    // and immutable responsibility settings are checked separately.
+    const due = getStripeAccountUserRequirementsDue(account);
+    if (due === null) throw new Error("Stripe returned an unexpected Accounts v2 requirements response.");
+    const detailsSubmitted = due.length === 0;
+    const payoutsEnabled = null;
     const accountReady = cardPaymentsStatus === "active" && stripePricingModelReady &&
-      detailsSubmitted && payoutsEnabled && countryMatches;
+      detailsSubmitted && countryMatches;
     const accountStatus = accountReady ? "active"
       : !stripePricingModelReady ? "misconfigured"
       : cardPaymentsStatus === "restricted" ? "restricted" : "pending";
@@ -106,8 +103,7 @@ export async function POST(request: Request) {
       payoutsEnabled,
       countryMatches,
       accountReady,
-      defaultCurrency: typeof legacyAccount.default_currency === "string"
-        ? legacyAccount.default_currency.toUpperCase() : null,
+      defaultCurrency: null,
       outstandingRequirementCount: due.length,
     }, origin);
   } catch (cause) {
