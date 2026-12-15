@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   try {
     let accountId = existing?.merchant_stripe_account_id as string | undefined;
     if (accountId) {
-      const existingAccount = await stripeV2Get("core/accounts/" + encodeURIComponent(accountId), ["identity", "defaults", "controller"]);
+      const existingAccount = await stripeV2Get("core/accounts/" + encodeURIComponent(accountId), ["identity", "defaults"]);
       const managedPricing = getStripeManagedMerchantPricing(existingAccount);
       if (!managedPricing.ready) {
         return reply(409, { error: "Your saved Stripe account does not use Stripe-managed fee collection, Stripe-covered losses and the full Stripe dashboard. It cannot be converted in place. Please contact Playtested support so a correctly configured replacement account can be arranged. No payment has been started." });
