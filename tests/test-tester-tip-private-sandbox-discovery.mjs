@@ -37,11 +37,13 @@ assert.match(payoutUi, /TESTER_TIP_PAYOUT_COUNTRY_GROUPS\.map/,
 assert.match(usefulness, /TESTER_TIP_PAYOUT_COUNTRY_GROUPS\.map/,
   "the private checkout payout selector must use the same grouped real account countries");
 const cardOptions = [...usefulness.matchAll(/<option value="(GB|EEA|US|CA)">/g)].map(match => match[1]);
-assert.ok(["GB","EEA","US","CA"].every(code => cardOptions.includes(code)),
+assert.ok(["GB","FR","US","CA"].every(code => cardOptions.includes(code)),
   "card selectors must offer UK, EEA / Europe, USA and Canada");
 assert.doesNotMatch(usefulness, /<option value="OTHER">/,
   "the customer-facing card selectors must not offer Other international");
-assert.match(checkout, /!\["GB","EEA","US","CA"\]\.includes\(body\.cardCountry\)/,
+assert.match(usefulness, /<option value="FR">EEA \/ Europe<\/option>/,
+  "the customer sees one EEA / Europe card option rather than a France-only option");
+assert.match(checkout, /!\["GB","FR","US","CA"\]\.includes\(body\.cardCountry\)/,
   "the sandbox API must reject card regions outside the four supported corridors");
 assert.match(payoutUi, /id="sandbox-payout-country"/,
   "sandbox country selection must be independent of the production payout-country selector");
