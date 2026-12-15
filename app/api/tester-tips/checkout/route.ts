@@ -4,7 +4,7 @@ import { createAdminClient, stripeV1Get, stripeV2Get, stripePostForm } from "@/l
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { hasTrustedOrigin } from "@/lib/request-origin";
 import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
-import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-currency";
+import { loadTesterTipSettlementCurrency, readTesterTipSettlementCurrencySnapshot } from "@/lib/tester-tips/settlement-currency";
 import {
   getTesterTipCardOriginPricingGroup,
   TESTER_TIP_CARD_COUNTRY_ESTIMATES,
@@ -148,6 +148,10 @@ export async function POST(request: Request) {
 
     const payoutCountry = typeof stripeAccount.identity?.country === "string" ? stripeAccount.identity.country.toUpperCase() : "";
     if (!payoutCountry) return reply(409, { error: "The tester payout country could not be confirmed. Please ask them to complete payout setup again." });
+    // Re-read the Stripe account's actual primary settlement currency and bank
+    // accounts on every request, including recovery of an existing checkout.
+    const settlement = await loadTesterTipSettlementCurrency(connectedAccountId, stripeV1Get, "gbp");
+    const settlementCurrency = settlement.settlementCurrency;
 
     // Recover an existing tip before consulting mutable pricing configuration.
     // Once a checkout has been created, retries must use its persisted amounts,
@@ -165,6 +169,23 @@ export async function POST(request: Request) {
     let feeSnapshot: Record<string, unknown>[];
 
     if (recoveredTip) {
+      // The original allowance is valid only for the settlement currency that
+      // was checked when it was quoted. If the tester has since added or
+      // changed a settlement bank account, force a fresh quote rather than
+      // silently reusing stale FX/MCS pricing.
+      const { data: savedPricing, error: savedPricingError } = await admin.schema("playtested_studios")
+        .from("tester_tips")
+        .select("fee_rules_snapshot")
+        .eq("id", recoveredTip.id)
+        .maybeSingle();
+      if (savedPricingError) throw savedPricingError;
+      const savedSettlementCurrency = readTesterTipSettlementCurrencySnapshot(savedPricing?.fee_rules_snapshot);
+      if (savedSettlementCurrency !== settlementCurrency) {
+        return reply(409, {
+          error: "The tester's Stripe settlement currency has changed since this quote was calculated. Please calculate a fresh total before checkout.",
+          code: "TESTER_SETTLEMENT_CURRENCY_CHANGED",
+        });
+      }
       const savedTipAmount = Number(recoveredTip.tip_amount_pence);
       platformFeePence = Number(recoveredTip.platform_fee_pence);
       processingFeeAllowancePence = Number(recoveredTip.processing_fee_allowance_pence);
@@ -183,8 +204,6 @@ export async function POST(request: Request) {
       const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
       if (rulesError) throw rulesError;
       const activeRules = (rules ?? []) as TesterTipFeeRule[];
-      const settlement = await loadTesterTipSettlementCurrency(connectedAccountId, stripeV1Get, "gbp");
-      const settlementCurrency = settlement.settlementCurrency;
       const countrySurchargePence = testerTipCountrySurchargePence(payoutCountry);
       const cardOriginPricing = getTesterTipCardOriginPricingGroup(
         payoutCountry, cardCountryEstimate as TesterTipCardCountryEstimate,
