@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { testerTipNotificationsEnabled } from "../lib/tester-tips/notifications-enabled.mjs";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [route, selector, status, checkout, quote, migration, notificationGate, feedbackUsefulness, supportedCountries, managedMerchant] = await Promise.all([
+const [route, selector, status, checkout, quote, migration, notificationGate, feedbackUsefulness, supportedCountries, managedMerchant, sandboxConnect] = await Promise.all([
   read("../app/api/tester-tips/connect/route.ts"),
   read("../app/components/TesterPayoutSetup.tsx"),
   read("../app/api/tester-tips/connect/status/route.ts"),
@@ -14,6 +14,7 @@ const [route, selector, status, checkout, quote, migration, notificationGate, fe
   read("../app/components/FeedbackUsefulness.tsx"),
   read("../lib/tester-tips/supported-countries.ts"),
   read("../lib/tester-tips/stripe-managed-merchant.ts"),
+  read("../app/api/tester-tips/sandbox/connect/route.ts"),
 ]);
 
 const serverCountries = [...supportedCountries.matchAll(/\["([A-Z]{2})",\s*"[^"]+"\]/g)].map(match => match[1]).sort();
@@ -49,6 +50,10 @@ assert.match(route, /createdCountry !== country[\s\S]*createdPricing = getStripe
   "new account creation must verify the returned country and immutable Stripe-managed settings before saving the mapping");
 assert.match(route, /if \(!existingCountry\)[\s\S]*could not verify the country/,
   "an existing account must fail closed when its Stripe country cannot be verified");
+assert.match(sandboxConnect, /getStripeManagedMerchantPricing\(existingAccount\)/,
+  "reopened sandbox accounts must be checked against their immutable Stripe-managed settings");
+assert.match(sandboxConnect, /createdCountry !== country[\s\S]*getStripeManagedMerchantPricing\(account\)[\s\S]*if \(!getStripeManagedMerchantPricing\(account\)\.ready\)/,
+  "new sandbox accounts must be checked against Stripe's returned country and immutable pricing settings before mapping");
 assert.match(route, /playtested-tester-merchant-v2-\$\{user\.id\}/,
   "Stripe account creation idempotency key must be stable across country retries");
 assert.doesNotMatch(route, /playtested-tester-merchant-v2-\$\{country\}/,
@@ -83,7 +88,7 @@ assert.match(selector, /cannot be converted in place/,
 assert.match(selector, /historical Playtested tip records are not deleted/,
   "the migration explanation must reassure testers that historical tip records are preserved");
 assert.match(status, /cardPaymentsActive:\s*cardPaymentsStatus === "active"/);
-for (const [name, source] of [["onboarding", route], ["status", status], ["quote", quote], ["checkout", checkout]]) {
+for (const [name, source] of [["onboarding", route], ["status", status], ["quote", quote], ["checkout", checkout], ["sandbox onboarding", sandboxConnect]]) {
   assert.doesNotMatch(source, /["']controller["']/, name + " must not request the Accounts v1 controller field from the Accounts v2 API");
 }
 assert.match(managedMerchant, /record\.dashboard/,
