@@ -28,7 +28,7 @@ export function calculateTesterTipProcessingAllowancePence(
     throw new Error("Stripe processing pricing has not been verified for this tester payout route. No payment has been started.");
   }
   if (!Number.isSafeInteger(platformFeePence) || platformFeePence < MINIMUM_PLATFORM_RETAINED_PENCE) {
-    throw new Error("The Playtested fee must be at least £1.00 before processing costs. No payment has been started.");
+    throw new Error("The Playtested fee is below its configured minimum. No payment has been started.");
   }
 
   const amounts = [tipAmountPence, platformFeePence];
