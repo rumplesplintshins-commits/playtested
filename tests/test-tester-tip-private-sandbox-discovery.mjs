@@ -110,8 +110,8 @@ assert.match(processingHelper, /extractStripeFeeComponents/,
   "sandbox reconciliation must use the shared itemized-fee classifier");
 assert.match(await read("../lib/tester-tips/processing-allowance.ts"), /Math\.ceil\(minimumAllowance \/ 10\) \* 10/,
   "the developer-funded processing allowance and all-in checkout fee must round up to 10p increments");
-assert.match(usefulness, /Estimated Stripe processing and FX \(included\)/,
-  "the processing estimate must be visible as an included component, not an added second fee");
+assert.match(usefulness, /Estimated Stripe processing and FX \(included in fee\)/,
+  "the processing estimate must be visible as part of the all-in fee, not an added second fee");
 assert.match(usefulness, /rounded up to the next 10p/,
   "the customer-facing fee explanation must disclose the 10p rounding reserve");
 assert.match(await read("../app/api/tester-tips/sandbox/checkout/route.ts"), /line_items\[1\]\[price_data\]\[unit_amount\].*applicationFee/,
@@ -135,14 +135,14 @@ assert.doesNotMatch(usefulness, /Private sandbox checkout/,
   "the test-only checkout must not expose private sandbox wording");
 assert.doesNotMatch(usefulness, /No live money moves|Private Stripe test mode/,
   "the test-only modal copy must match the customer-facing live wording");
-assert.match(usefulness, /Tipping is optional\. Your tester receives the full tip\./,
-  "the live customer-facing modal must state once that the tester receives the full tip");
+assert.doesNotMatch(usefulness, /Tipping is optional\. Your tester receives the full tip\./,
+  "the modal must not repeat the full-tip reassurance above the tester receives line");
 assert.match(usefulness, /Any unused allowance is returned to you\./,
   "the checkout breakdown must explain the unused allowance return");
 assert.doesNotMatch(usefulness, /£1\.00 retained amount|Your tester receives the full tip\. Your tester receives the full tip/,
   "the modal must not expose internal retained-fee mechanics or repeat the full-tip reassurance");
-assert.match(usefulness, /Playtested fee \(including estimated payment costs\)/,
-  "the customer sees one all-in Playtested fee rather than a £1 fee plus a second charge");
+assert.match(usefulness, /<span>Playtested fee<\/span>/,
+  "the customer sees a simple all-in Playtested fee label");
 assert.match(usefulness, /Continue to secure checkout/,
   "the test-only checkout uses the same continuation action as the live checkout");
 
