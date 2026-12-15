@@ -26,6 +26,15 @@ const feeHelpers = await loadTs("../lib/tester-tips/processing-fee.ts");
 const allowanceHelpers = await loadTs("../lib/tester-tips/processing-allowance.ts", {
   "@/lib/tester-tips/processing-fee": feeHelpers,
 });
+const feeCalculator = await loadTs("../lib/tester-tips/fees.ts", {
+  "@/lib/tester-tips/processing-fee": feeHelpers,
+});
+const calculatePlatformMargin = feeCalculator.calculateTesterTipFeePence;
+const scaledFeeRules = [
+  { rule_order:1, from_pence:0, to_pence:500, fee_type:"fixed", fee_value:90, description:"base margin" },
+  { rule_order:2, from_pence:500, to_pence:1000, fee_type:"percentage", fee_value:200, description:"2% from £5 to £10" },
+  { rule_order:3, from_pence:1000, to_pence:null, fee_type:"percentage", fee_value:1000, description:"1% above £10" },
+];
 const calculateAllowance = allowanceHelpers.calculateTesterTipProcessingAllowancePence;
 const cardOriginHelpers = await loadTs("../lib/tester-tips/card-origin.ts");
 const getCardOrigin = cardOriginHelpers.getTesterTipCardOriginPricingGroup;
@@ -65,31 +74,33 @@ assert.ok(calculateAllowance(1000, 100, ukDomesticPremiumCeiling) >
   calculateAllowance(1000, 100, ukDomesticStandard),
   "the premium-card ceiling must safely over-reserve relative to the standard UK rate");
 
-// The developer sees a single all-in fee. The embedded allowance scales with
-// the reward, is rounded up to 10p, and is refunded when Stripe's actual cost
-// is lower. The retained Playtested amount remains £1.00 per successful tip.
+// The net Playtested margin scales from 90p at the lower tip amounts to
+// £1.20 at the largest tip. The Stripe allowance is added on top and rounded
+// up to 10p; any unused estimate is returned after Stripe confirms the fee.
 const ukDomesticSchedule = [300, 500, 1000, 1500, 2000, 2500, 3000].map(tip => {
-  const allowance = calculateAllowance(tip, 100, ukDomesticPremiumCeiling);
+  const platformMargin = calculatePlatformMargin(tip, scaledFeeRules);
+  const allowance = calculateAllowance(tip, platformMargin, ukDomesticPremiumCeiling);
   return {
     tip,
+    platformMargin,
     allowance,
-    allInFee: 100 + allowance,
-    checkoutTotal: tip + 100 + allowance,
+    allInFee: platformMargin + allowance,
+    checkoutTotal: tip + platformMargin + allowance,
   };
 });
 assert.deepEqual(ukDomesticSchedule, [
-  { tip:300, allowance:40, allInFee:140, checkoutTotal:440 },
-  { tip:500, allowance:40, allInFee:140, checkoutTotal:640 },
-  { tip:1000, allowance:60, allInFee:160, checkoutTotal:1160 },
-  { tip:1500, allowance:70, allInFee:170, checkoutTotal:1670 },
-  { tip:2000, allowance:90, allInFee:190, checkoutTotal:2190 },
-  { tip:2500, allowance:100, allInFee:200, checkoutTotal:2700 },
-  { tip:3000, allowance:110, allInFee:210, checkoutTotal:3210 },
+  { tip:300, platformMargin:90, allowance:40, allInFee:130, checkoutTotal:430 },
+  { tip:500, platformMargin:90, allowance:40, allInFee:130, checkoutTotal:630 },
+  { tip:1000, platformMargin:100, allowance:60, allInFee:160, checkoutTotal:1160 },
+  { tip:1500, platformMargin:105, allowance:70, allInFee:175, checkoutTotal:1675 },
+  { tip:2000, platformMargin:110, allowance:90, allInFee:200, checkoutTotal:2200 },
+  { tip:2500, platformMargin:115, allowance:100, allInFee:215, checkoutTotal:2715 },
+  { tip:3000, platformMargin:120, allowance:120, allInFee:240, checkoutTotal:3240 },
 ]);
 assert.ok(ukDomesticSchedule.every(row => row.allowance % 10 === 0),
-  "every customer-facing allowance must be in 10p increments");
-assert.ok(ukDomesticSchedule.every(row => row.allInFee - row.allowance === 100),
-  "the estimated fee component must be additional to a £1 retained Playtested amount");
+  "every customer-facing processing allowance must use 10p increments");
+assert.ok(ukDomesticSchedule.every(row => row.platformMargin >= 90 && row.platformMargin <= 120),
+  "the net margin must scale within the intended 90p to £1.20 range");
 
 const fxRule = {
   ...verifiedUkRule,
@@ -146,8 +157,8 @@ assert.equal(calculateAllowance(1000, 100, sandboxOnlyRule, {
   allowSandboxOnlyReference: true,
 }), 60,
   "the isolated sandbox may explicitly opt in to a disabled public-price estimate and rounds the copied rule up to 10p");
-assert.throws(() => calculateAllowance(1000, 99, verifiedUkRule),
-  /at least £1.00/, "Playtested must not quote below the £1 retained-fee target.");
+assert.throws(() => calculateAllowance(1000, 89, verifiedUkRule),
+  /configured minimum/, "Playtested must not quote below its 90p minimum margin.");
 
 assert.equal(getCardOrigin("GB", "GB"), "domestic");
 assert.equal(getCardOrigin("GB", "FR"), "eea");
