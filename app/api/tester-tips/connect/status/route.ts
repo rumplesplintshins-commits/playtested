@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV2Get } from "@/lib/tester-tips/server";
 import { testerTipNotificationsEnabled } from "@/lib/tester-tips/notifications-enabled.mjs";
+import { getStripeManagedMerchantPricing } from "@/lib/tester-tips/stripe-managed-merchant";
 
 export async function GET() {
   const supabase = await createClient();
@@ -37,13 +38,8 @@ export async function GET() {
     // Merchant direct-charge readiness also requires Stripe-managed fee
     // collection and Stripe-owned negative-balance liability. This prevents
     // an account configured for platform-priced Connect from being marked ready.
-    const defaults = account.defaults as Record<string, unknown> | undefined;
-    const responsibilities = defaults?.responsibilities as Record<string, unknown> | undefined;
-    const feesCollector = responsibilities?.fees_collector;
-    const lossesCollector = responsibilities?.losses_collector;
-    const dashboard = account.dashboard;
-    const stripePricingModelReady =
-      feesCollector === "stripe" && lossesCollector === "stripe" && dashboard === "full";
+    const { feesCollector, lossesCollector, dashboard, ready: stripePricingModelReady } =
+      getStripeManagedMerchantPricing(account);
     const ready = cardPaymentsStatus === "active" && stripePricingModelReady;
     const rawStatus = cardPaymentsStatus === "restricted" ? "restricted"
       : cardPaymentsStatus === "inactive" ? "disabled"
@@ -73,8 +69,8 @@ export async function GET() {
       country: typeof account.identity?.country === "string" ? account.identity.country.toUpperCase() : null,
       cardPaymentsActive: cardPaymentsStatus === "active",
       stripePricingModelReady,
-      feeCollector: feesCollector ?? "unknown",
-      lossesCollector: lossesCollector ?? "unknown",
+      feeCollector: feesCollector,
+      lossesCollector: lossesCollector,
       dashboard: dashboard ?? "unknown",
       ready,
       status,
