@@ -56,6 +56,7 @@ The card issuing country is not the tester's payout-account country. The Stripe-
 - The customer card-origin selector offers only UK, EEA / Europe, USA and Canada; the payout selector uses actual supported Stripe account countries grouped into those regions.
 - The fee quote retrieves the tester account's Stripe `default_currency` and external bank accounts. The rule lookup is keyed by payout country, GBP charge currency, actual account settlement currency and card-origin band. An additional GBP settlement bank account on a non-GBP-primary account is blocked until the separate multi-currency settlement fee is priced.
 - The Playtested production service and live tipping state were not changed by this preview deployment.
+- The production `tester_tip_fee_rules` table still contains the earlier £1.50/progressive schedule. The new 90p–£1.20 service-margin schedule exists only in Development and must be applied through the reviewed production migration after the dependent PRs are merged. Production tipping is paused, so the old schedule cannot be used for live tips.
 
 ## Automated verification versus Stripe transaction evidence
 
@@ -89,6 +90,13 @@ These tests are code-level regression evidence. They are not additional Stripe t
 - For direct charges, Stripe's FX guidance says a conversion occurs when charge currency differs from the connected account settlement currency and no matching additional settlement bank account is enabled. Stripe's public FX monetisation guidance describes a 2% additional application-fee allowance for direct charges with currency conversion. The code estimates this conservatively and captures Stripe's actual BalanceTransaction fee after payment. See [Stripe FX monetisation guidance](https://support.stripe.com/questions/monetizing-currency-conversion-%28fx%29-fees?locale=en-GB).
 - If an account has a GBP settlement bank account in addition to a non-GBP primary account, Stripe may apply a multi-currency settlement fee rather than ordinary FX. Those accounts currently fail closed before checkout; no multi-currency settlement allowance is seeded.
 - Stripe's published Connect pricing is not a guarantee of Playtested's negotiated account-level rate or country approval. No claim of “zero Stripe fees” is made: connected accounts still incur card processing, currency conversion where applicable, and any country-specific payout or dispute costs.
+
+## Production migration order
+
+1. Merge and deploy PR #249 (Stripe Standard / Stripe-managed account foundation) to `v11`.
+2. Merge and deploy PR #256 (private sandbox, updated margin and settlement-currency-aware fee rules) on top of that foundation.
+3. Apply the reviewed production migrations for the new fee schedule and settlement-currency rule schema. Do not copy any `SANDBOX_ONLY:` rows into production.
+4. Keep the tipping pause enabled until actual Stripe fee/refund evidence, country eligibility and account-specific rates have been signed off.
 
 ## Release gate
 
