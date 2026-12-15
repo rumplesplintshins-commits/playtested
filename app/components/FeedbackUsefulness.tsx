@@ -54,7 +54,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [tipAmount, setTipAmount] = useState("10.00");
   const [cardCountryEstimate, setCardCountryEstimate] = useState("GB");
   const [customTipSelected, setCustomTipSelected] = useState(false);
-  const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;processingFeePolicy?:string;feeVerificationPending?:boolean;feeDiscoveryMode?:boolean}|null>(null);
+  const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;processingFeePolicy?:string;feeVerificationPending?:boolean;feeDiscoveryMode?:boolean;settlementCurrency?:string;currencyConversionRequired?:boolean}|null>(null);
   // Show the dedicated sandbox flow only on the single preview fixture.
   // The sandbox API independently authenticates and enforces the designated
   // developer identity before returning a quote or creating any Checkout.
@@ -129,12 +129,14 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
           totalAmountPence: breakdown.totalAmountPence,
           feeVerificationPending: data.feeVerificationPending === true,
           feeDiscoveryMode: data.feeDiscoveryMode === true,
+          settlementCurrency: typeof breakdown.settlementCurrency === "string" ? breakdown.settlementCurrency.toUpperCase() : undefined,
+          currencyConversionRequired: breakdown.currencyConversionRequired === true,
         });
       } else {
         const response = await fetch("/api/tester-tips/quote?tipAmountPence=" + pence + "&testId=" + encodeURIComponent(testId) + "&cardCountry=" + encodeURIComponent(cardCountryEstimate), { cache: "no-store" });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "Unable to calculate the fee.");
-        setTipQuote(data);
+        setTipQuote({ ...data, settlementCurrency: typeof data.settlementCurrency === "string" ? data.settlementCurrency.toUpperCase() : undefined, currencyConversionRequired: data.currencyConversionRequired === true });
       }
     } catch (cause) {
       setTipError(cause instanceof Error ? cause.message : "Unable to calculate the fee.");
@@ -477,9 +479,10 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
               <div className="mt-4 space-y-2 rounded-lg border border-white/10 bg-[#090b0a] p-4 text-sm">
                 <div className="flex justify-between gap-3 text-zinc-300"><span>{privateSandboxMode && tipQuote.feeDiscoveryMode ? "Target tester tip" : "Tester receives"}</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.tipAmountPence)}</span></div>
                 <div className="flex justify-between gap-3 text-zinc-300"><span>Playtested service fee</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.platformFeePence)}</span></div>
-                <div className="flex justify-between gap-3 text-zinc-500"><span>Estimated Stripe cost allowance (temporary)</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
+                <div className="flex justify-between gap-3 text-zinc-500"><span>Estimated Stripe processing and FX</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
+                {tipQuote.settlementCurrency && <div className="text-xs text-zinc-500">Tester account settles in {tipQuote.settlementCurrency}{tipQuote.currencyConversionRequired ? " (GBP conversion estimated)" : " (no settlement conversion expected)"}.</div>}
                 <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatGbp(tipQuote.totalAmountPence)}</span></div>
-                <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">The Playtested service fee is separate from the temporary Stripe cost allowance. The allowance covers actual processing and FX costs; any unused amount is returned to you after Stripe confirms the final fees.</p>
+                <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">The Playtested service fee is your separate target margin. This temporary estimate covers Stripe processing and any account-currency conversion. Stripe confirms the actual fees after payment and returns any unused allowance to you.</p>
               </div>
             )}
             {tipError && <p role="alert" className="mt-3 text-xs text-red-300">{tipError}</p>}
