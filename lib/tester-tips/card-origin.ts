@@ -4,7 +4,7 @@ const EEA_COUNTRIES = new Set<string>(EEA_COUNTRY_CODES);
 
 // These are the only card-origin regions Playtested supports for tester tips.
 // France is the internal two-letter representative code for the EEA estimate.
- // The checkout label is the region "EEA / Europe"; this value is never shown.
+// The checkout label is the region "EEA / Europe"; this value is never shown.
 export const EEA_CARD_COUNTRY_ESTIMATE_CODE = "FR" as const;
 export const TESTER_TIP_CARD_COUNTRY_ESTIMATES = ["GB",EEA_CARD_COUNTRY_ESTIMATE_CODE,"US","CA"] as const;
 export type TesterTipCardCountryEstimate = typeof TESTER_TIP_CARD_COUNTRY_ESTIMATES[number];
