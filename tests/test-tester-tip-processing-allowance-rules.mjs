@@ -101,6 +101,8 @@ assert.ok(ukDomesticSchedule.every(row => row.allowance % 10 === 0),
   "every customer-facing processing allowance must use 10p increments");
 assert.ok(ukDomesticSchedule.every(row => row.platformMargin >= 90 && row.platformMargin <= 120),
   "the net margin must scale within the intended 90p to £1.20 range");
+assert.equal(feeCalculator.testerTipCountrySurchargePence("FR"), 0,
+  "country-specific FX and settlement cost must be priced in the processing allowance, not added as a second retained surcharge");
 
 const fxRule = {
   ...verifiedUkRule,
