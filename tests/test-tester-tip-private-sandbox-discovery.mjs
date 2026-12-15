@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [checkout, connect, sandboxClient, webhook, usefulness, payoutUi, multiCountryMigration, perCountryLedgerMigration, feeReconciliationMigration, processingHelper, processingFeeHelper] = await Promise.all([
+const [checkout, connect, sandboxClient, webhook, usefulness, payoutUi, multiCountryMigration, perCountryLedgerMigration, feeReconciliationMigration, processingHelper, processingFeeHelper, supportedCountries, sandboxConnect, sandboxStatus] = await Promise.all([
   read("../app/api/tester-tips/sandbox/checkout/route.ts"),
   read("../app/api/tester-tips/sandbox/connect/route.ts"),
   read("../lib/tester-tips/sandbox.ts"),
@@ -14,18 +14,35 @@ const [checkout, connect, sandboxClient, webhook, usefulness, payoutUi, multiCou
   read("../supabase/migrations/20261214150000_tester_tip_sandbox_fee_reconciliation.sql"),
   read("../lib/tester-tips/sandbox-processing-reconciliation.ts"),
   read("../lib/tester-tips/processing-fee.ts"),
+  read("../lib/tester-tips/supported-countries.ts"),
+  read("../app/api/tester-tips/sandbox/connect/route.ts"),
+  read("../app/api/tester-tips/sandbox/status/route.ts"),
 ]);
 
-const uiCountries = [...payoutUi.match(/const payoutCountries = \[([\s\S]*?)\n  \];/)[1].matchAll(/\["([A-Z]{2})","[^"]+"\]/g)].map(match => match[1]).sort();
-const apiCountriesMatch = connect.match(/const allowed = new Set\(\[([^\]]+)\]\)/);
-const apiCountries = [...apiCountriesMatch[1].matchAll(/"([A-Z]{2})"/g)].map(match => match[1]).sort();
-assert.deepEqual(uiCountries, apiCountries,
-  "the sandbox country selector and server allowlist must be identical");
-const payoutSelect = usefulness.split('id={"sandbox-payout-country-"')[1]?.split("</select>")[0] ?? "";
-const payoutSelectCountries = [...payoutSelect.matchAll(/<option value="([A-Z]{2})">/g)]
-  .map(match => match[1]).sort();
-assert.deepEqual(payoutSelectCountries, apiCountries,
-  "the developer test payout-country selector and server allowlist must be identical");
+const supportedPayoutCountries = [...supportedCountries.matchAll(/\["([A-Z]{2})","[^"]+"\]/g)].map(match => match[1]).sort();
+assert.equal(supportedPayoutCountries.length, 33,
+  "payout coverage must be UK, the 30 EEA member countries, USA and Canada only");
+assert.ok(["GB","US","CA","AT","BE","FR","DE","IE","IT","NL","ES","SE","IS","LI","NO"].every(code => supportedPayoutCountries.includes(code)),
+  "UK, USA, Canada and all EEA member countries must be available for real tester accounts");
+assert.ok(!supportedPayoutCountries.includes("GI") && !supportedPayoutCountries.includes("CH"),
+  "Gibraltar and Switzerland are outside the requested EEA card corridor and are not included");
+assert.match(connect, /new Set<string>\(TESTER_TIP_PAYOUT_COUNTRIES\)/,
+  "sandbox account creation must use the shared supported-country list");
+assert.match(sandboxConnect, /new Set<string>\(TESTER_TIP_PAYOUT_COUNTRIES\)/,
+  "sandbox onboarding must use the shared supported-country list");
+assert.match(sandboxStatus, /new Set<string>\(TESTER_TIP_PAYOUT_COUNTRIES\)/,
+  "sandbox status must use the shared supported-country list");
+assert.match(payoutUi, /TESTER_TIP_PAYOUT_COUNTRY_GROUPS\.map/,
+  "tester payout selectors must group exact Stripe account countries into UK, EEA, USA and Canada");
+assert.match(usefulness, /TESTER_TIP_PAYOUT_COUNTRY_GROUPS\.map/,
+  "the private checkout payout selector must use the same grouped real account countries");
+const cardOptions = [...usefulness.matchAll(/<option value="(GB|EEA|US|CA)">/g)].map(match => match[1]);
+assert.ok(["GB","EEA","US","CA"].every(code => cardOptions.includes(code)),
+  "card selectors must offer UK, EEA / Europe, USA and Canada");
+assert.doesNotMatch(usefulness, /<option value="OTHER">/,
+  "the customer-facing card selectors must not offer Other international");
+assert.match(checkout, /!\["GB","EEA","US","CA"\]\.includes\(body\.cardCountry\)/,
+  "the sandbox API must reject card regions outside the four supported corridors");
 assert.match(payoutUi, /id="sandbox-payout-country"/,
   "sandbox country selection must be independent of the production payout-country selector");
 assert.match(payoutUi, /setSandboxPayoutCountry\(event\.target\.value\)/,
@@ -54,6 +71,8 @@ assert.match(usefulness, /sandboxPayoutCountry.*useState\("GB"\)/,
   "the private checkout defaults to the active UK tester account");
 assert.match(usefulness, /sandbox-payout-country-/,
   "the developer can explicitly select the tester's payout account country");
+assert.match(usefulness, /UK card rates vary: standard cards are 1\.5% \+ 20p and premium cards are 2\.8% \+ 20p/,
+  "the UK card estimate must explain that the quote uses the higher premium-card ceiling");
 assert.match(usefulness, /payoutCountry: sandboxPayoutCountry, cardCountry: sandboxCardCountry/,
   "both quote and checkout requests carry payout and card countries separately");
 assert.match(multiCountryMigration, /PRIMARY KEY \(tester_id, payout_country\)/,
