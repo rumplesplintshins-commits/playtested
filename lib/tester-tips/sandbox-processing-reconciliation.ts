@@ -80,8 +80,7 @@ export type SandboxFeeReconciliation = {
 
 /**
  * Reimburse the connected tester's actual Stripe processing and FX cost from
- * the application fee, return unused developer allowance, and preserve at
- * least £1 of Playtested fee. Never partially reimburse automatically when
+ * the application fee, return unused developer allowance, and preserve the configured minimum Playtested margin. Never partially reimburse automatically when
  * that floor cannot be met.
  */
 export function calculateSandboxFeeReconciliation(
