@@ -476,10 +476,10 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             {tipQuote && (
               <div className="mt-4 space-y-2 rounded-lg border border-white/10 bg-[#090b0a] p-4 text-sm">
                 <div className="flex justify-between gap-3 text-zinc-300"><span>{privateSandboxMode && tipQuote.feeDiscoveryMode ? "Target tester tip" : "Tester receives"}</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.tipAmountPence)}</span></div>
-                <div className="flex justify-between gap-3 text-zinc-400"><span>Playtested fee</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.platformFeePence)}</span></div>
-                <div className="flex justify-between gap-3 text-zinc-500"><span>Estimated Stripe processing and FX (included in fee)</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
+                <div className="flex justify-between gap-3 text-zinc-300"><span>Playtested target margin</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.platformFeePence)}</span></div>
+                <div className="flex justify-between gap-3 text-zinc-500"><span>Estimated Stripe cost allowance (temporary)</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
                 <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatGbp(tipQuote.totalAmountPence)}</span></div>
-                <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">Stripe confirms the actual payment costs after checkout. Any unused estimate is returned to you.</p>
+                <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">The Playtested margin is separate from the Stripe cost allowance. The allowance covers the actual processing and FX costs; any unused amount is returned to you after Stripe confirms the final fees.</p>
               </div>
             )}
             {tipError && <p role="alert" className="mt-3 text-xs text-red-300">{tipError}</p>}
