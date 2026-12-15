@@ -69,10 +69,12 @@ export default function TesterPayoutSetup() {
           setSandboxError("The account does not yet confirm Stripe-managed fee collection, Stripe-covered losses and the full Stripe dashboard. Sandbox checkout is blocked.");
         } else if (data.countryMatches !== true) {
           setSandboxError("The connected Stripe account country does not match the selected sandbox country.");
-        } else if (data.detailsSubmitted !== true || data.payoutsEnabled !== true) {
-          setSandboxError("Stripe onboarding or payout activation is not complete for this country.");
+        } else if (Number.isSafeInteger(data.outstandingRequirementCount) && data.outstandingRequirementCount > 0) {
+          setSandboxError("Stripe still has " + data.outstandingRequirementCount + " user-action requirement(s) outstanding. Continue the hosted onboarding to complete them.");
+        } else if (data.cardPaymentsActive !== true) {
+          setSandboxError("Stripe has not activated card payments for this account yet. Check the hosted onboarding and Stripe verification status.");
         } else {
-          setSandboxError("Stripe reports card payments as " + String(data.accountStatus ?? "pending") + ".");
+          setSandboxError("Stripe has not confirmed account readiness. Country, capability and pricing checks must all pass before checkout is enabled.");
         }
       } catch {
         if (mounted) setSandboxStatus("unavailable");
