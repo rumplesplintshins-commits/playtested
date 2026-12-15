@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/tester-tips/server";
 import { stripeSandboxV1Get, stripeSandboxV2Get } from "@/lib/tester-tips/sandbox";
 import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "@/lib/tester-tips/sandbox-auth";
+import { TESTER_TIP_PAYOUT_COUNTRIES } from "@/lib/tester-tips/supported-countries";
 
 const TESTER_ID = "a4c98044-61ea-4999-a3cf-1d029a05bb32";
 type JsonRecord = Record<string, unknown>;
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
     country = typeof body?.country === "string" ? body.country.trim().toUpperCase() : "GB";
-    const allowed = new Set(["GB","US","CA","AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GI","GR","HU","IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","CH"]);
+    const allowed = new Set<string>(TESTER_TIP_PAYOUT_COUNTRIES);
     if (!allowed.has(country)) return reply(400, { error: "Choose a supported sandbox payout country." }, origin);
 
     const admin = createAdminClient();
