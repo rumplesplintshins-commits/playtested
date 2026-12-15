@@ -78,6 +78,10 @@ assert.match(selector, /cannot be converted in place/,
 assert.match(selector, /historical Playtested tip records are not deleted/,
   "the migration explanation must reassure testers that historical tip records are preserved");
 assert.match(status, /cardPaymentsActive:\s*cardPaymentsStatus === "active"/);
+assert.match(status, /stripeV2Get[\s\S]*?"controller"/, "status must retrieve the controller dashboard setting before evaluating Stripe-managed readiness");
+assert.match(quote, /stripeV2Get[\s\S]*?"controller"/, "quote must retrieve the controller dashboard setting before evaluating Stripe-managed readiness");
+assert.match(checkout, /stripeV2Get[\s\S]*?"controller"/, "checkout must retrieve the controller dashboard setting before evaluating Stripe-managed readiness");
+
 assert.match(status, /getStripeManagedMerchantPricing/,
   "payout-ready status must use the shared Stripe-managed account settings resolver");
 assert.match(status, /stripePricingModelReady/,
