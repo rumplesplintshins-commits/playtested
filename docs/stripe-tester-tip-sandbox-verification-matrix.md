@@ -22,17 +22,17 @@ The card-region selector is limited to four options: UK, EEA / Europe, United St
 
 The customer-facing EEA / Europe option uses France as an internal two-letter representative value only, to preserve the existing two-character estimate ledger field. It is displayed as EEA / Europe, and Stripe's actual two-letter card country is recorded after payment. Tester payout-account choices remain actual Stripe account countries, grouped under UK, EEA / Europe, United States and Canada; only EEA member countries are included.
 
-| Tip | Playtested margin | Estimated Stripe allowance | All-in Playtested fee | Total checkout |
+| Tip | Playtested margin | UK premium-card allowance | Total fees | Total checkout |
 |---:|---:|---:|---:|---:|
-| £3.00 | £1.50 | £0.40 | £1.90 | £4.90 |
-| £5.00 | £1.50 | £0.40 | £1.90 | £6.90 |
-| £10.00 | £1.50 | £0.60 | £2.10 | £12.10 |
-| £15.00 | £2.50 | £0.80 | £3.30 | £18.30 |
-| £20.00 | £2.75 | £0.90 | £3.65 | £23.65 |
-| £25.00 | £3.00 | £1.10 | £4.10 | £29.10 |
-| £30.00 | £3.50 | £1.20 | £4.70 | £34.70 |
+| £3.00 | £0.90 | £0.40 | £1.30 | £4.30 |
+| £5.00 | £0.90 | £0.40 | £1.30 | £6.30 |
+| £10.00 | £1.00 | £0.60 | £1.60 | £11.60 |
+| £15.00 | £1.30 | £0.70 | £2.00 | £17.00 |
+| £20.00 | £1.60 | £0.90 | £2.50 | £22.50 |
+| £25.00 | £1.90 | £1.00 | £2.90 | £27.90 |
+| £30.00 | £2.20 | £1.20 | £3.40 | £33.40 |
 
-For a UK-issued premium-card £10 example, a 53p actual fee returns 7p of the 60p allowance to the developer. For a Canadian payout account with a Canadian-issued card, the £10 quote uses a £1.50 service margin and a 90p sandbox processing/FX allowance, for a £12.40 checkout total. The recorded UK connected-account / US-issued-card transaction cost 56p, so the same 60p allowance would return 4p. If a standard UK card is actually charged (about 37p on the same amount), 23p is returned. The actual Stripe BalanceTransaction remains authoritative.
+For a UK-issued premium-card £10 example, a 53p actual fee returns 7p of the 60p allowance to the developer. For a Canadian payout account with a Canadian-issued card, the £10 quote uses a £1.00 Playtested retained margin and a 90p sandbox processing/FX allowance, for £1.90 total fees and an £11.90 checkout. The recorded UK connected-account / US-issued-card transaction cost 56p, so the same 60p allowance would return 4p. If a standard UK card is actually charged (about 37p on the same amount), 23p is returned. The actual Stripe BalanceTransaction remains authoritative.
 
 The customer sees one Playtested fee line in the modal and Stripe Checkout. The estimated processing/FX amount is shown as an included component, not charged a second time. The service margin increases with the tip amount, while the processing allowance separately covers estimated payment costs.
 
