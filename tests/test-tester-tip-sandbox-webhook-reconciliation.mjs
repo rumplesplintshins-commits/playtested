@@ -271,20 +271,20 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(snapshot.connectedTesterNetAfterReconciliationSettlementMinor, 1000);
 }
 
-// With a flat £1 fee there is no automatic overrun buffer. Any overrun is held for manual review.
+// A 6p overrun can be absorbed from the margin above the 90p minimum.
 {
   const h = createHarness({ actualFee: 60, allowance: 54, platformFee: 100 });
   const response = await deliver(h);
   assert.equal(response.status, 200);
-  assert.equal(h.ledger.application_fee_refund_pence, 0);
+  assert.equal(h.ledger.application_fee_refund_pence, 60);
   assert.equal(h.ledger.developer_allowance_refund_pence, 0);
-  assert.equal(h.ledger.processing_shortfall_pence, 6);
-  assert.equal(h.ledger.platform_fee_absorbed_pence, 0);
-  assert.equal(h.ledger.platform_fee_retained_pence, 100);
-  assert.equal(h.ledger.processing_reconciliation_status, "manual_review");
+  assert.equal(h.ledger.processing_shortfall_pence, 0);
+  assert.equal(h.ledger.platform_fee_absorbed_pence, 6);
+  assert.equal(h.ledger.platform_fee_retained_pence, 94);
+  assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
 }
 
-// The £1 retained-profit floor is a hard stop: no platform-fee absorption is allowed.
+// An overrun beyond the available margin buffer is held for manual review.
 {
   const h = createHarness({ actualFee: 125, allowance: 70, platformFee: 100 });
   const response = await deliver(h);
@@ -293,8 +293,8 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(h.ledger.tester_reimbursement_status, "manual_review");
   assert.equal(h.ledger.application_fee_refund_pence, 0);
   assert.equal(h.ledger.developer_allowance_refund_status, "manual_review");
-  assert.equal(h.ledger.platform_fee_absorbed_pence, 0);
-  assert.equal(h.ledger.platform_fee_retained_pence, 100);
+  assert.equal(h.ledger.platform_fee_absorbed_pence, 10);
+  assert.equal(h.ledger.platform_fee_retained_pence, 90);
   assert.equal(h.stripePosts.length, 0);
 }
 
