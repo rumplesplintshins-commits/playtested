@@ -48,7 +48,7 @@ export function calculateTesterTipFeePence(tipAmountPence: number, rules: Tester
   }
   const finalFee = fee + countrySurchargePence;
   if (finalFee < MINIMUM_PLATFORM_RETAINED_PENCE) {
-    throw new Error("The Playtested fee must be at least £1.00.");
+    throw new Error("The Playtested fee is below its configured minimum.");
   }
   return finalFee;
 }
@@ -58,12 +58,7 @@ export function formatGbpPence(value: number) {
 }
 
 
-/** Add the EUR settlement buffer only for countries that use the euro. */
-const EURO_COUNTRY_CODES = new Set([
-  "AT", "BE", "BG", "CY", "DE", "EE", "ES", "FI", "FR", "GR",
-  "HR", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PT", "SI", "SK",
-]);
-
-export function testerTipCountrySurchargePence(countryCode: string): number {
-  return EURO_COUNTRY_CODES.has(countryCode.trim().toUpperCase()) ? 20 : 0;
+/** FX and settlement costs are included in the country-specific processing allowance. */
+export function testerTipCountrySurchargePence(_countryCode: string): number {
+  return 0;
 }
