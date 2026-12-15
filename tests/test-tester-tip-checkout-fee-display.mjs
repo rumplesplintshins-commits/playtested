@@ -7,7 +7,7 @@ const quote = await readFile(new URL("../app/api/tester-tips/quote/route.ts", im
 
 assert.match(quote, /if \(!\/\^\\d\+\$\/.test\(amount\)\)/,
   "the quote endpoint must accept numeric tip amounts");
-assert.match(component, /Estimated Stripe processing and FX \(included\)/,
+assert.match(component, /Estimated Stripe processing and FX \(included in fee\)/,
   "the developer quote must show the estimated processing cost as an included fee component");
 assert.match(component, /Country where your payment card was issued/,
   "the developer must identify the card country used for the fee estimate");
@@ -19,7 +19,7 @@ assert.match(component, /Total you pay/,
   "the quote must show the full developer checkout total");
 assert.match(component, /Tester receives/,
   "the quote must make clear that the tester receives the full tip");
-assert.match(component, /Stripe confirms the actual processing and currency-conversion charges after payment/,
+assert.match(component, /Stripe confirms the actual payment costs after checkout/
   "the quote must explain that Stripe confirms the actual payment costs after payment");
 assert.match(checkout, /"line_items\[1\]\[price_data\]\[product_data\]\[name\]": "Playtested fee \(includes estimated payment costs\)"/,
   "Stripe Checkout must present one all-in Playtested fee line");
