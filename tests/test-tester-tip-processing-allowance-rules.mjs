@@ -31,9 +31,10 @@ const feeCalculator = await loadTs("../lib/tester-tips/fees.ts", {
 });
 const calculatePlatformMargin = feeCalculator.calculateTesterTipFeePence;
 const scaledFeeRules = [
-  { rule_order:1, from_pence:0, to_pence:500, fee_type:"fixed", fee_value:90, description:"base margin" },
-  { rule_order:2, from_pence:500, to_pence:1000, fee_type:"percentage", fee_value:200, description:"2% from £5 to £10" },
-  { rule_order:3, from_pence:1000, to_pence:null, fee_type:"percentage", fee_value:100, description:"1% above £10" },
+  { rule_order:1, from_pence:0, to_pence:1000, fee_type:"fixed", fee_value:150, description:"£1.50 up to £10" },
+  { rule_order:2, from_pence:1000, to_pence:1500, fee_type:"percentage", fee_value:2000, description:"20% from £10 to £15" },
+  { rule_order:3, from_pence:1500, to_pence:2500, fee_type:"percentage", fee_value:500, description:"5% from £15 to £25" },
+  { rule_order:4, from_pence:2500, to_pence:null, fee_type:"percentage", fee_value:1000, description:"10% above £25" },
 ];
 const calculateAllowance = allowanceHelpers.calculateTesterTipProcessingAllowancePence;
 const supportedCountryHelpers = await loadTs("../lib/tester-tips/supported-countries.ts");
@@ -48,10 +49,10 @@ const verifiedUkRule = {
   fx_rate_bps: 0, fx_fixed_pence: 0,
   enabled: true, verification_reference: "ACCOUNT_VERIFIED:2026-12-14:Stripe Connect support confirmation",
 };
-const ukAllowance = calculateAllowance(1000, 100, verifiedUkRule);
+const ukAllowance = calculateAllowance(1000, 150, verifiedUkRule);
 assert.equal(ukAllowance, 60,
   "the processing allowance must gross up for the percentage fee on its own Checkout line");
-const ukFullCheckoutAmount = 1000 + 100 + ukAllowance;
+const ukFullCheckoutAmount = 1000 + 150 + ukAllowance;
 assert.equal(ukFullCheckoutAmount, 1160);
 assert.ok(ukAllowance >= Math.ceil(ukFullCheckoutAmount * 315 / 10000) + 20,
   "the allowance must cover Stripe's percentage and fixed fee on the full amount charged");
@@ -88,15 +89,15 @@ const ukInternationalCardRule = {
   fx_rate_bps: 0,
   fx_fixed_pence: 0,
 };
-assert.equal(calculateAllowance(1500, 105, ukInternationalCardRule), 80,
+assert.equal(calculateAllowance(1500, 250, ukInternationalCardRule), 80,
   "a £15 UK payout with a US-issued card must show an 80p temporary allowance, separate from the £1.05 net Playtested margin");
 assert.ok(calculateAllowance(1000, 100, ukDomesticPremiumCeiling) >
   calculateAllowance(1000, 100, ukDomesticStandard),
   "the premium-card ceiling must safely over-reserve relative to the standard UK rate");
 
-// The net Playtested margin scales from 90p at the lower tip amounts to
-// £1.20 at the largest tip. The Stripe allowance is added on top and rounded
-// up to 10p; any unused estimate is returned after Stripe confirms the fee.
+// The Playtested service margin is £1.50 through £10, then increases
+// progressively to £3.50 at the maximum tip. Stripe costs are separately
+// estimated in the allowance, which is rounded up to 10p.
 const ukDomesticSchedule = [300, 500, 1000, 1500, 2000, 2500, 3000].map(tip => {
   const platformMargin = calculatePlatformMargin(tip, scaledFeeRules);
   const allowance = calculateAllowance(tip, platformMargin, ukDomesticPremiumCeiling);
@@ -109,22 +110,22 @@ const ukDomesticSchedule = [300, 500, 1000, 1500, 2000, 2500, 3000].map(tip => {
   };
 });
 assert.deepEqual(ukDomesticSchedule, [
-  { tip:300, platformMargin:90, allowance:40, allInFee:130, checkoutTotal:430 },
-  { tip:500, platformMargin:90, allowance:40, allInFee:130, checkoutTotal:630 },
-  { tip:1000, platformMargin:100, allowance:60, allInFee:160, checkoutTotal:1160 },
-  { tip:1500, platformMargin:105, allowance:70, allInFee:175, checkoutTotal:1675 },
-  { tip:2000, platformMargin:110, allowance:90, allInFee:200, checkoutTotal:2200 },
-  { tip:2500, platformMargin:115, allowance:100, allInFee:215, checkoutTotal:2715 },
-  { tip:3000, platformMargin:120, allowance:120, allInFee:240, checkoutTotal:3240 },
+  { tip:300, platformMargin:150, allowance:40, allInFee:190, checkoutTotal:490 },
+  { tip:500, platformMargin:150, allowance:40, allInFee:190, checkoutTotal:690 },
+  { tip:1000, platformMargin:150, allowance:60, allInFee:210, checkoutTotal:1210 },
+  { tip:1500, platformMargin:250, allowance:80, allInFee:330, checkoutTotal:1830 },
+  { tip:2000, platformMargin:275, allowance:90, allInFee:365, checkoutTotal:2365 },
+  { tip:2500, platformMargin:300, allowance:110, allInFee:410, checkoutTotal:2910 },
+  { tip:3000, platformMargin:350, allowance:120, allInFee:470, checkoutTotal:3470 },
 ]);
 assert.ok(ukDomesticSchedule.every(row => row.allowance % 10 === 0),
   "every customer-facing processing allowance must use 10p increments");
-assert.ok(ukDomesticSchedule.every(row => row.platformMargin >= 90 && row.platformMargin <= 120),
-  "the net margin must scale within the intended 90p to £1.20 range");
-assert.equal(ukDomesticSchedule[0].platformMargin, 90, "£3 tips retain a 90p Playtested margin.");
-assert.equal(ukDomesticSchedule[1].platformMargin, 90, "£5 tips retain a 90p Playtested margin.");
-assert.equal(ukDomesticSchedule[3].platformMargin, 105, "£15 tips retain a £1.05 Playtested margin, separate from the Stripe allowance.");
-assert.equal(ukDomesticSchedule[6].platformMargin, 120, "£30 tips retain a £1.20 Playtested margin.");
+assert.ok(ukDomesticSchedule.every(row => row.platformMargin >= 150 && row.platformMargin <= 350),
+  "the service margin must scale within the intended £1.50 to £3.50 range");
+assert.equal(ukDomesticSchedule[0].platformMargin, 150, "£3 tips retain a £1.50 Playtested service margin.");
+assert.equal(ukDomesticSchedule[1].platformMargin, 150, "£5 tips retain a £1.50 Playtested service margin.");
+assert.equal(ukDomesticSchedule[3].platformMargin, 250, "£15 tips retain a £2.50 Playtested service margin, separate from the Stripe allowance.");
+assert.equal(ukDomesticSchedule[6].platformMargin, 350, "£30 tips retain a £3.50 Playtested service margin.");
 assert.equal(feeCalculator.testerTipCountrySurchargePence("FR"), 0,
   "country-specific FX and settlement cost must be priced in the processing allowance, not added as a second retained surcharge");
 
@@ -133,8 +134,8 @@ const fxRule = {
   processing_rate_bps: 315, processing_fixed_pence: 20,
   fx_rate_bps: 200, fx_fixed_pence: 5,
 };
-const combinedAllowance = calculateAllowance(1000, 100, fxRule);
-const combinedFullAmount = 1000 + 100 + combinedAllowance;
+const combinedAllowance = calculateAllowance(1000, 150, fxRule);
+const combinedFullAmount = 1000 + 150 + combinedAllowance;
 const combinedActualFees =
   Math.ceil(combinedFullAmount * 315 / 10000) + 20 +
   Math.ceil(combinedFullAmount * 200 / 10000) + 5;
@@ -154,7 +155,7 @@ const countryCorridors = [
 ];
 for (const corridor of countryCorridors) {
   assert.equal(calculateAllowance(1000, 100, corridor.rule), corridor.expected,
-    corridor.name + " gross-up for a £10 reward and £1 Playtested fee");
+    corridor.name + " gross-up for a £10 reward and £1.50 Playtested service fee");
 }
 
 const fixedOnlyRule = {
@@ -187,7 +188,7 @@ assert.equal(calculateAllowance(1000, 100, sandboxOnlyRule, {
 }), 60,
   "the isolated sandbox may explicitly opt in to a disabled public-price estimate and rounds the copied rule up to 10p");
 assert.throws(() => calculateAllowance(1000, 89, verifiedUkRule),
-  /configured minimum/, "Playtested must not quote below its 90p minimum margin.");
+  /configured minimum/, "Playtested must not quote below its £1.00 retained-margin floor.");
 
 assert.deepEqual([...cardOriginHelpers.TESTER_TIP_CARD_COUNTRY_ESTIMATES], ["GB","FR","US","CA"],
   "the only supported card regions are UK, EEA / Europe, USA and Canada");
