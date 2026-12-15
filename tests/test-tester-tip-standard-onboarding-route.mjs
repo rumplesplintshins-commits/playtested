@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { testerTipNotificationsEnabled } from "../lib/tester-tips/notifications-enabled.mjs";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [route, selector, status, checkout, quote, migration, notificationGate, feedbackUsefulness] = await Promise.all([
+const [route, selector, status, checkout, quote, migration, notificationGate, feedbackUsefulness, supportedCountries] = await Promise.all([
   read("../app/api/tester-tips/connect/route.ts"),
   read("../app/components/TesterPayoutSetup.tsx"),
   read("../app/api/tester-tips/connect/status/route.ts"),
@@ -12,13 +12,21 @@ const [route, selector, status, checkout, quote, migration, notificationGate, fe
   read("../supabase/migrations/20261214095000_tester_tip_standard_managed_accounts.sql"),
   read("../lib/tester-tips/notifications-enabled.mjs"),
   read("../app/components/FeedbackUsefulness.tsx"),
+  read("../lib/tester-tips/supported-countries.ts"),
 ]);
 
-const serverCountries = [...route.match(/ALLOWED_PAYOUT_COUNTRIES = new Set\(\[([^\]]+)\]/)[1].matchAll(/"([A-Z]{2})"/g)].map(match => match[1]).sort();
-const uiCountries = [...selector.match(/const payoutCountries = \[([\s\S]*?)\n  \];/)[1].matchAll(/\["([A-Z]{2})","[^"]+"\]/g)].map(match => match[1]).sort();
-assert.deepEqual(uiCountries, serverCountries, "UI country options must exactly match the server allowlist");
+const serverCountries = [...supportedCountries.matchAll(/\["([A-Z]{2})",\s*"[^"]+"\]/g)].map(match => match[1]).sort();
+assert.match(route, /new Set<string>\(TESTER_TIP_PAYOUT_COUNTRIES\)/,
+  "the live payout API must use the shared four-region country allowlist");
+assert.match(selector, /TESTER_TIP_PAYOUT_COUNTRY_GROUPS\.map/,
+  "the payout selector must group actual countries under UK, EEA / Europe, USA and Canada");
+assert.equal(serverCountries.length, 33, "supported payout countries must be GB, 30 EEA members, US and CA");
 assert.ok(serverCountries.includes("US"), "United States must be selectable");
 assert.ok(serverCountries.includes("CA"), "Canada must be selectable");
+assert.ok(serverCountries.includes("IS") && serverCountries.includes("LI") && serverCountries.includes("NO"),
+  "all three EEA EFTA countries must be selectable");
+assert.ok(!serverCountries.includes("CH") && !serverCountries.includes("GI"),
+  "Switzerland and Gibraltar must not be presented as EEA payout countries");
 
 assert.match(route, /profiles"\)\.select\("roles"\)[\s\S]*roles\?\.includes\("tester"\)/,
   "only authenticated tester profiles may start onboarding");
