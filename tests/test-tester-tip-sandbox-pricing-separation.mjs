@@ -28,6 +28,8 @@ try {
     CREATE ROLE service_role;
   `);
   await db.exec(baseMigration);
+  await db.exec(verificationGuardMigration);
+  await db.exec(settlementCurrencyMigration);
 
   await db.query(`
     INSERT INTO playtested_studios.tester_tip_processing_allowance_rules
@@ -42,8 +44,6 @@ try {
   `);
 
   await db.exec(sandboxOnlyMigration);
-  await db.exec(verificationGuardMigration);
-  await db.exec(settlementCurrencyMigration);
 
   const result = await db.query(`
     SELECT payout_country,card_origin,enabled,verification_reference
