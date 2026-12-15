@@ -28,22 +28,22 @@ try {
     CREATE ROLE service_role;
   `);
   await db.exec(baseMigration);
-  await db.exec(verificationGuardMigration);
-  await db.exec(settlementCurrencyMigration);
 
   await db.query(`
     INSERT INTO playtested_studios.tester_tip_processing_allowance_rules
-      (payout_country,charge_currency,settlement_currency,card_origin,processing_rate_bps,processing_fixed_pence,
+      (payout_country,charge_currency,card_origin,processing_rate_bps,processing_fixed_pence,
        fx_rate_bps,fx_fixed_pence,enabled,verification_reference,verification_notes)
     VALUES
-      ('GB','gbp','gbp','domestic',280,20,0,0,true,'https://stripe.com/gb/pricing','Public UK list price'),
-      ('GB','gbp','gbp','eea',250,20,0,0,true,'https://stripe.com/gb/pricing','Public EEA list price'),
-      ('US','gbp','usd','domestic',290,30,100,0,true,'https://stripe.com/payments/pricing','Public US list price'),
-      ('CA','gbp','cad','domestic',290,25,200,0,true,'https://stripe.com/en-ca/payments/pricing','Public Canadian list price'),
-      ('GB','gbp','gbp','unknown',190,20,0,0,true,'ACCOUNT_VERIFIED:2026-12-14:Stripe Connect support confirmation','Account-specific written confirmation');
+      ('GB','gbp','domestic',280,20,0,0,true,'https://stripe.com/gb/pricing','Public UK list price'),
+      ('GB','gbp','eea',250,20,0,0,true,'https://stripe.com/gb/pricing','Public EEA list price'),
+      ('US','gbp','domestic',290,30,100,0,true,'https://stripe.com/payments/pricing','Public US list price'),
+      ('CA','gbp','domestic',290,25,200,0,true,'https://stripe.com/en-ca/payments/pricing','Public Canadian list price'),
+      ('GB','gbp','unknown',190,20,0,0,true,'ACCOUNT_VERIFIED:2026-12-14:Stripe Connect support confirmation','Account-specific written confirmation');
   `);
 
   await db.exec(sandboxOnlyMigration);
+  await db.exec(verificationGuardMigration);
+  await db.exec(settlementCurrencyMigration);
 
   const result = await db.query(`
     SELECT payout_country,card_origin,enabled,verification_reference
