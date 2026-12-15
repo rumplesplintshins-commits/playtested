@@ -10,9 +10,11 @@ export type StripeFeeDetail = StripeFeeDetailInput;
 export type SandboxStripeFeeBreakdown = {
   actualProcessingFeeSettlementMinor: number;
   actualFxFeeSettlementMinor: number;
+  actualUnclassifiedFeeSettlementMinor: number;
   settlementCurrency: string;
   actualProcessingFeePence: number;
   actualFxFeePence: number;
+  actualUnclassifiedFeePence: number;
   requiresManualFxReview: boolean;
   manualReviewReason: string | null;
 };
@@ -48,6 +50,12 @@ export function extractSandboxStripeFeeBreakdown(input: {
     chargeCurrency,
     input.exchangeRate,
   );
+  const actualUnclassifiedFeePence = convertBalanceFeeToChargeMinorUnits(
+    components.unclassifiedFeeSettlementMinor,
+    settlementCurrency,
+    chargeCurrency,
+    input.exchangeRate,
+  );
 
   let manualReviewReason: string | null = null;
   if (components.hasUnknownFeeTypes) {
@@ -61,9 +69,11 @@ export function extractSandboxStripeFeeBreakdown(input: {
   return {
     actualProcessingFeeSettlementMinor: components.processingFeeSettlementMinor,
     actualFxFeeSettlementMinor: components.fxFeeSettlementMinor,
+    actualUnclassifiedFeeSettlementMinor: components.unclassifiedFeeSettlementMinor,
     settlementCurrency,
     actualProcessingFeePence,
     actualFxFeePence,
+    actualUnclassifiedFeePence,
     requiresManualFxReview: Boolean(manualReviewReason),
     manualReviewReason,
   };
