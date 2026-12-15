@@ -45,6 +45,10 @@ assert.match(route, /getStripeManagedMerchantPricing\(existingAccount\)/,
   "an existing Standard account must be re-verified directly with Stripe before onboarding continues");
 assert.match(route, /if \(!managedPricing\.ready\)[\s\S]*cannot be converted in place/,
   "an incorrectly configured existing Standard account must fail closed with a replacement-account recovery message");
+assert.match(route, /createdCountry !== country[\s\S]*createdPricing = getStripeManagedMerchantPricing\(account\)[\s\S]*if \(!createdPricing\.ready\)/,
+  "new account creation must verify the returned country and immutable Stripe-managed settings before saving the mapping");
+assert.match(route, /if \(!existingCountry\)[\s\S]*could not verify the country/,
+  "an existing account must fail closed when its Stripe country cannot be verified");
 assert.match(route, /playtested-tester-merchant-v2-\$\{user\.id\}/,
   "Stripe account creation idempotency key must be stable across country retries");
 assert.doesNotMatch(route, /playtested-tester-merchant-v2-\$\{country\}/,
