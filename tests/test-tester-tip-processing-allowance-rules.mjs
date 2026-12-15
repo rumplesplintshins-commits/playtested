@@ -237,9 +237,9 @@ assert.equal(Number(empty.rows[0].count), 0, "No processing rate may be enabled 
 
 await db.query(`
   INSERT INTO playtested_studios.tester_tip_processing_allowance_rules
-    (payout_country,charge_currency,card_origin,processing_rate_bps,processing_fixed_pence,
+    (payout_country,charge_currency,settlement_currency,card_origin,processing_rate_bps,processing_fixed_pence,
      fx_rate_bps,fx_fixed_pence,enabled,verification_reference)
-  VALUES ('GB','gbp','domestic',150,20,0,0,true,'ACCOUNT_VERIFIED:2026-12-14:Stripe Connect support confirmation')
+  VALUES ('GB','gbp','gbp','domestic',150,20,0,0,true,'ACCOUNT_VERIFIED:2026-12-14:Stripe Connect support confirmation')
 `);
 const exact = await db.query(
   "SELECT * FROM public.tester_tip_get_processing_allowance_rule('gb','GBP','GBP','DOMESTIC')",
@@ -262,8 +262,8 @@ assert.equal(unknownOrigin.rows.length, 0, "Unknown card origin must have its ow
 await assert.rejects(
   db.query(`
     INSERT INTO playtested_studios.tester_tip_processing_allowance_rules
-      (payout_country,charge_currency,card_origin,processing_rate_bps,enabled,verification_reference)
-    VALUES ('US','usd','domestic',300,true,'https://stripe.com/payments/pricing')
+      (payout_country,charge_currency,settlement_currency,card_origin,processing_rate_bps,enabled,verification_reference)
+    VALUES ('US','gbp','usd','domestic',300,true,'https://stripe.com/payments/pricing')
   `),
   /check constraint/i,
   "A rate cannot be enabled without a dated account-verification reference.",
@@ -278,7 +278,7 @@ const privileges = await db.query(`
   SELECT
     has_table_privilege('anon','playtested_studios.tester_tip_processing_allowance_rules','SELECT') AS anon_select,
     has_function_privilege('service_role','public.tester_tip_get_processing_allowance_rule(text,text,text,text)','EXECUTE') AS service_exec,
-    has_function_privilege('anon','public.tester_tip_get_processing_allowance_rule(text,text,text)','EXECUTE') AS anon_exec
+    has_function_privilege('anon','public.tester_tip_get_processing_allowance_rule(text,text,text,text)','EXECUTE') AS anon_exec
 `);
 assert.equal(privileges.rows[0].anon_select, false);
 assert.equal(privileges.rows[0].service_exec, true);
