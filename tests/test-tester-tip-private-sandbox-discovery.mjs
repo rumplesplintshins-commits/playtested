@@ -135,10 +135,12 @@ assert.doesNotMatch(usefulness, /Private sandbox checkout/,
   "the test-only checkout must not expose private sandbox wording");
 assert.doesNotMatch(usefulness, /No live money moves|Private Stripe test mode/,
   "the test-only modal copy must match the customer-facing live wording");
-assert.match(usefulness, /Your tester stays anonymous and receives the full tip/,
-  "the live customer-facing reassurance must be shown in the test-only modal");
-assert.match(usefulness, /any unused amount is returned to you after payment/,
-  "the live checkout copy must explain the unused allowance return");
+assert.match(usefulness, /Tipping is optional\. Your tester receives the full tip\./,
+  "the live customer-facing modal must state once that the tester receives the full tip");
+assert.match(usefulness, /Any unused allowance is returned to you\./,
+  "the checkout breakdown must explain the unused allowance return");
+assert.doesNotMatch(usefulness, /£1\.00 retained amount|Your tester receives the full tip\. Your tester receives the full tip/,
+  "the modal must not expose internal retained-fee mechanics or repeat the full-tip reassurance");
 assert.match(usefulness, /Playtested fee \(including estimated payment costs\)/,
   "the customer sees one all-in Playtested fee rather than a £1 fee plus a second charge");
 assert.match(usefulness, /Continue to secure checkout/,
