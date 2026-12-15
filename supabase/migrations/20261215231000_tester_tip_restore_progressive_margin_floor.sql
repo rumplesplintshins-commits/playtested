@@ -6,12 +6,21 @@ DO $$
 DECLARE v_active_count integer;
 BEGIN
  SELECT count(*) INTO v_active_count FROM playtested_studios.tester_tip_fee_rules WHERE active;
- IF v_active_count <> 3 OR NOT EXISTS (
-  SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=1 AND from_pence=0 AND to_pence=500 AND fee_type='fixed' AND fee_value=90
- ) OR NOT EXISTS (
-  SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=2 AND from_pence=500 AND to_pence=1000 AND fee_type='percentage' AND fee_value=200
- ) OR NOT EXISTS (
-  SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=3 AND from_pence=1000 AND to_pence IS NULL AND fee_type='percentage' AND fee_value=100
+ IF NOT (
+  (
+   v_active_count = 3
+   AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=1 AND from_pence=0 AND to_pence=500 AND fee_type='fixed' AND fee_value=90)
+   AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=2 AND from_pence=500 AND to_pence=1000 AND fee_type='percentage' AND fee_value=200)
+   AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=3 AND from_pence=1000 AND to_pence IS NULL AND fee_type='percentage' AND fee_value=100)
+  )
+  OR
+  (
+   v_active_count = 4
+   AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=1 AND from_pence=0 AND to_pence=1000 AND fee_type='fixed' AND fee_value=150)
+   AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=2 AND from_pence=1000 AND to_pence=1500 AND fee_type='percentage' AND fee_value=2000)
+   AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=3 AND from_pence=1500 AND to_pence=2500 AND fee_type='percentage' AND fee_value=500)
+   AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=4 AND from_pence=2500 AND to_pence IS NULL AND fee_type='percentage' AND fee_value=1000)
+  )
  ) THEN RAISE EXCEPTION 'Unexpected active tester-tip fee schedule; refusing to overwrite it.';
  END IF;
 END;
