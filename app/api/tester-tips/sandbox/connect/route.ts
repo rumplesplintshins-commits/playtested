@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/tester-tips/server";
 import { stripeSandboxV2Get, stripeSandboxV2Post } from "@/lib/tester-tips/sandbox";
 import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "@/lib/tester-tips/sandbox-auth";
+import { TESTER_TIP_PAYOUT_COUNTRIES } from "@/lib/tester-tips/supported-countries";
 const TESTER_ID = "a4c98044-61ea-4999-a3cf-1d029a05bb32"; // Preview Development Supabase tester identity
 const reply = (status: number, body: Record<string, unknown>, origin: string | null) => NextResponse.json(body, { status, headers: sandboxCorsHeaders(origin) });
 export async function OPTIONS(request: Request) { return sandboxOptions(request); }
@@ -13,7 +14,7 @@ export async function POST(request: Request) {
   if (user.id !== TESTER_ID) return reply(403, { error: "This private sandbox setup is restricted to the designated Tip Tester account." }, origin);
   let country = "";
   try { const body = await request.json(); country = typeof body?.country === "string" ? body.country.trim().toUpperCase() : ""; } catch { return reply(400, { error: "Invalid request." }, origin); }
-  const allowed = new Set(["GB","US","CA","AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GI","GR","HU","IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","CH"]);
+  const allowed = new Set<string>(TESTER_TIP_PAYOUT_COUNTRIES);
   if (!allowed.has(country)) return reply(400, { error: "Choose a supported sandbox payout country." }, origin);
   try {
     const admin = createAdminClient();
