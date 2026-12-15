@@ -19,10 +19,14 @@ assert.match(component, /Total you pay/,
   "the quote must show the full developer checkout total");
 assert.match(component, /Tester receives/,
   "the quote must make clear that the tester receives the full tip");
+assert.doesNotMatch(component, /£1\.00 retained amount|£1\.00 retained|retained fee/,
+  "the customer-facing modal must not disclose internal margin or retained-profit mechanics");
 assert.match(component, /Stripe confirms the actual payment costs after checkout/,
   "the quote must explain that Stripe confirms the actual payment costs after checkout");
 assert.match(checkout, /"line_items\[1\]\[price_data\]\[product_data\]\[name\]": "Playtested fee \(includes estimated payment costs\)"/,
   "Stripe Checkout must present one all-in Playtested fee line");
+assert.doesNotMatch(checkout, /retained fee|£1\.00/,
+  "the Stripe-hosted Checkout description must not disclose internal retained-margin amounts");
 assert.match(checkout, /"line_items\[1\]\[price_data\]\[unit_amount\]": String\(tip\.application_fee_amount_pence\)/,
   "the all-in fee line must equal the application fee including the processing allowance");
 assert.doesNotMatch(checkout, /line_items\[2\]/,
