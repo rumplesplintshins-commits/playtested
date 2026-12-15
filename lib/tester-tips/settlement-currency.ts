@@ -1,0 +1,71 @@
+export type StripeExternalBankAccount = {
+  object?: unknown;
+  currency?: unknown;
+};
+
+export type StripeExternalAccountsResponse = {
+  data?: unknown;
+  has_more?: unknown;
+};
+
+export type TesterTipSettlementCurrency = {
+  settlementCurrency: string;
+  currencyConversionRequired: boolean;
+};
+
+/**
+ * Resolve the currency Stripe will settle a direct charge into for a connected
+ * Merchant account. With no bank account in the charge currency, funds settle
+ * in the account's primary currency. An additional bank account in the charge
+ * currency enables multi-currency settlement, which has a separate pricing
+ * model and must not be confused with ordinary FX conversion.
+ *
+ * We fail closed for multi-currency settlement until its exact fee schedule
+ * has been verified and configured separately.
+ */
+export function resolveTesterTipSettlementCurrency(input: {
+  defaultCurrency: unknown;
+  chargeCurrency: string;
+  externalAccounts: StripeExternalAccountsResponse;
+}): TesterTipSettlementCurrency {
+  const chargeCurrency = input.chargeCurrency.trim().toLowerCase();
+  const defaultCurrency = typeof input.defaultCurrency === "string"
+    ? input.defaultCurrency.trim().toLowerCase()
+    : "";
+
+  if (!/^[a-z]{3}$/.test(chargeCurrency) || !/^[a-z]{3}$/.test(defaultCurrency)) {
+    throw new Error("Stripe did not return a valid account settlement currency. No payment has been started.");
+  }
+
+  if (input.externalAccounts.has_more === true) {
+    throw new Error("Stripe returned more settlement bank accounts than could be checked. No payment has been started.");
+  }
+  if (!Array.isArray(input.externalAccounts.data)) {
+    throw new Error("Stripe settlement bank accounts could not be verified. No payment has been started.");
+  }
+
+  const bankAccountCurrencies = new Set<string>();
+  for (const entry of input.externalAccounts.data) {
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+      throw new Error("Stripe returned an invalid settlement bank-account record. No payment has been started.");
+    }
+    const account = entry as StripeExternalBankAccount;
+    if (account.object !== "bank_account") continue;
+    if (typeof account.currency !== "string" || !/^[a-z]{3}$/i.test(account.currency)) {
+      throw new Error("Stripe returned a bank account without a valid settlement currency. No payment has been started.");
+    }
+    bankAccountCurrencies.add(account.currency.toLowerCase());
+  }
+
+  if (chargeCurrency !== defaultCurrency && bankAccountCurrencies.has(chargeCurrency)) {
+    throw new Error(
+      "This tester's Stripe account has an additional " + chargeCurrency.toUpperCase() +
+      " settlement bank account. Multi-currency settlement fees are not yet priced for Playtested, so no payment has been started.",
+    );
+  }
+
+  return {
+    settlementCurrency: defaultCurrency,
+    currencyConversionRequired: chargeCurrency !== defaultCurrency,
+  };
+}
