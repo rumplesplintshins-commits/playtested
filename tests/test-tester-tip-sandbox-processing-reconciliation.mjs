@@ -35,9 +35,11 @@ assert.deepEqual(extract({
 }), {
   actualProcessingFeeSettlementMinor: 56,
   actualFxFeeSettlementMinor: 0,
+  actualUnclassifiedFeeSettlementMinor: 0,
   settlementCurrency: "gbp",
   actualProcessingFeePence: 56,
   actualFxFeePence: 0,
+  actualUnclassifiedFeePence: 0,
   requiresManualFxReview: false,
   manualReviewReason: null,
 });
