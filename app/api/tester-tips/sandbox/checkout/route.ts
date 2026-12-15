@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       return reply(400, { error: "Choose the tester's Stripe sandbox payout country explicitly." }, origin);
     }
     if (body?.cardCountry !== undefined) {
-      if (!["GB","EEA","US","CA"].includes(body.cardCountry)) {
+      if (!["GB","FR","US","CA"].includes(body.cardCountry)) {
         return reply(400, { error: "Choose UK, EEA / Europe, United States or Canada as the card region." }, origin);
       }
       cardCountry = body.cardCountry as TesterTipCardCountryEstimate;
