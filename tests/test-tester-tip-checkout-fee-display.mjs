@@ -7,8 +7,12 @@ const quote = await readFile(new URL("../app/api/tester-tips/quote/route.ts", im
 
 assert.match(quote, /if \(!\/\^\\d\+\$\/.test\(amount\)\)/,
   "the quote endpoint must accept numeric tip amounts");
-assert.match(component, /Estimated Stripe processing and FX \(included in fee\)/,
-  "the developer quote must show the estimated processing cost as an included fee component");
+assert.match(component, /Estimated Stripe cost allowance \(temporary\)/,
+  "the developer quote must show the Stripe cost allowance as a separate temporary amount");
+assert.match(component, /Playtested service fee/,
+  "the developer quote must distinguish the Playtested service fee from the Stripe cost allowance");
+assert.match(component, /service fee is separate from the temporary Stripe cost allowance/,
+  "the quote must explain that the allowance is not deducted from the Playtested service fee");
 assert.match(component, /Country or region where your payment card was issued/,
   "the developer must identify the card region used for the fee estimate");
 assert.match(component, /<option value="GB">United Kingdom<\/option>[\s\S]*?<option value="FR">EEA \/ Europe<\/option>[\s\S]*?<option value="US">United States<\/option>[\s\S]*?<option value="CA">Canada<\/option>/,
