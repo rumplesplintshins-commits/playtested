@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV2Get, stripeV2Post } from "@/lib/tester-tips/server";
 import { hasTrustedOrigin } from "@/lib/request-origin";
 import { TESTER_TIP_PAYOUT_COUNTRIES } from "@/lib/tester-tips/supported-countries";
+import { getStripeManagedMerchantPricing } from "@/lib/tester-tips/stripe-managed-merchant";
 
 const ALLOWED_PAYOUT_COUNTRIES = new Set<string>(TESTER_TIP_PAYOUT_COUNTRIES);
 
@@ -49,7 +50,11 @@ export async function POST(request: Request) {
   try {
     let accountId = existing?.merchant_stripe_account_id as string | undefined;
     if (accountId) {
-      const existingAccount = await stripeV2Get("core/accounts/" + encodeURIComponent(accountId), ["identity"]);
+      const existingAccount = await stripeV2Get("core/accounts/" + encodeURIComponent(accountId), ["identity", "defaults", "controller"]);
+      const managedPricing = getStripeManagedMerchantPricing(existingAccount);
+      if (!managedPricing.ready) {
+        return reply(409, { error: "Your saved Stripe account does not use Stripe-managed fee collection, Stripe-covered losses and the full Stripe dashboard. It cannot be converted in place. Please contact Playtested support so a correctly configured replacement account can be arranged. No payment has been started." });
+      }
       const existingCountry = typeof existingAccount.identity?.country === "string" ? existingAccount.identity.country.toUpperCase() : "";
       if (existingCountry && existingCountry !== country) {
         return reply(409, { error: "Your Stripe payout account is already registered in " + existingCountry + ". Stripe does not allow changing its country." });
