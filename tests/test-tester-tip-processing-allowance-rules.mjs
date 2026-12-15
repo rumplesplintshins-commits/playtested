@@ -33,7 +33,7 @@ const calculatePlatformMargin = feeCalculator.calculateTesterTipFeePence;
 const scaledFeeRules = [
   { rule_order:1, from_pence:0, to_pence:500, fee_type:"fixed", fee_value:90, description:"base margin" },
   { rule_order:2, from_pence:500, to_pence:1000, fee_type:"percentage", fee_value:200, description:"2% from £5 to £10" },
-  { rule_order:3, from_pence:1000, to_pence:null, fee_type:"percentage", fee_value:1000, description:"1% above £10" },
+  { rule_order:3, from_pence:1000, to_pence:null, fee_type:"percentage", fee_value:100, description:"1% above £10" },
 ];
 const calculateAllowance = allowanceHelpers.calculateTesterTipProcessingAllowancePence;
 const cardOriginHelpers = await loadTs("../lib/tester-tips/card-origin.ts");
