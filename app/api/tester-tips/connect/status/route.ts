@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV2Get } from "@/lib/tester-tips/server";
 import { testerTipNotificationsEnabled } from "@/lib/tester-tips/notifications-enabled.mjs";
 import { getStripeManagedMerchantPricing } from "@/lib/tester-tips/stripe-managed-merchant";
+import { getStripeAccountUserRequirementsDue } from "@/lib/tester-tips/stripe-account-requirements";
 
 export async function GET() {
   const supabase = await createClient();
@@ -45,8 +46,8 @@ export async function GET() {
       : cardPaymentsStatus === "inactive" ? "disabled"
       : ready ? "active" : "pending";
     const status = rawStatus;
-    const requirements = account.requirements ?? {};
-    const due = Array.isArray(requirements.currently_due) ? requirements.currently_due : [];
+    const due = getStripeAccountUserRequirementsDue(account);
+    if (due === null) throw new Error("Stripe returned an unexpected Accounts v2 requirements response.");
     const { error: updateError } = await admin.rpc("tester_tip_update_merchant_account_status", {
       p_tester_id: user.id,
       p_status: status,
