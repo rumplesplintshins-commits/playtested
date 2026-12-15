@@ -369,7 +369,7 @@ export async function POST(request: Request) {
           "line_items[1][price_data][currency]": "gbp",
           "line_items[1][price_data][unit_amount]": String(tip.application_fee_amount_pence),
           "line_items[1][price_data][product_data][name]": "Playtested fee (includes estimated payment costs)",
-          "line_items[1][price_data][product_data][description]": "Includes the Playtested retained fee and the estimated Stripe processing and currency-conversion allowance. Any unused allowance is returned after payment.",
+          "line_items[1][price_data][product_data][description]": "Includes the Playtested service fee and estimated Stripe processing and currency-conversion costs. Any unused estimate is returned after payment.",
           "line_items[1][quantity]": "1",
           "payment_intent_data[application_fee_amount]": String(tip.application_fee_amount_pence),
           "payment_intent_data[metadata][tester_tip_id]": tipId,
