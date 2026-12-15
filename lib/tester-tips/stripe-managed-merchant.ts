@@ -7,8 +7,8 @@ const asRecord = (value: unknown): JsonRecord =>
 
 /**
  * Resolve the immutable Stripe Accounts v2 responsibility settings used by
- * Playtested direct-charge Merchant accounts. Stripe may expose the dashboard
- * mode as a top-level field or through controller.stripe_dashboard.type.
+ * Playtested direct-charge Merchant accounts. Accounts v2 exposes dashboard
+ * as a top-level field; controller.stripe_dashboard is the Accounts v1 shape.
  */
 export function getStripeManagedMerchantPricing(account: unknown): {
   feesCollector: string;
@@ -19,16 +19,11 @@ export function getStripeManagedMerchantPricing(account: unknown): {
   const record = asRecord(account);
   const defaults = asRecord(record.defaults);
   const responsibilities = asRecord(defaults.responsibilities);
-  const controller = asRecord(record.controller);
-  const stripeDashboard = asRecord(controller.stripe_dashboard);
-
   const feesCollector = typeof responsibilities.fees_collector === "string"
     ? responsibilities.fees_collector : "unknown";
   const lossesCollector = typeof responsibilities.losses_collector === "string"
     ? responsibilities.losses_collector : "unknown";
-  const dashboard = typeof record.dashboard === "string"
-    ? record.dashboard
-    : typeof stripeDashboard.type === "string" ? stripeDashboard.type : "unknown";
+  const dashboard = typeof record.dashboard === "string" ? record.dashboard : "unknown";
 
   return {
     feesCollector,
