@@ -20,10 +20,10 @@ const [checkout, connect, sandboxClient, webhook, usefulness, payoutUi, multiCou
 ]);
 
 const supportedPayoutCountries = [...supportedCountries.matchAll(/\["([A-Z]{2})",\s*"[^"]+"\]/g)].map(match => match[1]).sort();
-assert.equal(supportedPayoutCountries.length, 33,
-  "payout coverage must be UK, the 30 EEA member countries, USA and Canada only");
-assert.ok(["GB","US","CA","AT","BE","FR","DE","IE","IT","NL","ES","SE","IS","LI","NO"].every(code => supportedPayoutCountries.includes(code)),
-  "UK, USA, Canada and all EEA member countries must be available for real tester accounts");
+assert.equal(supportedPayoutCountries.length, 32,
+  "payout coverage must be UK, Stripe-supported EEA countries, USA and Canada only");
+assert.ok(["GB","US","CA","AT","BE","FR","DE","IE","IT","NL","ES","SE","LI","NO"].every(code => supportedPayoutCountries.includes(code)),
+  "UK, USA, Canada and Stripe-supported EEA countries must be available for real tester accounts");
 assert.ok(!supportedPayoutCountries.includes("GI") && !supportedPayoutCountries.includes("CH"),
   "Gibraltar and Switzerland are outside the requested EEA card corridor and are not included");
 assert.match(connect, /new Set<string>\(TESTER_TIP_PAYOUT_COUNTRIES\)/,
