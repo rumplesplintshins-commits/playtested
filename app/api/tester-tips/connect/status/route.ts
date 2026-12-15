@@ -30,7 +30,7 @@ export async function GET() {
     }
 
     const account = await stripeV2Get(`core/accounts/${encodeURIComponent(saved.merchant_stripe_account_id)}`, [
-      "configuration.merchant", "requirements", "identity", "defaults",
+      "configuration.merchant", "requirements", "identity", "defaults", "controller",
     ]);
     const capabilities = account.configuration?.merchant?.capabilities;
     const cardPaymentsStatus = typeof capabilities?.card_payments?.status === "string"
