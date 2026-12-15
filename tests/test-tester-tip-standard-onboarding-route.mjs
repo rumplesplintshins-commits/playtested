@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { testerTipNotificationsEnabled } from "../lib/tester-tips/notifications-enabled.mjs";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [route, selector, status, checkout, quote, migration, notificationGate, feedbackUsefulness, supportedCountries] = await Promise.all([
+const [route, selector, status, checkout, quote, migration, notificationGate, feedbackUsefulness, supportedCountries, managedMerchant] = await Promise.all([
   read("../app/api/tester-tips/connect/route.ts"),
   read("../app/components/TesterPayoutSetup.tsx"),
   read("../app/api/tester-tips/connect/status/route.ts"),
@@ -13,6 +13,7 @@ const [route, selector, status, checkout, quote, migration, notificationGate, fe
   read("../lib/tester-tips/notifications-enabled.mjs"),
   read("../app/components/FeedbackUsefulness.tsx"),
   read("../lib/tester-tips/supported-countries.ts"),
+  read("../lib/tester-tips/stripe-managed-merchant.ts"),
 ]);
 
 const serverCountries = [...supportedCountries.matchAll(/\["([A-Z]{2})",\s*"[^"]+"\]/g)].map(match => match[1]).sort();
@@ -78,9 +79,13 @@ assert.match(selector, /cannot be converted in place/,
 assert.match(selector, /historical Playtested tip records are not deleted/,
   "the migration explanation must reassure testers that historical tip records are preserved");
 assert.match(status, /cardPaymentsActive:\s*cardPaymentsStatus === "active"/);
-assert.match(status, /stripeV2Get[\s\S]*?"controller"/, "status must retrieve the controller dashboard setting before evaluating Stripe-managed readiness");
-assert.match(quote, /stripeV2Get[\s\S]*?"controller"/, "quote must retrieve the controller dashboard setting before evaluating Stripe-managed readiness");
-assert.match(checkout, /stripeV2Get[\s\S]*?"controller"/, "checkout must retrieve the controller dashboard setting before evaluating Stripe-managed readiness");
+for (const [name, source] of [["onboarding", route], ["status", status], ["quote", quote], ["checkout", checkout]]) {
+  assert.doesNotMatch(source, /["']controller["']/, name + " must not request the Accounts v1 controller field from the Accounts v2 API");
+}
+assert.match(managedMerchant, /record\.dashboard/,
+  "Stripe Accounts v2 readiness must use the top-level dashboard field");
+assert.doesNotMatch(managedMerchant, /record\.controller|stripe_dashboard/,
+  "Stripe Accounts v2 readiness must not depend on the legacy Accounts v1 controller shape");
 
 assert.match(status, /getStripeManagedMerchantPricing/,
   "payout-ready status must use the shared Stripe-managed account settings resolver");
