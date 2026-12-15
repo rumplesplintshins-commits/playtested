@@ -83,6 +83,24 @@ assert.throws(() => extract({
   feeDetails: [{ type: "stripe_fee", amount: 56, currency: "usd" }],
 }), /exchange rate/);
 
+// Stripe multi-currency settlement is a separate fee category, not ordinary FX.
+// Even if Stripe labels it as a generic stripe_fee, its exact account-specific
+// rate/minimum is unpriced here, so no automatic reimbursement is allowed.
+const multiCurrencySettlement = extract({
+  chargeCurrency: "gbp",
+  settlementCurrency: "gbp",
+  exchangeRate: null,
+  totalBalanceFeeMinor: 56,
+  feeDetails: [{
+    type: "stripe_fee", amount: 56, currency: "gbp",
+    description: "Stripe multi-currency settlement fee",
+  }],
+});
+assert.equal(multiCurrencySettlement.requiresManualFxReview, true);
+assert.equal(multiCurrencySettlement.manualReviewReason, "Stripe returned a fee component that has not been classified.");
+assert.equal(multiCurrencySettlement.actualProcessingFeePence, 0,
+  "an unpriced MCS fee must never be silently classified as a normal processing fee");
+
 // With a 78p developer-funded allowance, the real observed 69p fee is
 // reimbursed in full and the unused 9p goes back to the developer. The
 // configured Playtested margin remains intact.
