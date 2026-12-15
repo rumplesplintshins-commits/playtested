@@ -248,7 +248,7 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
 
   // Cross-currency reimbursement and any FX or unclassified fee component
   // remain manual until their refund conversion semantics are verified. Also
-  // stop if the allowance overrun would leave less than £1 retained by Playtested.
+  // stop if an allowance overrun would reduce the margin below its configured minimum.
   if (feeComponents.hasUnknownFeeTypes || !feeComponents.itemizationMatchesBalanceFee ||
       chargeCurrency !== settlementCurrency || feeComponents.fxFeeSettlementMinor > 0 ||
       fxFeeTransactions.length > 0 || !split.canReconcileAutomatically) {
