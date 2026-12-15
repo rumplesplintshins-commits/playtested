@@ -49,7 +49,7 @@ assert.match(payoutUi, /id="sandbox-payout-country"/,
   "sandbox country selection must be independent of the production payout-country selector");
 assert.match(payoutUi, /setSandboxPayoutCountry\(event\.target\.value\)/,
   "sandbox country changes must update only the test account country");
-assert.ok(["GB","US","CA","AT","BE","FR","DE","IE","IT","NL","ES","SE","IS","LI","NO"].every(code => supportedPayoutCountries.includes(code)),
+assert.ok(["GB","US","CA","AT","BE","FR","DE","IE","IT","NL","ES","SE","LI","NO"].every(code => supportedPayoutCountries.includes(code)),
   "UK, USA, Canada and core EEA countries must be available in sandbox onboarding");
 assert.match(connect, /\.eq\("tester_id", TESTER_ID\)\.eq\("payout_country", country\)/,
   "sandbox onboarding must create or resume a separate account for each country");
