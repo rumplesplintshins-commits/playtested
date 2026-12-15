@@ -242,7 +242,7 @@ assert.equal(privileges.rows[0].anon_select, false);
 assert.equal(privileges.rows[0].service_exec, true);
 assert.equal(privileges.rows[0].anon_exec, false);
 
-// Apply the production £1 retained-fee target and fee-evidence columns.
+// Apply the production margin-ledger evidence columns and processing allowance configuration.
 await db.exec(`
   CREATE TABLE playtested_studios.tester_tips (
     id uuid PRIMARY KEY,
