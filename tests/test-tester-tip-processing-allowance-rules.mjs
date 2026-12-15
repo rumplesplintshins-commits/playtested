@@ -111,6 +111,10 @@ assert.ok(ukDomesticSchedule.every(row => row.allowance % 10 === 0),
   "every customer-facing processing allowance must use 10p increments");
 assert.ok(ukDomesticSchedule.every(row => row.platformMargin >= 90 && row.platformMargin <= 120),
   "the net margin must scale within the intended 90p to £1.20 range");
+assert.equal(ukDomesticSchedule[0].platformMargin, 90, "£3 tips retain a 90p Playtested margin.");
+assert.equal(ukDomesticSchedule[1].platformMargin, 90, "£5 tips retain a 90p Playtested margin.");
+assert.equal(ukDomesticSchedule[3].platformMargin, 105, "£15 tips retain a £1.05 Playtested margin, separate from the Stripe allowance.");
+assert.equal(ukDomesticSchedule[6].platformMargin, 120, "£30 tips retain a £1.20 Playtested margin.");
 assert.equal(feeCalculator.testerTipCountrySurchargePence("FR"), 0,
   "country-specific FX and settlement cost must be priced in the processing allowance, not added as a second retained surcharge");
 
