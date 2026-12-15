@@ -52,7 +52,7 @@ assert.match(route, /if \(!existingCountry\)[\s\S]*could not verify the country/
   "an existing account must fail closed when its Stripe country cannot be verified");
 assert.match(sandboxConnect, /getStripeManagedMerchantPricing\(existingAccount\)/,
   "reopened sandbox accounts must be checked against their immutable Stripe-managed settings");
-assert.match(sandboxConnect, /createdCountry !== country[\s\S]*getStripeManagedMerchantPricing\(account\)[\s\S]*if \(!getStripeManagedMerchantPricing\(account\)\.ready\)/,
+assert.match(sandboxConnect, /createdCountry !== country[\s\S]*if \(!getStripeManagedMerchantPricing\(account\)\.ready\)/,
   "new sandbox accounts must be checked against Stripe's returned country and immutable pricing settings before mapping");
 assert.match(route, /playtested-tester-merchant-v2-\$\{user\.id\}/,
   "Stripe account creation idempotency key must be stable across country retries");
