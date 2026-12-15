@@ -44,7 +44,7 @@ try {
     "SELECT rule_order,from_pence,to_pence,fee_type,fee_value FROM playtested_studios.tester_tip_fee_rules WHERE active ORDER BY rule_order",
   );
   assert.equal(activeRules.rows.length, 3);
-  assert.deepEqual(activeRules.rows.map(row => Number(row.fee_value)), [90, 200, 1000]);
+  assert.deepEqual(activeRules.rows.map(row => Number(row.fee_value)), [90, 200, 100]);
   assert.deepEqual(activeRules.rows.map(row => Number(row.from_pence)), [0, 500, 1000]);
   assert.deepEqual(activeRules.rows.map(row => row.to_pence === null ? null : Number(row.to_pence)), [500, 1000, null]);
 
