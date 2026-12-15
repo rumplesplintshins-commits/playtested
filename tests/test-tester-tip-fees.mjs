@@ -26,6 +26,10 @@ const restoredMarginSchedule = await readFile(
   new URL("../supabase/migrations/20261215231000_tester_tip_restore_progressive_margin_floor.sql", import.meta.url),
   "utf8",
 );
+const agreedMarginSchedule = await readFile(
+  new URL("../supabase/migrations/20261215234000_tester_tip_agreed_margin_scale_90p_to_220p.sql", import.meta.url),
+  "utf8",
+);
 const cases = await readFile(
   new URL("./test-tester-tip-fees.sql", import.meta.url),
   "utf8",
@@ -48,20 +52,21 @@ try {
   await db.exec(scaledMarginFee);
   await db.exec(scaledMarginBasisPointsFix);
   await db.exec(restoredMarginSchedule);
+  await db.exec(agreedMarginSchedule);
   await db.exec(cases);
 
   const activeRules = await db.query(
     "SELECT rule_order,from_pence,to_pence,fee_type,fee_value FROM playtested_studios.tester_tip_fee_rules WHERE active ORDER BY rule_order",
   );
-  assert.equal(activeRules.rows.length, 4);
-  assert.deepEqual(activeRules.rows.map(row => Number(row.fee_value)), [150, 2000, 500, 1000]);
-  assert.deepEqual(activeRules.rows.map(row => Number(row.from_pence)), [0, 1000, 1500, 2500]);
-  assert.deepEqual(activeRules.rows.map(row => row.to_pence === null ? null : Number(row.to_pence)), [1000, 1500, 2500, null]);
+  assert.equal(activeRules.rows.length, 3);
+  assert.deepEqual(activeRules.rows.map(row => Number(row.fee_value)), [90, 200, 600]);
+  assert.deepEqual(activeRules.rows.map(row => Number(row.from_pence)), [0, 500, 1000]);
+  assert.deepEqual(activeRules.rows.map(row => row.to_pence === null ? null : Number(row.to_pence)), [500, 1000, null]);
 
   const feeSource = await readFile(new URL("../lib/tester-tips/fees.ts", import.meta.url), "utf8");
   assert.match(feeSource, /return 0;/,
     "processing and FX exposure must be covered by the country-specific allowance, not a separate retained surcharge");
-  console.log("Tester tip £1.50–£3.50 progressive service-margin and £1.00 retained-floor tests passed.");
+  console.log("Tester tip 90p–£2.20 progressive service-margin schedule tests passed.");
 } finally {
   await db.close();
 }

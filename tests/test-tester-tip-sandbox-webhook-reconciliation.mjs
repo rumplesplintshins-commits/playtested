@@ -24,7 +24,7 @@ const webhookJs = ts.transpileModule(webhookSource, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 
-function createHarness({ actualFee = 54, allowance = 54, platformFee = 150, cardCountry = "GB", fx = false, settlementCurrency = "gbp", exchangeRate = null } = {}) {
+function createHarness({ actualFee = 54, allowance = 54, platformFee = 100, cardCountry = "GB", fx = false, settlementCurrency = "gbp", exchangeRate = null } = {}) {
   const ledger = {
     id: "00000000-0000-4000-8000-000000000001",
     status: "checkout_created",
@@ -271,30 +271,30 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(snapshot.connectedTesterNetAfterReconciliationSettlementMinor, 1000);
 }
 
-// A 6p overrun can be absorbed from the £1.50 margin while preserving £1.00.
+// A 6p overrun can be absorbed from the £1.00 margin while preserving 90p.
 {
-  const h = createHarness({ actualFee: 60, allowance: 54, platformFee: 150 });
+  const h = createHarness({ actualFee: 60, allowance: 54, platformFee: 100 });
   const response = await deliver(h);
   assert.equal(response.status, 200);
   assert.equal(h.ledger.application_fee_refund_pence, 60);
   assert.equal(h.ledger.developer_allowance_refund_pence, 0);
   assert.equal(h.ledger.processing_shortfall_pence, 0);
   assert.equal(h.ledger.platform_fee_absorbed_pence, 6);
-  assert.equal(h.ledger.platform_fee_retained_pence, 144);
+  assert.equal(h.ledger.platform_fee_retained_pence, 94);
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
 }
 
-// An overrun beyond the 50p buffer is held for manual review.
+// An overrun beyond the 10p buffer is held for manual review.
 {
-  const h = createHarness({ actualFee: 125, allowance: 70, platformFee: 150 });
+  const h = createHarness({ actualFee: 125, allowance: 70, platformFee: 100 });
   const response = await deliver(h);
   assert.equal(response.status, 200);
   assert.equal(h.ledger.processing_reconciliation_status, "manual_review");
   assert.equal(h.ledger.tester_reimbursement_status, "manual_review");
   assert.equal(h.ledger.application_fee_refund_pence, 0);
   assert.equal(h.ledger.developer_allowance_refund_status, "manual_review");
-  assert.equal(h.ledger.platform_fee_absorbed_pence, 50);
-  assert.equal(h.ledger.platform_fee_retained_pence, 100);
+  assert.equal(h.ledger.platform_fee_absorbed_pence, 10);
+  assert.equal(h.ledger.platform_fee_retained_pence, 90);
   assert.equal(h.stripePosts.length, 0);
 }
 
@@ -336,4 +336,4 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
 }
 
-console.log("PASS sandbox webhook reconciliation: full tester net reward, unused-allowance return, £1 retained-margin floor, FX hold, and duplicate-event idempotency.");
+console.log("PASS sandbox webhook reconciliation: full tester net reward, unused-allowance return, 90p retained-margin floor, FX hold, and duplicate-event idempotency.");

@@ -14,9 +14,9 @@
 These two transactions pre-date the flat £1 platform-fee rollout and were charged with a £1.50 application fee and no developer-funded processing allowance. They prove that the connected-account charge and the UK/US BalanceTransaction evidence paths have worked in test mode. They do **not** prove the scaled-margin and processing-allowance arrangement is complete.
 
 
-## Progressive Playtested service-margin check
+## Progressive Playtested service-margin and profit targets
 
-The Playtested service margin is £1.50 for tips from £3.00 to £10.00, then increases by 20% on the portion from £10.00 to £15.00, 5% from £15.00 to £25.00, and 10% above £25.00. It therefore ranges from £1.50 to £3.50. Stripe processing and FX estimates are added separately on top, then shown as one all-in Playtested fee. Automatic reconciliation may absorb an allowance overrun only while retaining at least £1.00 for Playtested. The fee table below is the UK-issued, premium-UK-card ceiling (2.8% + 20p), rounded up to the next 10p. Other card regions have separate allowance rules. For example, the £15 UK-payout / US-issued-card quote uses an 80p allowance, making the checkout total £16.85 (£15 tip + £1.05 service fee + 80p estimated Stripe cost).
+The Playtested service margin is 90p for tips from £3.00 to £5.00, rises to £1.00 at £10.00, £1.30 at £15.00, £1.60 at £20.00, £1.90 at £25.00 and £2.20 at £30.00. Stripe processing and FX are calculated separately as a developer-funded allowance. On a £10 Canadian payout / Canadian-issued card test, the target is £1.00 Playtested margin plus a 90p processing/FX allowance, giving £1.90 total fees and an £11.90 checkout. Automatic reconciliation may absorb an allowance overrun only while retaining at least 90p for Playtested; larger overruns are held for manual review. The fee table below is the UK-issued, premium-UK-card ceiling (2.8% + 20p), rounded up to the next 10p. Other card regions have separate allowance rules. For example, the £15 UK-payout / US-issued-card quote uses an 80p allowance, making the checkout total £16.10 (£15 tip + £1.30 service margin + 80p estimated Stripe cost).
 
 The card-region selector is limited to four options: UK, EEA / Europe, United States and Canada. The UK estimate deliberately uses the 2.8% + 20p premium-card ceiling because the payer's card type is not known before payment. Standard UK cards are 1.5% + 20p; EEA cards are 2.5% + 20p. This explains why the conservative UK ceiling can be higher than the EEA estimate even though a standard UK card is cheaper. Any unused allowance is returned after Stripe confirms the actual fee.
 
@@ -56,14 +56,14 @@ The card issuing country is not the tester's payout-account country. The Stripe-
 - The customer card-origin selector offers only UK, EEA / Europe, USA and Canada; the payout selector uses actual supported Stripe account countries grouped into those regions.
 - The fee quote retrieves the tester account's Stripe `default_currency` and external bank accounts. The rule lookup is keyed by payout country, GBP charge currency, actual account settlement currency and card-origin band. An additional GBP settlement bank account on a non-GBP-primary account is blocked until the separate multi-currency settlement fee is priced.
 - The Playtested production service and live tipping state were not changed by this preview deployment.
-- The production `tester_tip_fee_rules` table remains on its previously configured schedule until the new migration is reviewed and applied after the dependent PRs are merged. The restored £1.50–£3.50 service-margin schedule and £1.00 retained-margin floor are being applied to Development first. Production tipping remains paused.
+- The production `tester_tip_fee_rules` table remains on its previously configured schedule until the new migration is reviewed and applied after the dependent PRs are merged. The agreed 90p–£2.20 service-margin schedule and 90p retained-margin floor have been applied to Development first. Production tipping remains paused.
 
 ## Automated verification versus Stripe transaction evidence
 
 The CI suite contains isolated tests for:
 - processing/FX allowance gross-up and fee parsing;
 - application-fee reimbursement and unused-allowance return calculations;
-- the £1.00 retained-margin floor, £1.50 starting service margin and step-up to £3.50 at the maximum tip;
+- the 90p retained-margin floor, £1.00 service margin at a £10 tip and step-up to £2.20 at the maximum tip;
 - cross-currency manual-review behaviour;
 - webhook event replay/idempotency;
 - refund/dispute ledger records and ordering;
@@ -74,13 +74,13 @@ These tests are code-level regression evidence. They are not additional Stripe t
 
 ## Commercial target and safeguards
 
-- the service margin starts at £1.50 and scales to £3.50 at the maximum tip; country-specific processing and FX costs are covered by the allowance rather than a separate fixed euro-area surcharge.
+- the service margin starts at 90p and scales to £2.20 at the maximum tip; country-specific processing and FX costs are covered by the allowance rather than a separate fixed euro-area surcharge.
 - The developer sees one all-in Playtested fee: the scaled service margin plus the processing/FX allowance. The included estimate is shown as a breakdown, not added twice.
 - The allowance is rounded up to the next 10p so customer-facing fee amounts use 10p increments.
 - Tester receives the full tip.
 - Actual Stripe processing and FX evidence is captured from the connected-account BalanceTransaction, excluding the application fee from Stripe operating costs.
 - Unused allowance, including the 10p rounding reserve, is returned to the developer after the paired refund legs are verified.
-- If automatic reimbursement would reduce the retained margin below £1.00, the transaction is held for manual review rather than partially reimbursed.
+- If automatic reimbursement would reduce the retained margin below 90p, the transaction is held for manual review rather than partially reimbursed.
 - Public Stripe list-price references are disabled and marked `SANDBOX_ONLY:`. Live checkout must fail closed unless the exact route has a dated, account-specific pricing confirmation.
 
 ## Connect pricing model and cost boundaries
@@ -100,4 +100,4 @@ These tests are code-level regression evidence. They are not additional Stripe t
 
 ## Release gate
 
-Tipping remains paused. No production migration or live payment is authorised by this verification record. Before rollout, complete the scaled-margin/allowance payment cycle in GBP, resolve the US cross-currency refund mechanics, establish EEA and Canadian test accounts, and confirm account-specific pricing and cross-border eligibility with Stripe.
+Tipping remains paused. No production migration or live payment is authorised by this verification record. Before rollout, complete the agreed 90p–£2.20 margin / allowance payment cycle in GBP, resolve the US cross-currency refund mechanics, establish EEA and Canadian test accounts, and confirm account-specific pricing and cross-border eligibility with Stripe.

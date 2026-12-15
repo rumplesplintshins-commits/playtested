@@ -64,7 +64,7 @@ assert.doesNotMatch(usefulness, /authenticatedUserId|auth\.getUser\(\)/,
 assert.match(checkout, /if \(user\.id !== DEVELOPER_ID\)/,
   "the sandbox API must continue enforcing the designated developer identity");
 assert.match(checkout, /platformFee < MINIMUM_PLATFORM_RETAINED_PENCE/,
-  "the sandbox API must use the configured £1.00 retained-margin floor rather than a lower hard-coded minimum");
+  "the sandbox API must use the configured 90p retained-margin floor rather than a lower hard-coded minimum");
 assert.match(checkout, /\.eq\("tester_id", TESTER_ID\)\.eq\("payout_country", payoutCountry\)\.maybeSingle\(\)/,
   "sandbox checkout must retrieve only the exact tester payout-country account, never the most recently refreshed account");
 assert.doesNotMatch(checkout, /\.order\("updated_at", \{ ascending: false \}\)\.limit\(1\)/,
