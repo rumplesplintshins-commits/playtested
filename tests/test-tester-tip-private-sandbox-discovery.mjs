@@ -38,6 +38,14 @@ assert.match(connect, /playtested-tip-sandbox-account-" \+ TESTER_ID \+ "-" \+ c
   "Stripe account idempotency must be country-scoped so different country accounts are not collapsed into one");
 assert.match(checkout, /SANDBOX_PAYOUT_COUNTRIES\.has\(payoutCountry\)/,
   "sandbox checkout must require an explicit supported tester payout country");
+assert.match(usefulness, /const privateSandboxAllowed = testId === "899de923-42bf-4388-89bd-62d85afbed2f"/,
+  "the dedicated preview fixture must select the private sandbox quote path deterministically");
+assert.doesNotMatch(usefulness, /authenticatedUserId|auth\.getUser\(\)/,
+  "sandbox UI selection must not race a separate client-side user lookup; the sandbox API is the security boundary");
+assert.match(checkout, /if \(user\.id !== DEVELOPER_ID\)/,
+  "the sandbox API must continue enforcing the designated developer identity");
+assert.match(checkout, /platformFee < MINIMUM_PLATFORM_RETAINED_PENCE/,
+  "the sandbox API must use the configured 90p scaled-margin minimum rather than a hard-coded £1 floor");
 assert.match(checkout, /\.eq\("tester_id", TESTER_ID\)\.eq\("payout_country", payoutCountry\)\.maybeSingle\(\)/,
   "sandbox checkout must retrieve only the exact tester payout-country account, never the most recently refreshed account");
 assert.doesNotMatch(checkout, /\.order\("updated_at", \{ ascending: false \}\)\.limit\(1\)/,
