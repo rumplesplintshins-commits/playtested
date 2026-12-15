@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/tester-tips/server";
 import { stripeSandboxV1Get, stripeSandboxV2Get } from "@/lib/tester-tips/sandbox";
 import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "@/lib/tester-tips/sandbox-auth";
 import { TESTER_TIP_PAYOUT_COUNTRIES } from "@/lib/tester-tips/supported-countries";
+import { getStripeManagedMerchantPricing } from "@/lib/tester-tips/stripe-managed-merchant";
 
 const TESTER_ID = "a4c98044-61ea-4999-a3cf-1d029a05bb32";
 type JsonRecord = Record<string, unknown>;
@@ -58,17 +59,8 @@ export async function POST(request: Request) {
     const identityCountry = typeof identity.country === "string" ? identity.country.toUpperCase() : "";
     const countryMatches = identityCountry === country;
 
-    const defaults = isRecord(account.defaults) ? account.defaults : {};
-    const responsibilities = isRecord(defaults.responsibilities) ? defaults.responsibilities : {};
-    const feesCollector = typeof responsibilities.fees_collector === "string" ? responsibilities.fees_collector : "unknown";
-    const lossesCollector = typeof responsibilities.losses_collector === "string" ? responsibilities.losses_collector : "unknown";
-    const controller = isRecord(account.controller) ? account.controller : {};
-    const stripeDashboard = isRecord(controller.stripe_dashboard) ? controller.stripe_dashboard : {};
-    const dashboard = typeof account.dashboard === "string"
-      ? account.dashboard
-      : typeof stripeDashboard.type === "string" ? stripeDashboard.type : "unknown";
-    const stripePricingModelReady =
-      feesCollector === "stripe" && lossesCollector === "stripe" && dashboard === "full";
+    const { feesCollector, lossesCollector, dashboard, ready: stripePricingModelReady } =
+      getStripeManagedMerchantPricing(account);
 
     // V1 compatibility fields are used only for descriptive onboarding/payout
     // indicators. The v2 card_payments capability above remains the payment gate.
