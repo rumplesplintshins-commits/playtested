@@ -139,8 +139,8 @@ assert.match(processingHelper, /extractStripeFeeComponents/,
   "sandbox reconciliation must use the shared itemized-fee classifier");
 assert.match(await read("../lib/tester-tips/processing-allowance.ts"), /Math\.ceil\(minimumAllowance \/ 10\) \* 10/,
   "the developer-funded processing allowance and all-in checkout fee must round up to 10p increments");
-assert.match(usefulness, /Estimated Stripe processing and FX/,
-  "the temporary Stripe allowance must be shown separately from Playtested's service fee");
+assert.match(usefulness, /Estimated Stripe cost allowance \(reimburses tester\)/,
+  "the temporary Stripe allowance must be identified as the amount used to reimburse the tester");
 assert.doesNotMatch(usefulness, /£1\.00 retained amount|£1\.00 retained|retained fee|rounded up to the next 10p/,
   "customer-facing checkout copy must not expose internal margin or allowance-rounding mechanics");
 assert.match(await read("../app/api/tester-tips/sandbox/checkout/route.ts"), /line_items\[1\]\[price_data\]\[unit_amount\].*applicationFee/,
@@ -166,12 +166,12 @@ assert.doesNotMatch(usefulness, /No live money moves|Private Stripe test mode/,
   "the test-only modal copy must match the customer-facing live wording");
 assert.doesNotMatch(usefulness, /Tipping is optional\. Your tester receives the full tip\./,
   "the modal must not repeat the full-tip reassurance above the tester receives line");
-assert.match(usefulness, /Stripe confirms the actual fee after payment and returns any unused allowance to you/,
-  "the checkout breakdown must explain the unused allowance refund after Stripe confirms actual costs");
+assert.match(usefulness, /After payment, the allowance reimburses the tester for the actual Stripe processing and currency-conversion costs\. Any unused allowance is refunded to you/,
+  "the checkout breakdown must explain tester reimbursement and unused allowance return");
 assert.doesNotMatch(usefulness, /£1\.00 retained amount|Your tester receives the full tip\. Your tester receives the full tip/,
   "the modal must not expose internal retained-fee mechanics or repeat the full-tip reassurance");
-assert.match(usefulness, /<span>Playtested service fee<\/span>/,
-  "the customer sees the Playtested service fee separately from the Stripe cost allowance");
+assert.match(usefulness, /<span>Playtested service fee \(retained by Playtested\)<\/span>/,
+  "the customer sees the retained Playtested service component separately from the Stripe cost allowance");
 assert.match(usefulness, /Continue to secure checkout/,
   "the test-only checkout uses the same continuation action as the live checkout");
 
