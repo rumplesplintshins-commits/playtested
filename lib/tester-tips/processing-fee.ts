@@ -204,7 +204,7 @@ export function calculateStripeChargeFeeBreakdown(input: {
 }
 
 
-export const MINIMUM_PLATFORM_RETAINED_PENCE = 100;
+export const MINIMUM_PLATFORM_RETAINED_PENCE = 90;
 
 export type StripeFeeDetailInput = {
   amount?: unknown;
@@ -279,9 +279,9 @@ export function extractStripeFeeComponents(
 }
 
 /**
- * Protect a hard £1 minimum Playtested retention. Developer allowance covers
- * expected Stripe costs; only a small overrun may consume the portion of the
- * platform fee above £1. If that is insufficient, stop all automatic refund
+ * Protect the configured minimum Playtested margin. Developer allowance covers
+ * expected Stripe costs; only a verified amount above the minimum margin may
+ * absorb a small overrun. If that is insufficient, stop all automatic refund
  * legs and require manual review rather than partially reimbursing the tester.
  */
 export function calculateProcessingAllowanceReconciliationWithMinimum(
