@@ -162,6 +162,28 @@ export async function POST(request: Request) {
       const actualFxFeePence = feeBreakdown.actualFxFeePence;
       const actualUnclassifiedFeePence = feeBreakdown.actualUnclassifiedFeePence;
       const actualTotalCostPence = actualProcessingFeePence + actualFxFeePence + actualUnclassifiedFeePence;
+      const applicationFee = applicationFeeId
+        ? await stripeSandboxV1Get(`application_fees/${encodeURIComponent(applicationFeeId)}`)
+        : null;
+      const platformApplicationFeeBalanceTransactionId = applicationFee
+        ? asStripeId(applicationFee.balance_transaction) : null;
+      const platformApplicationFeeBalance = platformApplicationFeeBalanceTransactionId
+        ? await stripeSandboxV1Get(`balance_transactions/${encodeURIComponent(platformApplicationFeeBalanceTransactionId)}`)
+        : null;
+      const platformApplicationFeeBalanceCurrency = platformApplicationFeeBalance
+        ? asString(platformApplicationFeeBalance.currency)?.toLowerCase() ?? null : null;
+      const platformApplicationFeeBalanceAmountMinor = platformApplicationFeeBalance
+        ? asInteger(platformApplicationFeeBalance.amount) : null;
+      const platformApplicationFeeBalanceFeeMinor = platformApplicationFeeBalance
+        ? asInteger(platformApplicationFeeBalance.fee) : null;
+      const platformApplicationFeeBalanceNetMinor = platformApplicationFeeBalance
+        ? asInteger(platformApplicationFeeBalance.net) : null;
+      const platformApplicationFeeBalanceFeeDetails = platformApplicationFeeBalance &&
+        Array.isArray(platformApplicationFeeBalance.fee_details)
+        ? platformApplicationFeeBalance.fee_details.filter(isRecord) : [];
+      const platformApplicationFeeExchangeRate = platformApplicationFeeBalance &&
+        typeof platformApplicationFeeBalance.exchange_rate === "number"
+        ? platformApplicationFeeBalance.exchange_rate : null;
       const allowancePence = asInteger(ledger.processing_fee_allowance_pence) ?? 0;
       const platformFeePence = asInteger(ledger.platform_fee_pence) ?? 0;
       const minimumPlatformRetainedMinor = asInteger(ledger.minimum_platform_retained_minor) ??
@@ -178,7 +200,10 @@ export async function POST(request: Request) {
       let developerAllowanceRefundPence = 0;
       let manualReviewReason = feeBreakdown.manualReviewReason;
 
-      if (currencyMismatch || feeBreakdown.requiresManualFxReview) {
+      if (ledgerCurrency === "cad") {
+        processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
+        manualReviewReason = "CAD domestic sandbox discovery payment: platform application-fee settlement and any platform-side FX/fees are captured for inspection; no automatic refunds are permitted until the full platform margin is verified.";
+      } else if (currencyMismatch || feeBreakdown.requiresManualFxReview) {
         processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
         manualReviewReason = currencyMismatch
           ? "The Stripe charge or settlement currency does not match the sandbox ledger currency."
@@ -190,7 +215,7 @@ export async function POST(request: Request) {
         processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
         manualReviewReason = "Stripe did not return the direct-charge application fee ID."; 
       } else {
-        const applicationFee = await stripeSandboxV1Get(`application_fees/${encodeURIComponent(applicationFeeId)}`);
+        if (!applicationFee) throw new Error("Stripe did not return the application-fee record.");
         const feeAmount = asInteger(applicationFee.amount);
         const feeRefunded = asInteger(applicationFee.amount_refunded) ?? 0;
         const applicationFeeCurrency = asString(applicationFee.currency)?.toLowerCase() ?? "";
@@ -320,6 +345,13 @@ export async function POST(request: Request) {
         paymentIntentId: intent,
         chargeId: latestChargeId,
         balanceTransactionId,
+        platformApplicationFeeBalanceTransactionId,
+        platformApplicationFeeBalanceCurrency,
+        platformApplicationFeeBalanceAmountMinor,
+        platformApplicationFeeBalanceFeeMinor,
+        platformApplicationFeeBalanceNetMinor,
+        platformApplicationFeeBalanceFeeDetails,
+        platformApplicationFeeExchangeRate,
         estimatedCardCountry,
         actualCardCountry,
         actualCardOriginMatchedEstimate: actualCardCountry && estimatedCardCountry
