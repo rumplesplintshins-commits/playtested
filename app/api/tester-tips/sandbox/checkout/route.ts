@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/tester-tips/server";
 import { stripeSandboxV1Get, stripeSandboxV1Post, stripeSandboxV2Get } from "@/lib/tester-tips/sandbox";
 import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-currency";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
-import { calculateTesterTipProcessingAllowancePence, calculateTesterTipEstimatedStripeCostPence } from "@/lib/tester-tips/processing-allowance";
+import { calculateTesterTipEstimatedStripeCostPence } from "@/lib/tester-tips/processing-allowance";
 import { MINIMUM_PLATFORM_RETAINED_PENCE } from "@/lib/tester-tips/processing-fee";
 import { getTesterTipCardOriginPricingGroup, type TesterTipCardCountryEstimate } from "@/lib/tester-tips/card-origin";
 import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "@/lib/tester-tips/sandbox-auth";
@@ -120,13 +120,11 @@ export async function POST(request: Request) {
       }, origin);
     }
     const feeDiscoveryMode = false;
-    const formerReserve = calculateTesterTipProcessingAllowancePence(amount, platformFee, allowanceRule, {
-      allowSandboxOnlyReference: hasSandboxOnlyEstimate,
-    });
-    // Keep the existing quoted Playtested fee as one fee. The estimated Stripe
-    // cost is a separate additional developer charge and is reconciled against
-    // the actual BalanceTransaction fee after payment.
-    const playtestedFee = platformFee + formerReserve;
+    // The Playtested fee is the fee schedule result only. Do not add a second
+    // grossed-up processing reserve here: Stripe costs are shown once as their
+    // own developer-funded line item and reconciled against the actual
+    // BalanceTransaction fee after payment.
+    const playtestedFee = platformFee;
     const estimatedStripeCost = calculateTesterTipEstimatedStripeCostPence(amount, playtestedFee, allowanceRule);
     const applicationFee = playtestedFee + estimatedStripeCost;
     const total = amount + applicationFee;
