@@ -52,6 +52,8 @@ assert.match(route, /p_charge_currency: chargeCurrency/,
   "the pricing lookup must use the actual local charge currency");
 assert.match(route, /minimumPlatformRetainedMinor = chargeCurrency === "usd" \? 160/,
   "USD sandbox charges must preserve the conservative 160-cent platform floor");
+assert.match(route, /minimumPlatformRetainedMinor \+ \(chargeCurrency === "usd" \? 20 : 0\)/,
+  "USD sandbox fee must leave a 20-cent buffer above the retained floor for small overruns");
 assert.match(route, /line_items\[0\]\[price_data\]\[currency\]": chargeCurrency/,
   "the tester reward must be charged in the selected local currency");
 assert.match(route, /line_items\[1\]\[price_data\]\[currency\]": chargeCurrency/,
