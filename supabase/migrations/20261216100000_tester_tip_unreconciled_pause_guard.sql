@@ -36,10 +36,10 @@ AS $fn$
     AND (
       t.stripe_charge_id IS NULL
       OR t.actual_processing_fee_pence IS NULL
-      OR t.processing_fee_reconciliation_status <> 'reconciled'
-      OR t.processing_tester_refund_status NOT IN ('succeeded','not_required')
-      OR t.processing_developer_refund_status NOT IN ('succeeded','not_required')
-      OR t.processing_application_fee_offset_status NOT IN ('succeeded','not_required')
+      OR t.processing_fee_reconciliation_status IS DISTINCT FROM 'reconciled'
+      OR (t.processing_tester_refund_status IS DISTINCT FROM 'succeeded' AND t.processing_tester_refund_status IS DISTINCT FROM 'not_required')
+      OR (t.processing_developer_refund_status IS DISTINCT FROM 'succeeded' AND t.processing_developer_refund_status IS DISTINCT FROM 'not_required')
+      OR (t.processing_application_fee_offset_status IS DISTINCT FROM 'succeeded' AND t.processing_application_fee_offset_status IS DISTINCT FROM 'not_required')
     )
   ORDER BY t.created_at ASC, t.id ASC;
 $fn$;
