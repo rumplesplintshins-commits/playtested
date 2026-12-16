@@ -205,9 +205,10 @@ export async function POST(request: Request) {
       let developerAllowanceRefundPence = 0;
       let manualReviewReason = feeBreakdown.manualReviewReason;
 
-      if (ledgerCurrency === "cad") {
+      if (ledgerCurrency === "usd" || ledgerCurrency === "cad") {
         processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
-        manualReviewReason = "CAD domestic sandbox discovery payment: platform application-fee settlement and any platform-side FX/fees are captured for inspection; no automatic refunds are permitted until the full platform margin is verified.";
+        manualReviewReason = ledgerCurrency.toUpperCase() +
+          " domestic sandbox discovery payment: Stripe fee and platform application-fee settlement are captured for inspection; no automatic refunds or reimbursements are permitted until the GBP-equivalent platform margin and both refund legs are verified.";
       } else if (currencyMismatch || feeBreakdown.requiresManualFxReview) {
         processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
         manualReviewReason = currencyMismatch
