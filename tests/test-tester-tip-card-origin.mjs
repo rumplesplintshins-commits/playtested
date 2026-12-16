@@ -8,7 +8,7 @@ assert.deepEqual(TESTER_TIP_CARD_COUNTRY_ESTIMATES, ["GB", "FR", "US", "CA"]);
 assert.equal(getTesterTipCardOriginPricingGroup("GB", "GB"), "domestic");
 assert.equal(getTesterTipCardOriginPricingGroup("GB", "FR"), "eea");
 assert.equal(getTesterTipCardOriginPricingGroup("FR", "DE"), "eea");
-assert.equal(getTesterTipCardOriginPricingGroup("FR", "GB"), "uk",
+assert.equal(getTesterTipCardOriginPricingGroup("GB", "FR"), "uk",
   "UK-issued cards need their own verified band for EEA payout accounts");
 assert.equal(getTesterTipCardOriginPricingGroup("FR", "FR"), "eea");
 assert.equal(getTesterTipCardOriginPricingGroup("US", "US"), "domestic");
