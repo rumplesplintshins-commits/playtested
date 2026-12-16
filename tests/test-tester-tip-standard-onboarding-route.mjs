@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { testerTipNotificationsEnabled } from "../lib/tester-tips/notifications-enabled.mjs";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [route, selector, status, checkout, quote, migration, notificationGate, feedbackUsefulness, supportedCountries] = await Promise.all([
+const [route, selector, status, checkout, quote, migration, notificationGate, feedbackUsefulness, supportedCountries, stripeServer] = await Promise.all([
   read("../app/api/tester-tips/connect/route.ts"),
   read("../app/components/TesterPayoutSetup.tsx"),
   read("../app/api/tester-tips/connect/status/route.ts"),
@@ -13,7 +13,7 @@ const [route, selector, status, checkout, quote, migration, notificationGate, fe
   read("../lib/tester-tips/notifications-enabled.mjs"),
   read("../app/components/FeedbackUsefulness.tsx"),
   read("../lib/tester-tips/supported-countries.ts"),
-  read("../lib/tester-tips/supported-countries.ts"),
+  read("../lib/tester-tips/server.ts"),
 ]);
 
 const serverCountries = [...supportedCountries.matchAll(/\["([A-Z]{2})",\s*"[^"]+"\]/g)].map(match => match[1]).sort();
@@ -31,6 +31,8 @@ assert.match(route, /profiles"\)\.select\("roles"\)[\s\S]*roles\?\.includes\("te
   "only authenticated tester profiles may start onboarding");
 assert.match(route, /tester_tip_get_standard_merchant_account/,
   "onboarding must check the separate Standard mapping");
+assert.match(stripeServer, /STRIPE_API_VERSION = "2026-11-18\.endive"/,
+  "Stripe Accounts v2 must use the API version supporting the selected responsibility configuration");
 assert.match(route, /fees_collector:\s*"stripe"/);
 assert.match(route, /losses_collector:\s*"stripe"/);
 assert.match(route, /dashboard:\s*"full"/);
