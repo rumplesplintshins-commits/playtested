@@ -33,6 +33,14 @@ Published conversion add-ons:
 
 Card origin and currency conversion are separate variables. The tester's connected-account country selects the local pricing schedule; the developer's card origin selects the card-origin band; the charge and settlement currencies determine whether conversion applies.
 
+## Multi-currency settlement update (16 December 2026)
+
+Stripe's current Connect guidance says a multi-currency settlement fee is charged when funds settle into an account balance in a currency other than that account's primary currency. Since October 2026, the fee is recorded when the eligible payment settles, rather than when the payout is created. A payment settling in the connected account's primary currency does not incur this multi-currency settlement fee. The fee follows the account where the funds settle.
+
+This is distinct from a currency-conversion fee: a payment converted into the account's primary currency incurs the FX fee instead of the multi-currency settlement fee. The current Stripe guidance does not by itself establish whether the application-fee movement from a connected Merchant account to Playtested incurs a separate cross-border or currency-conversion cost in this exact direct-charge configuration. Obtain Stripe's written confirmation and inspect the platform-side balance transactions before enabling the relevant allowance rules.
+
+Source: https://support.stripe.com/questions/understand-your-multi-currency-settlement-fees
+
 For each completed tester-tip charge, the integration reads Stripe's connected-account Charge field `payment_method_details.card.country` and stores the two-letter issuing country in `tester_tips.stripe_card_country` with a timestamp. The private test UI's selected card country is only a test scenario; it is not used as payment evidence and cannot overwrite the country returned by Stripe. If Stripe does not return a valid country, the ledger remains blank rather than inferring it from the tester's payout country or the developer's selection.
 
 ## Connect pricing model
