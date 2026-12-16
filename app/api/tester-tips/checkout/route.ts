@@ -168,12 +168,19 @@ export async function POST(request: Request) {
     const payoutCountry = typeof stripeAccount.identity?.country === "string" ? stripeAccount.identity.country.toUpperCase() : "";
     if (!payoutCountry) return reply(409, { error: "The tester payout country could not be confirmed. Please ask them to complete payout setup again." });
 
-    // Checkout must independently repeat the GBP settlement guard. Never
-    // trust a previous quote or a client-supplied country to authorize an
-    // account whose live Stripe primary settlement currency is different.
+    const chargeCurrency = getTesterTipChargeCurrency(payoutCountry);
+    if (!chargeCurrency) {
+      return reply(409, {
+        error: "Tester tips are not enabled for this Stripe payout country.",
+        code: "TESTER_PAYOUT_COUNTRY_NOT_SUPPORTED",
+      });
+    }
+    // Re-verify the connected account's actual settlement currency and every
+    // external bank account immediately before checkout. No cross-currency
+    // tester settlement is accepted by the automatic refund path.
     let settlementCurrency = "";
     try {
-      const settlement = await loadTesterTipSettlementCurrency(connectedAccountId, stripeV1Get, "gbp");
+      const settlement = await loadTesterTipSettlementCurrency(connectedAccountId, stripeV1Get, chargeCurrency);
       settlementCurrency = settlement.settlementCurrency;
     } catch {
       return reply(409, {
@@ -181,10 +188,10 @@ export async function POST(request: Request) {
         code: "TESTER_SETTLEMENT_CURRENCY_UNVERIFIED",
       });
     }
-    if (settlementCurrency !== "gbp") {
+    if (settlementCurrency !== chargeCurrency) {
       return reply(409, {
-        error: "Tester tips are temporarily available only for Stripe accounts that settle in GBP. Local-currency payouts are not yet enabled, so no payment has been started.",
-        code: "TESTER_SETTLEMENT_CURRENCY_NOT_SUPPORTED",
+        error: `This tester's Stripe payout account settles in ${settlementCurrency.toUpperCase()}, not ${chargeCurrency.toUpperCase()}. Local-currency tips require matching charge and payout currencies. No payment has been started.`,
+        code: "TESTER_SETTLEMENT_CURRENCY_MISMATCH",
       });
     }
 
