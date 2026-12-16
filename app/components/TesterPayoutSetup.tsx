@@ -8,7 +8,7 @@ export default function TesterPayoutSetup() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState<"checking" | "not_connected" | "pending" | "active" | "unavailable">("checking");
   const [tipTotals, setTipTotals] = useState<{ total: number; count: number } | null>(null);
-  const [payoutCountry, setPayoutCountry] = useState("GB");
+  const [payoutCountry, setPayoutCountry] = useState("");
   const [accountCountry, setAccountCountry] = useState<string | null>(null);
   const [hasLegacyExpressAccount, setHasLegacyExpressAccount] = useState(false);
   const payoutCountries = [
@@ -165,6 +165,7 @@ export default function TesterPayoutSetup() {
             <select id="tester-payout-country" value={payoutCountry} onChange={event => setPayoutCountry(event.target.value)}
               disabled={busy || status === "checking"}
               className="w-full rounded-lg border border-white/10 bg-[#090b0a] px-3 py-3 text-sm text-white disabled:opacity-60">
+              <option value="">Select your Stripe account country</option>
               {payoutCountries.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
             </select>
           ) : (
@@ -174,7 +175,7 @@ export default function TesterPayoutSetup() {
           )}
             <p className="mt-2 text-xs leading-5 text-zinc-500">Choose the country where you legally live or your business is registered for this Stripe account. Do not choose the country of the developer or the payment card. Stripe locks the account country after creation.</p>
       </div>
-        <button type="button" onClick={() => void (status === "active" ? openStripeDashboard() : startSetup())} disabled={busy || status === "checking"}
+        <button type="button" onClick={() => void (status === "active" ? openStripeDashboard() : startSetup())} disabled={busy || status === "checking" || (status === "not_connected" && !payoutCountry)}
           className="rounded-lg bg-[#77f29b] px-5 py-3 text-sm font-bold text-[#071009] transition hover:bg-[#8af6a8] disabled:cursor-wait disabled:opacity-50">
           {busy ? "Opening Stripe..." : status === "checking" ? "Checking Stripe..." : status === "pending" ? "Continue Stripe setup" : status === "active" ? "Manage Stripe Account" : "Set up Stripe payouts"}
         </button>
