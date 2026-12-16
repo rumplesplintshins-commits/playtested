@@ -104,10 +104,12 @@ These are code-level regression checks. They are not additional Stripe transacti
 
 ## Preview, Development and production status
 
-- PR #256 is a draft integration PR. The latest margin/allowance changes are being regression-tested before they are moved onto the dedicated preview branch.
-- The dedicated Render preview service is separate from the production service. Preview deploy and Development database migration status must be checked after the latest CI run; do not assume a Git commit alone means the database migration has been applied.
-- The Development database currently has the previous 90p-to-£2.20 schedule. The new 80p-to-£2.10 margin migration and non-EUR EEA quote-block migration are pending.
-- Public Stripe list-price rows remain sandbox-only and disabled for live checkout. No live pricing rule is enabled by this document.
+- PR #256 remains a draft integration PR. CI run [49689399827](https://github.com/rumplesplintshins-commits/playtested/actions/runs/49689399827) passed for commit `8a986116ab03b3a2a0e8e12e2a24fee43e62d0d6`, including all tester-tip regressions, TypeScript and the production build.
+- The dedicated Render preview service `playtested-preview` is live on commit `8a986116ab03b3a2a0e8e12e2a24fee43e62d0d6` (deployment `dep-dcgu99c9v7es73ee1k40`). The Next.js process reported ready after deployment.
+- Both Development migrations were successfully applied on 16 December 2026: the 80p-to-£2.10 progressive margin schedule and the non-EUR EEA quote-block migration.
+- The Development fee RPC was checked directly: £3 = 80p; £5 = 80p; £10 = 90p; £15 = £1.20; £20 = £1.50; £25 = £1.80; £30 = £2.10.
+- The Development database has zero live-enabled processing rules. Twenty-four non-EUR EEA card-origin pricing rows are marked as unpriced and blocked. France's EUR sandbox estimate rows, plus the UK, US and Canadian sandbox estimate rows, remain disabled from live pricing.
+- Development contains active, onboarded sandbox payout accounts for GB, FR, US and CA. Their country records do not prove live platform pricing or cross-currency refund eligibility.
 - The Playtested production service, production database and live tipping pause have not been changed by this work.
 
 ## Connect pricing model and cost boundaries
