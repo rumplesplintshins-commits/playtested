@@ -14,7 +14,7 @@ BEGIN
  END IF;
 END;
 $$;
-UPDATE playtested_studios.tester_tip_fee_rules SET active=false,rule_order=rule_order+30000 WHERE active;
+UPDATE playtested_studios.tester_tip_fee_rules SET active=false,rule_order=rule_order+1000000 WHERE active;
 INSERT INTO playtested_studios.tester_tip_fee_rules(rule_order,from_pence,to_pence,fee_type,fee_value,description,active) VALUES
  (1,0,500,'fixed',80,'80p Playtested margin through £5.00',true),
  (2,500,1000,'percentage',200,'2% of tip portion between £5.00 and £10.00',true),
