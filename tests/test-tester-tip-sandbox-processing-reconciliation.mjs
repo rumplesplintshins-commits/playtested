@@ -131,35 +131,42 @@ assert.equal(usdMultiCurrencySettlement.actualUnclassifiedFeePence, 44,
 assert.equal(usdMultiCurrencySettlement.requiresManualFxReview, true,
   "unclassified multi-currency settlement fees remain manual-review only");
 
-// With a 78p developer-funded allowance, the real observed 69p fee is
-// reimbursed in full and the unused 9p goes back to the developer. The
-// configured 90p service margin remains intact.
-assert.deepEqual(reconcile(69, 78, 90), {
-  applicationFeeRefundPence: 78,
-  developerAllowanceRefundPence: 9,
+// The tested US payout route has a 77p estimate against a 69p observed
+// Stripe cost. Reimburse 77p to the tester, return the unused 8p to the
+// developer, and retain the full £1.90 Playtested fee.
+assert.deepEqual(reconcile(69, 77, 190), {
+  applicationFeeRefundPence: 77,
+  developerAllowanceRefundPence: 8,
   platformShortfallPence: 0,
   platformFeeAbsorbedPence: 0,
-  platformFeeRetainedPence: 90,
+  platformFeeRetainedPence: 190,
   canReconcileAutomatically: true,
 });
 
-// The UK domestic £10 quote rounds its 53p premium-card estimate to 60p.
-// The tester is reimbursed for the actual fee, the unused estimate is returned,
-// and the configured service margin is left untouched.
-assert.deepEqual(reconcile(53, 60, 90), {
-  applicationFeeRefundPence: 60,
-  developerAllowanceRefundPence: 7,
+// UK/UK's £10 estimate is 53p. If the actual fee is 56p, Playtested covers
+// the 3p shortfall from its fee while still keeping above the £1.00 floor.
+assert.deepEqual(reconcile(56, 53, 170), {
+  applicationFeeRefundPence: 56,
+  developerAllowanceRefundPence: 0,
   platformShortfallPence: 0,
-  platformFeeAbsorbedPence: 0,
-  platformFeeRetainedPence: 90,
+  platformFeeAbsorbedPence: 3,
+  platformFeeRetainedPence: 167,
   canReconcileAutomatically: true,
 });
-assert.deepEqual(reconcile(37, 60, 90), {
-  applicationFeeRefundPence: 60,
-  developerAllowanceRefundPence: 23,
+assert.deepEqual(reconcile(53, 53, 170), {
+  applicationFeeRefundPence: 53,
+  developerAllowanceRefundPence: 0,
   platformShortfallPence: 0,
   platformFeeAbsorbedPence: 0,
-  platformFeeRetainedPence: 90,
+  platformFeeRetainedPence: 170,
+  canReconcileAutomatically: true,
+});
+assert.deepEqual(reconcile(37, 53, 170), {
+  applicationFeeRefundPence: 53,
+  developerAllowanceRefundPence: 16,
+  platformShortfallPence: 0,
+  platformFeeAbsorbedPence: 0,
+  platformFeeRetainedPence: 170,
   canReconcileAutomatically: true,
 });
 assert.deepEqual(reconcile(90, 78, 90), {
@@ -186,8 +193,8 @@ assert.deepEqual(reconcile(121, 70, 90), {
   platformFeeRetainedPence: 80,
   canReconcileAutomatically: false,
 });
-assert.equal(reconcile(0, 70, 79).canReconcileAutomatically, false,
-  "platform fees below the 80p retained-margin floor must not enter automatic reconciliation");
+assert.equal(reconcile(0, 70, 99).canReconcileAutomatically, false,
+  "Playtested fees below the £1.00 retained-margin floor must not enter automatic reconciliation");
 assert.throws(() => reconcile(-1, 54, 100), /Invalid sandbox processing-fee/);
 
 
@@ -199,4 +206,4 @@ assert.match(sandboxWebhookSource, /actual_unclassified_fee_settlement_minor/,
 assert.match(sandboxWebhookSource, /actual_unclassified_fee_pence/,
   "sandbox ledger must retain the unclassified fee converted into GBP pence");
 
-console.log("PASS sandbox fee extraction and reconciliation: application fees excluded, USD processing/FX converted to GBP pence, 80p retained-margin floor enforced, and FX refunds held pending verification.");
+console.log("PASS sandbox fee extraction and reconciliation: application fees excluded, separate Stripe estimates refunded/reconciled, Playtested absorbs small overruns, £1.00 floor enforced, and FX refunds held pending verification.");
