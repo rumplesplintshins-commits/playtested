@@ -3,6 +3,8 @@ import ts from "typescript";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../lib/tester-tips/ecb-fx.ts", import.meta.url), "utf8");
+const checkoutRoute = await readFile(new URL("../app/api/tester-tips/sandbox/checkout/route.ts", import.meta.url), "utf8");
+const auditMigration = await readFile(new URL("../supabase/migrations/20261216173000_tester_tip_sandbox_fx_quote_audit.sql", import.meta.url), "utf8");
 const js = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
