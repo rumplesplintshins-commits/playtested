@@ -6,6 +6,10 @@ const webhook = await readFile(new URL("../app/api/stripe/sandbox-webhook/route.
 const ui = await readFile(new URL("../app/components/FeedbackUsefulness.tsx", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261216125915_tester_tip_sandbox_cad_domestic.sql", import.meta.url), "utf8");
 
+assert.doesNotMatch(route, /payoutCountry === "US" \|\| payoutCountry === "CA"/,
+  "CAD domestic sandbox discovery must no longer be blocked at checkout");
+assert.match(route, /const feeDiscoveryMode = chargeCurrency === "cad"/,
+  "CAD checkout must be explicitly marked as fee-discovery mode");
 assert.match(route, /account\.payout_country === "CA" \? "cad"/,
   "Canadian tester accounts must use CAD direct charges in the private sandbox");
 assert.match(route, /minimumPlatformRetainedMinor = chargeCurrency === "usd" \? 160\s*: chargeCurrency === "cad" \? 200/,
@@ -20,6 +24,12 @@ assert.match(route, /currency: chargeCurrency/,
   "The sandbox ledger must store the actual CAD charge currency");
 assert.match(route, /line_items\[0\]\[price_data\]\[currency\]": chargeCurrency/,
   "Every checkout line item must use the CAD charge currency");
+assert.match(webhook, /if \(ledgerCurrency === "cad"\)[\s\S]*?no automatic refunds are permitted/,
+  "CAD discovery payments must be held for manual review without automatic refunds");
+assert.match(webhook, /application_fees\\/\$\{encodeURIComponent\(applicationFeeId\)\}/,
+  "The webhook must retrieve the platform application-fee record");
+assert.match(webhook, /platformApplicationFeeBalanceTransactionId[\s\S]*?balance_transactions/,
+  "The webhook must retrieve and snapshot the platform-side application-fee BalanceTransaction");
 assert.match(webhook, /ledgerCurrency === "cad" \? 200/,
   "The webhook must apply the CAD retained-margin floor during reconciliation");
 assert.match(webhook, /currencyMismatch = chargeCurrency !== ledgerCurrency \|\| settlementCurrency !== ledgerCurrency/,
