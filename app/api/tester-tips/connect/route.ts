@@ -3,7 +3,8 @@ import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV2Get, stripeV2Post } from "@/lib/tester-tips/server";
 import { hasTrustedOrigin } from "@/lib/request-origin";
 
-const ALLOWED_PAYOUT_COUNTRIES = new Set(["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GI","GR","HU","IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE","CH","GB","US","CA"]);
+// Initial production release is GBP/UK only. EEA, US and Canada remain sandbox-only until their full fee and reimbursement routes are verified.
+const ALLOWED_PAYOUT_COUNTRIES = new Set(["GB"]);
 
 const reply = (status: number, body: Record<string, unknown>) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
