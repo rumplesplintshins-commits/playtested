@@ -151,6 +151,14 @@ const ukBand = await db.query(
   "SELECT count(*)::integer AS count FROM playtested_studios.tester_tip_processing_allowance_rules WHERE payout_country='FR' AND card_origin='uk'",
 );
 assert.equal(Number(ukBand.rows[0].count),1,"the processing rules schema must accept the dedicated UK card-origin band for EEA payouts");
+await db.query(
+  "INSERT INTO playtested_studios.tester_tip_processing_allowance_rules (payout_country,charge_currency,settlement_currency,card_origin,processing_rate_bps,processing_fixed_pence,enabled) VALUES ('GB','gbp','usd','eea',0,0,false)",
+);
+const separateSettlement = await db.query(
+  "SELECT count(*)::integer AS count FROM playtested_studios.tester_tip_processing_allowance_rules WHERE payout_country='GB' AND charge_currency='gbp' AND card_origin='eea'",
+);
+assert.equal(Number(separateSettlement.rows[0].count),2,
+  "the former three-column unique key must be replaced so different settlement currencies can have separate rules");
 
 const empty = await db.query(
   "SELECT count(*)::integer AS count FROM playtested_studios.tester_tip_processing_allowance_rules WHERE enabled",
