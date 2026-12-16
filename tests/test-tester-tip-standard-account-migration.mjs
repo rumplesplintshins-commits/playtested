@@ -24,6 +24,9 @@ const migration = await readFile(new URL(
   const quoteSource = await readFile(new URL(
     "../app/api/tester-tips/quote/route.ts", import.meta.url,
   ), "utf8");
+  const promptSource = await readFile(new URL(
+    "../app/components/TesterTipsPrompt.tsx", import.meta.url,
+  ), "utf8");
   assert.doesNotMatch(quoteSource, /Notifications are currently disabled/,
     "quote must not claim notifications are disabled after sending them");
 
@@ -45,6 +48,10 @@ const migration = await readFile(new URL(
   ), "utf8");
   assert.match(statusSource, /const ready = cardPaymentsStatus === "active"[\s\S]*stripeBalancePayoutsStatus === "active"/,
     "Merchant readiness requires both active card payments and Stripe Balance Payouts");
+  assert.match(promptSource, /!data\.ready/,
+    "the tester prompt must remain visible until the complete Stripe account is ready");
+  assert.doesNotMatch(promptSource, /!data\.cardPaymentsActive/,
+    "card payments alone must not hide the payout setup prompt");
   assert.match(statusSource, /capabilities\?\.stripe_balance\?\.payouts\?\.status/,
     "Merchant readiness must verify the automatically provisioned Stripe Balance Payouts capability");
   assert.doesNotMatch(statusSource, /configuration\?\.recipient|stripe_transfers/,
