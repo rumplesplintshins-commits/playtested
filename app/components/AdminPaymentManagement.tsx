@@ -46,6 +46,7 @@ type Rule = {
   id: string;
   payoutCountry: string;
   chargeCurrency: string;
+  settlementCurrency: string;
   cardOrigin: string;
   processingRateBps: number;
   processingFixedPence: number;
@@ -146,14 +147,15 @@ function Results() {
         <h3 className="font-semibold text-zinc-100">Processing pricing rules</h3>
         {!data.rules.length ? <p className="text-sm text-amber-200">No pricing rules are configured. New tip checkouts remain blocked until verified rules are added.</p> :
           <div className="overflow-x-auto rounded-lg border border-white/10">
-            <table className="w-full min-w-[650px] text-left text-sm">
-              <thead className="bg-white/5 text-xs text-zinc-400"><tr>{["Payout country","Card origin","Rate","Fixed fee","FX rate","Status"].map(label=><th key={label} className="p-3">{label}</th>)}</tr></thead>
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="bg-white/5 text-xs text-zinc-400"><tr>{["Payout country / charge","Settlement currency","Card origin","Rate","Fixed fee","FX rate","Status"].map(label=><th key={label} className="p-3">{label}</th>)}</tr></thead>
               <tbody>{data.rules.map(rule=><tr key={rule.id} className="border-t border-white/10">
                 <td className="p-3">{rule.payoutCountry} · {rule.chargeCurrency.toUpperCase()}</td>
+                <td className="p-3">{rule.settlementCurrency.toUpperCase()}</td>
                 <td className="p-3 capitalize">{rule.cardOrigin}</td>
                 <td className="p-3 tabular-nums">{(rule.processingRateBps / 100).toFixed(2)}%</td>
-                <td className="p-3 tabular-nums">{money(rule.processingFixedPence)}</td>
-                <td className="p-3 tabular-nums">{(rule.fxRateBps / 100).toFixed(2)}% + {money(rule.fxFixedPence)}</td>
+                <td className="p-3 tabular-nums">{moneyInCurrency(rule.processingFixedPence, rule.chargeCurrency)}</td>
+                <td className="p-3 tabular-nums">{(rule.fxRateBps / 100).toFixed(2)}% + {moneyInCurrency(rule.fxFixedPence, rule.chargeCurrency)}</td>
                 <td className="p-3">{rule.enabled && rule.verified ? <span className="text-emerald-300">Enabled · verified</span> : <span className="text-amber-200">Disabled / unverified</span>}</td>
               </tr>)}</tbody>
             </table>
