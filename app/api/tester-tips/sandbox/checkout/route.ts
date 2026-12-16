@@ -5,7 +5,7 @@ import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-cu
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { calculateTesterTipProcessingAllowancePence, calculateTesterTipEstimatedStripeCostPence } from "@/lib/tester-tips/processing-allowance";
 import { MINIMUM_PLATFORM_RETAINED_PENCE } from "@/lib/tester-tips/processing-fee";
-import { getMinimumRetainedMinorForCurrency } from "@/lib/tester-tips/ecb-fx";
+import { getMinimumRetainedMarginQuote } from "@/lib/tester-tips/ecb-fx";
 import { getTesterTipCardOriginPricingGroup, type TesterTipCardCountryEstimate } from "@/lib/tester-tips/card-origin";
 import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "@/lib/tester-tips/sandbox-auth";
 import { TESTER_TIP_PAYOUT_COUNTRIES } from "@/lib/tester-tips/supported-countries";
@@ -101,9 +101,8 @@ export async function POST(request: Request) {
     const settlementCurrency = settlement.settlementCurrency;
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError || !Array.isArray(rules) || rules.length === 0) return reply(503, { error: "The platform fee rules are not available." }, origin);
-    const minimumPlatformRetainedMinor = chargeCurrency === "gbp"
-      ? MINIMUM_PLATFORM_RETAINED_PENCE
-      : await getMinimumRetainedMinorForCurrency(chargeCurrency);
+    const marginQuote = await getMinimumRetainedMarginQuote(chargeCurrency);
+    const minimumPlatformRetainedMinor = marginQuote.minimumRetainedMinor;
     const scheduledPlatformFee = calculateTesterTipFeePence(amount, rules as TesterTipFeeRule[], testerTipCountrySurchargePence(account.payout_country));
     // Add a further 5% local-currency fee buffer above the FX-converted £1 floor.
     // The ECB quote already includes a 5% exchange-rate safety uplift.
@@ -201,6 +200,11 @@ export async function POST(request: Request) {
       feedback_id: FEEDBACK_ID, developer_id: DEVELOPER_ID, tester_id: TESTER_ID,
       stripe_account_id: account.stripe_account_id, currency: chargeCurrency,
       minimum_platform_retained_minor: minimumPlatformRetainedMinor,
+      minimum_margin_fx_rate: marginQuote.fxRate,
+      minimum_margin_fx_source: marginQuote.fxSource,
+      minimum_margin_fx_reference_date: marginQuote.fxReferenceDate,
+      minimum_margin_fx_verified_at: marginQuote.fxVerifiedAt,
+      minimum_margin_fx_buffer_bps: marginQuote.fxBufferBps,
       tip_amount_pence: amount,
       platform_fee_pence: playtestedFee, processing_fee_allowance_pence: estimatedStripeCost,
       total_amount_pence: total, estimated_card_country: cardCountry,
