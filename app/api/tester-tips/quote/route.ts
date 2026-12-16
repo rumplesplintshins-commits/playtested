@@ -10,6 +10,7 @@ import {
 } from "@/lib/tester-tips/card-origin";
 import { sendTesterPayoutSetupEmail } from "@/lib/tester-tips/payout-setup-email.mjs";
 import { testerTipNotificationsEnabled } from "@/lib/tester-tips/notifications-enabled.mjs";
+import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-currency";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -136,9 +137,16 @@ export async function GET(request: Request) {
     // are GBP-only. A non-GBP primary settlement currency would trigger FX
     // fees and manual-review refund legs, so do not quote it until the
     // currency-aware ledger and refund flow are deployed.
-    const settlementAccount = await stripeV1Get(`accounts/${encodeURIComponent(accountId)}`);
-    const settlementCurrency = typeof settlementAccount.default_currency === "string"
-      ? settlementAccount.default_currency.toLowerCase() : "";
+    let settlementCurrency = "";
+    try {
+      const settlement = await loadTesterTipSettlementCurrency(accountId, stripeV1Get, "gbp");
+      settlementCurrency = settlement.settlementCurrency;
+    } catch {
+      return NextResponse.json({
+        error: "Stripe's primary settlement currency and bank-account setup could not be verified. No payment has been started.",
+        code: "TESTER_SETTLEMENT_CURRENCY_UNVERIFIED",
+      }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
+    }
     if (settlementCurrency !== "gbp") {
       return NextResponse.json({
         error: "Tester tips are temporarily available only for Stripe accounts that settle in GBP. Local-currency payouts are not yet enabled, so no payment has been started.",
@@ -153,7 +161,8 @@ export async function GET(request: Request) {
     if (rulesError) throw rulesError;
     const platformFeePence = calculateTesterTipFeePence(tipAmountPence, rules ?? [], countrySurchargePence);
     const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
-      p_payout_country: country, p_charge_currency: "gbp", p_card_origin: cardOriginPricing,
+      p_payout_country: country, p_charge_currency: "gbp",
+      p_settlement_currency: settlementCurrency, p_card_origin: cardOriginPricing,
     });
     if (allowanceError) throw allowanceError;
     const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
