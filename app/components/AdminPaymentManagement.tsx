@@ -164,7 +164,7 @@ function Results() {
           <div className="overflow-x-auto rounded-lg border border-white/10">
             <table className="w-full min-w-[1100px] text-left text-sm">
               <thead className="bg-white/5 text-xs text-zinc-400"><tr>{["Date","Status","Card country","Stripe references","Tester reward","Platform fee","Contribution","Processing fee","FX fee","Total Stripe fee","Reimbursed","Shortfall","Reconciliation","Stripe evidence"].map(label=><th key={label} className="p-3">{label}</th>)}</tr></thead>
-              <tbody>{data.recent.map(tip=><Fragment key={tip.id}><tr key={tip.id} className="border-t border-white/10">
+              <tbody>{data.recent.map(tip=>{ const evidence = evidence; return <Fragment key={tip.id}><tr key={tip.id} className="border-t border-white/10">
                 <td className="p-3 whitespace-nowrap">{new Date(tip.createdAt).toLocaleString("en-GB")}</td>
                 <td className="p-3 capitalize">{tip.status.replaceAll("_"," ")}</td>
                 <td className="p-3">{tip.cardIssuingCountry ?? "Not reported"}</td>
@@ -179,30 +179,30 @@ function Results() {
                 <td className="p-3">{money(tip.shortfallPence)}</td>
                 <td className="p-3 capitalize">{tip.reconciliationStatus.replaceAll("_"," ")}</td>
                 <td className="p-3">{tip.stripePaymentIntentId
-                  ? <button type="button" onClick={() => void loadStripeEvidence(tip.id)} disabled={stripeEvidence[tip.id]?.loading}
+                  ? <button type="button" onClick={() => void loadStripeEvidence(tip.id)} disabled={evidence?.loading}
                     className="rounded-md border border-white/20 px-2 py-1 text-xs hover:bg-white/5 disabled:opacity-50">
-                    {stripeEvidence[tip.id]?.loading ? "Loading…" : stripeEvidence[tip.id]?.data ? "Refresh evidence" : "Retrieve evidence"}
+                    {evidence?.loading ? "Loading…" : evidence?.data ? "Refresh evidence" : "Retrieve evidence"}
                   </button>
                   : <span className="text-zinc-500">No PaymentIntent</span>}</td>
               </tr>
-              {stripeEvidence[tip.id]?.error && <tr className="border-t border-white/10"><td colSpan={14} className="p-3 text-sm text-amber-200">{stripeEvidence[tip.id].error}</td></tr>}
-              {stripeEvidence[tip.id]?.data && <tr className="border-t border-white/10 bg-white/[0.02]">
+              {evidence?.error && <tr className="border-t border-white/10"><td colSpan={14} className="p-3 text-sm text-amber-200">{evidence.error}</td></tr>}
+              {evidence?.data && <tr className="border-t border-white/10 bg-white/[0.02]">
                 <td colSpan={14} className="p-4">
                   <div className="grid gap-3 text-xs sm:grid-cols-2 xl:grid-cols-4">
-                    <div><p className="text-zinc-500">Stripe flow</p><p className="mt-1 text-zinc-100">{stripeEvidence[tip.id].data!.accountFlow.replaceAll("_"," ")}</p></div>
-                    <div><p className="text-zinc-500">Charge</p><p className="mt-1 text-zinc-100">{stripeEvidence[tip.id].data!.charge.id} · {moneyInCurrency(stripeEvidence[tip.id].data!.charge.amount, stripeEvidence[tip.id].data!.charge.currency)}</p></div>
-                    <div><p className="text-zinc-500">Balance transaction fee</p><p className="mt-1 text-zinc-100">{moneyInCurrency(stripeEvidence[tip.id].data!.balanceTransaction.fee, stripeEvidence[tip.id].data!.balanceTransaction.currency)}</p></div>
-                    <div><p className="text-zinc-500">Application fee</p><p className="mt-1 text-zinc-100">{stripeEvidence[tip.id].data!.applicationFee ? moneyInCurrency(stripeEvidence[tip.id].data!.applicationFee!.amount, stripeEvidence[tip.id].data!.applicationFee!.currency) : "Not found"}</p></div>
+                    <div><p className="text-zinc-500">Stripe flow</p><p className="mt-1 text-zinc-100">{evidence.data!.accountFlow.replaceAll("_"," ")}</p></div>
+                    <div><p className="text-zinc-500">Charge</p><p className="mt-1 text-zinc-100">{evidence.data!.charge.id} · {moneyInCurrency(evidence.data!.charge.amount, evidence.data!.charge.currency)}</p></div>
+                    <div><p className="text-zinc-500">Balance transaction fee</p><p className="mt-1 text-zinc-100">{moneyInCurrency(evidence.data!.balanceTransaction.fee, evidence.data!.balanceTransaction.currency)}</p></div>
+                    <div><p className="text-zinc-500">Application fee</p><p className="mt-1 text-zinc-100">{evidence.data!.applicationFee ? moneyInCurrency(evidence.data!.applicationFee!.amount, evidence.data!.applicationFee!.currency) : "Not found"}</p></div>
                   </div>
                   <div className="mt-3 space-y-1">
                     <p className="text-zinc-500">Itemised Stripe fee details</p>
-                    {stripeEvidence[tip.id].data!.balanceTransaction.feeDetails.length
-                      ? stripeEvidence[tip.id].data!.balanceTransaction.feeDetails.map((fee, index) => <p key={index} className="text-zinc-300">{fee.type ?? "Unknown"}: {moneyInCurrency(fee.amount, fee.currency)}{fee.description ? ` · ${fee.description}` : ""}</p>)
+                    {evidence.data!.balanceTransaction.feeDetails.length
+                      ? evidence.data!.balanceTransaction.feeDetails.map((fee, index) => <p key={index} className="text-zinc-300">{fee.type ?? "Unknown"}: {moneyInCurrency(fee.amount, fee.currency)}{fee.description ? ` · ${fee.description}` : ""}</p>)
                       : <p className="text-zinc-400">Stripe returned no itemised fee details.</p>}
                   </div>
                   <p className="mt-3 text-xs text-zinc-500">Read-only Stripe API evidence. No refunds, reimbursements or ledger changes were made.</p>
                 </td>
-              </tr></Fragment>)}</tbody>
+              </tr></Fragment>; })}</tbody>
             </table>
           </div>}
       </section>
