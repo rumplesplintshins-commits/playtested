@@ -11,7 +11,9 @@ export default function TesterPayoutSetup() {
   const [payoutCountry, setPayoutCountry] = useState("");
   const [accountCountry, setAccountCountry] = useState<string | null>(null);
   const [hasLegacyExpressAccount, setHasLegacyExpressAccount] = useState(false);
-  const payoutCountries = [["GB","United Kingdom"]];
+  const payoutCountries = [
+    ["GB", "United Kingdom"],
+  ];
 
   useEffect(() => {
     let mounted = true;
