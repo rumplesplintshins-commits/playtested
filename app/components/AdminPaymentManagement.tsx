@@ -160,7 +160,7 @@ function Results() {
           <div className="overflow-x-auto rounded-lg border border-white/10">
             <table className="w-full min-w-[1100px] text-left text-sm">
               <thead className="bg-white/5 text-xs text-zinc-400"><tr>{["Date","Status","Card country","Stripe references","Tester reward","Platform fee","Contribution","Processing fee","FX fee","Total Stripe fee","Reimbursed","Shortfall","Reconciliation","Stripe evidence"].map(label=><th key={label} className="p-3">{label}</th>)}</tr></thead>
-              <tbody>{data.recent.map(tip=><tr key={tip.id} className="border-t border-white/10">
+              <tbody>{data.recent.map(tip=><><tr key={tip.id} className="border-t border-white/10">
                 <td className="p-3 whitespace-nowrap">{new Date(tip.createdAt).toLocaleString("en-GB")}</td>
                 <td className="p-3 capitalize">{tip.status.replaceAll("_"," ")}</td>
                 <td className="p-3">{tip.cardIssuingCountry ?? "Not reported"}</td>
@@ -198,7 +198,7 @@ function Results() {
                   </div>
                   <p className="mt-3 text-xs text-zinc-500">Read-only Stripe API evidence. No refunds, reimbursements or ledger changes were made.</p>
                 </td>
-              </tr>})}</tbody>
+              </tr></>)}</tbody>
             </table>
           </div>}
       </section>
