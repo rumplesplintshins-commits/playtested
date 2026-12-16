@@ -60,6 +60,7 @@ type StripeEvidence = {
   paymentIntent: { id: string; status: string | null; amount: number | null; currency: string | null };
   charge: { id: string; amount: number | null; amountRefunded: number | null; currency: string | null; balanceTransactionId: string; destinationAccountId: string | null; transferId: string | null };
   balanceTransaction: { id: string; amount: number | null; fee: number | null; net: number | null; currency: string | null; exchangeRate: number | null; feeDetails: { type: string | null; amount: number | null; currency: string | null; description: string | null }[] };
+  fxFeeTransactions: { id: string | null; amount: number | null; fee: number | null; net: number | null; currency: string | null; exchangeRate: number | null; feeDetails: { type: string | null; amount: number | null; currency: string | null; description: string | null }[] }[];
   applicationFee: { id: string | null; amount: number | null; amountRefunded: number | null; currency: string | null; balanceTransactionId: string | null } | null;
 };
 type EvidenceState = { loading: boolean; error?: string; data?: StripeEvidence };
@@ -199,6 +200,12 @@ function Results() {
                     {evidence.data!.balanceTransaction.feeDetails.length
                       ? evidence.data!.balanceTransaction.feeDetails.map((fee, index) => <p key={index} className="text-zinc-300">{fee.type ?? "Unknown"}: {moneyInCurrency(fee.amount, fee.currency)}{fee.description ? ` · ${fee.description}` : ""}</p>)
                       : <p className="text-zinc-400">Stripe returned no itemised fee details.</p>}
+                  </div>
+                  <div className="mt-3 space-y-1">
+                    <p className="text-zinc-500">Separate platform FX fee transactions</p>
+                    {evidence.data!.fxFeeTransactions.length
+                      ? evidence.data!.fxFeeTransactions.map((fee, index) => <p key={fee.id ?? index} className="text-zinc-300">{moneyInCurrency(fee.fee ?? fee.amount, fee.currency)} · {fee.id ?? "Stripe FX fee"}</p>)
+                      : <p className="text-zinc-400">No separate Stripe FX fee transaction was returned for this Charge.</p>}
                   </div>
                   <p className="mt-3 text-xs text-zinc-500">Read-only Stripe API evidence. No refunds, reimbursements or ledger changes were made.</p>
                 </td>
