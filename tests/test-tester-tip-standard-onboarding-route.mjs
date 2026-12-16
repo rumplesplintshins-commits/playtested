@@ -35,6 +35,8 @@ assert.match(route, /fees_collector:\s*"stripe"/);
 assert.match(route, /losses_collector:\s*"stripe"/);
 assert.match(route, /dashboard:\s*"full"/);
 assert.match(route, /type:\s*"account_onboarding"/);
+assert.match(route, /if \(!existingCountry\)[\s\S]*return reply\(409/,
+  "onboarding must fail closed if Stripe does not return the existing account country");
 assert.match(route, /existingCountry !== country[\s\S]*return reply\(409/,
   "an existing Stripe account country must not be silently changed");
 assert.match(route, /playtested-tester-merchant-v2-\$\{user\.id\}/,
