@@ -33,6 +33,8 @@ jobs:
         run: node tests/test-tester-tip-managed-pricing-account-settings.mjs
       - name: Tester tip minimum alignment regressions
         run: node tests/test-tester-tip-minimum-alignment.mjs
+      - name: Tester tip margin after Stripe costs regressions
+        run: node tests/test-tester-tip-margin-after-stripe-cost.mjs
       - name: Tester tip £1 retained-margin migration SMALLINT safety
         run: node tests/test-tester-tip-minimum-retained-margin-migration.mjs
       - name: Tester tip checkout fee disclosure regressions
