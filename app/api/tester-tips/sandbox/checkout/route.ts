@@ -85,21 +85,25 @@ export async function POST(request: Request) {
     if (typeof accountCountry !== "string" || accountCountry.toUpperCase() !== account.payout_country) {
       return reply(409, { error: "The Stripe account country does not match the selected sandbox country. No payment has been started." }, origin);
     }
-    // First local-currency sandbox corridor: US tester account + USD direct
-    // charge. Other payout countries remain on the existing GBP path and
-    // continue to fail closed when their settlement currency differs.
-    const chargeCurrency = account.payout_country === "US" ? "usd" : "gbp";
+    // Local-currency private sandbox corridors: US/USD and Canada/CAD.
+    // Other payout countries remain on the existing GBP path and continue
+    // to fail closed when their settlement currency differs.
+    const chargeCurrency = account.payout_country === "US" ? "usd"
+      : account.payout_country === "CA" ? "cad" : "gbp";
     const settlement = await loadTesterTipSettlementCurrency(
       account.stripe_account_id, stripeSandboxV1Get, chargeCurrency,
     );
     const settlementCurrency = settlement.settlementCurrency;
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError || !Array.isArray(rules) || rules.length === 0) return reply(503, { error: "The platform fee rules are not available." }, origin);
-    const minimumPlatformRetainedMinor = chargeCurrency === "usd" ? 160 : MINIMUM_PLATFORM_RETAINED_PENCE;
+    const minimumPlatformRetainedMinor = chargeCurrency === "usd" ? 160
+      : chargeCurrency === "cad" ? 200 : MINIMUM_PLATFORM_RETAINED_PENCE;
     const scheduledPlatformFee = calculateTesterTipFeePence(amount, rules as TesterTipFeeRule[], testerTipCountrySurchargePence(account.payout_country));
-    // Sandbox-only USD pricing: retain at least $1.60 and leave a further
-    // $0.20 buffer for a small fee overrun. This is not a live fee rule.
-    const platformFee = Math.max(scheduledPlatformFee, minimumPlatformRetainedMinor + (chargeCurrency === "usd" ? 20 : 0));
+    // Sandbox-only local-currency margins: USD retains at least $1.60 plus
+    // a $0.20 buffer; CAD retains at least C$2.00 plus C$0.25 buffer.
+    // These test-only floors do not change live fee rules.
+    const sandboxBufferMinor = chargeCurrency === "usd" ? 20 : chargeCurrency === "cad" ? 25 : 0;
+    const platformFee = Math.max(scheduledPlatformFee, minimumPlatformRetainedMinor + sandboxBufferMinor);
     if (platformFee < MINIMUM_PLATFORM_RETAINED_PENCE || platformFee < minimumPlatformRetainedMinor) return reply(503, { error: "The calculated Playtested fee is below the configured minimum. No checkout was created." }, origin);
     const cardOrigin = getTesterTipCardOriginPricingGroup(account.payout_country, cardCountry);
     const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
