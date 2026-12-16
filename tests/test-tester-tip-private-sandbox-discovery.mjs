@@ -75,8 +75,16 @@ assert.match(usefulness, /sandbox-payout-country-/,
   "the developer can explicitly select the tester's payout account country");
 assert.match(usefulness, /UK card rates vary: standard cards are 1\.5% \+ 20p and premium cards are 2\.8% \+ 20p/,
   "the UK card estimate must explain that the quote uses the higher premium-card ceiling");
-assert.match(usefulness, /payoutCountry: sandboxPayoutCountry, cardCountry: sandboxCardCountry/,
+assert.match(usefulness, /payoutCountry: sandboxPayoutCountry,[\s\S]*?cardCountry: sandboxCardCountry/,
   "both quote and checkout requests carry payout and card countries separately");
+assert.match(usefulness, /returnUrl: window\.location\.pathname \+ window\.location\.search \+ window\.location\.hash/,
+  "sandbox checkout must preserve the developer's originating feedback page");
+assert.match(checkout, /candidate\.origin === origin && !candidate\.pathname\.startsWith\("\/api\/"\)/,
+  "sandbox return URLs must be restricted to safe same-origin application pages");
+assert.match(checkout, /successUrl\.searchParams\.set\("tip_sandbox", "success"\)/,
+  "successful sandbox checkout must return with an explicit success marker");
+assert.match(usefulness, /Your sandbox tip payment was submitted\./,
+  "the feedback page must confirm the sandbox checkout return to the developer");
 assert.match(multiCountryMigration, /PRIMARY KEY \(tester_id, payout_country\)/,
   "sandbox schema must permit one account per tester and country");
 assert.match(checkout, /\.eq\("feedback_id", FEEDBACK_ID\)[\s\S]*?\.eq\("stripe_account_id", account\.stripe_account_id\)[\s\S]*?\.order\("created_at", \{ ascending: false \}\)/,
