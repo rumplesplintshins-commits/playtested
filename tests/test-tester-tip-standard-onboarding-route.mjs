@@ -108,7 +108,7 @@ assert.match(selector, /status === "active" \|\| status === "currency_unsupporte
   "the pricing model confirmation must remain visible even when local-currency tips are gated");
 assert.match(selector, /fees collector \{pricingModel\?\.feeCollector/,
   "the tester account page must display the fee-collector value returned by Stripe");
-assert.match(selector, /avoids Playtested's £2 monthly active-account fee/,
+assert.match(selector, /avoids Playtested(?:'s|&apos;s) £2 monthly active-account fee/,
   "the tester account page must explain the £2 monthly active-account fee is avoided only for this verified configuration");
 assert.match(selector, /Cross-border payout, currency conversion and card-processing fees may still apply separately/,
   "the tester account page must not imply all Stripe fees are removed");
