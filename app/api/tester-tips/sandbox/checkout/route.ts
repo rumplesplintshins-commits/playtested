@@ -227,7 +227,7 @@ export async function POST(request: Request) {
       "metadata[card_country_estimate]": cardCountry,
       "metadata[card_origin_pricing_group]": cardOrigin,
       "metadata[settlement_currency_estimate]": settlementCurrency,
-      "success_url": successUrl, "cancel_url": cancelUrl,
+      "success_url": successUrl.toString(), "cancel_url": cancelUrl.toString(),
     };
     const session = await stripeSandboxV1Post("checkout/sessions", values, "playtested-sandbox-checkout-" + ledger.id, account.stripe_account_id);
     if (typeof session.id !== "string" || typeof session.url !== "string" || session.livemode !== false) throw new Error("Stripe did not return a confirmed test-mode Checkout Session.");
