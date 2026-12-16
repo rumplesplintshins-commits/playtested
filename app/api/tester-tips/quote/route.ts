@@ -4,7 +4,7 @@ import { createAdminClient, stripeV1Get, stripeV2Get } from "@/lib/tester-tips/s
 import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-currency";
 import { getStripeManagedMerchantPricing } from "@/lib/tester-tips/stripe-managed-merchant";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence } from "@/lib/tester-tips/fees";
-import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
+import { calculateTesterTipProcessingAllowancePence, calculateTesterTipEstimatedStripeCostPence } from "@/lib/tester-tips/processing-allowance";
 import {
   getTesterTipCardOriginPricingGroup,
   TESTER_TIP_CARD_COUNTRY_ESTIMATES,
@@ -137,11 +137,13 @@ export async function GET(request: Request) {
     const processingFeeAllowancePence = calculateTesterTipProcessingAllowancePence(
       tipAmountPence, platformFeePence, allowanceRule,
     );
+    const estimatedStripeCostPence = calculateTesterTipEstimatedStripeCostPence(tipAmountPence, platformFeePence, processingFeeAllowancePence, allowanceRule);
     const applicationFeeAmountPence = platformFeePence + processingFeeAllowancePence;
     const totalAmountPence = tipAmountPence + applicationFeeAmountPence;
     return NextResponse.json({
       tipAmountPence,
       platformFeePence,
+      estimatedStripeCostPence,
       processingFeeAllowancePence,
       applicationFeeAmountPence,
       totalAmountPence,
