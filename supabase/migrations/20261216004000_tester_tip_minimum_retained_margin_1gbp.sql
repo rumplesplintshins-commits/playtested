@@ -1,7 +1,7 @@
 -- Raise Playtested's minimum retained margin to £1.00, independently of the Stripe allowance.
 -- The allowance is separately grossed up to cover estimated processing/FX costs and rounded up to 10p.
 BEGIN;
-DO $
+DO $$
 DECLARE v_min_order integer;
 BEGIN
   IF (SELECT count(*) FROM playtested_studios.tester_tip_fee_rules WHERE active) = 3
