@@ -17,6 +17,9 @@ const [route, selector, status, checkout, quote, migration, notificationGate, fe
 const serverCountries = [...route.match(/ALLOWED_PAYOUT_COUNTRIES = new Set\(\[([^\]]+)\]/)[1].matchAll(/"([A-Z]{2})"/g)].map(match => match[1]).sort();
 const uiCountries = [...selector.match(/const payoutCountries = \[([\s\S]*?)\n  \];/)[1].matchAll(/\["([A-Z]{2})","[^"]+"\]/g)].map(match => match[1]).sort();
 assert.deepEqual(uiCountries, serverCountries, "UI country options must exactly match the server allowlist");
+assert.match(selector, /useState\(""\)/, "payout country must start unselected rather than defaulting every tester to the UK");
+assert.match(selector, /<option value="">Select your Stripe account country<\/option>/, "testers must actively confirm their Stripe account country");
+assert.match(selector, /status === "not_connected" && !payoutCountry/, "onboarding must remain disabled until a payout country is selected");
 assert.ok(serverCountries.includes("US"), "United States must be selectable");
 assert.ok(serverCountries.includes("CA"), "Canada must be selectable");
 
