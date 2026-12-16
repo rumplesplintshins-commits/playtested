@@ -5,6 +5,7 @@ import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-cu
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { calculateTesterTipProcessingAllowancePence, calculateTesterTipEstimatedStripeCostPence } from "@/lib/tester-tips/processing-allowance";
 import { MINIMUM_PLATFORM_RETAINED_PENCE } from "@/lib/tester-tips/processing-fee";
+import { getMinimumRetainedMinorForCurrency } from "@/lib/tester-tips/ecb-fx";
 import { getTesterTipCardOriginPricingGroup, type TesterTipCardCountryEstimate } from "@/lib/tester-tips/card-origin";
 import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "@/lib/tester-tips/sandbox-auth";
 import { TESTER_TIP_PAYOUT_COUNTRIES } from "@/lib/tester-tips/supported-countries";
@@ -100,15 +101,14 @@ export async function POST(request: Request) {
     const settlementCurrency = settlement.settlementCurrency;
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError || !Array.isArray(rules) || rules.length === 0) return reply(503, { error: "The platform fee rules are not available." }, origin);
-    const minimumPlatformRetainedMinor = chargeCurrency === "usd" ? 160
-      : chargeCurrency === "cad" ? 200 : MINIMUM_PLATFORM_RETAINED_PENCE;
+    const minimumPlatformRetainedMinor = chargeCurrency === "gbp"
+      ? MINIMUM_PLATFORM_RETAINED_PENCE
+      : await getMinimumRetainedMinorForCurrency(chargeCurrency);
     const scheduledPlatformFee = calculateTesterTipFeePence(amount, rules as TesterTipFeeRule[], testerTipCountrySurchargePence(account.payout_country));
-    // Sandbox-only local-currency margins: USD retains at least $1.60 plus
-    // a $0.20 buffer; CAD retains at least C$2.00 plus C$0.25 buffer.
-    // These test-only floors do not change live fee rules.
-    const sandboxBufferMinor = chargeCurrency === "usd" ? 20 : chargeCurrency === "cad" ? 25 : 0;
-    const platformFee = Math.max(scheduledPlatformFee, minimumPlatformRetainedMinor + sandboxBufferMinor);
-    if (platformFee < MINIMUM_PLATFORM_RETAINED_PENCE || platformFee < minimumPlatformRetainedMinor) return reply(503, { error: "The calculated Playtested fee is below the configured minimum. No checkout was created." }, origin);
+    // Add a further 5% local-currency fee buffer above the FX-converted £1 floor.
+    // The ECB quote already includes a 5% exchange-rate safety uplift.
+    const platformFee = Math.max(scheduledPlatformFee, Math.ceil(minimumPlatformRetainedMinor * 1.05));
+    if (platformFee < minimumPlatformRetainedMinor) return reply(503, { error: "The calculated Playtested fee is below the configured minimum. No checkout was created." }, origin);
     const cardOrigin = getTesterTipCardOriginPricingGroup(account.payout_country, cardCountry);
     const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
       p_payout_country: account.payout_country, p_charge_currency: chargeCurrency,
