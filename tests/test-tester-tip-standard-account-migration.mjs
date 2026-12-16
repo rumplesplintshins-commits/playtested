@@ -32,10 +32,16 @@ const migration = await readFile(new URL(
   const statusSource = await readFile(new URL(
     "../app/api/tester-tips/connect/status/route.ts", import.meta.url,
   ), "utf8");
-  assert.match(statusSource, /const ready = cardPaymentsStatus === "active"/,
-    "Merchant readiness follows the v2 card_payments capability");
-  assert.doesNotMatch(statusSource, /capabilities\?\.\s*stripe_balance|payoutsStatus/,
-    "Merchant readiness must not use Recipient-only stripe_balance capabilities");
+  assert.match(statusSource, /const ready = cardPaymentsStatus === "active"[\s\S]*stripeBalancePayoutsStatus === "active"/,
+    "Merchant readiness requires both active card payments and Stripe Balance Payouts");
+  assert.match(statusSource, /capabilities\?\.stripe_balance\?\.payouts\?\.status/,
+    "Merchant readiness must verify the automatically provisioned Stripe Balance Payouts capability");
+  assert.doesNotMatch(statusSource, /configuration\?\.recipient|stripe_transfers/,
+    "Merchant readiness must not use Recipient-only transfer capabilities");
+  assert.match(checkoutSource, /payoutsStatus !== "active"/,
+    "checkout must block when Stripe bank payouts are not active");
+  assert.match(quoteSource, /payoutsStatus !== "active"/,
+    "quote must block when Stripe bank payouts are not active");
   const accountStatusUi = await readFile(new URL(
     "../app/components/TesterPayoutSetup.tsx", import.meta.url,
   ), "utf8");
