@@ -1,7 +1,7 @@
 name: Merge 26.1 release readiness
 on:
   pull_request:
-    branches: [v11, feature/stripe-connect-standard-managed-pricing]
+    branches: [v11, feature/stripe-connect-standard-managed-pricing, feature/stripe-connect-standard-multicurrency]
   workflow_dispatch:
 permissions:
   contents: read
