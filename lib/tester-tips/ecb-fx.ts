@@ -95,7 +95,7 @@ export async function fetchEcbTesterTipMinimumMarginQuotes(options: {
   const common = [...byDate.entries()]
     .filter(([, values]) => ["gbp", "usd", "cad", "czk", "dkk", "huf", "chf", "nok", "pln", "ron", "sek"].every(currency => values.has(currency)))
     .sort(([a], [b]) => b.localeCompare(a))[0];
-  if (!common) throw new Error("ECB did not return a complete GBP, USD and CAD reference-rate set.");
+  if (!common) throw new Error("ECB did not return a complete reference-rate set for all supported payout currencies.");
   const [referenceDate, values] = common;
   const referenceTime = Date.parse(referenceDate + "T00:00:00Z");
   if (!Number.isFinite(referenceTime) || referenceTime > now.getTime() + 24 * 60 * 60 * 1000 ||
