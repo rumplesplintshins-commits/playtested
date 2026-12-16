@@ -194,9 +194,21 @@ export async function POST(request: Request) {
     if (recoveryError) throw recoveryError;
     const recoveredTip = Array.isArray(recoveryRows) ? recoveryRows[0] ?? null : null;
     if (recoveredTip) {
+      const { data: savedSnapshot, error: savedSnapshotError } = await admin
+        .schema("playtested_studios")
+        .from("tester_tips")
+        .select("fee_rules_snapshot")
+        .eq("id", recoveredTip.id)
+        .maybeSingle();
+      if (savedSnapshotError || !savedSnapshot) {
+        return reply(409, {
+          error: "The saved checkout pricing snapshot could not be verified. Please contact support before retrying.",
+          code: "TESTER_CHECKOUT_SETTLEMENT_SNAPSHOT_MISSING",
+        });
+      }
       let savedSettlementCurrency = "";
       try {
-        savedSettlementCurrency = readTesterTipSettlementCurrencySnapshot(recoveredTip.fee_rules_snapshot);
+        savedSettlementCurrency = readTesterTipSettlementCurrencySnapshot(savedSnapshot.fee_rules_snapshot);
       } catch {
         return reply(409, {
           error: "The saved checkout does not contain verified settlement-currency evidence. Please contact support before retrying.",
