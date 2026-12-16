@@ -36,7 +36,13 @@ export async function GET(request: Request) {
 
     // Historical destination charges were created on the platform account.
     // Retrieve them without a Stripe-Account header; this endpoint is read-only.
+    const secret = process.env.STRIPE_SECRET_KEY ?? "";
+    const expectedLiveMode = secret.startsWith("sk_live_") ? true : secret.startsWith("sk_test_") ? false : null;
+    if (expectedLiveMode === null) throw new Error("Stripe API key mode could not be verified.");
     const intent = await stripeV1Get(`payment_intents/${encodeURIComponent(paymentIntentId)}`);
+    if (intent.livemode !== expectedLiveMode) {
+      return reply(409, { error: "The Stripe PaymentIntent mode does not match the configured Stripe API key." });
+    }
     const metadata = isRecord(intent.metadata) ? intent.metadata : {};
     if (metadata.tester_tip_id !== tipId) {
       return reply(409, { error: "The Stripe PaymentIntent metadata does not match this tester-tip record." });
@@ -45,6 +51,9 @@ export async function GET(request: Request) {
     if (!latestChargeId) return reply(409, { error: "Stripe has not exposed a Charge for this PaymentIntent yet." });
 
     const charge = await stripeV1Get(`charges/${encodeURIComponent(latestChargeId)}`);
+    if (charge.livemode !== expectedLiveMode) {
+      return reply(409, { error: "The Stripe Charge mode does not match the configured Stripe API key." });
+    }
     if (stripeId(charge.payment_intent) !== paymentIntentId) {
       return reply(409, { error: "The Stripe Charge does not belong to the stored PaymentIntent." });
     }
