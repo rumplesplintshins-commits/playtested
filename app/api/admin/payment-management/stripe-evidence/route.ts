@@ -5,6 +5,7 @@ import { createAdminClient, stripeV1Get } from "@/lib/tester-tips/server";
 type JsonRecord = Record<string, unknown>;
 const isRecord = (value: unknown): value is JsonRecord =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+const safeInteger = (value: unknown): number | null => typeof value === "number" && Number.isSafeInteger(value) ? value : null;
 const stripeId = (value: unknown): string | null =>
   typeof value === "string" ? value : isRecord(value) && typeof value.id === "string" ? value.id : null;
 const reply = (status: number, body: JsonRecord) =>
