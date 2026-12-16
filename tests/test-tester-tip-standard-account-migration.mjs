@@ -27,6 +27,17 @@ const migration = await readFile(new URL(
   assert.doesNotMatch(quoteSource, /Notifications are currently disabled/,
     "quote must not claim notifications are disabled after sending them");
 
+  assert.match(quoteSource, /loadTesterTipSettlementCurrency/,
+    "quote must verify the tester's primary settlement currency and external bank accounts");
+  assert.match(quoteSource, /p_settlement_currency: settlementCurrency/,
+    "quote must select a processing rule for the exact settlement currency");
+  assert.match(checkoutSource, /loadTesterTipSettlementCurrency/,
+    "checkout must independently re-verify the tester's settlement currency");
+  assert.match(checkoutSource, /readTesterTipSettlementCurrencySnapshot/,
+    "checkout recovery must compare the saved settlement currency with the live Stripe account");
+  assert.match(checkoutSource, /p_settlement_currency: settlementCurrency/,
+    "checkout must use the settlement-currency-specific processing rule");
+
 
 
   const statusSource = await readFile(new URL(
