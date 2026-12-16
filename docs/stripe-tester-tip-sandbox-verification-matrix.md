@@ -14,7 +14,7 @@ The developer pays three separate amounts:
 
 There is no separate safety-allowance line. The existing Playtested fee amount is preserved as one fee. The Stripe estimate is shown and charged separately, without rounding up to a 10p safety buffer. After payment, Stripe's actual BalanceTransaction fee is used to reimburse the tester so they receive the full tip. Any unused estimate is returned to the developer; if actual costs exceed the estimate, Playtested covers the shortfall subject to the existing minimum-retained-margin safeguard.
 
-The current progressive base service-fee schedule is:
+The current progressive base service-fee schedule is used to calculate the Playtested fee, alongside the existing fee configuration for the selected route. For a £10 tip, the existing configured Playtested fees vary by payout/card corridor as shown below.
 
 | Tester tip | Playtested service fee |
 |---:|---:|
@@ -34,21 +34,21 @@ Use a £10 tip for the first pass so the combinations can be compared like-for-l
 | Tester payout account | Card issuing region | Estimated Stripe cost | Playtested fee | Developer total |
 |---|---|---:|---:|---:|
 | UK | UK | 53p | £1.70 | £12.23 |
-| UK | EEA / Europe | 50p | £1.70 | £12.20 |
+| UK | EEA / Europe | 49p | £1.60 | £12.09 |
 | UK | USA | 57p | £1.70 | £12.27 |
 | UK | Canada | 57p | £1.70 | £12.27 |
-| France (EEA) | EEA / Europe | 87p | £1.70 | £12.57 |
-| France (EEA) | UK | 84p | £1.70 | £12.54 |
-| France (EEA) | USA | 91p | £1.70 | £12.61 |
-| France (EEA) | Canada | 91p | £1.70 | £12.61 |
-| USA | USA | 76p | £1.70 | £12.46 |
-| USA | UK | 94p | £1.70 | £12.64 |
-| USA | EEA / Europe | 94p | £1.70 | £12.64 |
-| USA | Canada | 94p | £1.70 | £12.64 |
-| Canada | Canada | 83p | £1.70 | £12.53 |
-| Canada | UK | 93p | £1.70 | £12.63 |
-| Canada | EEA / Europe | 93p | £1.70 | £12.63 |
-| Canada | USA | 93p | £1.70 | £12.63 |
+| France (EEA) | EEA / Europe | 88p | £2.00 | £12.88 |
+| France (EEA) | UK | 84p | £2.00 | £12.84 |
+| France (EEA) | USA | 94p | £2.10 | £13.04 |
+| France (EEA) | Canada | 94p | £2.10 | £13.04 |
+| USA | USA | 77p | £1.90 | £12.67 |
+| USA | UK | 97p | £2.10 | £13.07 |
+| USA | EEA / Europe | 97p | £2.10 | £13.07 |
+| USA | Canada | 97p | £2.10 | £13.07 |
+| Canada | Canada | 84p | £2.00 | £12.84 |
+| Canada | UK | 95p | £2.10 | £13.05 |
+| Canada | EEA / Europe | 95p | £2.10 | £13.05 |
+| Canada | USA | 95p | £2.10 | £13.05 |
 
 The quote and Stripe-hosted Checkout must display separate lines for **Tester receives**, **Estimated Stripe costs**, and **Playtested fee**, followed by **Total you pay**. The application fee sent to Stripe equals the Playtested fee plus the separately collected Stripe estimate.
 
