@@ -313,7 +313,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
 // Replaying an event from before reconciliation was deployed must refresh
 // its existing fee snapshot, not leave the old incomplete payload in place.
 {
-  const h = createHarness({ actualFee: 56, allowance: 70, platformFee: 100, cardCountry: "US" });
+  const h = createHarness({ actualFee: 56, allowance: 70, platformFee: 90, cardCountry: "US" });
   h.seedExistingSnapshot();
   const response = await deliver(h);
   assert.equal(response.status, 200);
@@ -328,7 +328,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
 
 // An event retry must not create a second application-fee refund.
 {
-  const h = createHarness({ actualFee: 54, allowance: 54, platformFee: 100 });
+  const h = createHarness({ actualFee: 54, allowance: 54, platformFee: 90 });
   assert.equal((await deliver(h)).status, 200);
   assert.equal((await deliver(h)).status, 200);
   assert.equal(h.stripePosts.length, 1);
