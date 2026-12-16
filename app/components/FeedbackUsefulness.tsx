@@ -119,6 +119,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             !Number.isSafeInteger(breakdown.tipAmountPence) ||
             !Number.isSafeInteger(breakdown.platformFeePence) ||
             (breakdown.processingFeeAllowancePence !== null && !Number.isSafeInteger(breakdown.processingFeeAllowancePence)) ||
+            !Number.isSafeInteger(breakdown.estimatedStripeCostPence) ||
             (breakdown.totalAmountPence !== null && !Number.isSafeInteger(breakdown.totalAmountPence))) {
           throw new Error(data.error || "Unable to calculate the private sandbox quote.");
         }
@@ -479,7 +480,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             {tipQuote && (
               <div className="mt-4 space-y-2 rounded-lg border border-white/10 bg-[#090b0a] p-4 text-sm">
                 <div className="flex justify-between gap-3 text-zinc-300"><span>{privateSandboxMode && tipQuote.feeDiscoveryMode ? "Target tester tip" : "Tester receives"}</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.tipAmountPence)}</span></div>
-                <div className="flex justify-between gap-3 text-zinc-300"><span>Estimated Stripe processing and conversion costs</span><span className="shrink-0 tabular-nums">{tipQuote.estimatedStripeCostPence == null ? "Awaiting estimate" : formatGbp(tipQuote.estimatedStripeCostPence)}</span></div><div className="flex justify-between gap-3 text-zinc-500"><span>Processing-cost safety allowance (rounded up to 10p)</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
+                <div className="flex justify-between gap-3 text-zinc-300"><span>Estimated Stripe costs (before safety allowance)</span><span className="shrink-0 tabular-nums">{tipQuote.estimatedStripeCostPence == null ? "Awaiting estimate" : formatGbp(tipQuote.estimatedStripeCostPence)}</span></div><div className="flex justify-between gap-3 text-zinc-500"><span>Safety allowance (rounded up to nearest 10p)</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
                 <div className="flex justify-between gap-3 text-zinc-300"><span>Playtested service fee</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.platformFeePence)}</span></div>
                 <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-semibold text-zinc-200"><span>Total Playtested fee</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.platformFeePence + tipQuote.processingFeeAllowancePence)}</span></div>
                 {tipQuote.settlementCurrency && <div className="text-xs text-zinc-500">Tester account settles in {tipQuote.settlementCurrency}{tipQuote.currencyConversionRequired ? " (GBP conversion estimated)" : " (no settlement conversion expected)"}.</div>}
