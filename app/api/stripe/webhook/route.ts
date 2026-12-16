@@ -8,6 +8,7 @@ import {
   MINIMUM_PLATFORM_RETAINED_PENCE,
 } from "@/lib/tester-tips/processing-fee";
 import { assessStripeCounteredDisputeFee } from "@/lib/tester-tips/dispute-fees";
+import { readTesterTipSettlementCurrencySnapshot } from "@/lib/tester-tips/settlement-currency";
 
 type JsonRecord = Record<string, unknown>;
 function isRecord(value: unknown): value is JsonRecord {
@@ -156,11 +157,17 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   const { data: tipLedger, error: tipLedgerError } = await admin
     .schema("playtested_studios")
     .from("tester_tips")
-    .select("processing_fee_allowance_pence,platform_fee_pence,application_fee_amount_pence,total_amount_pence")
+    .select("processing_fee_allowance_pence,platform_fee_pence,application_fee_amount_pence,total_amount_pence,fee_rules_snapshot")
     .eq("id", tipId)
     .maybeSingle();
   if (tipLedgerError) throw tipLedgerError;
   if (!tipLedger) throw new Error("Tester tip ledger row was not found for processing-fee reconciliation.");
+  let expectedSettlementCurrency = "";
+  try {
+    expectedSettlementCurrency = readTesterTipSettlementCurrencySnapshot(tipLedger.fee_rules_snapshot);
+  } catch {
+    // Legacy or malformed quotes are never eligible for automatic reimbursement.
+  }
   const allowancePence = Number(tipLedger.processing_fee_allowance_pence ?? 0);
   const platformFeePence = Number(tipLedger.platform_fee_pence ?? 0);
   if (!Number.isSafeInteger(allowancePence) || allowancePence < 0 ||
@@ -249,7 +256,8 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   // Cross-currency reimbursement and any FX or unclassified fee component
   // remain manual until their refund conversion semantics are verified. Also
   // stop if the allowance overrun would leave less than £1 retained by Playtested.
-  if (feeComponents.hasUnknownFeeTypes || !feeComponents.itemizationMatchesBalanceFee ||
+  if (!expectedSettlementCurrency || expectedSettlementCurrency !== settlementCurrency ||
+      feeComponents.hasUnknownFeeTypes || !feeComponents.itemizationMatchesBalanceFee ||
       chargeCurrency !== settlementCurrency || feeComponents.fxFeeSettlementMinor > 0 ||
       fxFeeTransactions.length > 0 || !split.canReconcileAutomatically) {
     await recordLeg("tester", "manual_review", null);
