@@ -62,7 +62,7 @@ This pass is quote-only. Do not click through to a payment.
 2. Open **Send a tip**.
 3. Set **Tester's Stripe payout account country** to the account being tested. This represents the tester's connected Stripe account.
 4. Set **Country or region where your payment card was issued** separately. This is only the card-origin estimate used before Checkout.
-5. Select £10 and press **Calculate total**. Record the four fee components and total shown.
+5. Select £10 and press **Calculate total**. Record the tester tip, one Playtested fee, separate Stripe estimate and total shown.
 6. Repeat across the 16 combinations in the table. Then spot-check £5 and £15 for UK/UK and one international combination to confirm the margin and allowance scale correctly.
 
 The card-origin selector must contain only UK, EEA / Europe, USA and Canada. The tester payout selector contains actual Stripe-supported account countries grouped under those four regions. France represents EEA card origin in the UI; the actual card country is captured from Stripe after payment and must not be inferred from the estimate selector.
