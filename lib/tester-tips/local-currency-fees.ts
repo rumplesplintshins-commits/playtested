@@ -23,10 +23,11 @@ export function convertGbpFeeRulesToChargeCurrency(
   fxQuote: LocalCurrencyFeeFxQuote,
 ): LocalCurrencyFeeRule[] {
   const normalizedCurrency = currency.trim().toLowerCase();
-  if (!normalizedCurrency || !fxQuote || !Number.isFinite(fxQuote.rate) || fxQuote.rate <= 0) {
+  if (!normalizedCurrency) throw new Error("A valid charge currency is required.");
+  if (normalizedCurrency === "gbp") return rules.map((rule) => ({ ...rule }));
+  if (!fxQuote || !Number.isFinite(fxQuote.rate) || fxQuote.rate <= 0) {
     throw new Error("A valid charge currency and FX rate are required to convert the tip fee schedule.");
   }
-  if (normalizedCurrency === "gbp") return rules.map((rule) => ({ ...rule }));
   return rules.map((rule) => ({
     ...rule,
     from_pence: convertMinorUnitsCeil(rule.from_pence, "gbp", normalizedCurrency, fxQuote),
@@ -47,8 +48,12 @@ export function convertGbpSurchargeToChargeCurrency(
   if (!Number.isFinite(surchargeGbpMinor) || surchargeGbpMinor < 0) {
     throw new Error("The GBP country surcharge must be a non-negative amount.");
   }
-  if (currency.trim().toLowerCase() === "gbp") return surchargeGbpMinor;
-  return convertMinorUnitsCeil(surchargeGbpMinor, "gbp", currency.trim().toLowerCase(), fxQuote);
+  const normalizedCurrency = currency.trim().toLowerCase();
+  if (normalizedCurrency === "gbp") return surchargeGbpMinor;
+  if (!fxQuote || !Number.isFinite(fxQuote.rate) || fxQuote.rate <= 0) {
+    throw new Error("A verified FX quote is required to convert the country surcharge.");
+  }
+  return convertMinorUnitsCeil(surchargeGbpMinor, "gbp", normalizedCurrency, fxQuote);
 }
 
 export function getLocalTipAmountBounds(
