@@ -118,8 +118,175 @@ BEGIN
   v_snapshot_fx_source := nullif(v_snapshot->>'minimum_margin_fx_source','');
   v_snapshot_fx_date := nullif(v_snapshot->>'minimum_margin_fx_reference_date','')::date;
 
-  IF v_country_surcharge NOT IN (0,20)
-     OR v_payout_country !~ '^[A-Z]{2}$'
+  IF v_country_surcharge < 0
+     OR (p_currency = 'gbp' AND v_country_surcharge NOT IN (0,20))
+     OR v_payout_country !~ '^[A-Z]{2}
+     OR v_charge_currency IS DISTINCT FROM p_currency
+     OR v_settlement_currency IS DISTINCT FROM p_currency
+     OR v_card_origin NOT IN ('domestic','eea','uk','international')
+     OR v_rule_id IS NULL
+     OR v_snapshot_allowance IS DISTINCT FROM p_processing_fee_allowance_pence
+     OR v_snapshot_minimum IS DISTINCT FROM p_minimum_platform_retained_minor
+     OR v_snapshot_fx_rate IS DISTINCT FROM p_minimum_margin_fx_rate
+     OR v_snapshot_fx_source IS DISTINCT FROM p_minimum_margin_fx_source
+     OR v_snapshot_fx_date IS DISTINCT FROM p_minimum_margin_fx_reference_date
+     OR p_platform_fee_pence < ceil(p_minimum_platform_retained_minor * 1.05) THEN
+    RAISE EXCEPTION 'The local-currency checkout snapshot is inconsistent or below the minimum retained margin.';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1
+    FROM playtested_studios.tester_tip_processing_allowance_rules r
+    WHERE r.id = v_rule_id
+      AND r.payout_country = v_payout_country
+      AND r.charge_currency = v_charge_currency
+      AND r.settlement_currency = v_settlement_currency
+      AND r.card_origin = v_card_origin
+      AND r.enabled
+      AND r.verification_reference ~
+        '^(ACCOUNT_VERIFIED|STRIPE_SUPPORT_CASE):[0-9]{4}-[0-9]{2}-[0-9]{2}:.+'
+  ) INTO v_rule_verified;
+  IF NOT v_rule_verified THEN
+    RAISE EXCEPTION 'The exact processing allowance rule is not enabled with dated verification evidence.';
+  END IF;
+
+  IF p_currency = 'gbp' THEN
+    SELECT playtested_studios.calculate_tester_tip_fee_pence(p_tip_amount_pence) INTO v_fee;
+    IF v_fee + v_country_surcharge > p_platform_fee_pence THEN
+      RAISE EXCEPTION 'The fee quote changed. Please calculate the total again.';
+    END IF;
+  END IF;
+
+  SELECT * INTO v_test FROM public.community_game_tests
+  WHERE id=p_test_id FOR UPDATE;
+  IF NOT FOUND OR v_test.status IS DISTINCT FROM 'reviewed'
+     OR v_test.review_outcome IS DISTINCT FROM 'accepted'
+     OR v_test.replacement_at IS NOT NULL
+     OR v_test.feedback_usefulness IS DISTINCT FROM 'useful' THEN
+    RAISE EXCEPTION 'Tips are available only for accepted feedback marked Useful.';
+  END IF;
+  SELECT * INTO v_campaign FROM public.community_playtests WHERE id=v_test.playtest_id;
+  IF NOT FOUND OR v_campaign.developer_id IS DISTINCT FROM p_developer_id
+     OR v_test.tester_id=p_developer_id THEN
+    RAISE EXCEPTION 'Only the playtest owner can tip this tester.';
+  END IF;
+
+  INSERT INTO playtested_studios.tester_tips(
+    test_id,playtest_id,developer_id,tester_id,tip_amount_pence,
+    platform_fee_pence,processing_fee_allowance_pence,application_fee_amount_pence,
+    total_amount_pence,currency,minimum_platform_retained_minor,
+    minimum_margin_fx_rate,minimum_margin_fx_source,minimum_margin_fx_reference_date,
+    fee_rules_snapshot,status
+  ) VALUES(
+    v_test.id,v_test.playtest_id,p_developer_id,v_test.tester_id,p_tip_amount_pence,
+    p_platform_fee_pence,p_processing_fee_allowance_pence,
+    p_platform_fee_pence+p_processing_fee_allowance_pence,
+    p_total_amount_pence,p_currency,p_minimum_platform_retained_minor,
+    p_minimum_margin_fx_rate,p_minimum_margin_fx_source,p_minimum_margin_fx_reference_date,
+    coalesce(p_fee_rules_snapshot,'[]'::jsonb),'pending'
+  ) RETURNING id INTO v_id;
+  RETURN v_id;
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.tester_tip_create_ledger(uuid,uuid,integer,integer,integer,integer,text,integer,numeric,text,date,jsonb)
+FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.tester_tip_create_ledger(uuid,uuid,integer,integer,integer,integer,text,integer,numeric,text,date,jsonb)
+TO service_role;
+
+-- Extend checkout recovery with the saved currency and margin snapshot fields.
+DROP FUNCTION IF EXISTS public.tester_tip_get_checkout_recovery_v2(uuid,uuid);
+CREATE FUNCTION public.tester_tip_get_checkout_recovery_v2(p_test_id uuid,p_developer_id uuid)
+RETURNS TABLE(
+  id uuid,tip_amount_pence integer,platform_fee_pence integer,total_amount_pence integer,
+  status text,stripe_connected_account_id text,stripe_checkout_session_id text,
+  stripe_checkout_expires_at timestamptz,stripe_checkout_success_url text,stripe_checkout_cancel_url text,
+  created_at timestamptz,checkout_recovery_version boolean,
+  processing_fee_allowance_pence integer,application_fee_amount_pence integer,
+  currency text,minimum_platform_retained_minor integer,minimum_margin_fx_rate numeric,
+  minimum_margin_fx_source text,minimum_margin_fx_reference_date date
+)
+LANGUAGE sql SECURITY DEFINER SET search_path TO ''
+AS $fn$
+  SELECT t.id,t.tip_amount_pence,t.platform_fee_pence,t.total_amount_pence,t.status,
+    t.stripe_connected_account_id,t.stripe_checkout_session_id,t.stripe_checkout_expires_at,
+    t.stripe_checkout_success_url,t.stripe_checkout_cancel_url,t.created_at,t.checkout_recovery_version,
+    t.processing_fee_allowance_pence,t.application_fee_amount_pence,
+    t.currency,t.minimum_platform_retained_minor,t.minimum_margin_fx_rate,
+    t.minimum_margin_fx_source,t.minimum_margin_fx_reference_date
+  FROM playtested_studios.tester_tips t
+  WHERE t.test_id=p_test_id AND t.developer_id=p_developer_id
+    AND t.status NOT IN ('failed','expired')
+  ORDER BY t.created_at DESC LIMIT 1;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.tester_tip_get_checkout_recovery_v2(uuid,uuid)
+FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.tester_tip_get_checkout_recovery_v2(uuid,uuid)
+TO service_role;
+
+-- Keep the emergency pause active until platform-side application-fee
+-- settlement and all fee-refund BalanceTransactions are reconciled in GBP.
+CREATE OR REPLACE FUNCTION public.admin_list_unreconciled_tester_tips()
+RETURNS TABLE (
+  tip_id uuid,
+  tip_created_at timestamptz,
+  tip_status text,
+  reconciliation_status text,
+  reason text
+)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path TO ''
+AS $fn$
+  SELECT
+    t.id,
+    t.created_at,
+    t.status,
+    t.processing_fee_reconciliation_status,
+    concat_ws('; ',
+      CASE WHEN t.stripe_charge_id IS NULL THEN 'Stripe charge ID missing' END,
+      CASE WHEN t.actual_processing_fee_pence IS NULL THEN 'Actual Stripe processing fee missing' END,
+      CASE WHEN t.processing_fee_reconciliation_status IS DISTINCT FROM 'reconciled'
+        THEN 'Processing-fee reconciliation not complete' END,
+      CASE WHEN (t.processing_tester_refund_status IS DISTINCT FROM 'succeeded' AND t.processing_tester_refund_status IS DISTINCT FROM 'not_required')
+        THEN 'Tester reimbursement not complete' END,
+      CASE WHEN (t.processing_developer_refund_status IS DISTINCT FROM 'succeeded' AND t.processing_developer_refund_status IS DISTINCT FROM 'not_required')
+        THEN 'Developer allowance return not complete' END,
+      CASE WHEN (t.processing_application_fee_offset_status IS DISTINCT FROM 'succeeded' AND t.processing_application_fee_offset_status IS DISTINCT FROM 'not_required')
+        THEN 'Application-fee offset not complete' END,
+      CASE WHEN t.platform_fee_balance_transaction_id IS NULL
+        THEN 'Platform application-fee BalanceTransaction missing' END,
+      CASE WHEN t.platform_fee_settlement_status IS DISTINCT FROM 'reconciled'
+        THEN 'Platform application-fee settlement/refund reconciliation not complete' END,
+      CASE WHEN t.platform_fee_net_gbp_minor IS NULL OR t.platform_fee_net_gbp_minor < 100
+        THEN 'Actual platform net margin below £1.00 or not recorded' END
+    )
+  FROM playtested_studios.tester_tips t
+  WHERE t.status IN ('paid','partially_refunded','refunded','disputed')
+    AND (
+      t.stripe_charge_id IS NULL
+      OR t.actual_processing_fee_pence IS NULL
+      OR t.processing_fee_reconciliation_status IS DISTINCT FROM 'reconciled'
+      OR (t.processing_tester_refund_status IS DISTINCT FROM 'succeeded' AND t.processing_tester_refund_status IS DISTINCT FROM 'not_required')
+      OR (t.processing_developer_refund_status IS DISTINCT FROM 'succeeded' AND t.processing_developer_refund_status IS DISTINCT FROM 'not_required')
+      OR (t.processing_application_fee_offset_status IS DISTINCT FROM 'succeeded' AND t.processing_application_fee_offset_status IS DISTINCT FROM 'not_required')
+      OR t.platform_fee_balance_transaction_id IS NULL
+      OR t.platform_fee_settlement_status IS DISTINCT FROM 'reconciled'
+      OR t.platform_fee_net_gbp_minor IS NULL
+      OR t.platform_fee_net_gbp_minor < 100
+    )
+  ORDER BY t.created_at ASC, t.id ASC;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.admin_list_unreconciled_tester_tips()
+FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_list_unreconciled_tester_tips()
+TO service_role;
+
+NOTIFY pgrst, 'reload schema';
+COMMIT;
+
      OR v_charge_currency IS DISTINCT FROM p_currency
      OR v_settlement_currency IS DISTINCT FROM p_currency
      OR v_card_origin NOT IN ('domestic','eea','uk','international')
