@@ -74,7 +74,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
     const result = url.searchParams.get("tip_sandbox");
     if (result !== "success" && result !== "cancelled") return;
     showToast(
-      result === "success" ? "Your sandbox tip payment was submitted." : "Your sandbox checkout was cancelled.",
+      result === "success" ? "Your tip payment was successful. Stripe is confirming the final costs." : "Your sandbox checkout was cancelled.",
       result === "success" ? "success" : "info",
     );
     url.searchParams.delete("tip_sandbox");
