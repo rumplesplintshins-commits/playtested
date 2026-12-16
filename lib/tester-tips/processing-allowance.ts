@@ -20,10 +20,10 @@ export type TesterTipProcessingAllowanceRule = {
  * rounded up to the next penny as Stripe may itemise them independently.
  */
 /**
- * Estimate Stripe processing and FX costs on the complete developer charge.
- * The developer pays this estimate as a separate amount in addition to the
- * Playtested fee. The estimate includes its own effect on percentage fees,
- * but is not rounded into a safety buffer.
+ * Estimate Stripe processing and FX costs on the tip plus the Playtested fee.
+ * The developer pays this estimate as a separate amount. It is not padded,
+ * grossed up into a safety allowance, or rounded to a 10p increment. Any
+ * actual shortfall is handled by the Playtested reconciliation rules.
  */
 export function calculateTesterTipEstimatedStripeCostPence(
   tipAmountPence: number,
@@ -36,19 +36,16 @@ export function calculateTesterTipEstimatedStripeCostPence(
   if (values.some(value => !Number.isSafeInteger(value) || value < 0)) {
     throw new Error("Invalid amounts for the estimated Stripe cost.");
   }
-  const base = tipAmountPence + playtestedFeePence;
-  const costAt = (checkoutTotal: number) =>
-    Math.ceil(checkoutTotal * rule.processing_rate_bps / 10000) + rule.processing_fixed_pence +
-    Math.ceil(checkoutTotal * rule.fx_rate_bps / 10000) + rule.fx_fixed_pence;
-  let estimate = costAt(base);
-  for (let i = 0; i < 100; i++) {
-    const next = costAt(base + estimate);
-    if (!Number.isSafeInteger(next)) throw new Error("The estimated Stripe cost exceeds the supported amount range.");
-    if (next === estimate) return estimate;
-    if (next < estimate) return estimate;
-    estimate = next;
+  const estimateBase = tipAmountPence + playtestedFeePence;
+  const processing = Math.ceil(estimateBase * rule.processing_rate_bps / 10000) +
+    rule.processing_fixed_pence;
+  const fx = Math.ceil(estimateBase * rule.fx_rate_bps / 10000) +
+    rule.fx_fixed_pence;
+  const total = processing + fx;
+  if (![estimateBase, processing, fx, total].every(Number.isSafeInteger)) {
+    throw new Error("The estimated Stripe cost exceeds the supported amount range.");
   }
-  throw new Error("The estimated Stripe cost did not converge safely.");
+  return total;
 }
 
 export function calculateTesterTipProcessingAllowancePence(
