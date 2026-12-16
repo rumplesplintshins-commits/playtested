@@ -1,7 +1,8 @@
 -- Raise Playtested's minimum retained margin to £1.00, independently of the Stripe allowance.
 -- The allowance is separately grossed up to cover estimated processing/FX costs and rounded up to 10p.
 BEGIN;
-DO $$
+DO $
+DECLARE v_min_order integer;
 BEGIN
   IF (SELECT count(*) FROM playtested_studios.tester_tip_fee_rules WHERE active) = 3
      AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=1 AND from_pence=0 AND to_pence=500 AND fee_type='fixed' AND fee_value=80)
@@ -11,25 +12,20 @@ BEGIN
     -- rule_order is SMALLINT in production. Archive active rules below
     -- the current minimum rather than adding a large positive offset, which
     -- would overflow after the earlier 30,000-series history rows exist.
-    DO $archive$
-    DECLARE v_min_order integer;
-    BEGIN
-      SELECT coalesce(min(rule_order),0) INTO v_min_order
-      FROM playtested_studios.tester_tip_fee_rules;
-      IF v_min_order - (SELECT count(*) FROM playtested_studios.tester_tip_fee_rules WHERE active) < -32768 THEN
-        RAISE EXCEPTION 'No safe SMALLINT rule_order values remain for archiving active rules.';
-      END IF;
-      WITH ranked AS (
-        SELECT id, (v_min_order - row_number() OVER (ORDER BY rule_order))::smallint AS archived_order
-        FROM playtested_studios.tester_tip_fee_rules
-        WHERE active
-      )
-      UPDATE playtested_studios.tester_tip_fee_rules AS rules
-      SET active=false, rule_order=ranked.archived_order
-      FROM ranked
-      WHERE rules.id=ranked.id;
-    END;
-    $archive$;
+    SELECT coalesce(min(rule_order),0) INTO v_min_order
+    FROM playtested_studios.tester_tip_fee_rules;
+    IF v_min_order - (SELECT count(*) FROM playtested_studios.tester_tip_fee_rules WHERE active) < -32768 THEN
+      RAISE EXCEPTION 'No safe SMALLINT rule_order values remain for archiving active rules.';
+    END IF;
+    WITH ranked AS (
+      SELECT id, (v_min_order - row_number() OVER (ORDER BY rule_order))::smallint AS archived_order
+      FROM playtested_studios.tester_tip_fee_rules
+      WHERE active
+    )
+    UPDATE playtested_studios.tester_tip_fee_rules AS rules
+    SET active=false, rule_order=ranked.archived_order
+    FROM ranked
+    WHERE rules.id=ranked.id;
     INSERT INTO playtested_studios.tester_tip_fee_rules
       (rule_order,from_pence,to_pence,fee_type,fee_value,description,active)
     VALUES
