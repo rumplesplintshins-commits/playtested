@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV1Get, stripeV2Get } from "@/lib/tester-tips/server";
-import { calculateTesterTipFeePence, testerTipCountrySurchargePence } from "@/lib/tester-tips/fees";
-import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
+import type { TesterTipFeeRule } from "@/lib/tester-tips/fees";
+import { calculateLocalCurrencyTesterTipPricing } from "@/lib/tester-tips/pricing";
 import {
   getTesterTipCardOriginPricingGroup,
   TESTER_TIP_CARD_COUNTRY_ESTIMATES,
@@ -13,11 +13,7 @@ import { testerTipNotificationsEnabled } from "@/lib/tester-tips/notifications-e
 import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-currency";
 import { formatMinorAmount, getTesterTipChargeCurrency } from "@/lib/tester-tips/currency.mjs";
 import { getMinimumRetainedMarginQuote } from "@/lib/tester-tips/ecb-fx";
-import {
-  convertGbpFeeRulesToChargeCurrency,
-  convertGbpSurchargeToChargeCurrency,
-  getLocalTipAmountBounds,
-} from "@/lib/tester-tips/local-currency-fees";
+import { getLocalTipAmountBounds } from "@/lib/tester-tips/local-currency-fees";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -148,16 +144,65 @@ export async function GET(request: Request) {
       }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
     }
     const marginQuote = await getMinimumRetainedMarginQuote(chargeCurrency);
-    const fxQuote = chargeCurrency === "gbp" ? null : {
-      rate: marginQuote.fxRate,
-      source: marginQuote.fxSource,
-      verifiedAt: `${marginQuote.referenceDate}T00:00:00.000Z`,
-    };
     const { minimumTipMinor, maximumTipMinor } = getLocalTipAmountBounds(
       chargeCurrency, marginQuote.fxRate,
     );
     if (tipAmountPence < minimumTipMinor || tipAmountPence > maximumTipMinor) {
       return NextResponse.json({
+        error: `Choose a tip between ${formatMinorAmount(minimumTipMinor, chargeCurrency)} and ${formatMinorAmount(maximumTipMinor, chargeCurrency)}.`,
+        code: "TIP_AMOUNT_OUT_OF_RANGE",
+        currency: chargeCurrency,
+        minimumTipAmountPence: minimumTipMinor,
+        maximumTipAmountPence: maximumTipMinor,
+      }, { status: 400, headers: { "Cache-Control": "private, no-store" } });
+    }
+
+    let settlementCurrency = "";
+    try {
+      const settlement = await loadTesterTipSettlementCurrency(accountId, stripeV1Get, chargeCurrency);
+      settlementCurrency = settlement.settlementCurrency;
+    } catch {
+      return NextResponse.json({
+        error: "Stripe's primary settlement currency and bank-account setup could not be verified. No payment has been started.",
+        code: "TESTER_SETTLEMENT_CURRENCY_UNVERIFIED",
+      }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
+    }
+    if (settlementCurrency !== chargeCurrency) {
+      return NextResponse.json({
+        error: `This tester's Stripe payout account settles in ${settlementCurrency.toUpperCase()}, not ${chargeCurrency.toUpperCase()}. Local-currency tips require matching charge and payout currencies. No payment has been started.`,
+        code: "TESTER_SETTLEMENT_CURRENCY_MISMATCH",
+      }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
+    }
+
+    const cardOriginPricing = getTesterTipCardOriginPricingGroup(
+      country, cardCountry as TesterTipCardCountryEstimate,
+    );
+    const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
+    if (rulesError) throw rulesError;
+    const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
+      p_payout_country: country, p_charge_currency: chargeCurrency,
+      p_settlement_currency: settlementCurrency, p_card_origin: cardOriginPricing,
+    });
+    if (allowanceError) throw allowanceError;
+    const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
+    if (!allowanceRule) {
+      return NextResponse.json(
+        { error: "Stripe processing pricing has not been verified for this tester payout route. No payment has been started." },
+        { status: 503, headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
+    const pricing = calculateLocalCurrencyTesterTipPricing({
+      tipAmountMinor: tipAmountPence,
+      payoutCountry: country,
+      chargeCurrency,
+      settlementCurrency,
+      cardOriginPricing,
+      cardCountryEstimate: cardCountry,
+      feeRules: (rules ?? []) as TesterTipFeeRule[],
+      allowanceRule,
+      marginQuote,
+    });
+    return NextResponse.json({
         error: `Choose a tip between ${formatMinorAmount(minimumTipMinor, chargeCurrency)} and ${formatMinorAmount(maximumTipMinor, chargeCurrency)}.`,
         code: "TIP_AMOUNT_OUT_OF_RANGE",
         currency: chargeCurrency,
@@ -219,23 +264,23 @@ export async function GET(request: Request) {
     const applicationFeeAmountPence = platformFeePence + processingFeeAllowancePence;
     const totalAmountPence = tipAmountPence + applicationFeeAmountPence;
     return NextResponse.json({
-      tipAmountPence,
-      platformFeePence,
-      processingFeeAllowancePence,
-      applicationFeeAmountPence,
-      totalAmountPence,
-      countrySurchargePence,
+      tipAmountPence: pricing.tipAmountMinor,
+      platformFeePence: pricing.platformFeeMinor,
+      processingFeeAllowancePence: pricing.processingFeeAllowanceMinor,
+      applicationFeeAmountPence: pricing.applicationFeeMinor,
+      totalAmountPence: pricing.totalMinor,
+      countrySurchargePence: pricing.countrySurchargeMinor,
       payoutCountry: country,
-      chargeCurrency,
-      currency: chargeCurrency,
+      chargeCurrency: pricing.currency,
+      currency: pricing.currency,
       settlementCurrency,
       cardOriginPricing,
       cardCountryEstimate: cardCountry,
-      minimumPlatformRetainedMinor: marginQuote.minimumRetainedMinor,
-      minimumPlatformFeePence: minimumPlatformRetainedMinor,
-      minimumMarginFxRate: marginQuote.fxRate,
-      minimumMarginFxSource: marginQuote.fxSource,
-      minimumMarginFxReferenceDate: marginQuote.referenceDate,
+      minimumPlatformRetainedMinor: pricing.minimumPlatformRetainedMinor,
+      minimumPlatformFeePence: pricing.minimumPlatformFeeMinor,
+      minimumMarginFxRate: pricing.minimumMarginFxRate,
+      minimumMarginFxSource: pricing.minimumMarginFxSource,
+      minimumMarginFxReferenceDate: pricing.minimumMarginFxReferenceDate,
       minimumTipAmountPence: minimumTipMinor,
       maximumTipAmountPence: maximumTipMinor,
     }, { headers: { "Cache-Control": "private, no-store" } });
