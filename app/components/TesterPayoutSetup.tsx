@@ -149,9 +149,18 @@ export default function TesterPayoutSetup() {
           </p>
         </div>
       )}
+      <div className="mt-4 rounded-lg border border-[#77f29b]/20 bg-[#77f29b]/[0.04] p-4">
+        <p className="text-sm font-semibold text-[#aef8c2]">New Stripe account setup</p>
+        <p className="mt-2 text-sm leading-6 text-zinc-300">
+          Playtested now uses a new Stripe Merchant account with Stripe-managed pricing. Stripe is responsible for collecting payment-processing fees and covering connected-account negative balances. This replaces the old Express arrangement and is designed to avoid the £2 monthly active-account fee and platform per-payout fee.
+        </p>
+        <p className="mt-2 text-xs leading-5 text-zinc-400">
+          Stripe may still charge its own transaction, currency-conversion or other applicable fees. Your existing Express account and past tip records are kept for history; they are not converted or deleted.
+        </p>
+      </div>
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="w-full max-w-xs">
-          <label htmlFor="tester-payout-country" className="mb-2 block text-xs font-medium text-zinc-400">Payout country</label>
+          <label htmlFor="tester-payout-country" className="mb-2 block text-xs font-medium text-zinc-400">Country where your Stripe account is registered</label>
           {status === "not_connected" || status === "checking" ? (
             <select id="tester-payout-country" value={payoutCountry} onChange={event => setPayoutCountry(event.target.value)}
               disabled={busy || status === "checking"}
@@ -163,7 +172,8 @@ export default function TesterPayoutSetup() {
               {payoutCountries.find(([code]) => code === (accountCountry ?? payoutCountry))?.[1] ?? accountCountry ?? "Stripe account country"}
             </p>
           )}
-        </div>
+            <p className="mt-2 text-xs leading-5 text-zinc-500">Choose the country where you legally live or your business is registered for this Stripe account. Do not choose the country of the developer or the payment card. Stripe locks the account country after creation.</p>
+      </div>
         <button type="button" onClick={() => void (status === "active" ? openStripeDashboard() : startSetup())} disabled={busy || status === "checking"}
           className="rounded-lg bg-[#77f29b] px-5 py-3 text-sm font-bold text-[#071009] transition hover:bg-[#8af6a8] disabled:cursor-wait disabled:opacity-50">
           {busy ? "Opening Stripe..." : status === "checking" ? "Checking Stripe..." : status === "pending" ? "Continue Stripe setup" : status === "active" ? "Manage Stripe Account" : "Set up Stripe payouts"}
