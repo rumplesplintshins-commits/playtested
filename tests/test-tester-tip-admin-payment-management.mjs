@@ -20,5 +20,13 @@ assert.match(component, /<code>\{tip\.stripePaymentIntentId\}<\/code>/,
   "the admin must be able to identify a historical payment in Stripe Dashboard");
 assert.match(component, /<code>\{tip\.stripeChargeId\}<\/code>/);
 assert.match(component, /Not recorded/);
+assert.match(route, /settlement_currency/,
+  "the admin report must expose the settlement currency used to select each pricing rule");
+assert.match(component, /settlementCurrency: string/,
+  "the admin pricing-rule model must carry the settlement currency");
+assert.match(component, /Settlement currency/,
+  "the admin pricing table must show settlement currency separately from charge currency");
+assert.match(component, /moneyInCurrency\(rule\.processingFixedPence, rule\.chargeCurrency\)/,
+  "fixed processing costs must be displayed in the rule's charge currency");
 
 console.log("PASS admin payment report exposes historical Stripe PaymentIntent and Charge references for reconciliation.");
