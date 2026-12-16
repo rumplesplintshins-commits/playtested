@@ -93,6 +93,12 @@ assert.match(checkout, /processing_reconciliation_status !== "reconciled"/,
   "a paid, refunded, partially refunded or disputed sandbox attempt must be reconciled before another checkout can start");
 assert.match(checkout, /calculateTesterTipProcessingAllowancePence/,
   "every eligible sandbox checkout must calculate an explicit processing allowance");
+assert.match(checkout, /if \(settlement\.currencyConversionRequired\)[\s\S]*?No payment has been started/,
+  "the server must reject cross-currency sandbox charges until FX reconciliation and both refund legs are verified");
+assert.match(usefulness, /privateSandboxMode && tipQuote\.currencyConversionRequired/,
+  "the UI must show a cross-currency safety warning for sandbox quotes");
+assert.match(usefulness, /tipQuote\.currencyConversionRequired === true\) \|\| tipCheckoutBusy/,
+  "the UI must disable sandbox checkout when settlement requires an unverified currency conversion");
 assert.match(payoutUi, /body: JSON\.stringify\(\{ country: sandboxPayoutCountry \}\)/,
   "sandbox status must check the country currently selected in the UI");
 assert.match(payoutUi, /fetch\("https:\/\/playtested-preview\.onrender\.com\/api\/tester-tips\/sandbox\/status"/,
