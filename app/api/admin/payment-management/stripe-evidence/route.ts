@@ -66,13 +66,13 @@ export async function GET(request: Request) {
       paymentIntent: {
         id: paymentIntentId,
         status: typeof intent.status === "string" ? intent.status : null,
-        amount: Number.isSafeInteger(intent.amount) ? intent.amount : null,
+        amount: safeInteger(intent.amount),
         currency: typeof intent.currency === "string" ? intent.currency.toLowerCase() : null,
       },
       charge: {
         id: latestChargeId,
-        amount: Number.isSafeInteger(charge.amount) ? charge.amount : null,
-        amountRefunded: Number.isSafeInteger(charge.amount_refunded) ? charge.amount_refunded : null,
+        amount: safeInteger(charge.amount),
+        amountRefunded: safeInteger(charge.amount_refunded),
         currency: typeof charge.currency === "string" ? charge.currency.toLowerCase() : null,
         balanceTransactionId,
         destinationAccountId: destination,
@@ -80,9 +80,9 @@ export async function GET(request: Request) {
       },
       balanceTransaction: {
         id: balanceTransactionId,
-        amount: Number.isSafeInteger(balance.amount) ? balance.amount : null,
-        fee: Number.isSafeInteger(balance.fee) ? balance.fee : null,
-        net: Number.isSafeInteger(balance.net) ? balance.net : null,
+        amount: safeInteger(balance.amount),
+        fee: safeInteger(balance.fee),
+        net: safeInteger(balance.net),
         currency: typeof balance.currency === "string" ? balance.currency.toLowerCase() : null,
         exchangeRate: typeof balance.exchange_rate === "number" ? balance.exchange_rate : null,
         feeDetails: feeDetails.map(item => ({
@@ -94,8 +94,8 @@ export async function GET(request: Request) {
       },
       applicationFee: applicationFee ? {
         id: applicationFeeId,
-        amount: Number.isSafeInteger(applicationFee.amount) ? applicationFee.amount : null,
-        amountRefunded: Number.isSafeInteger(applicationFee.amount_refunded) ? applicationFee.amount_refunded : null,
+        amount: safeInteger(applicationFee.amount),
+        amountRefunded: safeInteger(applicationFee.amount_refunded),
         currency: typeof applicationFee.currency === "string" ? applicationFee.currency.toLowerCase() : null,
         balanceTransactionId: stripeId(applicationFee.balance_transaction),
       } : null,
