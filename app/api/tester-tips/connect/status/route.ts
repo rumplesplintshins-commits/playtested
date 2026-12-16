@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
-import { createAdminClient, stripeV2Get } from "@/lib/tester-tips/server";
+import { createAdminClient, stripeV1Get, stripeV2Get } from "@/lib/tester-tips/server";
 import { testerTipNotificationsEnabled } from "@/lib/tester-tips/notifications-enabled.mjs";
 
 export async function GET() {
@@ -45,9 +45,14 @@ export async function GET() {
     const stripePricingModelReady =
       feesCollector === "stripe" && lossesCollector === "stripe" && dashboard === "full";
     const ready = cardPaymentsStatus === "active" && stripePricingModelReady;
+    const settlementAccount = await stripeV1Get(`accounts/${encodeURIComponent(saved.merchant_stripe_account_id)}`);
+    const settlementCurrency = typeof settlementAccount.default_currency === "string"
+      ? settlementAccount.default_currency.toLowerCase() : null;
+    const tipCurrencySupported = settlementCurrency === "gbp";
+    const canReceiveTips = ready && tipCurrencySupported;
     const rawStatus = cardPaymentsStatus === "restricted" ? "restricted"
       : cardPaymentsStatus === "inactive" ? "disabled"
-      : ready ? "active" : "pending";
+      : canReceiveTips ? "active" : "pending";
     const status = rawStatus;
     const requirements = account.requirements ?? {};
     const due = Array.isArray(requirements.currently_due) ? requirements.currently_due : [];
@@ -73,6 +78,9 @@ export async function GET() {
       country: typeof account.identity?.country === "string" ? account.identity.country.toUpperCase() : null,
       cardPaymentsActive: cardPaymentsStatus === "active",
       stripePricingModelReady,
+      settlementCurrency,
+      tipCurrencySupported,
+      canReceiveTips,
       feeCollector: feesCollector ?? "unknown",
       lossesCollector: lossesCollector ?? "unknown",
       dashboard: dashboard ?? "unknown",
