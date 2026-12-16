@@ -14,13 +14,18 @@ const asInteger = (value: unknown) => Number.isSafeInteger(value) && Number(valu
 const asStripeId = (value: unknown) => asString(value) ?? (isRecord(value) ? asString(value.id) : null);
 
 export async function POST(request: Request) {
-  const secret = process.env.STRIPE_SANDBOX_WEBHOOK_SECRET;
-  if (!secret || !secret.startsWith("whsec_")) {
+  const accountSecret = process.env.STRIPE_SANDBOX_WEBHOOK_SECRET;
+  const connectSecret = process.env.STRIPE_SANDBOX_CONNECT_WEBHOOK_SECRET;
+  const secrets = [accountSecret, connectSecret].filter(
+    (value): value is string => typeof value === "string" && value.startsWith("whsec_"),
+  );
+  if (secrets.length === 0) {
     return NextResponse.json({ error: "Sandbox webhook is not configured." }, { status: 503 });
   }
   const rawBody = await request.text();
   if (rawBody.length > 1024 * 1024) return NextResponse.json({ error: "Payload too large." }, { status: 413 });
-  if (!verifyStripeWebhook(rawBody, request.headers.get("stripe-signature"), secret)) {
+  const signature = request.headers.get("stripe-signature");
+  if (!secrets.some(secret => verifyStripeWebhook(rawBody, signature, secret))) {
     return NextResponse.json({ error: "Invalid sandbox webhook signature." }, { status: 400 });
   }
 
