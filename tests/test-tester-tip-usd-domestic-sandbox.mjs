@@ -72,8 +72,8 @@ assert.match(ui, /formatMinorCurrency/,
   "the quote UI must format the sandbox amount in its actual currency");
 assert.match(ui, /currency: typeof breakdown\.currency === "string"/,
   "the UI must preserve the server-quoted currency");
-assert.match(migration, /CHECK \(currency IN \('gbp','usd','cad'\)\)/,
-  "only GBP and explicitly enabled sandbox USD and CAD currencies are permitted");
+assert.match(migration, /CHECK \(currency IN \('gbp','usd'\)\)/,
+  "the USD migration enables only GBP and USD; CAD is added by its separate migration");
 assert.match(migration, /'US','usd','usd','domestic'/,
   "the migration must add only the US domestic USD-to-USD test pricing rule");
 assert.match(migration, /enabled, verification_reference, verification_notes[\s\S]*?false[\s\S]*?SANDBOX_ONLY/,
