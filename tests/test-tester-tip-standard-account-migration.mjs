@@ -17,6 +17,8 @@ const migration = await readFile(new URL(
   assert.match(checkoutSource, /tester_tip_has_legacy_express_account/);
   assert.match(checkoutSource, /notify_tester_tip_standard_account_required/);
   assert.match(checkoutSource, /TESTER_STANDARD_PAYOUT_SETUP_REQUIRED/);
+  assert.doesNotMatch(checkoutSource, /Notifications are currently disabled/,
+    "checkout must not claim notifications are disabled after sending them");
 
 
   const statusSource = await readFile(new URL(
