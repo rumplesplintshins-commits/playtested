@@ -51,7 +51,10 @@ export async function POST(request: Request) {
     if (accountId) {
       const existingAccount = await stripeV2Get("core/accounts/" + encodeURIComponent(accountId), ["identity"]);
       const existingCountry = typeof existingAccount.identity?.country === "string" ? existingAccount.identity.country.toUpperCase() : "";
-      if (existingCountry && existingCountry !== country) {
+      if (!existingCountry) {
+        return reply(409, { error: "We could not verify the country registered on your existing Stripe payout account. Please contact support before continuing." });
+      }
+      if (existingCountry !== country) {
         return reply(409, { error: "Your Stripe payout account is already registered in " + existingCountry + ". Stripe does not allow changing its country." });
       }
     }
