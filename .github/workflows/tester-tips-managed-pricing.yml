@@ -1,9 +1,9 @@
 name: Tester tips Stripe managed pricing
 on:
   push:
-    branches: [feature/tester-tips-stripe-managed-pricing, feature/admin-tester-tip-emergency-pause, feature/tip-payout-setup-notifications, feature/stripe-connect-standard-managed-pricing, feature/stripe-connect-standard-multicurrency]
+    branches: [feature/tester-tips-stripe-managed-pricing, feature/admin-tester-tip-emergency-pause, feature/tip-payout-setup-notifications, feature/stripe-connect-standard-managed-pricing, feature/stripe-connect-standard-multicurrency, feature/stripe-connect-standard-local-currency]
   pull_request:
-    branches: [feature/tester-tips-stripe, feature/tester-tips-stripe-managed-pricing, feature/stripe-connect-standard-managed-pricing, v11, main]
+    branches: [feature/tester-tips-stripe, feature/tester-tips-stripe-managed-pricing, feature/stripe-connect-standard-managed-pricing, feature/stripe-connect-standard-multicurrency, v11, main]
 permissions:
   contents: read
 jobs:
@@ -41,6 +41,8 @@ jobs:
         run: node tests/test-tester-tip-ecb-fx.mjs
       - name: Tester tip connected-account settlement currency
         run: node tests/test-tester-tip-settlement-currency.mjs
+      - name: Tester tip local-currency ledger and platform settlement audit
+        run: node tests/test-tester-tip-local-currency-ledger.mjs
       - name: Tester tip dispute ledger regressions
         run: node tests/test-tester-tip-dispute-ledger.mjs
       - name: Tester tip dispute fee rule configuration regressions
@@ -53,6 +55,8 @@ jobs:
         run: node tests/test-tester-tip-webhook-ordering-and-fees.mjs
       - name: Tester tip processing allowance configuration regressions
         run: node tests/test-tester-tip-processing-allowance-rules.mjs
+      - name: Tester tip processing allowance ledger RPC migration
+        run: node tests/test-tester-tip-processing-allowance-ledger.mjs
       - name: Block resuming tips with unreconciled completed payments
         run: node tests/test-tester-tip-unreconciled-pause-guard.mjs
       - name: Actual Stripe fee snapshot migration regressions
