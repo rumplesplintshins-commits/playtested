@@ -245,7 +245,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(h.stripePosts[0].connectedAccountId, undefined,
     "application-fee refunds must be made on the platform account, not with Stripe-Account");
   const snapshot = h.events.find(row => row.event_type === "sandbox.fee_snapshot");
-  assert.equal(snapshot.payload.balanceTransactionTotalFeeMinor, 204,
+  assert.equal(snapshot.payload.balanceTransactionTotalFeeMinor, 214,
     "BalanceTransaction.fee includes the application fee as well as the Stripe fee");
   assert.equal(snapshot.payload.actualProcessingFeePence, 54);
   assert.equal(snapshot.payload.expectedTesterNetRewardPence, 1000);
