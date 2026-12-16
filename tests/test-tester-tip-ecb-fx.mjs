@@ -70,6 +70,6 @@ await assert.rejects(() => loaded.fetchEcbTesterTipMinimumMarginQuotes({
   fetchImpl: async () => ({ ok: true, text: async () => csv.split("\n").filter(line => !line.includes(",CAD,EUR,SP00,A,")).join("\n") }),
   now: new Date("2026-12-16T10:00:00.000Z"),
 }), /complete/);
-await assert.rejects(() => loaded.getMinimumRetainedMinorForCurrency("dkk", { fetchImpl }), /Unsupported/);
+await assert.rejects(() => loaded.getMinimumRetainedMinorForCurrency("xyz", { fetchImpl }), /Unsupported/);
 
 console.log("PASS ECB FX source: fixed ECB endpoint, cross-rate calculation, 5% safety buffer, freshness and fail-closed handling.");
