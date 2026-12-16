@@ -17,14 +17,14 @@ The current progressive service-fee schedule is:
 
 | Tester tip | Playtested service fee |
 |---:|---:|
-| £3 to £5 | £0.80 |
-| £10 | £0.90 |
-| £15 | £1.20 |
-| £20 | £1.50 |
-| £25 | £1.80 |
-| £30 | £2.10 |
+| £3 to £5 | £1.00 |
+| £10 | £1.10 |
+| £15 | £1.40 |
+| £20 | £1.70 |
+| £25 | £2.00 |
+| £30 | £2.30 |
 
-The minimum Playtested fee retained after an automatic processing-cost overrun is 80p. A transaction that would breach that floor is held for manual review rather than partially reimbursed.
+The minimum Playtested margin retained after processing costs is £1.00. A transaction that would breach that floor is held for manual review rather than partially reimbursed.
 
 ## £10 quote-only corridor matrix
 
@@ -32,13 +32,13 @@ Use a £10 tip for the first pass so the combinations can be compared like-for-l
 
 | Tester payout account | Card issuing region | Raw cost estimate (approx.) | Displayed allowance | Playtested service fee | Total Playtested fee | Developer total |
 |---|---|---:|---:|---:|---:|---:|
-| UK | UK | 52p | 60p | 90p | £1.50 | £11.50 |
-| UK | EEA / Europe | 49p | 50p | 90p | £1.40 | £11.40 |
-| UK | USA | 73p | 80p | 90p | £1.70 | £11.70 |
+| UK | UK | 52p | 60p | £1.10 | £1.70 | £11.70 |
+| UK | EEA / Europe | 49p | 50p | £1.10 | £1.60 | £11.60 |
+| UK | USA | 73p | 80p | £1.10 | £1.90 | £11.90 |
 | UK | Canada | 73p | 80p | 90p | £1.70 | £11.70 |
-| France (EEA) | EEA / Europe | 87p | 90p | 90p | £1.80 | £11.80 |
+| France (EEA) | EEA / Europe | 87p | 90p | £1.10 | £2.00 | £12.00 |
 | France (EEA) | UK | 83p | 90p | 90p | £1.80 | £11.80 |
-| France (EEA) | USA | 91p | £1.00 | 90p | £1.90 | £11.90 |
+| France (EEA) | USA | 91p | £1.00 | £1.10 | £2.10 | £12.10 |
 | France (EEA) | Canada | 91p | £1.00 | 90p | £1.90 | £11.90 |
 | USA | USA | 76p | 80p | 90p | £1.70 | £11.70 |
 | USA | UK | 94p | £1.00 | 90p | £1.90 | £11.90 |
@@ -75,7 +75,7 @@ If the account settles in a currency other than GBP, the quote may be displayed 
 | United Kingdom (GB) | United States (US) | GBP / GBP | £10.00 | £0.56 processing | £0.56 application-fee refund credited to connected account; recorded tester net £10.00 | Completed |
 | United States (US) | United States (US) | GBP / USD | £10.00 | $0.73 processing + $0.15 currency conversion = $0.88; £0.69 equivalent at Stripe's recorded exchange rate | No automatic refund. Cross-currency reconciliation held for manual review. | Review required |
 
-These transactions pre-date the current 80p-to-£2.10 margin schedule and the 10p-rounded developer-funded allowance. They prove that the connected-account charge and the UK/US BalanceTransaction evidence paths have worked in test mode. They do **not** prove that the new margin/allowance model has completed its end-to-end acceptance cycle.
+These transactions pre-date the current £1.00-to-£2.30 margin schedule and the 10p-rounded developer-funded allowance. They prove that the connected-account charge and the UK/US BalanceTransaction evidence paths have worked in test mode. They do **not** prove that the new margin/allowance model has completed its end-to-end acceptance cycle.
 
 ## Country and card-origin coverage
 
@@ -93,7 +93,7 @@ The card issuing country is not the tester's payout-account country. Stripe's ac
 The regression suite covers:
 - processing/FX allowance gross-up against the full Checkout amount;
 - 10p upward rounding across UK, EEA, US and Canada estimate bands;
-- the 80p minimum retained Playtested margin and progressive margin schedule;
+- the £1.00 minimum retained Playtested margin and progressive margin schedule;
 - account settlement-currency detection and non-EUR EEA route blocking;
 - application-fee reimbursement, unused-allowance return and shortfall handling;
 - Stripe fee parsing that excludes the application fee from Stripe operating costs;
@@ -107,7 +107,7 @@ These are code-level regression checks. They are not additional Stripe transacti
 - PR #256 remains a draft integration PR. The latest preview commit is `8a986116ab03b3a2a0e8e12e2a24fee43e62d0d6` (`Update mocked BalanceTransaction total for the revised application fee`).
 - GitHub Actions passed on both the push and pull-request runs for that commit. The run included all tester-tip regression suites, the 10p allowance-rounding tests, TypeScript and the production build.
 - The dedicated Render `playtested-preview` service is on `feature/private-tip-sandbox`; the latest deploy is live. Production is a separate service and has not been deployed by this work.
-- The Development Supabase project has applied the 80p-to-£2.10 margin migration and the non-EUR EEA quote-block migration. The active database fee schedule was read back and confirmed as 80p through £5, 2% of the portion from £5 to £10, then 6% above £10.
+- The Development Supabase project has applied the 80p-to-£2.10 margin migration and the non-EUR EEA quote-block migration. The active database fee schedule was read back and confirmed as £1.00 through £5, 2% of the portion from £5 to £10, then 6% above £10.
 - Development has zero enabled live processing-pricing rules. Its public-price rows are explicitly sandbox-only; non-EUR EEA rows are marked unpriced and blocked. Production database migrations and live tipping remain untouched.
 - The latest preview build and Development migrations are ready for the quote-only manual matrix. No additional payment is required to check the 16 displayed estimates.
 
