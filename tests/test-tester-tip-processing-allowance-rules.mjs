@@ -59,11 +59,11 @@ assert.equal(ukAllowance, 60,
 assert.equal(calculateEstimatedStripeCost(1000, 170, {
   ...verifiedUkRule, processing_rate_bps: 280, processing_fixed_pence: 20,
   fx_rate_bps: 0, fx_fixed_pence: 0,
-]), 55, "show the grossed-up UK premium-card Stripe estimate separately from the £1.70 Playtested fee");
+}), 55, "show the grossed-up UK premium-card Stripe estimate separately from the £1.70 Playtested fee");
 assert.equal(calculateEstimatedStripeCost(1000, 170, {
   ...verifiedUkRule, payout_country: "CA", settlement_currency: "cad",
   processing_rate_bps: 370, processing_fixed_pence: 25, fx_rate_bps: 200, fx_fixed_pence: 0,
-]), 98, "show Canada's grossed-up processing and FX estimate separately from the Playtested fee");
+}), 98, "show Canada's grossed-up processing and FX estimate separately from the Playtested fee");
 const estimateCases = [
   ["UK premium", 170, 280, 20, 0, 0, 55],
   ["UK EEA card", 160, 250, 20, 0, 0, 51],
