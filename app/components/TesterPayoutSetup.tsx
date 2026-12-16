@@ -11,15 +11,7 @@ export default function TesterPayoutSetup() {
   const [payoutCountry, setPayoutCountry] = useState("");
   const [accountCountry, setAccountCountry] = useState<string | null>(null);
   const [hasLegacyExpressAccount, setHasLegacyExpressAccount] = useState(false);
-  const payoutCountries = [
-    ["AT","Austria"],["BE","Belgium"],["BG","Bulgaria"],["HR","Croatia"],["CY","Cyprus"],
-    ["CZ","Czechia"],["DK","Denmark"],["EE","Estonia"],["FI","Finland"],["FR","France"],
-    ["DE","Germany"],["GI","Gibraltar"],["GR","Greece"],["HU","Hungary"],["IE","Ireland"],
-    ["IT","Italy"],["LV","Latvia"],["LI","Liechtenstein"],["LT","Lithuania"],["LU","Luxembourg"],
-    ["MT","Malta"],["NL","Netherlands"],["NO","Norway"],["PL","Poland"],["PT","Portugal"],
-    ["RO","Romania"],["SK","Slovakia"],["SI","Slovenia"],["ES","Spain"],["SE","Sweden"],
-    ["CH","Switzerland"],["GB","United Kingdom"],["US","United States"],["CA","Canada"],
-  ];
+  const payoutCountries = [["GB","United Kingdom"]];
 
   useEffect(() => {
     let mounted = true;
