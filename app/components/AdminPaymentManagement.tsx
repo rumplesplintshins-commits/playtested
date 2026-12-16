@@ -209,7 +209,7 @@ function Results() {
                   </div>
                   <p className="mt-3 text-xs text-zinc-500">Read-only Stripe API evidence. No refunds, reimbursements or ledger changes were made.</p>
                 </td>
-              </tr></Fragment>; })}</tbody>
+              </tr>}</Fragment>; })}</tbody>
             </table>
           </div>}
       </section>
