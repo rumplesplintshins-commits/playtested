@@ -133,7 +133,9 @@ assert.match(checkout, /dashboard !== "full"/,
   "production checkout must block accounts without the full Stripe dashboard");
 assert.match(checkout, /if \(cardPaymentsStatus !== "active"\)/,
   "tips must remain blocked until the Merchant card_payments capability is active");
-assert.doesNotMatch(checkout, /capabilities\?\.\s*stripe_balance|stripePayoutsStatus/,
+assert.match(checkout, /configuration\?\.merchant\?\.capabilities\?\.stripe_balance\?\.payouts\?\.status/,
+  "direct-charge Merchant checkout must verify the Stripe Balance Payouts capability");
+assert.doesNotMatch(checkout, /configuration\?\.recipient|stripe_transfers/,
   "direct-charge Merchant checkout must not check Recipient transfer capabilities");
 assert.match(checkout, /sendTesterPayoutSetupEmail/,
   "testers who need setup must receive an email notification");
@@ -145,7 +147,9 @@ assert.match(quote, /feesCollector !== "stripe"/,
   "the quote must reject accounts not configured for Stripe-managed pricing");
 assert.match(quote, /if \(cardPaymentsStatus !== "active"\)/,
   "quote must require an active Merchant card_payments capability");
-assert.doesNotMatch(quote, /capabilities\?\.\s*stripe_balance|stripePayoutsStatus/,
+assert.match(quote, /configuration\?\.merchant\?\.capabilities\?\.stripe_balance\?\.payouts\?\.status/,
+  "direct-charge Merchant quote must verify the Stripe Balance Payouts capability");
+assert.doesNotMatch(quote, /configuration\?\.recipient|stripe_transfers/,
   "direct-charge Merchant quote must not check Recipient transfer capabilities");
 
 assert.match(feedbackUsefulness, /quoteOnly: true/,
