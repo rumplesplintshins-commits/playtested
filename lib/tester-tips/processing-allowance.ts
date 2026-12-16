@@ -13,6 +13,36 @@ export type TesterTipProcessingAllowanceRule = {
   verification_reference: string | null;
 };
 
+/**
+ * Estimate the underlying Stripe processing and FX charges separately from
+ * the developer-funded safety allowance. Amounts are calculated on the full
+ * Checkout total (including the allowance), with each percentage component
+ * rounded up to the next penny as Stripe may itemise them independently.
+ */
+export function calculateTesterTipEstimatedStripeCostPence(
+  tipAmountPence: number,
+  platformFeePence: number,
+  allowancePence: number,
+  rule: TesterTipProcessingAllowanceRule,
+) {
+  const values = [tipAmountPence, platformFeePence, allowancePence,
+    rule.processing_rate_bps, rule.processing_fixed_pence,
+    rule.fx_rate_bps, rule.fx_fixed_pence];
+  if (values.some(value => !Number.isSafeInteger(value) || value < 0)) {
+    throw new Error("Invalid amounts for the estimated Stripe cost.");
+  }
+  const checkoutTotal = tipAmountPence + platformFeePence + allowancePence;
+  const processing = Math.ceil(checkoutTotal * rule.processing_rate_bps / 10000) +
+    rule.processing_fixed_pence;
+  const fx = Math.ceil(checkoutTotal * rule.fx_rate_bps / 10000) +
+    rule.fx_fixed_pence;
+  const total = processing + fx;
+  if (![checkoutTotal, processing, fx, total].every(Number.isSafeInteger)) {
+    throw new Error("The estimated Stripe cost exceeds the supported amount range.");
+  }
+  return total;
+}
+
 export function calculateTesterTipProcessingAllowancePence(
   tipAmountPence: number,
   platformFeePence: number,
