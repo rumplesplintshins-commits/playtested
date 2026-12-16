@@ -9,7 +9,9 @@ BEGIN
      AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=3 AND from_pence=1000 AND to_pence IS NULL AND fee_type='percentage' AND fee_value=600)
   THEN
     UPDATE playtested_studios.tester_tip_fee_rules
-    SET active=false, rule_order=20000+rule_order WHERE active;
+    SET active=false,
+        rule_order=(SELECT coalesce(max(rule_order),0)+10000 FROM playtested_studios.tester_tip_fee_rules)+rule_order
+    WHERE active;
     INSERT INTO playtested_studios.tester_tip_fee_rules
       (rule_order,from_pence,to_pence,fee_type,fee_value,description,active)
     VALUES
@@ -26,17 +28,6 @@ BEGIN
   END IF;
 END;
 $$;
--- Archive current active rule identifiers in a reserved positive range to avoid
--- collisions with historical negative identifiers and preserve the audit trail.
-UPDATE playtested_studios.tester_tip_fee_rules
-SET active=false, rule_order=20000+rule_order
-WHERE active;
-INSERT INTO playtested_studios.tester_tip_fee_rules
-  (rule_order,from_pence,to_pence,fee_type,fee_value,description,active)
-VALUES
-  (1,0,500,'fixed',100,'£1.00 minimum retained Playtested margin through £5.00',true),
-  (2,500,1000,'percentage',200,'2% of tip portion between £5.00 and £10.00',true),
-  (3,1000,NULL,'percentage',600,'6% of tip portion above £10.00',true);
 CREATE OR REPLACE FUNCTION playtested_studios.calculate_tester_tip_fee_pence(p_tip_amount_pence integer)
 RETURNS integer LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO ''
 AS $function$
