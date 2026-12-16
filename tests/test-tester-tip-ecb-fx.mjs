@@ -19,6 +19,14 @@ const csv = [
   "EXR.D.GBP.EUR.SP00.A,D,GBP,EUR,SP00,A,2026-12-15,0.875",
   "EXR.D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-12-15,1.17",
   "EXR.D.CAD.EUR.SP00.A,D,CAD,EUR,SP00,A,2026-12-15,1.61",
+  "EXR.D.CZK.EUR.SP00.A,D,CZK,EUR,SP00,A,2026-12-15,24.5",
+  "EXR.D.DKK.EUR.SP00.A,D,DKK,EUR,SP00,A,2026-12-15,7.46",
+  "EXR.D.HUF.EUR.SP00.A,D,HUF,EUR,SP00,A,2026-12-15,380",
+  "EXR.D.CHF.EUR.SP00.A,D,CHF,EUR,SP00,A,2026-12-15,0.94",
+  "EXR.D.NOK.EUR.SP00.A,D,NOK,EUR,SP00,A,2026-12-15,11.8",
+  "EXR.D.PLN.EUR.SP00.A,D,PLN,EUR,SP00,A,2026-12-15,4.3",
+  "EXR.D.RON.EUR.SP00.A,D,RON,EUR,SP00,A,2026-12-15,4.97",
+  "EXR.D.SEK.EUR.SP00.A,D,SEK,EUR,SP00,A,2026-12-15,11.2",
 ].join("\n");
 
 const parsed = loaded.parseEcbDailyReferenceCsv(csv);
@@ -38,6 +46,14 @@ assert.equal(quotes.usd.bufferBps, 500);
 assert.ok(quotes.usd.rate > 1.17 / 0.875);
 assert.ok(quotes.cad.rate > 1.61 / 0.875);
 assert.ok(quotes.eur.rate > 1 / 0.875);
+assert.ok(quotes.dkk.rate > 7.46 / 0.875);
+assert.ok(quotes.nok.rate > 11.8 / 0.875);
+assert.ok(quotes.sek.rate > 11.2 / 0.875);
+assert.ok(quotes.pln.rate > 4.3 / 0.875);
+assert.ok(quotes.czk.rate > 24.5 / 0.875);
+assert.ok(quotes.huf.rate > 380 / 0.875);
+assert.ok(quotes.ron.rate > 4.97 / 0.875);
+assert.ok(quotes.chf.rate > 0.94 / 0.875);
 assert.ok(await loaded.getMinimumRetainedMinorForCurrency("usd", {
   fetchImpl, now: new Date("2026-12-16T10:00:00.000Z"),
 }) >= 100);
