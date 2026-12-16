@@ -1,9 +1,25 @@
 import assert from "node:assert/strict";
-import {
-  getTesterTipCardOriginPricingGroup,
-  TESTER_TIP_CARD_COUNTRY_ESTIMATES,
-} from "../lib/tester-tips/card-origin.ts";
+import { readFile } from "node:fs/promises";
+import ts from "typescript";
 
+const supportedSource = await readFile(new URL("../lib/tester-tips/supported-countries.ts", import.meta.url), "utf8");
+const supportedJs = ts.transpileModule(supportedSource, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const supportedExports = {};
+new Function("exports", supportedJs)(supportedExports);
+
+const cardOriginSource = await readFile(new URL("../lib/tester-tips/card-origin.ts", import.meta.url), "utf8");
+const cardOriginJs = ts.transpileModule(cardOriginSource, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const cardOriginExports = {};
+new Function("exports", "require", cardOriginJs)(cardOriginExports, name => {
+  if (name === "@/lib/tester-tips/supported-countries") return supportedExports;
+  throw new Error("Unexpected import " + name);
+});
+
+const { getTesterTipCardOriginPricingGroup, TESTER_TIP_CARD_COUNTRY_ESTIMATES } = cardOriginExports;
 assert.deepEqual(TESTER_TIP_CARD_COUNTRY_ESTIMATES, ["GB", "FR", "US", "CA"]);
 assert.equal(getTesterTipCardOriginPricingGroup("GB", "GB"), "domestic");
 assert.equal(getTesterTipCardOriginPricingGroup("GB", "FR"), "eea",
