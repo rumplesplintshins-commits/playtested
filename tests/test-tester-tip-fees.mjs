@@ -26,6 +26,10 @@ const restoredMarginSchedule = await readFile(
   new URL("../supabase/migrations/20261215231000_tester_tip_restore_progressive_margin_floor.sql", import.meta.url),
   "utf8",
 );
+const previousAgreedMarginSchedule = await readFile(
+  new URL("../supabase/migrations/20261215234000_tester_tip_agreed_margin_scale_90p_to_220p.sql", import.meta.url),
+  "utf8",
+);
 const agreedMarginSchedule = await readFile(
   new URL("../supabase/migrations/20261216002000_tester_tip_agreed_margin_scale_80p_to_210p.sql", import.meta.url),
   "utf8",
@@ -52,6 +56,7 @@ try {
   await db.exec(scaledMarginFee);
   await db.exec(scaledMarginBasisPointsFix);
   await db.exec(restoredMarginSchedule);
+  await db.exec(previousAgreedMarginSchedule);
   await db.exec(agreedMarginSchedule);
   await db.exec(cases);
 
