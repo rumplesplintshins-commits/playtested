@@ -64,7 +64,7 @@ assert.doesNotMatch(usefulness, /authenticatedUserId|auth\.getUser\(\)/,
 assert.match(checkout, /if \(user\.id !== DEVELOPER_ID\)/,
   "the sandbox API must continue enforcing the designated developer identity");
 assert.match(checkout, /platformFee < MINIMUM_PLATFORM_RETAINED_PENCE/,
-  "the sandbox API must use the configured 90p retained-margin floor rather than a lower hard-coded minimum");
+  "the sandbox API must use the configured 80p retained-margin floor rather than a lower hard-coded minimum");
 assert.match(checkout, /\.eq\("tester_id", TESTER_ID\)\.eq\("payout_country", payoutCountry\)\.maybeSingle\(\)/,
   "sandbox checkout must retrieve only the exact tester payout-country account, never the most recently refreshed account");
 assert.doesNotMatch(checkout, /\.order\("updated_at", \{ ascending: false \}\)\.limit\(1\)/,
@@ -143,8 +143,8 @@ assert.match(processingFeeHelper, /stripe_fx_fee/,
   "structured Stripe FX fee entries must be identified in the shared fee classifier");
 assert.match(processingHelper, /extractStripeFeeComponents/,
   "sandbox reconciliation must use the shared itemized-fee classifier");
-assert.match(await read("../lib/tester-tips/processing-allowance.ts"), /Math\.ceil\(minimumAllowance \/ 10\) \* 10/,
-  "the developer-funded processing allowance and all-in checkout fee must round up to 10p increments");
+assert.match(await read("../lib/tester-tips/processing-allowance.ts"), /const allowance = minimumAllowance/,
+  "the developer-funded processing allowance and all-in checkout fee must round up only to the minimum whole penny");
 assert.match(usefulness, /Estimated Stripe cost allowance \(reimburses tester\)/,
   "the temporary Stripe allowance must be identified as the amount used to reimburse the tester");
 assert.doesNotMatch(usefulness, /£1\.00 retained amount|£1\.00 retained|retained fee|rounded up to the next 10p/,
