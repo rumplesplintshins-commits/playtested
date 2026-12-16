@@ -80,9 +80,9 @@ export function calculateTesterTipProcessingAllowancePence(
   }
 
   const minimumAllowance = Math.ceil(numerator / denominator);
-  // Round the developer-funded allowance up to 10p, then verify it against
-  // the larger Checkout amount that will actually be sent to Stripe.
-  const allowance = minimumAllowance;
+  // Round the developer-funded allowance up to the next 10p. Never round
+  // down: Stripe's actual cost must be covered. Any unused amount is refunded.
+  const allowance = Math.ceil(minimumAllowance / 10) * 10;
   const fullCheckoutAmountPence = variableBase + allowance;
   if (!Number.isSafeInteger(allowance) || allowance < 0 ||
       !Number.isSafeInteger(fullCheckoutAmountPence)) {
