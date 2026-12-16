@@ -19,28 +19,36 @@ export type TesterTipProcessingAllowanceRule = {
  * Checkout total (including the allowance), with each percentage component
  * rounded up to the next penny as Stripe may itemise them independently.
  */
+/**
+ * Estimate Stripe processing and FX costs on the complete developer charge.
+ * The developer pays this estimate as a separate amount in addition to the
+ * Playtested fee. The estimate includes its own effect on percentage fees,
+ * but is not rounded into a safety buffer.
+ */
 export function calculateTesterTipEstimatedStripeCostPence(
   tipAmountPence: number,
-  platformFeePence: number,
-  allowancePence: number,
+  playtestedFeePence: number,
   rule: TesterTipProcessingAllowanceRule,
 ) {
-  const values = [tipAmountPence, platformFeePence, allowancePence,
+  const values = [tipAmountPence, playtestedFeePence,
     rule.processing_rate_bps, rule.processing_fixed_pence,
     rule.fx_rate_bps, rule.fx_fixed_pence];
   if (values.some(value => !Number.isSafeInteger(value) || value < 0)) {
     throw new Error("Invalid amounts for the estimated Stripe cost.");
   }
-  const checkoutTotal = tipAmountPence + platformFeePence + allowancePence;
-  const processing = Math.ceil(checkoutTotal * rule.processing_rate_bps / 10000) +
-    rule.processing_fixed_pence;
-  const fx = Math.ceil(checkoutTotal * rule.fx_rate_bps / 10000) +
-    rule.fx_fixed_pence;
-  const total = processing + fx;
-  if (![checkoutTotal, processing, fx, total].every(Number.isSafeInteger)) {
-    throw new Error("The estimated Stripe cost exceeds the supported amount range.");
+  const base = tipAmountPence + playtestedFeePence;
+  const costAt = (checkoutTotal: number) =>
+    Math.ceil(checkoutTotal * rule.processing_rate_bps / 10000) + rule.processing_fixed_pence +
+    Math.ceil(checkoutTotal * rule.fx_rate_bps / 10000) + rule.fx_fixed_pence;
+  let estimate = costAt(base);
+  for (let i = 0; i < 100; i++) {
+    const next = costAt(base + estimate);
+    if (!Number.isSafeInteger(next)) throw new Error("The estimated Stripe cost exceeds the supported amount range.");
+    if (next === estimate) return estimate;
+    if (next < estimate) return estimate;
+    estimate = next;
   }
-  return total;
+  throw new Error("The estimated Stripe cost did not converge safely.");
 }
 
 export function calculateTesterTipProcessingAllowancePence(
