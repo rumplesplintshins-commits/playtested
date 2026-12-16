@@ -1,8 +1,72 @@
 # Tester tip sandbox verification matrix
 
-**Evidence checked:** 15 December 2026  
+**Updated:** 16 December 2026  
 **Environment:** Playtested Development Supabase project and Stripe test mode  
-**Purpose:** Keep completed Stripe transactions distinct from automated regression coverage and outstanding country/currency work.
+**Purpose:** Separate completed Stripe test transactions, quote-only corridor checks, automated regression coverage and outstanding live-release gates.
+
+## Current pricing design
+
+The developer-funded fee is made up of two distinct components:
+
+1. The Playtested service fee, which is retained by Playtested.
+2. A conservative Stripe processing and currency-conversion allowance, estimated from the connected tester account's country, settlement currency and the developer's selected card-origin region.
+
+The allowance is calculated against the full Checkout amount, including the allowance itself, and rounded **up** to the next 10p. It is never rounded down. The actual Stripe fee is confirmed from the connected-account BalanceTransaction after a payment. Any unused allowance is returned to the developer through the paired reconciliation refunds. The allowance is not Playtested profit.
+
+The current progressive service-fee schedule is:
+
+| Tester tip | Playtested service fee |
+|---:|---:|
+| £3 to £5 | £0.80 |
+| £10 | £0.90 |
+| £15 | £1.20 |
+| £20 | £1.50 |
+| £25 | £1.80 |
+| £30 | £2.10 |
+
+The minimum Playtested fee retained after an automatic processing-cost overrun is 80p. A transaction that would breach that floor is held for manual review rather than partially reimbursed.
+
+## £10 quote-only corridor matrix
+
+Use a £10 tip for the first pass so the combinations can be compared like-for-like. The figures below are the current **sandbox estimates based on public Stripe list prices**, with the allowance rounded up to 10p. They are not account-specific live quotes and do not authorise live pricing.
+
+| Tester payout account | Card issuing region | Raw cost estimate (approx.) | Displayed allowance | Playtested service fee | Total Playtested fee | Developer total |
+|---|---|---:|---:|---:|---:|---:|
+| UK | UK | 52p | 60p | 90p | £1.50 | £11.50 |
+| UK | EEA / Europe | 49p | 50p | 90p | £1.40 | £11.40 |
+| UK | USA | 73p | 80p | 90p | £1.70 | £11.70 |
+| UK | Canada | 73p | 80p | 90p | £1.70 | £11.70 |
+| France (EEA) | EEA / Europe | 87p | 90p | 90p | £1.80 | £11.80 |
+| France (EEA) | UK | 83p | 90p | 90p | £1.80 | £11.80 |
+| France (EEA) | USA | 91p | £1.00 | 90p | £1.90 | £11.90 |
+| France (EEA) | Canada | 91p | £1.00 | 90p | £1.90 | £11.90 |
+| USA | USA | 76p | 80p | 90p | £1.70 | £11.70 |
+| USA | UK | 94p | £1.00 | 90p | £1.90 | £11.90 |
+| USA | EEA / Europe | 94p | £1.00 | 90p | £1.90 | £11.90 |
+| USA | Canada | 94p | £1.00 | 90p | £1.90 | £11.90 |
+| Canada | Canada | 83p | 90p | 90p | £1.80 | £11.80 |
+| Canada | UK | 93p | £1.00 | 90p | £1.90 | £11.90 |
+| Canada | EEA / Europe | 93p | £1.00 | 90p | £1.90 | £11.90 |
+| Canada | USA | 93p | £1.00 | 90p | £1.90 | £11.90 |
+
+The quote must display these components as separate rows: **Tester receives**, **Estimated Stripe processing and conversion costs (rounded up to 10p)**, **Playtested service fee**, and **Total Playtested fee**, followed by **Total you pay**. Stripe-hosted Checkout still uses a single combined Playtested-fee line item, so the allowance is not charged twice.
+
+The figures are derived from published public prices and the configured conservative fixed-cost estimates. They are useful for checking that the correct country/card pricing band is selected and that the displayed allowance is rounded correctly. They are not evidence of the connected accounts' negotiated live prices. Stripe test-mode BalanceTransaction fees validate the integration and reconciliation data shape, not live processing prices.
+
+## How to run the first manual test pass
+
+This pass is quote-only. Do not click through to a payment.
+
+1. Open the private preview as the designated Tip Tester / developer test identity and open an accepted feedback item marked Useful.
+2. Open **Send a tip**.
+3. Set **Tester's Stripe payout account country** to the account being tested. This represents the tester's connected Stripe account.
+4. Set **Country or region where your payment card was issued** separately. This is only the card-origin estimate used before Checkout.
+5. Select £10 and press **Calculate total**. Record the four fee components and total shown.
+6. Repeat across the 16 combinations in the table. Then spot-check £5 and £15 for UK/UK and one international combination to confirm the margin and allowance scale correctly.
+
+The card-origin selector must contain only UK, EEA / Europe, USA and Canada. The tester payout selector contains actual Stripe-supported account countries grouped under those four regions. France represents EEA card origin in the UI; the actual card country is captured from Stripe after payment and must not be inferred from the estimate selector.
+
+If the account settles in a currency other than GBP, the quote may be displayed for comparison, but the private sandbox checkout remains blocked until cross-currency Stripe fee reconciliation and the paired refund legs are verified. **Do not attempt a France, USA or Canada cross-currency payment during this quote-only pass.** Non-EUR EEA payout settlement routes are blocked from quoting until the local fixed card fee has been separately priced.
 
 ## Actual Stripe test-mode transactions recorded
 
@@ -11,93 +75,61 @@
 | United Kingdom (GB) | United States (US) | GBP / GBP | £10.00 | £0.56 processing | £0.56 application-fee refund credited to connected account; recorded tester net £10.00 | Completed |
 | United States (US) | United States (US) | GBP / USD | £10.00 | $0.73 processing + $0.15 currency conversion = $0.88; £0.69 equivalent at Stripe's recorded exchange rate | No automatic refund. Cross-currency reconciliation held for manual review. | Review required |
 
-These two transactions pre-date the flat £1 platform-fee rollout and were charged with a £1.50 application fee and no developer-funded processing allowance. They prove that the connected-account charge and the UK/US BalanceTransaction evidence paths have worked in test mode. They do **not** prove the scaled-margin and processing-allowance arrangement is complete.
-
-
-## Progressive Playtested service-margin and profit targets
-
-The Playtested service margin is 90p for tips from £3.00 to £5.00, rises to £1.00 at £10.00, £1.30 at £15.00, £1.60 at £20.00, £1.90 at £25.00 and £2.20 at £30.00. Stripe processing and FX are calculated separately as a developer-funded allowance. On a £10 Canadian payout / Canadian-issued card test, the target is £1.00 Playtested margin plus a 90p processing/FX allowance, giving £1.90 total fees and an £11.90 checkout. Automatic reconciliation may absorb an allowance overrun only while retaining at least 90p for Playtested; larger overruns are held for manual review. The fee table below is the UK-issued, premium-UK-card ceiling (2.8% + 20p), rounded up to the next 10p. Other card regions have separate allowance rules. For example, the £15 UK-payout / US-issued-card quote uses an 80p allowance, making the checkout total £17.10 (£15 tip + £1.30 service margin + 80p estimated Stripe cost).
-
-The card-region selector is limited to four options: UK, EEA / Europe, United States and Canada. The UK estimate deliberately uses the 2.8% + 20p premium-card ceiling because the payer's card type is not known before payment. Standard UK cards are 1.5% + 20p; EEA cards are 2.5% + 20p. This explains why the conservative UK ceiling can be higher than the EEA estimate even though a standard UK card is cheaper. Any unused allowance is returned after Stripe confirms the actual fee.
-
-The customer-facing EEA / Europe option uses France as an internal two-letter representative value only, to preserve the existing two-character estimate ledger field. It is displayed as EEA / Europe, and Stripe's actual two-letter card country is recorded after payment. Tester payout-account choices remain actual Stripe account countries, grouped under UK, EEA / Europe, United States and Canada; only EEA member countries are included.
-
-| Tip | Playtested margin | UK premium-card allowance | Total fees | Total checkout |
-|---:|---:|---:|---:|---:|
-| £3.00 | £0.90 | £0.40 | £1.30 | £4.30 |
-| £5.00 | £0.90 | £0.40 | £1.30 | £6.30 |
-| £10.00 | £1.00 | £0.60 | £1.60 | £11.60 |
-| £15.00 | £1.30 | £0.70 | £2.00 | £17.00 |
-| £20.00 | £1.60 | £0.90 | £2.50 | £22.50 |
-| £25.00 | £1.90 | £1.00 | £2.90 | £27.90 |
-| £30.00 | £2.20 | £1.20 | £3.40 | £33.40 |
-
-For a UK-issued premium-card £10 example, a 53p actual fee returns 7p of the 60p allowance to the developer. For a Canadian payout account with a Canadian-issued card, the £10 quote uses a £1.00 Playtested retained margin and a 90p sandbox processing/FX allowance, for £1.90 total fees and an £11.90 checkout. The recorded UK connected-account / US-issued-card transaction cost 56p, so the same 60p allowance would return 4p. If a standard UK card is actually charged (about 37p on the same amount), 23p is returned. The actual Stripe BalanceTransaction remains authoritative.
-
-The customer sees one Playtested fee line in the modal and Stripe Checkout. The estimated processing/FX amount is shown as an included component, not charged a second time. The service margin increases with the tip amount, while the processing allowance separately covers estimated payment costs.
-
-Public Stripe list prices are sandbox estimates only and remain disabled for live quote calculation. The connected account's actual Stripe BalanceTransaction and account-specific price agreement remain authoritative.
+These transactions pre-date the current 80p-to-£2.10 margin schedule and the 10p-rounded developer-funded allowance. They prove that the connected-account charge and the UK/US BalanceTransaction evidence paths have worked in test mode. They do **not** prove that the new margin/allowance model has completed its end-to-end acceptance cycle.
 
 ## Country and card-origin coverage
 
-| Connected-account country | Account in Development database | Actual completed charge | Remaining work |
+| Connected-account country | Account in Development database | Actual completed charge under current allowance model | Remaining work |
 |---|---|---|---|
-| UK | Active | One UK account / US-issued card charge | Repeat using a UK-issued card and the scaled-margin schedule |
-| EEA | France sandbox account created and account-readiness checks passed. Disabled sandbox-only pricing rows cover 29 supported EEA / Europe payout-account countries, each keyed to its local settlement currency and card-origin bands. | None under the new progressive-margin allowance flow | Run French payout-account transactions with EEA, UK and US/Canada card-origin scenarios; confirm actual fee and reimbursement evidence. |
-| USA | Active | One US account / US-issued card charge. The older £1.50-fee / no-allowance attempt is still held for manual review because charge currency GBP differs from settlement currency USD. | Resolve cross-currency reimbursement before another US-payout test. The sandbox webhook deliberately holds all cross-currency fee refunds for manual review. |
-| Canada | Canadian sandbox account created and account-readiness checks passed. Domestic and international sandbox allowance rows are configured. | None under the new progressive-margin allowance flow | Run Canadian payout-account transactions with Canadian and international card-origin scenarios; confirm actual fee and reimbursement evidence. |
+| UK | Active | None yet under the revised 10p-rounded allowance model | Complete a UK/UK same-currency sandbox payment and verify tester reimbursement plus unused-allowance return. |
+| EEA | France sandbox account created and account-readiness checks passed. EUR-settling France rules exist as sandbox-only estimates. Non-EUR EEA settlement routes are blocked pending fixed-fee pricing. | None yet under the revised allowance model | Quote-only matrix first. A French GBP-to-EUR payment and both refund legs remain blocked pending verification. |
+| USA | US sandbox account created and account-readiness checks passed. | An older GBP/USD payment remains held for manual review. | Do not start another USD-settled payment until the cross-currency reimbursement/refund workflow is verified. |
+| Canada | Canadian sandbox account created and account-readiness checks passed. CAD sandbox estimate rules exist. | None yet under the revised allowance model | Quote-only matrix first. A CAD-settled payment and both refund legs remain blocked pending verification. |
 
-The card issuing country is not the tester's payout-account country. The Stripe-reported Charge card country is the payment evidence; the checkout selector is an estimate for choosing a test card. The Development database currently has 94 pricing rows across 32 payout countries, including 29 EEA / Europe countries. All 94 are marked `SANDBOX_ONLY:` and disabled for live checkout. There are zero live-enabled processing rules.
-
-## Current preview and safety status
-
-- Integrated sandbox application commit `486e8480` is deployed and live on the dedicated `playtested-preview` Render service at `https://playtested-preview.onrender.com`.
-- GitHub Actions run 1373 passed all tipping regressions, settlement-currency checks, unclassified-fee audit and admin reporting, TypeScript and production build for the deployed PR head.
-- The customer card-origin selector offers only UK, EEA / Europe, USA and Canada; the payout selector uses actual supported Stripe account countries grouped into those regions.
-- The fee quote retrieves the tester account's Stripe `default_currency` and external bank accounts. The rule lookup is keyed by payout country, GBP charge currency, actual account settlement currency and card-origin band. An additional GBP settlement bank account on a non-GBP-primary account is blocked until the separate multi-currency settlement fee is priced.
-- The Playtested production service and live tipping state were not changed by this preview deployment.
-- The production `tester_tip_fee_rules` table remains on its previously configured schedule until the new migration is reviewed and applied after the dependent PRs are merged. The agreed 90p–£2.20 service-margin schedule and 90p retained-margin floor have been applied to Development first. Production tipping remains paused.
+The card issuing country is not the tester's payout-account country. Stripe's actual Charge card country is the payment evidence; the checkout selector is only an estimate for selecting a test-card scenario.
 
 ## Automated verification versus Stripe transaction evidence
 
-The CI suite contains isolated tests for:
-- processing/FX allowance gross-up and fee parsing;
-- application-fee reimbursement and unused-allowance return calculations;
-- the 90p retained-margin floor, £1.00 service margin at a £10 tip and step-up to £2.20 at the maximum tip;
-- cross-currency manual-review behaviour;
-- webhook event replay/idempotency;
-- refund/dispute ledger records and ordering;
-- UK, EEA, US and Canadian fee-estimate calculations;
-- sandbox-only pricing isolation from live quote calculation.
+The regression suite covers:
+- processing/FX allowance gross-up against the full Checkout amount;
+- 10p upward rounding across UK, EEA, US and Canada estimate bands;
+- the 80p minimum retained Playtested margin and progressive margin schedule;
+- account settlement-currency detection and non-EUR EEA route blocking;
+- application-fee reimbursement, unused-allowance return and shortfall handling;
+- Stripe fee parsing that excludes the application fee from Stripe operating costs;
+- webhook replay/idempotency, refund/dispute ledger records and manual-review safeguards;
+- isolation of sandbox-only public-price references from live quote calculation.
 
-These tests are code-level regression evidence. They are not additional Stripe transactions and must not be described as completed country onboarding or live pricing verification.
+These are code-level regression checks. They are not additional Stripe transactions, live pricing evidence or proof of live account eligibility.
 
-## Commercial target and safeguards
+## Preview, Development and production status
 
-- the service margin starts at 90p and scales to £2.20 at the maximum tip; country-specific processing and FX costs are covered by the allowance rather than a separate fixed euro-area surcharge.
-- The developer sees one all-in Playtested fee: the scaled service margin plus the processing/FX allowance. The included estimate is shown as a breakdown, not added twice.
-- The allowance is rounded up to the next 10p so customer-facing fee amounts use 10p increments.
-- Tester receives the full tip.
-- Actual Stripe processing and FX evidence is captured from the connected-account BalanceTransaction, excluding the application fee from Stripe operating costs.
-- Unused allowance, including the 10p rounding reserve, is returned to the developer after the paired refund legs are verified.
-- If automatic reimbursement would reduce the retained margin below 90p, the transaction is held for manual review rather than partially reimbursed.
-- Public Stripe list-price references are disabled and marked `SANDBOX_ONLY:`. Live checkout must fail closed unless the exact route has a dated, account-specific pricing confirmation.
+- PR #256 is a draft integration PR. The latest margin/allowance changes are being regression-tested before they are moved onto the dedicated preview branch.
+- The dedicated Render preview service is separate from the production service. Preview deploy and Development database migration status must be checked after the latest CI run; do not assume a Git commit alone means the database migration has been applied.
+- The Development database currently has the previous 90p-to-£2.20 schedule. The new 80p-to-£2.10 margin migration and non-EUR EEA quote-block migration are pending.
+- Public Stripe list-price rows remain sandbox-only and disabled for live checkout. No live pricing rule is enabled by this document.
+- The Playtested production service, production database and live tipping pause have not been changed by this work.
 
 ## Connect pricing model and cost boundaries
 
-- New connected Merchant accounts request `fees_collector = stripe`, `losses_collector = stripe` and `dashboard = full`. Quote and checkout re-read these settings and reject an account that does not match. This is the Stripe-handles-pricing configuration, not the old platform-priced Express setup.
-- Stripe's published UK Connect pricing lists no platform account, payout-volume or per-payout fees when Stripe handles connected-account pricing. The £2 monthly active-account fee and 0.25% + 10p per payout are listed under the platform-handles-pricing model. Stripe separately lists cross-border payout pricing from 0.25% for cross-border payout flows. Playtested uses direct charges on the connected account rather than platform transfers; Stripe must confirm the account's live country eligibility and whether any Connect cross-border charge applies to that exact funds flow before launch. See [Stripe Connect pricing](https://stripe.com/gb/connect/pricing) and [direct charge documentation](https://docs.stripe.com/connect/charges).
-- For direct charges, Stripe's FX guidance says a conversion occurs when charge currency differs from the connected account settlement currency and no matching additional settlement bank account is enabled. Stripe's public FX monetisation guidance describes a 2% additional application-fee allowance for direct charges with currency conversion. The code estimates this conservatively and captures Stripe's actual BalanceTransaction fee after payment. See [Stripe FX monetisation guidance](https://support.stripe.com/questions/monetizing-currency-conversion-%28fx%29-fees?locale=en-GB).
-- Stripe's October 2026 multi-currency-settlement guidance says the fee is incurred when funds settle in a non-primary currency (not when a payout is created); when the connected account pays its own Stripe fees, it is deducted from that connected account's balance. If a non-GBP-primary tester account has a GBP settlement bank account, a GBP charge may settle in that secondary currency and trigger this separate MCS fee rather than ordinary FX. Stripe's published UK MCS rate is 1% of volume; its October 2026 update removed the previous minimum fee. The MCS item is reported in the Stripe All Fees Report as `multi_currency_settlement`, so it must not be assumed to appear in the charge's BalanceTransaction `fee_details`. The quote checks connected-account external bank accounts and fails closed if the charge currency is enabled for secondary settlement. If an MCS-described line is nevertheless surfaced in fee details, the webhook records it as unclassified and holds reconciliation for manual review. The All Fees Report must also be reviewed against the sandbox evidence before live rollout. See [Stripe MCS fee guidance](https://support.stripe.com/questions/understand-your-multi-currency-settlement-fees). Unclassified/MCS fee components are separately stored in each ledger as both original settlement-currency minor units and a conservatively converted GBP amount. They are included in actual total Stripe cost and margin/shortfall calculations, while the manual-review guard prevents an unpriced component from triggering automatic refunds.
-- Stripe's published Connect pricing is not a guarantee of Playtested's negotiated account-level rate or country approval. No claim of “zero Stripe fees” is made: connected accounts still incur card processing, currency conversion where applicable, and any country-specific payout or dispute costs.
+New connected Merchant accounts request:
+- `fees_collector = stripe`
+- `losses_collector = stripe`
+- `dashboard = full`
+- direct charges on the connected account.
 
-## Production migration order
+Quote, checkout and readiness endpoints re-read and validate these account settings. This is the Stripe-managed account configuration, but it is not by itself proof that Playtested's **live platform-level Connect pricing model** is set to **Stripe handles pricing**. That platform setting still needs separate verification or written Stripe Support confirmation before release.
 
-1. Merge and deploy PR #249 (Stripe Standard / Stripe-managed account foundation) to `v11`.
-2. Merge and deploy PR #256 (private sandbox, updated margin and settlement-currency-aware fee rules) on top of that foundation.
-3. Apply the reviewed production migrations for the new fee schedule and settlement-currency rule schema. Do not copy any `SANDBOX_ONLY:` rows into production.
-4. Keep the tipping pause enabled until actual Stripe fee/refund evidence, country eligibility and account-specific rates have been signed off.
+Stripe's published UK Connect pricing lists no platform account, payout-volume or per-payout fees under Stripe handles pricing. The £2 monthly active-account fee and 0.25% + 10p per payout are listed under You handle pricing. This does not eliminate card processing, currency conversion, dispute costs or any applicable cross-border fee. Stripe must confirm the live platform pricing model, country eligibility, account-specific processing prices and any cross-border fee that applies to Playtested's exact direct-charge flow before launch. See [Stripe Connect pricing](https://stripe.com/gb/connect/pricing).
 
-## Release gate
+## Production release gates
 
-Tipping remains paused. No production migration or live payment is authorised by this verification record. Before rollout, complete the agreed 90p–£2.20 margin / allowance payment cycle in GBP, resolve the US cross-currency refund mechanics, establish EEA and Canadian test accounts, and confirm account-specific pricing and cross-border eligibility with Stripe.
+1. Latest CI passes and the corrected build is deployed to the private preview.
+2. Complete the 16 quote-only combinations above and verify the displayed estimates, margin and totals.
+3. Complete one UK/UK same-currency sandbox payment using the new margin/allowance model. Verify the actual BalanceTransaction fee, tester receives the full tip, and any unused allowance is returned correctly.
+4. Keep France, USA and Canada cross-currency sandbox checkout blocked until the complete application-fee refund, tester reimbursement and developer unused-allowance refund flow is proven for each settlement currency.
+5. Obtain Stripe confirmation of the live platform-level Stripe handles pricing model, exact country/card rates, cross-border eligibility and any applicable Connect fees.
+6. Define and test full/partial refund and dispute responsibilities.
+7. Only then review production migration, legacy tester payout-account migration and controlled live rollout.
+
+Tipping remains paused. No production migration or live payment is authorised by this verification record.
