@@ -1,9 +1,9 @@
 name: Tester tips Stripe managed pricing
 on:
   push:
-    branches: [feature/tester-tips-stripe-managed-pricing, feature/admin-tester-tip-emergency-pause, feature/tip-payout-setup-notifications, feature/stripe-connect-standard-managed-pricing, feature/stripe-connect-standard-multicurrency]
+    branches: [feature/tester-tips-stripe-managed-pricing, feature/admin-tester-tip-emergency-pause, feature/tip-payout-setup-notifications, feature/stripe-connect-standard-managed-pricing, feature/stripe-connect-standard-multicurrency, feature/stripe-connect-standard-local-currency]
   pull_request:
-    branches: [feature/tester-tips-stripe, feature/tester-tips-stripe-managed-pricing, feature/stripe-connect-standard-managed-pricing, v11, main]
+    branches: [feature/tester-tips-stripe, feature/tester-tips-stripe-managed-pricing, feature/stripe-connect-standard-managed-pricing, feature/stripe-connect-standard-multicurrency, v11, main]
 permissions:
   contents: read
 jobs:
