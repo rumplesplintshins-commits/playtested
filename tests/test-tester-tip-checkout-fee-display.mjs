@@ -7,8 +7,12 @@ const quote = await readFile(new URL("../app/api/tester-tips/quote/route.ts", im
 
 assert.match(quote, /if \(!\/\^\\d\+\$\/.test\(amount\)\)/,
   "the quote endpoint must accept numeric tip amounts");
-assert.match(component, /Estimated Stripe processing and conversion costs \(rounded up to 10p\)/,
-  "the quote must show the Stripe estimate rounded up to the next 10p");
+assert.match(component, /Estimated Stripe processing and conversion costs/,
+  "the quote must show the estimated underlying Stripe costs separately");
+assert.match(component, /Processing-cost safety allowance \\(rounded up to 10p\\)/,
+  "the quote must show the separately rounded developer-funded safety allowance");
+assert.match(component, /estimatedStripeCostPence/,
+  "the quote UI must consume the raw estimated Stripe cost returned by the API");
 assert.match(component, /Playtested service fee/,
   "the quote must show the retained Playtested margin separately");
 assert.match(component, /Total Playtested fee/,
