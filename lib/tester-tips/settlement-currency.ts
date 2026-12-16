@@ -124,3 +124,26 @@ export function readTesterTipSettlementCurrencySnapshot(snapshot: unknown): stri
   }
   return currency;
 }
+
+
+/**
+ * Read the charge currency saved with a pending checkout. This must match
+ * both the ledger currency and the tester's currently verified payout currency.
+ */
+export function readTesterTipChargeCurrencySnapshot(snapshot: unknown): string {
+  if (!Array.isArray(snapshot)) {
+    throw new Error("The saved tester-tip quote has no charge-currency evidence. Recalculate before checkout.");
+  }
+  const entry = snapshot.find((candidate) =>
+    typeof candidate === "object" && candidate !== null && !Array.isArray(candidate) &&
+    "charge_currency" in candidate,
+  );
+  if (!entry || typeof (entry as {charge_currency?:unknown}).charge_currency !== "string") {
+    throw new Error("The saved tester-tip quote has no charge-currency evidence. Recalculate before checkout.");
+  }
+  const currency = (entry as {charge_currency:string}).charge_currency.trim().toLowerCase();
+  if (!/^[a-z]{3}$/.test(currency)) {
+    throw new Error("The saved tester-tip quote contains an invalid charge currency. Recalculate before checkout.");
+  }
+  return currency;
+}
