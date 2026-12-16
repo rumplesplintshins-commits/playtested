@@ -112,12 +112,13 @@ These are code-level regression checks. They are not additional Stripe transacti
 
 ## Preview, Development and production status
 
-- PR #256 remains a draft integration PR. The latest preview commit is `8a986116ab03b3a2a0e8e12e2a24fee43e62d0d6` (`Update mocked BalanceTransaction total for the revised application fee`).
-- GitHub Actions passed on both the push and pull-request runs for that commit. The run included all tester-tip regression suites, the 10p allowance-rounding tests, TypeScript and the production build.
-- The dedicated Render `playtested-preview` service is on `feature/private-tip-sandbox`; the latest deploy is live. Production is a separate service and has not been deployed by this work.
-- The Development Supabase project has the £1.00-to-£2.30 margin schedule active and the non-EUR EEA quote-block migration. The active database fee schedule was read back and confirmed as £1.00 through £5, 2% of the portion from £5 to £10, then 6% above £10.
-- Development has zero enabled live processing-pricing rules. Its public-price rows are explicitly sandbox-only; non-EUR EEA rows are marked unpriced and blocked. Production database migrations and live tipping remain untouched.
-- The latest preview build and Development migrations are ready for the quote-only manual matrix. No additional payment is required to check the 16 displayed estimates.
+- PR #257 remains a draft integration PR and is not mergeable onto the Standard integration branch. Its latest documentation-only commit is `267fc98ff5f07fdfc40b6e15032eea94a54330c2`; the dedicated Render `playtested-preview` service deployed that commit successfully and remains on `feature/private-tip-sandbox`.
+- GitHub Actions run `49912754413` passed on the updated preview branch, including the tester-tip regression suite, TypeScript and production build.
+- The Development Supabase project now has the two latest sandbox audit migrations: the exact FX quote evidence columns and the platform application-fee settlement audit columns. These were applied to Development only; no production migration was applied.
+- The existing Canadian sandbox payment's platform-side settlement evidence was backfilled from its stored, signed-webhook fee snapshot into the new Development ledger columns: GBP 159p gross, 3p fee, 156p net, exchange rate 0.541639. The row remains `manual_review`; no tester reimbursement or developer allowance refund was issued.
+- The same CAD record confirms the selected card estimate was CA, but Stripe reported the actual card country as US. It is not evidence of a Canadian-issued card.
+- Development still has zero enabled live processing-pricing rules. Public-price rows remain sandbox-only, non-EUR EEA rows remain unpriced and blocked, and production migrations and live tipping remain untouched.
+- The platform-side refund BalanceTransaction for reimbursing the Canadian tester is still missing. Its actual GBP debit and any conversion fee must be observed before automatic CAD reconciliation can be enabled.
 
 ## Connect pricing model and cost boundaries
 
