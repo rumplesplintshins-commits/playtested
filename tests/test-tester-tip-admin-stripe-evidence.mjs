@@ -15,6 +15,8 @@ assert.ok(route.includes("stripeV1Get(`charges/"), "retrieve the platform-side C
 assert.ok(route.includes("stripeV1Get(`balance_transactions/"), "retrieve the actual Stripe BalanceTransaction fee");
 assert.ok(route.includes("application_fees/"), "retrieve the application fee for destination-charge context");
 assert.ok(route.includes("feeDetails: feeDetails.map"), "return itemised fee evidence for audit");
+assert.ok(route.includes("listPlatformFxFeeTransactions"), "retrieve separate platform-side FX fee transactions");
+assert.ok(component.includes("Separate platform FX fee transactions"), "display separately recorded platform FX fees");
 assert.ok(route.includes("readOnly: true"), "the endpoint must declare read-only behaviour");
 assert.ok(component.includes("/api/admin/payment-management/stripe-evidence?tipId="), "the admin report must offer a direct evidence lookup for each stored PaymentIntent");
 assert.ok(component.includes("Itemised Stripe fee details"), "the admin report must display the actual fee breakdown");
