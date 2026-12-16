@@ -12,7 +12,7 @@ assert.match(route, /const feeDiscoveryMode = chargeCurrency === "usd" \|\| char
   "CAD checkout must be explicitly marked as fee-discovery mode");
 assert.match(route, /account\.payout_country === "CA" \? "cad"/,
   "Canadian tester accounts must use CAD direct charges in the private sandbox");
-assert.match(route, /getMinimumRetainedMinorForCurrency\(chargeCurrency\)/,
+assert.match(route, /getMinimumRetainedMarginQuote\(chargeCurrency\)/,
   "CAD sandbox charges must preserve a C$2.00 retained platform floor");
 assert.match(route, /Math\.ceil\(minimumPlatformRetainedMinor \* 1\.05\)/,
   "CAD sandbox fee must leave a C$0.25 buffer above the retained floor");
