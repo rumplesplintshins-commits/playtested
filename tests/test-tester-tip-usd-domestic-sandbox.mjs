@@ -44,8 +44,8 @@ const webhook = await readFile(new URL("../app/api/stripe/sandbox-webhook/route.
 const ui = await readFile(new URL("../app/components/FeedbackUsefulness.tsx", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261216130000_tester_tip_sandbox_usd_domestic.sql", import.meta.url), "utf8");
 
-assert.match(route, /account\.payout_country === "US" \? "usd" : "gbp"/,
-  "US tester accounts must use a USD sandbox charge; other corridors retain existing GBP behaviour");
+assert.match(route, /account\.payout_country === "US" \? "usd"\s*: account\.payout_country === "CA" \? "cad"\s*: "gbp"/,
+  "US tester accounts must use USD, Canadian tester accounts CAD, and remaining corridors GBP in the private sandbox");
 assert.match(route, /loadTesterTipSettlementCurrency\([\s\S]*?chargeCurrency/,
   "settlement currency must be checked against the selected charge currency");
 assert.match(route, /p_charge_currency: chargeCurrency/,
