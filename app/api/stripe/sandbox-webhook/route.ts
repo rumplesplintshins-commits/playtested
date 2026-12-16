@@ -102,19 +102,35 @@ export async function POST(request: Request) {
       }).eq("id", ledger.id).neq("status", "refunded");
       if (paidError) throw paidError;
 
-      const paymentIntent = await stripeSandboxV1Get(
-        `payment_intents/${encodeURIComponent(intent)}`, accountId,
-      );
-      const latestChargeId = asStripeId(paymentIntent.latest_charge);
-      if (!latestChargeId) throw new Error("Stripe has not exposed the sandbox charge yet.");
-      const charge = await stripeSandboxV1Get(
-        `charges/${encodeURIComponent(latestChargeId)}`, accountId,
-      );
-      const balanceTransactionId = asStripeId(charge.balance_transaction);
-      if (!balanceTransactionId) throw new Error("Stripe has not exposed the sandbox balance transaction yet.");
-      const balance = await stripeSandboxV1Get(
-        `balance_transactions/${encodeURIComponent(balanceTransactionId)}`, accountId,
-      );
+      // Stripe can briefly expose Checkout as paid before the connected
+      // Charge and BalanceTransaction are readable. Retry this short
+      // consistency window inside the webhook before returning 500; Stripe
+      // will also retry the event if the transaction remains unavailable.
+      let paymentIntent: RecordValue | null = null;
+      let charge: RecordValue | null = null;
+      let balance: RecordValue | null = null;
+      let latestChargeId: string | null = null;
+      let balanceTransactionId: string | null = null;
+      const retryDelaysMs = [0, 500, 1_000, 2_000, 4_000];
+      for (const delayMs of retryDelaysMs) {
+        if (delayMs > 0) await new Promise(resolve => setTimeout(resolve, delayMs));
+        paymentIntent = await stripeSandboxV1Get(
+          `payment_intents/${encodeURIComponent(intent)}`, accountId,
+        );
+        latestChargeId = asStripeId(paymentIntent.latest_charge);
+        if (!latestChargeId) continue;
+        charge = await stripeSandboxV1Get(
+          `charges/${encodeURIComponent(latestChargeId)}`, accountId,
+        );
+        balanceTransactionId = asStripeId(charge.balance_transaction);
+        if (!balanceTransactionId) continue;
+        balance = await stripeSandboxV1Get(
+          `balance_transactions/${encodeURIComponent(balanceTransactionId)}`, accountId,
+        );
+        break;
+      }
+      if (!latestChargeId || !charge) throw new Error("Stripe has not exposed the sandbox charge after bounded retries; webhook retry required.");
+      if (!balanceTransactionId || !balance) throw new Error("Stripe has not exposed the sandbox balance transaction after bounded retries; webhook retry required.");
       const chargeCurrency = asString(charge.currency)?.toLowerCase() ?? "";
       const settlementCurrency = asString(balance.currency)?.toLowerCase() ?? "";
       const balanceFeeMinor = asInteger(balance.fee);
