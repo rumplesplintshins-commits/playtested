@@ -123,7 +123,8 @@ for (const corridor of corridors) {
 }
 
 const ukFullCheckoutAmount = 1000 + 110 + ukAllowance;
-assert.equal(ukFullCheckoutAmount, 1150);
+assert.equal(ukFullCheckoutAmount, 1170,
+  "the former reserve is now part of the single Playtested fee amount");
 assert.ok(ukAllowance >= Math.ceil(ukFullCheckoutAmount * 315 / 10000) + 20,
   "the allowance must cover Stripe's percentage and fixed fee on the full amount charged");
 
