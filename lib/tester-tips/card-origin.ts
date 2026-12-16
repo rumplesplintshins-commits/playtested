@@ -3,7 +3,7 @@ const EEA_COUNTRIES = new Set([
   "IE","IT","LV","LI","LT","LU","MT","NL","NO","PL","PT","RO","SK","SI","ES","SE",
 ]);
 
-export const TESTER_TIP_CARD_COUNTRY_ESTIMATES = ["GB","FR","US","CA","OTHER"] as const;
+export const TESTER_TIP_CARD_COUNTRY_ESTIMATES = ["GB","FR","US","CA"] as const;
 export type TesterTipCardCountryEstimate = typeof TESTER_TIP_CARD_COUNTRY_ESTIMATES[number];
 export type TesterTipCardOriginPricingGroup = "domestic" | "eea" | "international";
 
@@ -17,7 +17,6 @@ export function getTesterTipCardOriginPricingGroup(
   cardCountryEstimate: TesterTipCardCountryEstimate,
 ): TesterTipCardOriginPricingGroup {
   const payout = payoutCountry.trim().toUpperCase();
-  if (cardCountryEstimate === "OTHER") return "international";
   const card = cardCountryEstimate;
   if (card === payout) return "domestic";
   if (payout === "GB" && EEA_COUNTRIES.has(card)) return "eea";
