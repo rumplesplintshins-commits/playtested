@@ -170,13 +170,16 @@ assert.deepEqual(reconcile(37, 53, 170), {
   platformFeeRetainedPence: 170,
   canReconcileAutomatically: true,
 });
+// A £1.10 Playtested fee cannot reimburse a 90p actual cost plus a
+// 78p allowance refund if doing so would leave only 98p retained. The £1.00
+// floor is protected: retain £1.00 and hold the 2p shortfall for manual review.
 assert.deepEqual(reconcile(90, 78, 110), {
-  applicationFeeRefundPence: 90,
+  applicationFeeRefundPence: 0,
   developerAllowanceRefundPence: 0,
-  platformShortfallPence: 0,
-  platformFeeAbsorbedPence: 12,
-  platformFeeRetainedPence: 98,
-  canReconcileAutomatically: true,
+  platformShortfallPence: 2,
+  platformFeeAbsorbedPence: 10,
+  platformFeeRetainedPence: 100,
+  canReconcileAutomatically: false,
 });
 assert.deepEqual(reconcile(120, 70, 110), {
   applicationFeeRefundPence: 0,
