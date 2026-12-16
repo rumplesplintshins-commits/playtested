@@ -41,6 +41,14 @@ assert.match(route, /if \(!existingCountry\)[\s\S]*return reply\(409/,
   "onboarding must fail closed if Stripe does not return the existing account country");
 assert.match(route, /existingCountry !== country[\s\S]*return reply\(409/,
   "an existing Stripe account country must not be silently changed");
+assert.match(route, /existingResponsibilities\?\.fees_collector !== "stripe"/,
+  "existing mapped accounts must be checked for Stripe-managed fee collection before onboarding resumes");
+assert.match(route, /existingResponsibilities\?\.losses_collector !== "stripe"/,
+  "existing mapped accounts must be checked for Stripe-managed loss responsibility before onboarding resumes");
+assert.match(route, /existingAccount\.dashboard !== "full"/,
+  "existing mapped accounts must be checked for the expected full dashboard");
+assert.match(route, /TESTER_STRIPE_PRICING_CONFIGURATION_IMMUTABLE/,
+  "accounts created with the wrong immutable fee settings must be blocked rather than re-onboarded");
 assert.match(route, /playtested-tester-merchant-v2-\$\{user\.id\}/,
   "Stripe account creation idempotency key must be stable across country retries");
 assert.doesNotMatch(route, /playtested-tester-merchant-v2-\$\{country\}/,
