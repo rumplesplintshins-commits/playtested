@@ -13,6 +13,11 @@ export type TesterTipSettlementCurrency = {
   currencyConversionRequired: boolean;
 };
 
+const SUPPORTED_SETTLEMENT_CURRENCIES = new Set([
+  "gbp", "eur", "usd", "cad", "czk", "dkk", "huf", "chf",
+  "nok", "pln", "ron", "sek",
+]);
+
 /**
  * Resolve the currency Stripe will settle a direct charge into for a connected
  * Merchant account. With no bank account in the charge currency, funds settle
@@ -33,8 +38,10 @@ export function resolveTesterTipSettlementCurrency(input: {
     ? input.defaultCurrency.trim().toLowerCase()
     : "";
 
-  if (!/^[a-z]{3}$/.test(chargeCurrency) || !/^[a-z]{3}$/.test(defaultCurrency)) {
-    throw new Error("Stripe did not return a valid account settlement currency. No payment has been started.");
+  if (!/^[a-z]{3}$/.test(chargeCurrency) || !/^[a-z]{3}$/.test(defaultCurrency) ||
+      !SUPPORTED_SETTLEMENT_CURRENCIES.has(chargeCurrency) ||
+      !SUPPORTED_SETTLEMENT_CURRENCIES.has(defaultCurrency)) {
+    throw new Error("Stripe did not return a supported account settlement currency. No payment has been started.");
   }
 
   if (input.externalAccounts.has_more === true) {
