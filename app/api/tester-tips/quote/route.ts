@@ -11,6 +11,13 @@ import {
 import { sendTesterPayoutSetupEmail } from "@/lib/tester-tips/payout-setup-email.mjs";
 import { testerTipNotificationsEnabled } from "@/lib/tester-tips/notifications-enabled.mjs";
 import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-currency";
+import { getTesterTipChargeCurrency } from "@/lib/tester-tips/currency.mjs";
+import { getMinimumRetainedMarginQuote } from "@/lib/tester-tips/ecb-fx";
+import {
+  convertGbpFeeRulesToChargeCurrency,
+  convertGbpSurchargeToChargeCurrency,
+  getLocalTipAmountBounds,
+} from "@/lib/tester-tips/local-currency-fees";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -24,8 +31,8 @@ export async function GET(request: Request) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(testId)) return NextResponse.json({ error: "Invalid feedback reference." }, { status: 400 });
   if (!/^\d+$/.test(amount)) return NextResponse.json({ error: "Enter a valid tip amount." }, { status: 400 });
   const tipAmountPence = Number(amount);
-  if (!Number.isSafeInteger(tipAmountPence) || tipAmountPence < 300 || tipAmountPence > 3000) {
-    return NextResponse.json({ error: "Choose a tip between £3 and £30." }, { status: 400 });
+  if (!Number.isSafeInteger(tipAmountPence) || tipAmountPence <= 0) {
+    return NextResponse.json({ error: "Enter a valid tip amount." }, { status: 400 });
   }
   if (!TESTER_TIP_CARD_COUNTRY_ESTIMATES.includes(cardCountry as TesterTipCardCountryEstimate)) {
     return NextResponse.json({ error: "Choose the country where your payment card was issued." }, { status: 400 });
@@ -133,13 +140,35 @@ export async function GET(request: Request) {
     }
     const country = typeof stripeAccount.identity?.country === "string" ? stripeAccount.identity.country.toUpperCase() : "";
     if (!country) throw new Error("The tester payout country could not be confirmed.");
-    // The live ledger, application-fee refunds and webhook reconciliation
-    // are GBP-only. A non-GBP primary settlement currency would trigger FX
-    // fees and manual-review refund legs, so do not quote it until the
-    // currency-aware ledger and refund flow are deployed.
+    const chargeCurrency = getTesterTipChargeCurrency(country);
+    if (!chargeCurrency) {
+      return NextResponse.json({
+        error: "Tester tips are not enabled for this Stripe payout country.",
+        code: "TESTER_PAYOUT_COUNTRY_NOT_SUPPORTED",
+      }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
+    }
+    const marginQuote = await getMinimumRetainedMarginQuote(chargeCurrency);
+    const fxQuote = chargeCurrency === "gbp" ? null : {
+      rate: marginQuote.fxRate,
+      source: marginQuote.fxSource,
+      verifiedAt: `${marginQuote.referenceDate}T00:00:00.000Z`,
+    };
+    const { minimumTipMinor, maximumTipMinor } = getLocalTipAmountBounds(
+      chargeCurrency, marginQuote.fxRate,
+    );
+    if (tipAmountPence < minimumTipMinor || tipAmountPence > maximumTipMinor) {
+      return NextResponse.json({
+        error: `Choose a tip between ${minimumTipMinor} and ${maximumTipMinor} minor units in ${chargeCurrency.toUpperCase()} (the local-currency equivalent of £3 to £30).`,
+        code: "TIP_AMOUNT_OUT_OF_RANGE",
+        currency: chargeCurrency,
+        minimumTipAmountPence: minimumTipMinor,
+        maximumTipAmountPence: maximumTipMinor,
+      }, { status: 400, headers: { "Cache-Control": "private, no-store" } });
+    }
+
     let settlementCurrency = "";
     try {
-      const settlement = await loadTesterTipSettlementCurrency(accountId, stripeV1Get, "gbp");
+      const settlement = await loadTesterTipSettlementCurrency(accountId, stripeV1Get, chargeCurrency);
       settlementCurrency = settlement.settlementCurrency;
     } catch {
       return NextResponse.json({
@@ -147,28 +176,40 @@ export async function GET(request: Request) {
         code: "TESTER_SETTLEMENT_CURRENCY_UNVERIFIED",
       }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
     }
-    if (settlementCurrency !== "gbp") {
+    if (settlementCurrency !== chargeCurrency) {
       return NextResponse.json({
-        error: "Tester tips are temporarily available only for Stripe accounts that settle in GBP. Local-currency payouts are not yet enabled, so no payment has been started.",
-        code: "TESTER_SETTLEMENT_CURRENCY_NOT_SUPPORTED",
+        error: `This tester's Stripe payout account settles in ${settlementCurrency.toUpperCase()}, not ${chargeCurrency.toUpperCase()}. Local-currency tips require matching charge and payout currencies. No payment has been started.`,
+        code: "TESTER_SETTLEMENT_CURRENCY_MISMATCH",
       }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
     }
-    const countrySurchargePence = testerTipCountrySurchargePence(country);
+
     const cardOriginPricing = getTesterTipCardOriginPricingGroup(
       country, cardCountry as TesterTipCardCountryEstimate,
     );
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError) throw rulesError;
-    const platformFeePence = calculateTesterTipFeePence(tipAmountPence, rules ?? [], countrySurchargePence);
+    const localFeeRules = convertGbpFeeRulesToChargeCurrency(rules ?? [], chargeCurrency, fxQuote ?? {
+      rate: 1, source: "GBP_FIXED", verifiedAt: new Date().toISOString(),
+    });
+    const countrySurchargePence = convertGbpSurchargeToChargeCurrency(
+      testerTipCountrySurchargePence(country), chargeCurrency, fxQuote ?? {
+        rate: 1, source: "GBP_FIXED", verifiedAt: new Date().toISOString(),
+      },
+    );
+    const scheduledPlatformFeePence = calculateTesterTipFeePence(
+      tipAmountPence, localFeeRules, countrySurchargePence,
+    );
+    const minimumPlatformRetainedMinor = Math.ceil(marginQuote.minimumRetainedMinor * 1.05);
+    const platformFeePence = Math.max(scheduledPlatformFeePence, minimumPlatformRetainedMinor);
     const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
-      p_payout_country: country, p_charge_currency: "gbp",
+      p_payout_country: country, p_charge_currency: chargeCurrency,
       p_settlement_currency: settlementCurrency, p_card_origin: cardOriginPricing,
     });
     if (allowanceError) throw allowanceError;
     const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
     if (!allowanceRule) {
       return NextResponse.json(
-        { error: "Stripe processing pricing has not been verified for this tester payout route." },
+        { error: "Stripe processing pricing has not been verified for this tester payout route. No payment has been started." },
         { status: 503, headers: { "Cache-Control": "private, no-store" } },
       );
     }
@@ -185,10 +226,18 @@ export async function GET(request: Request) {
       totalAmountPence,
       countrySurchargePence,
       payoutCountry: country,
-      chargeCurrency: "GBP",
+      chargeCurrency,
+      currency: chargeCurrency,
       settlementCurrency,
       cardOriginPricing,
       cardCountryEstimate: cardCountry,
+      minimumPlatformRetainedMinor: marginQuote.minimumRetainedMinor,
+      minimumPlatformFeePence: minimumPlatformRetainedMinor,
+      minimumMarginFxRate: marginQuote.fxRate,
+      minimumMarginFxSource: marginQuote.fxSource,
+      minimumMarginFxReferenceDate: marginQuote.referenceDate,
+      minimumTipAmountPence: minimumTipMinor,
+      maximumTipAmountPence: maximumTipMinor,
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : "Unable to calculate the tip.";
