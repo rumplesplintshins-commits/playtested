@@ -9,9 +9,20 @@ export type TesterTipFeeRule = {
   description: string;
 };
 
-export function calculateTesterTipFeePence(tipAmountPence: number, rules: TesterTipFeeRule[], countrySurchargePence = 0) {
-  if (!Number.isSafeInteger(tipAmountPence) || tipAmountPence < 300 || tipAmountPence > 3000) {
-    throw new Error("Choose a tip between £3 and £30.");
+export function calculateTesterTipFeePence(
+  tipAmountPence: number,
+  rules: TesterTipFeeRule[],
+  countrySurchargePence = 0,
+  limits: { minimumTipAmountPence?: number; maximumTipAmountPence?: number } = {},
+) {
+  const minimumTipAmountPence = limits.minimumTipAmountPence ?? 300;
+  const maximumTipAmountPence = limits.maximumTipAmountPence ?? 3000;
+  if (!Number.isSafeInteger(tipAmountPence) ||
+      !Number.isSafeInteger(minimumTipAmountPence) ||
+      !Number.isSafeInteger(maximumTipAmountPence) ||
+      tipAmountPence < minimumTipAmountPence ||
+      tipAmountPence > maximumTipAmountPence) {
+    throw new Error("Choose a tip within the supported amount range.");
   }
   if (!rules.length) throw new Error("Tester tip fees are not configured.");
   if (!Number.isSafeInteger(countrySurchargePence) || countrySurchargePence < 0) throw new Error("The country fee adjustment is invalid.");
