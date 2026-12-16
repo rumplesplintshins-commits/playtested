@@ -49,9 +49,10 @@ export function parseEcbDailyReferenceCsv(csv: string): Observation[] {
     const currency = cells[currencyIndex]?.toLowerCase();
     const date = cells[dateIndex];
     const value = Number(cells[valueIndex]);
-    if (cells[frequencyIndex] !== "D" || cells[denominatorIndex] !== "EUR" ||
+    if (typeof currency !== "string" || typeof date !== "string" ||
+        cells[frequencyIndex] !== "D" || cells[denominatorIndex] !== "EUR" ||
         cells[typeIndex] !== "SP00" || cells[suffixIndex] !== "A" ||
-        !SUPPORTED.has(currency) || !/^\d{4}-\d{2}-\d{2}$/.test(date ?? "") ||
+        !SUPPORTED.has(currency) || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
         !Number.isFinite(value) || value <= 0) continue;
     observations.push({ currency, date, value });
   }
