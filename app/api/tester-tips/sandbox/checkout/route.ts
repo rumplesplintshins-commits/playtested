@@ -165,13 +165,18 @@ export async function POST(request: Request) {
     if (existing && ["pending","checkout_created"].includes(existing.status)) {
       return reply(409, { error: "A sandbox checkout is already active for this feedback and tester account. Complete or expire it before starting another test." }, origin);
     }
-    const previousPaidAttemptIsUnreconciled = existing &&
+    const previousPaidAttemptIsStillProcessing = existing &&
       ["paid","partially_refunded","refunded","disputed"].includes(existing.status) &&
-      existing.processing_reconciliation_status !== "reconciled";
-    if (previousPaidAttemptIsUnreconciled ||
-        (existing && ["pending","manual_review","failed"].includes(existing.processing_reconciliation_status))) {
-      return reply(409, { error: "The previous sandbox payment has not completed fee reconciliation. Resolve its tester reimbursement or manual review before starting another test." }, origin);
+      existing.processing_reconciliation_status === "pending";
+    if (previousPaidAttemptIsStillProcessing ||
+        (existing && ["pending","checkout_created"].includes(existing.processing_reconciliation_status))) {
+      return reply(409, { error: "The previous sandbox payment is still being reconciled. Wait for the webhook to finish before starting another test." }, origin);
     }
+    // This route is restricted to the private Stripe test-mode fixture. Keep
+    // every completed/manual-review attempt in the ledger, but permit the
+    // developer to start another isolated test after a prior attempt has
+    // reached manual_review. This is deliberately not mirrored in live
+    // checkout, where the one-paid-tip-per-feedback database constraint wins.
     const { data: ledger, error: insertError } = await admin.schema("playtested_studios").from("tester_tip_sandbox_ledger").insert({
       feedback_id: FEEDBACK_ID, developer_id: DEVELOPER_ID, tester_id: TESTER_ID,
       stripe_account_id: account.stripe_account_id, tip_amount_pence: amount,
