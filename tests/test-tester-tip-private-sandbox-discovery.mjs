@@ -95,10 +95,14 @@ assert.doesNotMatch(checkout, /feeDiscoveryMode = !hasSandboxAllowance/,
   "missing corridor pricing must not trigger a zero-cost discovery checkout");
 assert.match(checkout, /if \(!hasSandboxAllowance\)[\s\S]*?No checkout has been created/,
   "sandbox checkout must fail closed when no explicit conservative estimate exists");
-assert.match(checkout, /previousPaidAttemptIsUnreconciled/,
-  "a paid, refunded, partially refunded or disputed sandbox attempt must be checked before another checkout can start");
-assert.match(checkout, /processing_reconciliation_status !== "reconciled"/,
-  "a paid, refunded, partially refunded or disputed sandbox attempt must be reconciled before another checkout can start");
+assert.match(checkout, /previousPaidAttemptIsStillProcessing/,
+  "a sandbox attempt whose webhook is still processing must block another checkout");
+assert.match(checkout, /processing_reconciliation_status === "pending"/,
+  "only an in-progress sandbox reconciliation blocks the next isolated test");
+assert.match(checkout, /permit the[\s\S]*?another isolated test after a prior attempt has[\s\S]*?manual_review/,
+  "the private test fixture must retain manual-review history while allowing a new sequential sandbox attempt");
+assert.match(checkout, /one-paid-tip-per-feedback database constraint wins/,
+  "the repeat-test exception must remain isolated from live checkout");
 assert.match(checkout, /calculateTesterTipProcessingAllowancePence/,
   "every eligible sandbox checkout must calculate an explicit processing allowance");
 assert.match(checkout, /if \(settlement\.currencyConversionRequired\)[\s\S]*?No payment has been started/,
