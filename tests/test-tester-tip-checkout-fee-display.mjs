@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 const component = await readFile(new URL("../app/components/FeedbackUsefulness.tsx", import.meta.url), "utf8");
 const checkout = await readFile(new URL("../app/api/tester-tips/checkout/route.ts", import.meta.url), "utf8");
 const quote = await readFile(new URL("../app/api/tester-tips/quote/route.ts", import.meta.url), "utf8");
+const sandboxCheckout = await readFile(new URL("../app/api/tester-tips/sandbox/checkout/route.ts", import.meta.url), "utf8");
 
 assert.match(quote, /if \(!\/\^\\d\+\$\/.test\(amount\)\)/,
   "the quote endpoint must accept numeric tip amounts");
@@ -47,6 +48,10 @@ assert.match(checkout, /"payment_intent_data\[application_fee_amount\]": String\
   "the application fee must include the Playtested fee and separate Stripe cost");
 assert.match(checkout, /applicationFeeAmountPence = platformFeePence \+ processingFeeAllowancePence/,
   "the total application fee must be the Playtested fee plus the separate Stripe cost");
+assert.match(sandboxCheckout, /"line_items\[1\]\[price_data\]\[product_data\]\[name\]": "Playtested fee"/,
+  "sandbox Checkout must show one separate Playtested fee line");
+assert.match(sandboxCheckout, /"line_items\[2\]\[price_data\]\[product_data\]\[name\]": "Estimated Stripe costs"/,
+  "sandbox Checkout must show a separate Stripe cost line");
 assert.doesNotMatch(await readFile(new URL("../lib/tester-tips/processing-allowance.ts", import.meta.url), "utf8"),
   /rounded up to the next 10p step/,
   "the Stripe estimate must not add a 10p safety allowance");
