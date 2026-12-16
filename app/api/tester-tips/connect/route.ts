@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV2Get, stripeV2Post } from "@/lib/tester-tips/server";
 import { hasTrustedOrigin } from "@/lib/request-origin";
+import { TESTER_TIP_PAYOUT_COUNTRIES } from "@/lib/tester-tips/supported-countries";
 
-// Initial production release is GBP/UK only. EEA, US and Canada remain sandbox-only until their full fee and reimbursement routes are verified.
-const ALLOWED_PAYOUT_COUNTRIES = new Set(["GB"]);
+const ALLOWED_PAYOUT_COUNTRIES = new Set<string>(TESTER_TIP_PAYOUT_COUNTRIES);
 
 const reply = (status: number, body: Record<string, unknown>) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
