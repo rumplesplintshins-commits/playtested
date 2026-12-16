@@ -183,7 +183,7 @@ assert.deepEqual(reconcile(121, 70, 90), {
   developerAllowanceRefundPence: 0,
   platformShortfallPence: 41,
   platformFeeAbsorbedPence: 10,
-  platformFeeRetainedPence: 90,
+  platformFeeRetainedPence: 80,
   canReconcileAutomatically: false,
 });
 assert.equal(reconcile(0, 70, 79).canReconcileAutomatically, false,
