@@ -11,7 +11,11 @@ import {
 } from "@/lib/tester-tips/card-origin";
 import { sendTesterPayoutSetupEmail } from "@/lib/tester-tips/payout-setup-email.mjs";
 import { testerTipNotificationsEnabled } from "@/lib/tester-tips/notifications-enabled.mjs";
-import { loadTesterTipSettlementCurrency, readTesterTipSettlementCurrencySnapshot } from "@/lib/tester-tips/settlement-currency";
+import {
+  loadTesterTipSettlementCurrency,
+  readTesterTipChargeCurrencySnapshot,
+  readTesterTipSettlementCurrencySnapshot,
+} from "@/lib/tester-tips/settlement-currency";
 import { formatMinorAmount, getTesterTipChargeCurrency } from "@/lib/tester-tips/currency.mjs";
 import { getMinimumRetainedMarginQuote } from "@/lib/tester-tips/ecb-fx";
 import { getLocalTipAmountBounds } from "@/lib/tester-tips/local-currency-fees";
@@ -229,6 +233,22 @@ export async function POST(request: Request) {
         return reply(409, {
           error: "The tester's Stripe settlement currency has changed since this checkout was created. Please request a fresh quote.",
           code: "TESTER_CHECKOUT_SETTLEMENT_CURRENCY_CHANGED",
+        });
+      }
+      let savedChargeCurrency = "";
+      try {
+        savedChargeCurrency = readTesterTipChargeCurrencySnapshot(savedSnapshot.fee_rules_snapshot);
+      } catch {
+        return reply(409, {
+          error: "The saved checkout does not contain verified charge-currency evidence. Please contact support before retrying.",
+          code: "TESTER_CHECKOUT_CHARGE_CURRENCY_SNAPSHOT_MISSING",
+        });
+      }
+      if (savedChargeCurrency !== chargeCurrency ||
+          String(recoveredTip.currency ?? "").trim().toLowerCase() !== savedChargeCurrency) {
+        return reply(409, {
+          error: "The tester's payout country or charge currency has changed since this checkout was created. Please request a fresh quote.",
+          code: "TESTER_CHECKOUT_CHARGE_CURRENCY_CHANGED",
         });
       }
     }
