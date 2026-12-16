@@ -115,15 +115,36 @@ export async function fetchEcbTesterTipMinimumMarginQuotes(options: {
   return quotes;
 }
 
+export async function getMinimumRetainedMarginQuote(currency: string, options: {
+  fetchImpl?: typeof fetch;
+  now?: Date;
+} = {}) {
+  const normalized = currency.toLowerCase();
+  if (!SUPPORTED.has(normalized)) throw new Error("Unsupported tester-tip currency.");
+  if (normalized === "gbp") {
+    return {
+      currency: "gbp", minimumRetainedMinor: 100, fxRate: 1,
+      fxSource: "GBP_FIXED", fxReferenceDate: null,
+      fxVerifiedAt: null, fxBufferBps: 0,
+    };
+  }
+  const quotes = await fetchEcbTesterTipMinimumMarginQuotes(options);
+  const quote = quotes[normalized];
+  if (!quote) throw new Error("No approved ECB FX quote exists for " + normalized.toUpperCase() + ".");
+  return {
+    currency: normalized,
+    minimumRetainedMinor: calculateMinimumRetainedMinorUnits(normalized, quote),
+    fxRate: quote.rate,
+    fxSource: quote.source,
+    fxReferenceDate: quote.referenceDate,
+    fxVerifiedAt: quote.verifiedAt,
+    fxBufferBps: quote.bufferBps,
+  };
+}
+
 export async function getMinimumRetainedMinorForCurrency(currency: string, options: {
   fetchImpl?: typeof fetch;
   now?: Date;
 } = {}): Promise<number> {
-  const normalized = currency.toLowerCase();
-  if (!SUPPORTED.has(normalized)) throw new Error("Unsupported tester-tip currency.");
-  if (normalized === "gbp") return 100;
-  const quotes = await fetchEcbTesterTipMinimumMarginQuotes(options);
-  const quote = quotes[normalized];
-  if (!quote) throw new Error("No approved ECB FX quote exists for " + normalized.toUpperCase() + ".");
-  return calculateMinimumRetainedMinorUnits(normalized, quote);
+  return (await getMinimumRetainedMarginQuote(currency, options)).minimumRetainedMinor;
 }
