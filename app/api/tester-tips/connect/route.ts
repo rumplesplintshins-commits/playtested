@@ -3,7 +3,6 @@ import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV2Get, stripeV2Post } from "@/lib/tester-tips/server";
 import { hasTrustedOrigin } from "@/lib/request-origin";
 import { TESTER_TIP_PAYOUT_COUNTRIES } from "@/lib/tester-tips/supported-countries";
-import { TESTER_TIP_PAYOUT_COUNTRIES } from "@/lib/tester-tips/supported-countries";
 
 const ALLOWED_PAYOUT_COUNTRIES = new Set<string>(TESTER_TIP_PAYOUT_COUNTRIES);
 
