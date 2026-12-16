@@ -27,6 +27,9 @@ const migration = await readFile(new URL(
   const promptSource = await readFile(new URL(
     "../app/components/TesterTipsPrompt.tsx", import.meta.url,
   ), "utf8");
+  const webhookSource = await readFile(new URL(
+    "../app/api/stripe/webhook/route.ts", import.meta.url,
+  ), "utf8");
   assert.doesNotMatch(quoteSource, /Notifications are currently disabled/,
     "quote must not claim notifications are disabled after sending them");
 
@@ -56,6 +59,10 @@ const migration = await readFile(new URL(
     "the tester prompt must remain visible until the complete Stripe account is ready");
   assert.doesNotMatch(promptSource, /!data\.cardPaymentsActive/,
     "card payments alone must not hide the payout setup prompt");
+  assert.match(webhookSource, /fee_rules_snapshot/,
+    "the webhook must read the settlement currency saved with the checkout");
+  assert.match(webhookSource, /expectedSettlementCurrency !== settlementCurrency/,
+    "automatic reconciliation must stop if Stripe's actual settlement currency differs from the saved quote");
   assert.match(statusSource, /capabilities\?\.stripe_balance\?\.payouts\?\.status/,
     "Merchant readiness must verify the automatically provisioned Stripe Balance Payouts capability");
   assert.doesNotMatch(statusSource, /configuration\?\.recipient|stripe_transfers/,
