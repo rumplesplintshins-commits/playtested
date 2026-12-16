@@ -76,9 +76,10 @@ DECLARE
   v_snapshot_fx_source text;
   v_snapshot_fx_date date;
   v_rule_verified boolean := false;
+  v_min_tip_minor integer;
+  v_max_tip_minor integer;
 BEGIN
-  IF p_tip_amount_pence NOT BETWEEN 300 AND 3000
-     OR p_platform_fee_pence < 0
+  IF p_platform_fee_pence < 0
      OR p_processing_fee_allowance_pence < 0
      OR p_total_amount_pence <> p_tip_amount_pence + p_platform_fee_pence + p_processing_fee_allowance_pence
      OR p_currency NOT IN ('gbp','usd','cad','eur','czk','dkk','huf','chf','nok','pln','ron','sek')
@@ -88,6 +89,14 @@ BEGIN
      OR (p_currency = 'gbp' AND (p_minimum_margin_fx_source <> 'GBP_FIXED' OR p_minimum_margin_fx_rate <> 1 OR p_minimum_margin_fx_reference_date IS NOT NULL))
      OR (p_currency <> 'gbp' AND (p_minimum_margin_fx_source <> 'ECB_EXR_DAILY_REFERENCE_PLUS_500BPS' OR p_minimum_margin_fx_reference_date IS NULL)) THEN
     RAISE EXCEPTION 'Invalid tester tip currency, margin quote or amounts.';
+  END IF;
+
+  v_min_tip_minor := ceil(300 * p_minimum_margin_fx_rate /
+    CASE WHEN p_currency = 'gbp' THEN 1 ELSE 1.05 END)::integer;
+  v_max_tip_minor := floor(3000 * p_minimum_margin_fx_rate /
+    CASE WHEN p_currency = 'gbp' THEN 1 ELSE 1.05 END)::integer;
+  IF p_tip_amount_pence NOT BETWEEN v_min_tip_minor AND v_max_tip_minor THEN
+    RAISE EXCEPTION 'Tester tip must be between the supported local-currency equivalent of £3 and £30.';
   END IF;
 
   IF jsonb_typeof(p_fee_rules_snapshot) IS DISTINCT FROM 'array'
