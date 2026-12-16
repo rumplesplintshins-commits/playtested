@@ -142,10 +142,10 @@ assert.ok(combinedAllowance >= combinedActualFees,
   "both independently rounded percentage fees must be covered");
 
 const countryCorridors = [
-  { name:"US domestic", rule:{ ...verifiedUkRule, payout_country:"US", settlement_currency:"usd", processing_rate_bps:290, processing_fixed_pence:26, fx_rate_bps:100 }, expected:73 },
-  { name:"US international", rule:{ ...verifiedUkRule, payout_country:"US", settlement_currency:"usd", processing_rate_bps:440, processing_fixed_pence:26, fx_rate_bps:100 }, expected:91 },
-  { name:"Canada domestic", rule:{ ...verifiedUkRule, payout_country:"CA", settlement_currency:"cad", processing_rate_bps:290, processing_fixed_pence:19, fx_rate_bps:200 }, expected:78 },
-  { name:"Canada international", rule:{ ...verifiedUkRule, payout_country:"CA", settlement_currency:"cad", processing_rate_bps:370, processing_fixed_pence:19, fx_rate_bps:200 }, expected:88 },
+  { name:"US domestic", rule:{ ...verifiedUkRule, payout_country:"US", settlement_currency:"usd", processing_rate_bps:290, processing_fixed_pence:30, fx_rate_bps:100 }, expected:76 },
+  { name:"US international", rule:{ ...verifiedUkRule, payout_country:"US", settlement_currency:"usd", processing_rate_bps:440, processing_fixed_pence:30, fx_rate_bps:100 }, expected:94 },
+  { name:"Canada domestic", rule:{ ...verifiedUkRule, payout_country:"CA", settlement_currency:"cad", processing_rate_bps:290, processing_fixed_pence:25, fx_rate_bps:200 }, expected:83 },
+  { name:"Canada international", rule:{ ...verifiedUkRule, payout_country:"CA", settlement_currency:"cad", processing_rate_bps:370, processing_fixed_pence:25, fx_rate_bps:200 }, expected:93 },
   { name:"France EEA premium-card ceiling with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", settlement_currency:"eur", processing_rate_bps:280, processing_fixed_pence:30, fx_rate_bps:200 }, expected:87 },
   { name:"France UK-issued card pricing with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", settlement_currency:"eur", processing_rate_bps:250, processing_fixed_pence:30, fx_rate_bps:200 }, expected:83 },
   { name:"France international-card ceiling with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", settlement_currency:"eur", processing_rate_bps:315, processing_fixed_pence:30, fx_rate_bps:200 }, expected:91 },
