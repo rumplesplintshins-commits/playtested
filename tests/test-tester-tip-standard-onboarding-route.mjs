@@ -79,6 +79,16 @@ assert.match(status, /lossesCollector === "stripe"/,
   "payout-ready status must confirm Stripe owns negative-balance liability");
 assert.match(status, /dashboard === "full"/,
   "payout-ready status must confirm the full Stripe dashboard");
+assert.match(status, /stripePricingModelReady/,
+  "the status endpoint must explicitly return the verified Stripe-managed pricing state");
+assert.match(selector, /Stripe-managed pricing verified/,
+  "the tester account page must visibly confirm the pricing model after onboarding");
+assert.match(selector, /fees collector \{pricingModel\?\.feeCollector/,
+  "the tester account page must display the fee-collector value returned by Stripe");
+assert.match(selector, /avoids Playtested's £2 monthly active-account fee/,
+  "the tester account page must explain the £2 monthly active-account fee is avoided only for this verified configuration");
+assert.match(selector, /Cross-border payout, currency conversion and card-processing fees may still apply separately/,
+  "the tester account page must not imply all Stripe fees are removed");
 assert.match(status, /const ready = cardPaymentsStatus === "active"/,
   "a Merchant account is ready when its v2 card_payments capability is active");
 assert.match(status, /\n\s+ready,/);
