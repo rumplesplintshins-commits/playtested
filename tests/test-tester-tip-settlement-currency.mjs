@@ -70,7 +70,7 @@ assert.throws(
     chargeCurrency: "gbp",
     externalAccounts: { data: [], has_more: false },
   }),
-  /valid account settlement currency/,
+  /supported account settlement currency/,
 );
 
 assert.throws(
