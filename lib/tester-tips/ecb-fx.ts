@@ -1,7 +1,7 @@
 import { calculateMinimumRetainedMinorUnits } from "./currency.mjs";
 
 const ECB_CSV_URL =
-  "https://data-api.ecb.europa.eu/service/data/EXR/D.GBP+USD+CAD+EUR.EUR.SP00.A?lastNObservations=5&format=csvdata";
+  "https://data-api.ecb.europa.eu/service/data/EXR/D.GBP+USD+CAD.EUR.SP00.A?lastNObservations=5&format=csvdata";
 const SUPPORTED = new Set(["gbp", "usd", "cad", "eur"]);
 const MAX_AGE_MS = 4 * 24 * 60 * 60 * 1000;
 const SAFETY_BUFFER_BPS = 500;
@@ -85,7 +85,7 @@ export async function fetchEcbTesterTipMinimumMarginQuotes(options: {
     byDate.set(item.date, values);
   }
   const common = [...byDate.entries()]
-    .filter(([, values]) => ["gbp", "usd", "cad", "eur"].every(currency => values.has(currency)))
+    .filter(([, values]) => ["gbp", "usd", "cad"].every(currency => values.has(currency)))
     .sort(([a], [b]) => b.localeCompare(a))[0];
   if (!common) throw new Error("ECB did not return a complete GBP, USD, CAD and EUR reference-rate set.");
   const [referenceDate, values] = common;
@@ -98,7 +98,7 @@ export async function fetchEcbTesterTipMinimumMarginQuotes(options: {
   if (!gbpPerEur || gbpPerEur <= 0) throw new Error("ECB GBP reference rate is invalid.");
   const quotes = {} as Record<string, { rate: number; source: string; verifiedAt: string; referenceDate: string; bufferBps: number }>;
   for (const currency of ["usd", "cad", "eur"]) {
-    const destinationPerEur = values.get(currency);
+    const destinationPerEur = currency === "eur" ? 1 : values.get(currency);
     if (!destinationPerEur || destinationPerEur <= 0) throw new Error("ECB " + currency.toUpperCase() + " reference rate is invalid.");
     const rawRate = destinationPerEur / gbpPerEur;
     const bufferedRate = rawRate * (1 + SAFETY_BUFFER_BPS / 10_000);
