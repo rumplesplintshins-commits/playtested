@@ -172,13 +172,13 @@ assert.doesNotMatch(usefulness, /No live money moves|Private Stripe test mode/,
   "the test-only modal copy must match the customer-facing live wording");
 assert.doesNotMatch(usefulness, /Tipping is optional\. Your tester receives the full tip\./,
   "the modal must not repeat the full-tip reassurance above the tester receives line");
-assert.match(usefulness, /After payment, the allowance reimburses the tester for the actual Stripe processing and currency-conversion costs\. Any unused allowance is refunded to you/,
-  "the checkout breakdown must explain tester reimbursement and unused allowance return");
+assert.match(usefulness, /Any unused cost allowance is returned to you/,
+  "the checkout breakdown must explain the unused allowance return after Stripe confirms actual fees");
 assert.doesNotMatch(usefulness, /£1\.00 retained amount|Your tester receives the full tip\. Your tester receives the full tip/,
   "the modal must not expose internal retained-fee mechanics or repeat the full-tip reassurance");
-assert.match(usefulness, /<span>Playtested service fee \(retained by Playtested\)<\/span>/,
-  "the customer sees the retained Playtested service component separately from the Stripe cost allowance");
+assert.match(usefulness, /<span>Playtested service fee<\/span>/,
+  "the customer sees the Playtested service fee separately from the Stripe cost estimate");
 assert.match(usefulness, /Continue to secure checkout/,
   "the test-only checkout uses the same continuation action as the live checkout");
 
-console.log("PASS tester-tip checkout: secure sandbox routing, £1 retained-margin floor, fail-closed fee estimates, simple all-in fee display, and separate tester/card countries.");
+console.log("PASS tester-tip checkout: secure sandbox routing, 80p retained-margin floor, fail-closed fee estimates, simple all-in fee display, and separate tester/card countries.");
