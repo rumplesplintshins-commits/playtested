@@ -54,6 +54,7 @@ const baseSchema = `
     tip_amount_pence integer NOT NULL,platform_fee_pence integer NOT NULL,total_amount_pence integer NOT NULL,
     status text NOT NULL CHECK(status IN ('pending','checkout_created','payment_failed','paid','failed','expired','refunded','partially_refunded','disputed')),
     refunded_amount_pence integer NOT NULL DEFAULT 0,
+    fee_rules_snapshot jsonb NOT NULL DEFAULT '[]'::jsonb,
     stripe_checkout_session_id text UNIQUE,stripe_payment_intent_id text UNIQUE,stripe_charge_id text,
     stripe_connected_account_id text,paid_at timestamptz,
     created_at timestamptz NOT NULL DEFAULT clock_timestamp(),updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
@@ -471,7 +472,7 @@ async function addTip(harness, id, status = "checkout_created") {
   await harness.db.query("INSERT INTO public.community_playtests(id,developer_id,title) VALUES($1,$2,'Test game')", [actualPlaytestId, developerId]);
   await harness.db.query("INSERT INTO public.community_game_tests(id,playtest_id) VALUES($1,$2)", [actualTestId, actualPlaytestId]);
   await harness.db.query(
-    "INSERT INTO playtested_studios.tester_tips(id,test_id,playtest_id,developer_id,tester_id,tip_amount_pence,platform_fee_pence,total_amount_pence,status,stripe_connected_account_id) VALUES($1,$2,$3,$4,$5,1000,150,1150,$6,$7)",
+    "INSERT INTO playtested_studios.tester_tips(id,test_id,playtest_id,developer_id,tester_id,tip_amount_pence,platform_fee_pence,total_amount_pence,status,stripe_connected_account_id,fee_rules_snapshot) VALUES($1,$2,$3,$4,$5,1000,150,1150,$6,$7,'[{\"settlement_currency\":\"gbp\"}]'::jsonb)",
     [id, actualTestId, actualPlaytestId, developerId, actualTesterId, status, accountId],
   );
   return { id, testId: actualTestId, playtestId: actualPlaytestId, testerId: actualTesterId };
