@@ -1,7 +1,7 @@
 name: Tester tips Stripe managed pricing
 on:
   push:
-    branches: [feature/tester-tips-stripe-managed-pricing, feature/admin-tester-tip-emergency-pause, feature/tip-payout-setup-notifications, feature/stripe-connect-standard-managed-pricing]
+    branches: [feature/tester-tips-stripe-managed-pricing, feature/admin-tester-tip-emergency-pause, feature/tip-payout-setup-notifications, feature/stripe-connect-standard-managed-pricing, feature/stripe-standard-local-currency-foundation-v6]
   pull_request:
     branches: [feature/tester-tips-stripe, feature/tester-tips-stripe-managed-pricing, v11, main]
 permissions:
@@ -51,6 +51,8 @@ jobs:
         run: node tests/test-tester-tip-unreconciled-pause-guard.mjs
       - name: Actual Stripe fee snapshot migration regressions
         run: node tests/test-tester-tip-actual-stripe-fee-breakdown.mjs
+      - name: Tester tip local currency foundation regressions
+        run: node tests/test-tester-tip-local-currency.mjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Production build
