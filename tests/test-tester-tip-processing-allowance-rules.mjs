@@ -27,14 +27,17 @@ const allowanceHelpers = await loadTs("../lib/tester-tips/processing-allowance.t
   "@/lib/tester-tips/processing-fee": feeHelpers,
 });
 const calculateAllowance = allowanceHelpers.calculateTesterTipProcessingAllowancePence;
-const cardOriginHelpers = await loadTs("../lib/tester-tips/card-origin.ts");
+const supportedCountryHelpers = await loadTs("../lib/tester-tips/supported-countries.ts");
+const cardOriginHelpers = await loadTs("../lib/tester-tips/card-origin.ts", {
+  "@/lib/tester-tips/supported-countries": supportedCountryHelpers,
+});
 const getCardOrigin = cardOriginHelpers.getTesterTipCardOriginPricingGroup;
 
 const verifiedUkRule = {
   payout_country: "GB", charge_currency: "gbp", settlement_currency: "gbp", card_origin: "unknown",
   processing_rate_bps: 315, processing_fixed_pence: 20,
   fx_rate_bps: 0, fx_fixed_pence: 0,
-  enabled: true, verification_reference: "Stripe GB online international card pricing",
+  enabled: true, verification_reference: "ACCOUNT_VERIFIED:2026-12-16:Stripe GB online international card pricing",
 };
 const ukAllowance = calculateAllowance(1000, 100, verifiedUkRule);
 assert.equal(ukAllowance, 57,
