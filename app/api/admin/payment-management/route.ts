@@ -23,7 +23,7 @@ export async function GET() {
         .order("created_at", { ascending: false })
         .limit(5000),
       admin.schema("playtested_studios").from("tester_tip_processing_allowance_rules")
-        .select("id,payout_country,charge_currency,card_origin,processing_rate_bps,processing_fixed_pence,fx_rate_bps,fx_fixed_pence,enabled,verification_reference,updated_at")
+        .select("id,payout_country,charge_currency,settlement_currency,card_origin,processing_rate_bps,processing_fixed_pence,fx_rate_bps,fx_fixed_pence,enabled,verification_reference,updated_at")
         .order("payout_country", { ascending: true })
         .order("card_origin", { ascending: true }),
       admin.schema("playtested_studios").from("tester_stripe_accounts")
@@ -93,6 +93,7 @@ export async function GET() {
         id: rule.id,
         payoutCountry: rule.payout_country,
         chargeCurrency: rule.charge_currency,
+        settlementCurrency: rule.settlement_currency,
         cardOrigin: rule.card_origin,
         processingRateBps: rule.processing_rate_bps,
         processingFixedPence: rule.processing_fixed_pence,
