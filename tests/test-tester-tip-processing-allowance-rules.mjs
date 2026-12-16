@@ -153,7 +153,7 @@ await db.query(`
   INSERT INTO playtested_studios.tester_tip_processing_allowance_rules
     (payout_country,charge_currency,settlement_currency,card_origin,processing_rate_bps,processing_fixed_pence,
      fx_rate_bps,fx_fixed_pence,enabled,verification_reference)
-  VALUES ('GB','gbp','gbp','domestic',150,20,0,0,true,'Stripe connected-account pricing confirmation')
+  VALUES ('GB','gbp','gbp','domestic',150,20,0,0,true,'ACCOUNT_VERIFIED:2026-12-16:connected-account pricing checked')
 `);
 const exact = await db.query(
   "SELECT * FROM public.tester_tip_get_processing_allowance_rule('gb','GBP','GBP','DOMESTIC')",
