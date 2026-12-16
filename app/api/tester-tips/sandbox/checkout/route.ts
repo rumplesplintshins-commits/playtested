@@ -139,6 +139,16 @@ export async function POST(request: Request) {
           currencyConversionRequired: settlement.currencyConversionRequired,
         } }, origin);
     }
+
+    // The sandbox webhook deliberately holds cross-currency fee refunds for
+    // manual review until the FX conversion and both refund legs are verified.
+    // Do not take a Canada/other non-GBP settlement test payment meanwhile.
+    if (settlement.currencyConversionRequired) {
+      return reply(409, {
+        error: "This sandbox payment is blocked because the tester's Stripe account settles in " +
+          settlementCurrency.toUpperCase() + " while Playtested charges in GBP. Cross-currency fee reconciliation and the matching tester/developer refunds are not yet verified. No payment has been started.",
+      }, origin);
+    }
     const { data: existing, error: existingError } = await admin.schema("playtested_studios")
       .from("tester_tip_sandbox_ledger")
       .select("id,status,processing_reconciliation_status")
