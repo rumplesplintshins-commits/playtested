@@ -59,22 +59,22 @@ assert.equal(ukAllowance, 60,
 assert.equal(calculateEstimatedStripeCost(1000, 170, {
   ...verifiedUkRule, processing_rate_bps: 280, processing_fixed_pence: 20,
   fx_rate_bps: 0, fx_fixed_pence: 0,
-}), 53, "show the unpadded UK premium-card Stripe estimate separately from the £1.70 Playtested fee");
+]), 55, "show the grossed-up UK premium-card Stripe estimate separately from the £1.70 Playtested fee");
 assert.equal(calculateEstimatedStripeCost(1000, 170, {
   ...verifiedUkRule, payout_country: "CA", settlement_currency: "cad",
   processing_rate_bps: 370, processing_fixed_pence: 25, fx_rate_bps: 200, fx_fixed_pence: 0,
-}), 93, "show Canada's unpadded processing and FX estimate separately from the Playtested fee");
+]), 98, "show Canada's grossed-up processing and FX estimate separately from the Playtested fee");
 const estimateCases = [
-  ["UK premium", 170, 280, 20, 0, 0, 53],
-  ["UK EEA card", 160, 250, 20, 0, 0, 49],
-  ["UK international", 170, 315, 20, 0, 0, 57],
-  ["France EEA with FX", 200, 280, 30, 200, 0, 88],
-  ["France UK card with FX", 200, 250, 30, 200, 0, 84],
-  ["France international with FX", 210, 315, 30, 200, 0, 94],
-  ["US domestic with FX", 190, 290, 30, 100, 0, 77],
-  ["US international with FX", 210, 440, 30, 100, 0, 97],
-  ["Canada domestic with FX", 200, 290, 25, 200, 0, 84],
-  ["Canada international with FX", 210, 370, 25, 200, 0, 95],
+  ["UK premium", 170, 280, 20, 0, 0, 55],
+  ["UK EEA card", 160, 250, 20, 0, 0, 51],
+  ["UK international", 170, 315, 20, 0, 0, 59],
+  ["France EEA with FX", 200, 280, 30, 200, 0, 93],
+  ["France UK card with FX", 200, 250, 30, 200, 0, 89],
+  ["France international with FX", 210, 315, 30, 200, 0, 99],
+  ["US domestic with FX", 190, 290, 30, 100, 0, 80],
+  ["US international with FX", 210, 440, 30, 100, 0, 102],
+  ["Canada domestic with FX", 200, 290, 25, 200, 0, 89],
+  ["Canada international with FX", 210, 370, 25, 200, 0, 101],
 ];
 for (const [name, playtestedFee, processingRate, processingFixed, fxRate, fxFixed, expected] of estimateCases) {
   assert.equal(calculateEstimatedStripeCost(1000, playtestedFee, {
@@ -168,7 +168,7 @@ assert.ok(calculateAllowance(1000, 110, ukDomesticPremiumCeiling) >
 
 // The retained Playtested margin is £1.00 through £5, rises by 2% of the
 // portion above £5 to reach £1.10 at £10, then rises by 6% above £10.
-// Stripe estimates are grossed up and rounded up to the next 10p.
+// The retained-margin allowance is rounded up to the next 10p; the separate Stripe estimate is grossed up exactly without a discretionary buffer.
 const ukDomesticSchedule = [300, 500, 1000, 1500, 2000, 2500, 3000].map(tip => {
   const platformMargin = calculatePlatformMargin(tip, scaledFeeRules);
   const allowance = calculateAllowance(tip, platformMargin, ukDomesticPremiumCeiling);
