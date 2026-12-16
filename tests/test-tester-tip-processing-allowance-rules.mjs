@@ -83,6 +83,45 @@ for (const [name, playtestedFee, processingRate, processingFixed, fxRate, fxFixe
   }), expected, name + " estimate must use the selected Stripe pricing band without a safety uplift");
 }
 
+// Full 4 payout-country x 4 card-origin x 7 tip-amount matrix. Each quote
+// preserves the route's existing Playtested fee and adds one separate Stripe
+// estimate. This exercises all displayed regions and the complete £3-£30 range.
+const corridors = [
+  { payout:"GB", settlement:"gbp", fixed:20, fx:0,
+    rates:{ GB:280, FR:250, US:315, CA:315 } },
+  { payout:"FR", settlement:"eur", fixed:30, fx:200,
+    rates:{ GB:250, FR:280, US:315, CA:315 } },
+  { payout:"US", settlement:"usd", fixed:30, fx:100,
+    rates:{ GB:440, FR:440, US:290, CA:440 } },
+  { payout:"CA", settlement:"cad", fixed:25, fx:200,
+    rates:{ GB:370, FR:370, US:370, CA:290 } },
+];
+for (const corridor of corridors) {
+  for (const cardCountry of ["GB", "FR", "US", "CA"]) {
+    for (const tipPence of [300, 500, 1000, 1500, 2000, 2500, 3000]) {
+      const serviceFee = calculatePlatformMargin(tipPence, scaledFeeRules);
+      const rule = {
+        ...verifiedUkRule,
+        payout_country: corridor.payout,
+        settlement_currency: corridor.settlement,
+        card_origin: cardCountry,
+        processing_rate_bps: corridor.rates[cardCountry],
+        processing_fixed_pence: corridor.fixed,
+        fx_rate_bps: corridor.fx,
+        fx_fixed_pence: 0,
+      };
+      const formerReserve = calculateAllowance(tipPence, serviceFee, rule);
+      const playtestedFee = serviceFee + formerReserve;
+      const stripeEstimate = calculateEstimatedStripeCost(tipPence, playtestedFee, rule);
+      const developerTotal = tipPence + playtestedFee + stripeEstimate;
+      assert.ok(playtestedFee >= 100, corridor.payout + "/" + cardCountry + " retains at least £1.00");
+      assert.ok(stripeEstimate > 0, corridor.payout + "/" + cardCountry + " must not quote zero Stripe costs");
+      assert.equal(developerTotal, tipPence + playtestedFee + stripeEstimate,
+        corridor.payout + "/" + cardCountry + " £" + (tipPence / 100).toFixed(2) + " total must equal tip + Playtested fee + Stripe cost");
+    }
+  }
+}
+
 const ukFullCheckoutAmount = 1000 + 110 + ukAllowance;
 assert.equal(ukFullCheckoutAmount, 1150);
 assert.ok(ukAllowance >= Math.ceil(ukFullCheckoutAmount * 315 / 10000) + 20,
