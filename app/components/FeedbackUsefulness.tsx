@@ -395,7 +395,6 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                   <option value="FR">European Economic Area</option>
                   <option value="US">United States</option>
                   <option value="CA">Canada</option>
-                  <option value="OTHER">Other country</option>
                 </select>
                 <p className="mt-1 text-xs leading-5 text-zinc-500">This estimates the card fee only. Stripe confirms the actual card country after payment.</p>
               </div>
