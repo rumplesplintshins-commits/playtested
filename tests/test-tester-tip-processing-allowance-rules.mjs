@@ -65,7 +65,7 @@ assert.equal(calculateEstimatedStripeCost(1000, 110, 100, {
   processing_rate_bps: 370, processing_fixed_pence: 25, fx_rate_bps: 200, fx_fixed_pence: 0,
 }), 93, "show Canada's 93p underlying processing and FX estimate separately from the £1.00 allowance");
 
-const ukFullCheckoutAmount = 1000 + 90 + ukAllowance;
+const ukFullCheckoutAmount = 1000 + 110 + ukAllowance;
 assert.equal(ukFullCheckoutAmount, 1150);
 assert.ok(ukAllowance >= Math.ceil(ukFullCheckoutAmount * 315 / 10000) + 20,
   "the allowance must cover Stripe's percentage and fixed fee on the full amount charged");
@@ -84,7 +84,7 @@ const ukDomesticPremiumCeiling = {
 };
 const ukDomesticStandard = { ...ukDomesticPremiumCeiling, processing_rate_bps: 150 };
 assert.equal(calculateAllowance(1000, 110, ukDomesticPremiumCeiling), 60,
-  "a £10 UK domestic sandbox reward with a 90p margin should reserve the 60p premium-card estimate rounded up to 10p");
+  "a £10 UK domestic sandbox reward with a £1.10 retained margin should reserve the 60p premium-card estimate rounded up to 10p");
 assert.equal(calculateAllowance(1000, 110, ukDomesticStandard), 40,
   "the same £10 UK domestic payment at the standard 1.5% rate estimates 37p before the 10p safety rounding");
 const ukEeaCardRule = {
@@ -103,13 +103,13 @@ const ukInternationalCardRule = {
   fx_fixed_pence: 0,
 };
 assert.equal(calculateAllowance(1500, 140, ukInternationalCardRule), 80,
-  "a £15 UK payout with a US-issued card must show an 80p allowance, separate from the 90p Playtested margin");
-assert.ok(calculateAllowance(1000, 90, ukDomesticPremiumCeiling) >
-  calculateAllowance(1000, 90, ukDomesticStandard),
+  "a £15 UK payout with a US-issued card must show an 80p allowance, separate from the £1.40 Playtested margin");
+assert.ok(calculateAllowance(1000, 110, ukDomesticPremiumCeiling) >
+  calculateAllowance(1000, 110, ukDomesticStandard),
   "the premium-card ceiling must safely over-reserve relative to the standard UK rate");
 
-// The retained Playtested margin is 80p through £5, rises by 2% of the
-// portion above £5 to reach 90p at £10, then rises by 6% above £10.
+// The retained Playtested margin is £1.00 through £5, rises by 2% of the
+// portion above £5 to reach £1.10 at £10, then rises by 6% above £10.
 // Stripe estimates are grossed up and rounded up to the next 10p.
 const ukDomesticSchedule = [300, 500, 1000, 1500, 2000, 2500, 3000].map(tip => {
   const platformMargin = calculatePlatformMargin(tip, scaledFeeRules);
@@ -123,22 +123,22 @@ const ukDomesticSchedule = [300, 500, 1000, 1500, 2000, 2500, 3000].map(tip => {
   };
 });
 assert.deepEqual(ukDomesticSchedule, [
-  { tip:300, platformMargin:100, allowance:40, allInFee:120, checkoutTotal:420 },
-  { tip:500, platformMargin:80, allowance:40, allInFee:120, checkoutTotal:620 },
-  { tip:1000, platformMargin:110, allowance:60, allInFee:150, checkoutTotal:1150 },
-  { tip:1500, platformMargin:140, allowance:70, allInFee:190, checkoutTotal:1690 },
-  { tip:2000, platformMargin:170, allowance:90, allInFee:240, checkoutTotal:2240 },
-  { tip:2500, platformMargin:200, allowance:100, allInFee:280, checkoutTotal:2780 },
-  { tip:3000, platformMargin:230, allowance:120, allInFee:330, checkoutTotal:3330 },
+  { tip:300, platformMargin:100, allowance:40, allInFee:140, checkoutTotal:440 },
+  { tip:500, platformMargin:100, allowance:40, allInFee:140, checkoutTotal:640 },
+  { tip:1000, platformMargin:110, allowance:60, allInFee:170, checkoutTotal:1170 },
+  { tip:1500, platformMargin:140, allowance:70, allInFee:210, checkoutTotal:1710 },
+  { tip:2000, platformMargin:170, allowance:90, allInFee:260, checkoutTotal:2260 },
+  { tip:2500, platformMargin:200, allowance:100, allInFee:300, checkoutTotal:2800 },
+  { tip:3000, platformMargin:230, allowance:120, allInFee:350, checkoutTotal:3350 },
 ]);
 assert.ok(ukDomesticSchedule.every(row => Number.isSafeInteger(row.allowance) && row.allowance % 10 === 0),
   "every processing allowance must round up to a whole 10p step");
 assert.ok(ukDomesticSchedule.every(row => row.platformMargin >= 100 && row.platformMargin <= 230),
-  "the retained margin must start at 80p and scale progressively with larger tips");
-assert.equal(ukDomesticSchedule[0].platformMargin, 80, "£3 tips retain an 80p Playtested margin.");
-assert.equal(ukDomesticSchedule[1].platformMargin, 80, "£5 tips retain an 80p Playtested margin.");
-assert.equal(ukDomesticSchedule[2].platformMargin, 90, "£10 tips target a 90p Playtested margin.");
-assert.equal(ukDomesticSchedule[6].platformMargin, 210, "£30 tips retain a £2.10 Playtested margin.");
+  "the retained margin must start at £1.00 and scale progressively with larger tips");
+assert.equal(ukDomesticSchedule[0].platformMargin, 100, "£3 tips retain a £1.00 Playtested margin.");
+assert.equal(ukDomesticSchedule[1].platformMargin, 100, "£5 tips retain a £1.00 Playtested margin.");
+assert.equal(ukDomesticSchedule[2].platformMargin, 110, "£10 tips target a £1.10 Playtested margin.");
+assert.equal(ukDomesticSchedule[6].platformMargin, 230, "£30 tips retain a £2.30 Playtested margin.");
 assert.equal(feeCalculator.testerTipCountrySurchargePence("FR"), 0,
   "country-specific FX and settlement cost must be priced in the processing allowance, not added as a second retained surcharge");
 
@@ -147,8 +147,8 @@ const fxRule = {
   processing_rate_bps: 315, processing_fixed_pence: 20,
   fx_rate_bps: 200, fx_fixed_pence: 5,
 };
-const combinedAllowance = calculateAllowance(1000, 90, fxRule);
-const combinedFullAmount = 1000 + 90 + combinedAllowance;
+const combinedAllowance = calculateAllowance(1000, 110, fxRule);
+const combinedFullAmount = 1000 + 110 + combinedAllowance;
 const combinedActualFees =
   Math.ceil(combinedFullAmount * 315 / 10000) + 20 +
   Math.ceil(combinedFullAmount * 200 / 10000) + 5;
@@ -168,7 +168,7 @@ const countryCorridors = [
 ];
 for (const corridor of countryCorridors) {
   assert.equal(calculateAllowance(1000, 110, corridor.rule), corridor.expected,
-    corridor.name + " gross-up for a £10 reward and 90p Playtested service margin");
+    corridor.name + " gross-up for a £10 reward and £1.10 Playtested service margin");
 }
 
 const fixedOnlyRule = {
@@ -184,7 +184,7 @@ assert.throws(() => calculateAllowance(-1, 150, verifiedUkRule), /tip or Playtes
 assert.throws(() => calculateAllowance(1000, 150, {
   ...verifiedUkRule, enabled: false,
 }), /pricing has not been verified/);
-assert.throws(() => calculateAllowance(1000, 90, {
+assert.throws(() => calculateAllowance(1000, 110, {
   ...verifiedUkRule, verification_reference: "https://stripe.com/gb/pricing",
 }), /pricing has not been verified/,
   "a public Stripe list-price URL must not authorize live checkout");
