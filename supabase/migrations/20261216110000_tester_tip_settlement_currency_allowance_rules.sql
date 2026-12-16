@@ -90,7 +90,10 @@ ALTER TABLE playtested_studios.tester_tip_processing_allowance_rules
   ADD CONSTRAINT tester_tip_processing_allowance_verified_reference_check
   CHECK (
     NOT enabled OR COALESCE(verification_reference, '') ~
-      '^(ACCOUNT_VERIFIED|STRIPE_SUPPORT_CASE):[0-9]{4}-[0-9]{2}-[0-9]{2}:.+DROP FUNCTION IF EXISTS public.tester_tip_get_processing_allowance_rule(text,text,text);
+      '^(ACCOUNT_VERIFIED|STRIPE_SUPPORT_CASE):[0-9]{4}-[0-9]{2}-[0-9]{2}:.+'
+  );
+
+DROP FUNCTION IF EXISTS public.tester_tip_get_processing_allowance_rule(text,text,text);
 
 CREATE OR REPLACE FUNCTION public.tester_tip_get_processing_allowance_rule(
   p_payout_country text,
