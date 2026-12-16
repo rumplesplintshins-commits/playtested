@@ -177,6 +177,15 @@ export async function POST(request: Request) {
         .maybeSingle();
       if (savedPricingError) throw savedPricingError;
       const savedSettlementCurrency = readTesterTipSettlementCurrencySnapshot(savedPricing?.fee_rules_snapshot);
+      const savedPricingSnapshot = Array.isArray(savedPricing?.fee_rules_snapshot)
+        ? savedPricing.fee_rules_snapshot[0] as Record<string, unknown> | undefined
+        : undefined;
+      if (savedPricingSnapshot?.pricing_model_version !== "separate_stripe_cost_v1") {
+        return reply(409, {
+          error: "This pending tip was created under the previous pricing structure. It cannot be resumed with the new separate-fee checkout. Resolve or expire the previous attempt before starting a fresh quote.",
+          code: "TESTER_TIP_PRICING_VERSION_CHANGED",
+        });
+      }
       if (savedSettlementCurrency !== settlementCurrency) {
         return reply(409, {
           error: "The tester's Stripe settlement currency has changed since this quote was calculated. Please calculate a fresh total before checkout.",
@@ -234,6 +243,7 @@ export async function POST(request: Request) {
           card_origin_rule: cardOriginPricing, card_country_estimate: cardCountryEstimate,
           processing_allowance_rule_id: allowanceRule.id ?? null,
           processing_fee_allowance_pence: processingFeeAllowancePence,
+          pricing_model_version: "separate_stripe_cost_v1",
           processing_rate_bps: allowanceRule.processing_rate_bps,
           processing_fixed_pence: allowanceRule.processing_fixed_pence,
           fx_rate_bps: allowanceRule.fx_rate_bps, fx_fixed_pence: allowanceRule.fx_fixed_pence,
