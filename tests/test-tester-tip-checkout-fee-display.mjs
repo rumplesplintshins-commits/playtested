@@ -9,7 +9,7 @@ assert.match(quote, /if \(!\/\^\\d\+\$\/.test\(amount\)\)/,
   "the quote endpoint must accept numeric tip amounts");
 assert.match(component, /Estimated Stripe processing and conversion costs \(rounded up to 10p\)/,
   "the quote must show the Stripe estimate rounded up to the next 10p");
-assert.match(component, /Playtested retained margin/,
+assert.match(component, /Playtested service fee/,
   "the quote must show the retained Playtested margin separately");
 assert.match(component, /Total Playtested fee/,
   "the quote must show the combined processing allowance and margin");
