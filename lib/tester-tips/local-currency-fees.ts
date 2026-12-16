@@ -8,13 +8,13 @@ export type LocalCurrencyFeeFxQuote = {
 
 export type LocalCurrencyFeeRule = {
   id?: string;
-  rule_order?: number;
+  rule_order: number;
   from_pence: number;
   to_pence: number | null;
   fee_type: "fixed" | "percentage";
   fee_value: number;
   active?: boolean;
-  description?: string | null;
+  description: string;
 };
 
 export function convertGbpFeeRulesToChargeCurrency(
