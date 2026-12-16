@@ -481,6 +481,11 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 <div className="flex justify-between gap-3 text-zinc-300"><span>Playtested service fee (retained by Playtested)</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.platformFeePence)}</span></div>
                 <div className="flex justify-between gap-3 text-zinc-500"><span>Estimated Stripe cost allowance (reimburses tester)</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
                 {tipQuote.settlementCurrency && <div className="text-xs text-zinc-500">Tester account settles in {tipQuote.settlementCurrency}{tipQuote.currencyConversionRequired ? " (GBP conversion estimated)" : " (no settlement conversion expected)"}.</div>}
+                {privateSandboxMode && tipQuote.currencyConversionRequired && (
+                  <p role="alert" className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-5 text-amber-200">
+                    Sandbox payment blocked: this tester account settles in {tipQuote.settlementCurrency}, but Playtested charges in GBP. The cross-currency Stripe fee and matching tester/developer refunds are not yet verified end to end. No payment will be started. Use the UK sandbox account for the same-currency checkout test.
+                  </p>
+                )}
                 <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatGbp(tipQuote.totalAmountPence)}</span></div>
                 <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">Your total includes the tip, Playtested service fee and a temporary Stripe cost allowance. After payment, the allowance reimburses the tester for the actual Stripe processing and currency-conversion costs. Any unused allowance is refunded to you. The allowance is not deducted from the Playtested service fee.</p>
               </div>
@@ -488,9 +493,9 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             {tipError && <p role="alert" className="mt-3 text-xs text-red-300">{tipError}</p>}
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button type="button" onClick={() => setTipOpen(false)} disabled={tipCheckoutBusy} className="rounded-lg border border-white/15 px-4 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-white/5 disabled:opacity-50">Cancel</button>
-              <button type="button" onClick={() => void startTipCheckout()} disabled={!tipQuote || (privateSandboxMode && Boolean(tipQuote.feeVerificationPending) && tipQuote.feeDiscoveryMode !== true) || tipCheckoutBusy}
+              <button type="button" onClick={() => void startTipCheckout()} disabled={!tipQuote || (privateSandboxMode && Boolean(tipQuote.feeVerificationPending) && tipQuote.feeDiscoveryMode !== true) || (privateSandboxMode && tipQuote.currencyConversionRequired === true) || tipCheckoutBusy}
                 className="rounded-lg bg-[#77f29b] px-4 py-2.5 text-sm font-bold text-[#071009] hover:bg-[#8af6a8] disabled:cursor-not-allowed disabled:opacity-40">
-                {tipCheckoutBusy ? "Opening checkout..." : "Continue to secure checkout"}
+                {tipCheckoutBusy ? "Opening checkout..." : privateSandboxMode && tipQuote?.currencyConversionRequired ? "Cross-currency test blocked" : "Continue to secure checkout"}
               </button>
             </div>
           </section>
