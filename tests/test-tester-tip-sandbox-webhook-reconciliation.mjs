@@ -273,28 +273,28 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
 
 // A 6p overrun can be absorbed from the 90p margin while preserving the 80p minimum.
 {
-  const h = createHarness({ actualFee: 60, allowance: 54, platformFee: 100 });
+  const h = createHarness({ actualFee: 60, allowance: 54, platformFee: 90 });
   const response = await deliver(h);
   assert.equal(response.status, 200);
   assert.equal(h.ledger.application_fee_refund_pence, 60);
   assert.equal(h.ledger.developer_allowance_refund_pence, 0);
   assert.equal(h.ledger.processing_shortfall_pence, 0);
   assert.equal(h.ledger.platform_fee_absorbed_pence, 6);
-  assert.equal(h.ledger.platform_fee_retained_pence, 94);
+  assert.equal(h.ledger.platform_fee_retained_pence, 84);
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
 }
 
 // An overrun beyond the 10p buffer is held for manual review.
 {
-  const h = createHarness({ actualFee: 125, allowance: 70, platformFee: 100 });
+  const h = createHarness({ actualFee: 125, allowance: 70, platformFee: 90 });
   const response = await deliver(h);
   assert.equal(response.status, 200);
   assert.equal(h.ledger.processing_reconciliation_status, "manual_review");
   assert.equal(h.ledger.tester_reimbursement_status, "manual_review");
   assert.equal(h.ledger.application_fee_refund_pence, 0);
   assert.equal(h.ledger.developer_allowance_refund_status, "manual_review");
-  assert.equal(h.ledger.platform_fee_absorbed_pence, 20);
-  assert.equal(h.ledger.platform_fee_retained_pence, 90);
+  assert.equal(h.ledger.platform_fee_absorbed_pence, 10);
+  assert.equal(h.ledger.platform_fee_retained_pence, 80);
   assert.equal(h.stripePosts.length, 0);
 }
 
