@@ -26,7 +26,7 @@ assert.match(route, /line_items\[0\]\[price_data\]\[currency\]": chargeCurrency/
   "Every checkout line item must use the CAD charge currency");
 assert.match(webhook, /if \(ledgerCurrency === "cad"\)[\s\S]*?no automatic refunds are permitted/,
   "CAD discovery payments must be held for manual review without automatic refunds");
-assert.match(webhook, /application_fees\\/\$\{encodeURIComponent\(applicationFeeId\)\}/,
+assert.ok(webhook.includes("application_fees/") && webhook.includes("encodeURIComponent(applicationFeeId)"),
   "The webhook must retrieve the platform application-fee record");
 assert.match(webhook, /platformApplicationFeeBalanceTransactionId[\s\S]*?balance_transactions/,
   "The webhook must retrieve and snapshot the platform-side application-fee BalanceTransaction");
