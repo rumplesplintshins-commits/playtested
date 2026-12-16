@@ -42,6 +42,11 @@ const verifiedUkRule = {
 const ukAllowance = calculateAllowance(1000, 100, verifiedUkRule);
 assert.equal(ukAllowance, 57,
   "the processing allowance must gross up for the percentage fee on its own Checkout line");
+assert.throws(
+  () => calculateAllowance(1000, 100, { ...verifiedUkRule, verification_reference: "just checked" }),
+  /dated account or Stripe support evidence/,
+  "the application must reject an enabled rule without a dated account or Stripe support reference",
+);
 const ukFullCheckoutAmount = 1000 + 100 + ukAllowance;
 assert.equal(ukFullCheckoutAmount, 1157);
 assert.ok(ukAllowance >= Math.ceil(ukFullCheckoutAmount * 315 / 10000) + 20,
