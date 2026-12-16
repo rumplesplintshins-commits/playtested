@@ -113,6 +113,23 @@ export async function GET(request: Request) {
         code: "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED",
       }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
     }
+    const payoutsStatus = stripeAccount.configuration?.merchant?.capabilities?.stripe_balance?.payouts?.status;
+    if (payoutsStatus !== "active") {
+      if (testerTipNotificationsEnabled()) {
+        const { error: notificationError } = await admin.rpc("notify_tester_tip_standard_account_required", {
+          p_test_id: test.id, p_developer_id: user.id, p_tip_amount_pence: tipAmountPence,
+        });
+        if (notificationError) throw notificationError;
+        await sendTesterPayoutSetupEmail({
+          admin, testerId: test.tester_id, testId: test.id, gameTitle: campaign.title,
+          hasLegacyAccount: false,
+        });
+      }
+      return NextResponse.json({
+        error: "Stripe has not yet enabled bank payouts for this tester account. They must complete Stripe verification before a tip can be sent. No payment has been started or charged.",
+        code: "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED",
+      }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
+    }
     const country = typeof stripeAccount.identity?.country === "string" ? stripeAccount.identity.country.toUpperCase() : "";
     if (!country) throw new Error("The tester payout country could not be confirmed.");
     // The live ledger, application-fee refunds and webhook reconciliation
