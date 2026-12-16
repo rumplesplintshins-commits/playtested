@@ -229,7 +229,22 @@ export async function POST(request: Request) {
         const chargeRefunded = asInteger(charge.amount_refunded) ?? 0;
         const expectedApplicationFee = platformFeePence + allowancePence;
         const expectedChargeAmount = asInteger(ledger.total_amount_pence);
-        if (feeAmount === null || chargeAmount === null || expectedChargeAmount === null ||
+        const platformNetAfterTesterReimbursement = platformApplicationFeeBalanceNetMinor !== null
+          ? platformApplicationFeeBalanceNetMinor - plan.applicationFeeRefundPence : null;
+        const platformSettlementUnsafe = !platformApplicationFeeBalance ||
+          platformApplicationFeeBalanceCurrency !== "gbp" ||
+          platformApplicationFeeBalanceAmountMinor === null ||
+          platformApplicationFeeBalanceFeeMinor === null ||
+          platformApplicationFeeBalanceNetMinor === null ||
+          platformApplicationFeeBalanceAmountMinor !== expectedApplicationFee ||
+          platformApplicationFeeBalanceNetMinor !==
+            platformApplicationFeeBalanceAmountMinor - platformApplicationFeeBalanceFeeMinor ||
+          platformNetAfterTesterReimbursement === null ||
+          platformNetAfterTesterReimbursement < minimumPlatformRetainedMinor;
+        if (platformSettlementUnsafe) {
+          processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
+          manualReviewReason = "The platform application-fee BalanceTransaction does not prove at least the configured minimum retained GBP margin after tester reimbursement.";
+        } else if (feeAmount === null || chargeAmount === null || expectedChargeAmount === null ||
             feeAmount !== expectedApplicationFee || chargeAmount !== expectedChargeAmount ||
             applicationFeeCurrency !== ledgerCurrency || chargeCurrency !== ledgerCurrency ||
             settlementCurrency !== ledgerCurrency ||
