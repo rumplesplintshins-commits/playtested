@@ -21,6 +21,12 @@ const migration = await readFile(new URL(
     "checkout must not claim notifications are disabled after sending them");
   assert.doesNotMatch(checkoutSource, /They have been notified to complete setup/,
     "checkout must not claim a notice was sent when notifications are disabled");
+  const quoteSource = await readFile(new URL(
+    "../app/api/tester-tips/quote/route.ts", import.meta.url,
+  ), "utf8");
+  assert.doesNotMatch(quoteSource, /Notifications are currently disabled/,
+    "quote must not claim notifications are disabled after sending them");
+
 
 
   const statusSource = await readFile(new URL(
