@@ -75,8 +75,8 @@ export async function GET(request: Request) {
       }
       return NextResponse.json({
         error: hasLegacyExpressAccount
-          ? "This tester must update their Stripe payout account before they can receive tips. Notifications are currently disabled. No payment has been started or charged."
-          : "This tester must set up Stripe payouts before they can receive tips. Notifications are currently disabled. No payment has been started or charged.",
+          ? "This tester must set up a new Stripe payout account before they can receive tips. No payment has been started or charged."
+          : "This tester needs to set up Stripe payouts before they can receive tips. No payment has been started or charged.",
         code: hasLegacyExpressAccount ? "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED" : "TESTER_PAYOUT_SETUP_REQUIRED",
       }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
     }
@@ -109,7 +109,7 @@ export async function GET(request: Request) {
         });
       }
       return NextResponse.json({
-        error: "This tester's Stripe merchant account is not yet authorised to accept direct card payments. Notifications are currently disabled. No payment has been started or charged.",
+        error: "This tester's Stripe merchant account is not yet authorised to accept direct card payments. They must complete Stripe setup before a tip can be sent. No payment has been started or charged.",
         code: "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED",
       }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
     }
