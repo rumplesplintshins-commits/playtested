@@ -24,7 +24,7 @@ const webhookJs = ts.transpileModule(webhookSource, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 
-function createHarness({ actualFee = 54, allowance = 54, platformFee = 100, cardCountry = "GB", fx = false, settlementCurrency = "gbp", exchangeRate = null } = {}) {
+function createHarness({ actualFee = 54, allowance = 54, platformFee = 90, cardCountry = "GB", fx = false, settlementCurrency = "gbp", exchangeRate = null } = {}) {
   const ledger = {
     id: "00000000-0000-4000-8000-000000000001",
     status: "checkout_created",
@@ -223,7 +223,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
 // A UK £10 tip with a £0.54 allowance refunds the 54p processing fee to the
 // connected tester. The application fee is kept separate from the Stripe fee.
 {
-  const h = createHarness({ actualFee: 54, allowance: 54, platformFee: 100, cardCountry: "GB" });
+  const h = createHarness({ actualFee: 54, allowance: 54, platformFee: 90, cardCountry: "GB" });
   const response = await deliver(h);
   assert.equal(response.status, 200);
   assert.equal(h.ledger.status, "paid");
@@ -251,13 +251,13 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
 // An unused 4p allowance is returned to the developer as a charge refund,
 // while the tester reimbursement remains large enough to restore £10 net.
 {
-  const h = createHarness({ actualFee: 50, allowance: 54, platformFee: 100, cardCountry: "FR" });
+  const h = createHarness({ actualFee: 50, allowance: 54, platformFee: 90, cardCountry: "FR" });
   const response = await deliver(h);
   assert.equal(response.status, 200);
   assert.equal(h.ledger.stripe_card_country, "FR");
   assert.equal(h.ledger.actual_processing_fee_pence, 50);
   assert.equal(h.ledger.actual_fx_fee_pence, 0);
-  assert.equal(h.ledger.platform_fee_retained_pence, 100);
+  assert.equal(h.ledger.platform_fee_retained_pence, 80);
   assert.equal(h.ledger.application_fee_refund_pence, 54);
   assert.equal(h.ledger.developer_allowance_refund_pence, 4);
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
@@ -271,7 +271,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(snapshot.connectedTesterNetAfterReconciliationSettlementMinor, 1000);
 }
 
-// A 6p overrun can be absorbed from the £1.00 margin while preserving 90p.
+// A 6p overrun can be absorbed from the 90p margin while preserving the 80p minimum.
 {
   const h = createHarness({ actualFee: 60, allowance: 54, platformFee: 100 });
   const response = await deliver(h);
@@ -293,7 +293,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(h.ledger.tester_reimbursement_status, "manual_review");
   assert.equal(h.ledger.application_fee_refund_pence, 0);
   assert.equal(h.ledger.developer_allowance_refund_status, "manual_review");
-  assert.equal(h.ledger.platform_fee_absorbed_pence, 10);
+  assert.equal(h.ledger.platform_fee_absorbed_pence, 20);
   assert.equal(h.ledger.platform_fee_retained_pence, 90);
   assert.equal(h.stripePosts.length, 0);
 }
@@ -301,7 +301,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
 // Cross-currency fee details are recorded in settlement currency and converted
 // to GBP pence for audit, but automatic refunds remain held for review.
 {
-  const h = createHarness({ actualFee: 73, allowance: 78, platformFee: 100, fx: true, settlementCurrency: "usd", exchangeRate: 1.28508 });
+  const h = createHarness({ actualFee: 73, allowance: 78, platformFee: 90, fx: true, settlementCurrency: "usd", exchangeRate: 1.28508 });
   const response = await deliver(h);
   assert.equal(response.status, 200);
   assert.equal(h.ledger.processing_reconciliation_status, "manual_review");
@@ -336,4 +336,4 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
 }
 
-console.log("PASS sandbox webhook reconciliation: full tester net reward, unused-allowance return, 90p retained-margin floor, FX hold, and duplicate-event idempotency.");
+console.log("PASS sandbox webhook reconciliation: full tester net reward, unused-allowance return, 80p retained-margin floor, FX hold, and duplicate-event idempotency.");
