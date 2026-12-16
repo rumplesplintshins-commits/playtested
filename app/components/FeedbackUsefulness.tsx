@@ -29,7 +29,7 @@ type UsefulnessState = {
 const gbpFormatter = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
 const formatGbp = (amountPence: number) => gbpFormatter.format(amountPence / 100);
 const formatMinorCurrency = (amountMinor: number, currency: string) =>
-  new Intl.NumberFormat(currency.toUpperCase() === "USD" ? "en-US" : "en-GB", {
+  new Intl.NumberFormat(currency.toUpperCase() === "USD" ? "en-US" : currency.toUpperCase() === "CAD" ? "en-CA" : "en-GB", {
     style: "currency", currency: currency.toUpperCase(),
   }).format(amountMinor / 100);
 
@@ -72,7 +72,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [tipStatus,setTipStatus]=useState<TipStatus|null>(null);
   const [tipStatusLoading,setTipStatusLoading]=useState(true);
   const [tipStatusError,setTipStatusError]=useState("");
-  const sandboxDisplayCurrency = sandboxPayoutCountry === "US" ? "USD" : "GBP";
+  const sandboxDisplayCurrency = sandboxPayoutCountry === "US" ? "USD" : sandboxPayoutCountry === "CA" ? "CAD" : "GBP";
   const tipDisplayCurrency = privateSandboxMode ? (tipQuote?.currency ?? sandboxDisplayCurrency) : "GBP";
   const formatTipAmount = (minor: number) => formatMinorCurrency(minor, tipDisplayCurrency);
 
@@ -493,7 +493,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
               <>
                 <label className="mt-3 block text-xs font-semibold text-zinc-300" htmlFor={"tip-amount-" + testId}>Custom amount ({formatMinorCurrency(300, privateSandboxMode ? sandboxDisplayCurrency : "GBP")}–{formatMinorCurrency(3000, privateSandboxMode ? sandboxDisplayCurrency : "GBP")})</label>
                 <div className="mt-2 flex h-11 min-w-0 items-center gap-2 rounded-lg border border-white/15 bg-[#090b0a] px-3 transition focus-within:border-[#77f29b] focus-within:ring-1 focus-within:ring-[#77f29b]/30">
-                  <span aria-hidden="true" className="shrink-0 text-sm tabular-nums text-zinc-400">{privateSandboxMode && sandboxDisplayCurrency === "USD" ? "$" : "\u00A3"}</span>
+                  <span aria-hidden="true" className="shrink-0 text-sm tabular-nums text-zinc-400">{privateSandboxMode && (sandboxDisplayCurrency === "USD" || sandboxDisplayCurrency === "CAD") ? "$" : "\u00A3"}</span>
                   <input id={"tip-amount-" + testId} type="number" min="3" max="30" step="0.01" value={tipAmount}
                     onChange={(event) => { setTipAmount(event.target.value); setTipQuote(null); setTipError(""); }}
                     className="h-full min-w-0 flex-1 bg-transparent text-right text-sm tabular-nums text-white outline-none" />
