@@ -7,12 +7,12 @@ const quote = await readFile(new URL("../app/api/tester-tips/quote/route.ts", im
 
 assert.match(quote, /if \(!\/\^\\d\+\$\/.test\(amount\)\)/,
   "the quote endpoint must accept numeric tip amounts");
-assert.match(component, /Estimated Stripe cost allowance \(reimburses tester\)/,
-  "the developer quote must identify the processing allowance as money used to reimburse the tester");
-assert.match(component, /Playtested service fee \(retained by Playtested\)/,
-  "the developer quote must identify the service component retained by Playtested");
-assert.match(component, /The allowance is not deducted from the Playtested service fee/,
-  "the quote must explicitly say that the Stripe allowance does not reduce the Playtested service fee");
+assert.match(component, /Estimated Stripe processing and conversion costs \(rounded up to 10p\)/,
+  "the quote must show the Stripe estimate rounded up to the next 10p");
+assert.match(component, /Playtested retained margin/,
+  "the quote must show the retained Playtested margin separately");
+assert.match(component, /Total Playtested fee/,
+  "the quote must show the combined processing allowance and margin");
 assert.match(component, /Country or region where your payment card was issued/,
   "the developer must identify the card region used for the fee estimate");
 assert.match(component, /<option value="GB">United Kingdom<\/option>[\s\S]*?<option value="FR">EEA \/ Europe<\/option>[\s\S]*?<option value="US">United States<\/option>[\s\S]*?<option value="CA">Canada<\/option>/,
@@ -27,8 +27,8 @@ assert.match(component, /Tester receives/,
   "the quote must make clear that the tester receives the full tip");
 assert.doesNotMatch(component, /£1\.00 retained amount|£1\.00 retained|retained fee/,
   "the customer-facing modal must not disclose internal margin or retained-profit mechanics");
-assert.match(component, /After payment, the allowance reimburses the tester for the actual Stripe processing and currency-conversion costs\. Any unused allowance is refunded to you/,
-  "the quote must explain the tester reimbursement and unused allowance return");
+assert.match(component, /Any unused cost allowance is returned to you/,
+  "the quote must explain the unused allowance return after Stripe confirms actual fees");
 assert.match(checkout, /"line_items\[1\]\[price_data\]\[product_data\]\[name\]": "Playtested fee \(includes estimated payment costs\)"/,
   "Stripe Checkout must present one all-in Playtested fee line");
 assert.doesNotMatch(checkout, /retained fee|£1\.00/,
@@ -40,6 +40,6 @@ assert.doesNotMatch(checkout, /line_items\[2\]/,
 assert.match(checkout, /"payment_intent_data\[application_fee_amount\]": String\(tip\.application_fee_amount_pence\)/,
   "the application fee must include the platform fee and processing allowance");
 assert.match(await readFile(new URL("../lib/tester-tips/processing-allowance.ts", import.meta.url), "utf8"),
-  /const allowance = minimumAllowance/,
-  "the included allowance must be rounded up to the exact conservative whole-penny estimate");
+  /const allowance = Math\.ceil\(minimumAllowance \/ 10\) \* 10/,
+  "the included allowance must be rounded up to the next 10p step so it cannot underfund Stripe costs");
 console.log("Tester-tip checkout processing-fee display tests passed.");
