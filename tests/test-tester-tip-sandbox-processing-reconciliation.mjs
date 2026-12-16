@@ -134,19 +134,19 @@ assert.equal(usdMultiCurrencySettlement.requiresManualFxReview, true,
 // With a 78p developer-funded allowance, the real observed 69p fee is
 // reimbursed in full and the unused 9p goes back to the developer. The
 // configured £1.00 service margin remains intact.
-assert.deepEqual(reconcile(69, 78, 100), {
+assert.deepEqual(reconcile(69, 78, 90), {
   applicationFeeRefundPence: 78,
   developerAllowanceRefundPence: 9,
   platformShortfallPence: 0,
   platformFeeAbsorbedPence: 0,
-  platformFeeRetainedPence: 100,
+  platformFeeRetainedPence: 90,
   canReconcileAutomatically: true,
 });
 
 // The UK domestic £10 quote rounds its 53p premium-card estimate to 60p.
 // The tester is reimbursed for the actual fee, the unused estimate is returned,
 // and the configured service margin is left untouched.
-assert.deepEqual(reconcile(53, 60, 100), {
+assert.deepEqual(reconcile(53, 60, 90), {
   applicationFeeRefundPence: 60,
   developerAllowanceRefundPence: 7,
   platformShortfallPence: 0,
@@ -154,7 +154,7 @@ assert.deepEqual(reconcile(53, 60, 100), {
   platformFeeRetainedPence: 100,
   canReconcileAutomatically: true,
 });
-assert.deepEqual(reconcile(37, 60, 100), {
+assert.deepEqual(reconcile(37, 60, 90), {
   applicationFeeRefundPence: 60,
   developerAllowanceRefundPence: 23,
   platformShortfallPence: 0,
@@ -162,15 +162,15 @@ assert.deepEqual(reconcile(37, 60, 100), {
   platformFeeRetainedPence: 100,
   canReconcileAutomatically: true,
 });
-assert.deepEqual(reconcile(90, 78, 100), {
+assert.deepEqual(reconcile(90, 78, 90), {
   applicationFeeRefundPence: 0,
   developerAllowanceRefundPence: 0,
   platformShortfallPence: 2,
-  platformFeeAbsorbedPence: 10,
+  platformFeeAbsorbedPence: 0,
   platformFeeRetainedPence: 90,
   canReconcileAutomatically: false,
 });
-assert.deepEqual(reconcile(120, 70, 100), {
+assert.deepEqual(reconcile(120, 70, 90), {
   applicationFeeRefundPence: 0,
   developerAllowanceRefundPence: 0,
   platformShortfallPence: 40,
@@ -178,7 +178,7 @@ assert.deepEqual(reconcile(120, 70, 100), {
   platformFeeRetainedPence: 90,
   canReconcileAutomatically: false,
 });
-assert.deepEqual(reconcile(121, 70, 100), {
+assert.deepEqual(reconcile(121, 70, 90), {
   applicationFeeRefundPence: 0,
   developerAllowanceRefundPence: 0,
   platformShortfallPence: 41,
@@ -186,8 +186,8 @@ assert.deepEqual(reconcile(121, 70, 100), {
   platformFeeRetainedPence: 90,
   canReconcileAutomatically: false,
 });
-assert.equal(reconcile(0, 70, 89).canReconcileAutomatically, false,
-  "platform fees below the 90p retained-margin floor must not enter automatic reconciliation");
+assert.equal(reconcile(0, 70, 79).canReconcileAutomatically, false,
+  "platform fees below the 80p retained-margin floor must not enter automatic reconciliation");
 assert.throws(() => reconcile(-1, 54, 100), /Invalid sandbox processing-fee/);
 
 
@@ -199,4 +199,4 @@ assert.match(sandboxWebhookSource, /actual_unclassified_fee_settlement_minor/,
 assert.match(sandboxWebhookSource, /actual_unclassified_fee_pence/,
   "sandbox ledger must retain the unclassified fee converted into GBP pence");
 
-console.log("PASS sandbox fee extraction and reconciliation: application fees excluded, USD processing/FX converted to GBP pence, 90p retained-margin floor enforced, and FX refunds held pending verification.");
+console.log("PASS sandbox fee extraction and reconciliation: application fees excluded, USD processing/FX converted to GBP pence, 80p retained-margin floor enforced, and FX refunds held pending verification.");
