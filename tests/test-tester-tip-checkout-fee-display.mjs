@@ -39,13 +39,15 @@ assert.match(checkout, /"line_items\[2\]\[price_data\]\[product_data\]\[name\]":
   "Stripe Checkout must present estimated Stripe costs as a separate line");
 assert.doesNotMatch(checkout, /retained fee|£1\.00/,
   "the Stripe-hosted Checkout description must not disclose internal retained-margin amounts");
-assert.match(checkout, /"line_items\[1\]\[price_data\]\[unit_amount\]": String\(tip\.application_fee_amount_pence\)/,
-  "the all-in fee line must equal the application fee including the processing allowance");
+assert.match(checkout, /"line_items\[1\]\[price_data\]\[unit_amount\]": String\(tip\.platform_fee_pence\)/,
+  "the Playtested line must equal the single Playtested fee");
 assert.match(checkout, /"line_items\[2\]\[price_data\]\[unit_amount\]": String\(tip\.processing_fee_allowance_pence\)/,
   "Stripe Checkout must charge the separately estimated Stripe cost");
 assert.match(checkout, /"payment_intent_data\[application_fee_amount\]": String\(tip\.application_fee_amount_pence\)/,
-  "the application fee must include the platform fee and processing allowance");
-assert.match(await readFile(new URL("../lib/tester-tips/processing-allowance.ts", import.meta.url), "utf8"),
-  /for \(let i = 0; i < 100; i\+\+\)/,
-  "the Stripe estimate must gross up on the complete checkout total without a safety allowance");
+  "the application fee must include the Playtested fee and separate Stripe cost");
+assert.match(checkout, /applicationFeeAmountPence = platformFeePence \+ processingFeeAllowancePence/,
+  "the total application fee must be the Playtested fee plus the separate Stripe cost");
+assert.doesNotMatch(await readFile(new URL("../lib/tester-tips/processing-allowance.ts", import.meta.url), "utf8"),
+  /rounded up to the next 10p step/,
+  "the Stripe estimate must not add a 10p safety allowance");
 console.log("Tester-tip checkout processing-fee display tests passed.");
