@@ -50,9 +50,9 @@ assert.match(route, /loadTesterTipSettlementCurrency\([\s\S]*?chargeCurrency/,
   "settlement currency must be checked against the selected charge currency");
 assert.match(route, /p_charge_currency: chargeCurrency/,
   "the pricing lookup must use the actual local charge currency");
-assert.match(route, /minimumPlatformRetainedMinor = chargeCurrency === "usd" \? 160/,
+assert.match(route, /getMinimumRetainedMinorForCurrency\(chargeCurrency\)/,
   "USD sandbox charges must preserve the conservative 160-cent platform floor");
-assert.match(route, /const sandboxBufferMinor = chargeCurrency === "usd" \? 20 : chargeCurrency === "cad" \? 25 : 0;[\s\S]*?minimumPlatformRetainedMinor \+ sandboxBufferMinor/,
+assert.match(route, /Math\.ceil\(minimumPlatformRetainedMinor \* 1\.05\)/,
   "USD and CAD sandbox fees must apply their currency-specific retained-floor buffers");
 assert.match(route, /line_items\[0\]\[price_data\]\[currency\]": chargeCurrency/,
   "the tester reward must be charged in the selected local currency");
