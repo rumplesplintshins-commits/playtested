@@ -83,7 +83,7 @@ assert.match(checkout, /candidate\.origin === origin && !candidate\.pathname\.st
   "sandbox return URLs must be restricted to safe same-origin application pages");
 assert.match(checkout, /successUrl\.searchParams\.set\("tip_sandbox", "success"\)/,
   "successful sandbox checkout must return with an explicit success marker");
-assert.match(usefulness, /Your sandbox tip payment was submitted\./,
+assert.match(usefulness, /Your tip payment was successful\. Stripe is confirming the final costs\./,
   "the feedback page must confirm the sandbox checkout return to the developer");
 assert.match(multiCountryMigration, /PRIMARY KEY \(tester_id, payout_country\)/,
   "sandbox schema must permit one account per tester and country");
