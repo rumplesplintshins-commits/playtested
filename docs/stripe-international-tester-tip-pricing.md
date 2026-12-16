@@ -80,6 +80,7 @@ Set production processing allowances from Stripe's account-specific written pric
 - PR #249 is still a draft and has not been merged. Its Stripe managed-pricing workflow, privacy workflow and wider Merge 26.1 release-readiness workflow all pass on head `27d4e584a8f3276e4270b3ac1cc13d64e7cb48fb`.
 - Production tipping remains paused. No PR #249 migrations have been applied to production and no live Stripe account has been changed.
 - Render's production service has the required Stripe environment-variable names present (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET`). The preview service uses separate sandbox Stripe variables. Secret values were not read or exposed.
+- Render production still deploys `v11` (latest live commit `2b2c393ba6baa3b111cf2148c144b3a71632250f`); the preview service remains on `feature/private-tip-sandbox` (latest live commit `fe549fa8e149b77ea0b9c297c30a397d3de262e5`). Neither PR #249 nor PR #271 has been deployed.
 - Production has one successful paid £5 tip (£6.70 total) and one failed attempt. The failed attempt has no Checkout Session, PaymentIntent or Charge reference.
 - Production has zero enabled processing-allowance rules, so new tips cannot proceed using unverified pricing.
 - The production account table contains 25 existing V2 merchant mappings (6 active, 5 pending, 14 restricted). The new Standard account mapping is separate; the old mappings are preserved and are not silently reused.
