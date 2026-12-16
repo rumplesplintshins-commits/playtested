@@ -49,7 +49,7 @@ export async function POST(request: Request) {
   try {
     let accountId = existing?.merchant_stripe_account_id as string | undefined;
     if (accountId) {
-      const existingAccount = await stripeV2Get("core/accounts/" + encodeURIComponent(accountId), ["identity"]);
+      const existingAccount = await stripeV2Get("core/accounts/" + encodeURIComponent(accountId), ["identity", "defaults", "configuration.merchant"]);
       const existingCountry = typeof existingAccount.identity?.country === "string" ? existingAccount.identity.country.toUpperCase() : "";
       if (!existingCountry) {
         return reply(409, { error: "We could not verify the country registered on your existing Stripe payout account. Please contact support before continuing." });
