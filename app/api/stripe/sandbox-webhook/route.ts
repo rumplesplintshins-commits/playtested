@@ -71,7 +71,7 @@ export async function POST(request: Request) {
     if (!supportedLedgerEvents.has(eventType)) return NextResponse.json({ received: true, ignored: true });
 
     let query = admin.schema("playtested_studios").from("tester_tip_sandbox_ledger")
-      .select("id,status,stripe_account_id,stripe_payment_intent_id,total_amount_pence,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,estimated_card_country,actual_processing_fee_pence,actual_fx_fee_pence,application_fee_refund_pence,developer_allowance_refund_pence,processing_shortfall_pence,stripe_application_fee_id,stripe_application_fee_refund_id,stripe_developer_refund_id,tester_reimbursement_status,developer_allowance_refund_status,processing_reconciliation_status");
+      .select("id,status,stripe_account_id,stripe_payment_intent_id,currency,minimum_platform_retained_minor,total_amount_pence,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,estimated_card_country,actual_processing_fee_pence,actual_fx_fee_pence,application_fee_refund_pence,developer_allowance_refund_pence,processing_shortfall_pence,stripe_application_fee_id,stripe_application_fee_refund_id,stripe_developer_refund_id,tester_reimbursement_status,developer_allowance_refund_status,processing_reconciliation_status");
     if (ledgerId) query = query.eq("id", ledgerId);
     else if (paymentIntentId) query = query.eq("stripe_payment_intent_id", paymentIntentId);
     else return NextResponse.json({ received: true, ignored: true });
@@ -141,8 +141,10 @@ export async function POST(request: Request) {
         throw new Error("Stripe returned incomplete sandbox fee details.");
       }
 
-      // BalanceTransaction.fee includes the application fee. Reconcile only
-      // Stripe's itemized processing and conversion fees, converted back to GBP.
+      const ledgerCurrency = asString(ledger.currency)?.toLowerCase() ?? "gbp";
+      const currencyMismatch = chargeCurrency !== ledgerCurrency || settlementCurrency !== ledgerCurrency;
+      // For a domestic same-currency sandbox charge, Stripe's actual fees are
+      // already expressed in the ledger currency. Unexpected FX remains blocked.
       const feeBreakdown = extractSandboxStripeFeeBreakdown({
         feeDetails, chargeCurrency, settlementCurrency, exchangeRate, totalBalanceFeeMinor: balanceFeeMinor,
       });
@@ -162,8 +164,10 @@ export async function POST(request: Request) {
       const actualTotalCostPence = actualProcessingFeePence + actualFxFeePence + actualUnclassifiedFeePence;
       const allowancePence = asInteger(ledger.processing_fee_allowance_pence) ?? 0;
       const platformFeePence = asInteger(ledger.platform_fee_pence) ?? 0;
+      const minimumPlatformRetainedMinor = asInteger(ledger.minimum_platform_retained_minor) ??
+        (ledgerCurrency === "usd" ? 160 : 100);
       const plan = calculateSandboxFeeReconciliation(
-        actualTotalCostPence, allowancePence, platformFeePence,
+        actualTotalCostPence, allowancePence, platformFeePence, minimumPlatformRetainedMinor,
       );
       let processingStatus: "pending" | "reconciled" | "manual_review" = "pending";
       let testerStatus: "pending" | "succeeded" | "manual_review" | "not_required" = "pending";
@@ -174,8 +178,11 @@ export async function POST(request: Request) {
       let developerAllowanceRefundPence = 0;
       let manualReviewReason = feeBreakdown.manualReviewReason;
 
-      if (feeBreakdown.requiresManualFxReview) {
+      if (currencyMismatch || feeBreakdown.requiresManualFxReview) {
         processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
+        manualReviewReason = currencyMismatch
+          ? "The Stripe charge or settlement currency does not match the sandbox ledger currency."
+          : feeBreakdown.manualReviewReason;
       } else if (!plan.canReconcileAutomatically) {
         processingStatus = "manual_review"; testerStatus = "manual_review"; developerStatus = "manual_review";
         manualReviewReason = "Automatic reimbursement would reduce the Playtested service margin below its configured minimum."; 
@@ -193,7 +200,8 @@ export async function POST(request: Request) {
         const expectedChargeAmount = asInteger(ledger.total_amount_pence);
         if (feeAmount === null || chargeAmount === null || expectedChargeAmount === null ||
             feeAmount !== expectedApplicationFee || chargeAmount !== expectedChargeAmount ||
-            applicationFeeCurrency !== "gbp" || chargeCurrency !== "gbp" ||
+            applicationFeeCurrency !== ledgerCurrency || chargeCurrency !== ledgerCurrency ||
+            settlementCurrency !== ledgerCurrency ||
             feeRefunded > feeAmount || chargeRefunded > chargeAmount ||
             (!applicationFeeRefundId && feeAmount - feeRefunded < plan.applicationFeeRefundPence) ||
             (!developerRefundId && chargeAmount - chargeRefunded < plan.developerAllowanceRefundPence)) {
