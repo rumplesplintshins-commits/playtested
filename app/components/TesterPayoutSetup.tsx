@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase";
+import { TESTER_TIP_PAYOUT_COUNTRY_GROUPS } from "@/lib/tester-tips/supported-countries";
 
 export default function TesterPayoutSetup() {
   const [busy, setBusy] = useState(false);
@@ -11,9 +12,9 @@ export default function TesterPayoutSetup() {
   const [payoutCountry, setPayoutCountry] = useState("");
   const [accountCountry, setAccountCountry] = useState<string | null>(null);
   const [hasLegacyExpressAccount, setHasLegacyExpressAccount] = useState(false);
-  const payoutCountries = [
-    ["GB", "United Kingdom"],
-  ];
+  const payoutCountries: Array<[string, string]> = TESTER_TIP_PAYOUT_COUNTRY_GROUPS.flatMap(group =>
+    group.countries.map(([code, name]) => [code, name] as [string, string])
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -160,7 +161,7 @@ export default function TesterPayoutSetup() {
               disabled={busy || status === "checking"}
               className="w-full rounded-lg border border-white/10 bg-[#090b0a] px-3 py-3 text-sm text-white disabled:opacity-60">
               <option value="">Select your Stripe account country</option>
-              {payoutCountries.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+              {TESTER_TIP_PAYOUT_COUNTRY_GROUPS.map(group => <optgroup key={group.label} label={group.label}>{group.countries.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</optgroup>)}
             </select>
           ) : (
             <p className="rounded-lg border border-white/10 bg-[#090b0a] px-3 py-3 text-sm text-white">
