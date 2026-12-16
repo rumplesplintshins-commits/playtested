@@ -53,6 +53,8 @@ jobs:
         run: node tests/test-tester-tip-actual-stripe-fee-breakdown.mjs
       - name: Admin payment report exposes reconciliation references
         run: node tests/test-tester-tip-admin-payment-management.mjs
+      - name: Admin historical Stripe evidence lookup regressions
+        run: node tests/test-tester-tip-admin-stripe-evidence.mjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Production build
