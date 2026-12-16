@@ -22,6 +22,8 @@ assert.match(component, /<code>\{tip\.stripeChargeId\}<\/code>/);
 assert.match(component, /Not recorded/);
 assert.match(route, /settlement_currency/,
   "the admin report must expose the settlement currency used to select each pricing rule");
+assert.match(route, /ACCOUNT_VERIFIED\|STRIPE_SUPPORT_CASE/,
+  "the admin report must only mark dated account or Stripe support evidence as verified");
 assert.match(component, /settlementCurrency: string/,
   "the admin pricing-rule model must carry the settlement currency");
 assert.match(component, /Settlement currency/,
