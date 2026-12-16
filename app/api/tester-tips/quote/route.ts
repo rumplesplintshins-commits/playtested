@@ -11,7 +11,7 @@ import {
 import { sendTesterPayoutSetupEmail } from "@/lib/tester-tips/payout-setup-email.mjs";
 import { testerTipNotificationsEnabled } from "@/lib/tester-tips/notifications-enabled.mjs";
 import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-currency";
-import { getTesterTipChargeCurrency } from "@/lib/tester-tips/currency.mjs";
+import { formatMinorAmount, getTesterTipChargeCurrency } from "@/lib/tester-tips/currency.mjs";
 import { getMinimumRetainedMarginQuote } from "@/lib/tester-tips/ecb-fx";
 import {
   convertGbpFeeRulesToChargeCurrency,
@@ -158,7 +158,7 @@ export async function GET(request: Request) {
     );
     if (tipAmountPence < minimumTipMinor || tipAmountPence > maximumTipMinor) {
       return NextResponse.json({
-        error: `Choose a tip between ${minimumTipMinor} and ${maximumTipMinor} minor units in ${chargeCurrency.toUpperCase()} (the local-currency equivalent of £3 to £30).`,
+        error: `Choose a tip between ${formatMinorAmount(minimumTipMinor, chargeCurrency)} and ${formatMinorAmount(maximumTipMinor, chargeCurrency)}.`,
         code: "TIP_AMOUNT_OUT_OF_RANGE",
         currency: chargeCurrency,
         minimumTipAmountPence: minimumTipMinor,
