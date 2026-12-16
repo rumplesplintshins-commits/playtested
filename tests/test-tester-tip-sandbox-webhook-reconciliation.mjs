@@ -220,24 +220,24 @@ async function deliver(harness, eventId = "evt_sandbox_paid_1") {
 
 process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
 
-// A UK £10 tip with a £0.54 allowance refunds the 54p processing fee to the
-// connected tester. The application fee is kept separate from the Stripe fee.
+// A UK £10 tip uses a 60p allowance (the 54p estimate rounded up to 10p).
+// The unused 6p goes back to the developer after the tester is reimbursed.
 {
-  const h = createHarness({ actualFee: 54, allowance: 54, platformFee: 90, cardCountry: "GB" });
+  const h = createHarness({ actualFee: 54, allowance: 60, platformFee: 90, cardCountry: "GB" });
   const response = await deliver(h);
   assert.equal(response.status, 200);
   assert.equal(h.ledger.status, "paid");
   assert.equal(h.ledger.stripe_card_country, "GB");
   assert.equal(h.ledger.estimated_card_country, "GB");
   assert.equal(h.ledger.actual_processing_fee_pence, 54);
-  assert.equal(h.ledger.application_fee_refund_pence, 54);
-  assert.equal(h.ledger.developer_allowance_refund_pence, 0);
+  assert.equal(h.ledger.application_fee_refund_pence, 60);
+  assert.equal(h.ledger.developer_allowance_refund_pence, 6);
   assert.equal(h.ledger.tester_reimbursement_status, "succeeded");
   assert.equal(h.ledger.developer_allowance_refund_status, "not_required");
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
   assert.equal(h.stripePosts.length, 1);
   assert.match(h.stripePosts[0].path, /^application_fees\/fee_sandbox_123\/refunds$/);
-  assert.equal(h.stripePosts[0].values.amount, "54");
+  assert.equal(h.stripePosts[0].values.amount, "60");
   assert.equal(h.stripePosts[0].connectedAccountId, undefined,
     "application-fee refunds must be made on the platform account, not with Stripe-Account");
   const snapshot = h.events.find(row => row.event_type === "sandbox.fee_snapshot");
@@ -248,22 +248,22 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(snapshot.payload.connectedTesterNetAfterReconciliationSettlementMinor, 1000);
 }
 
-// An unused 4p allowance is returned to the developer as a charge refund,
+// An unused 40p allowance is returned to the developer as a charge refund,
 // while the tester reimbursement remains large enough to restore £10 net.
 {
-  const h = createHarness({ actualFee: 50, allowance: 54, platformFee: 90, cardCountry: "FR" });
+  const h = createHarness({ actualFee: 50, allowance: 90, platformFee: 90, cardCountry: "FR" });
   const response = await deliver(h);
   assert.equal(response.status, 200);
   assert.equal(h.ledger.stripe_card_country, "FR");
   assert.equal(h.ledger.actual_processing_fee_pence, 50);
   assert.equal(h.ledger.actual_fx_fee_pence, 0);
   assert.equal(h.ledger.platform_fee_retained_pence, 80);
-  assert.equal(h.ledger.application_fee_refund_pence, 54);
-  assert.equal(h.ledger.developer_allowance_refund_pence, 4);
+  assert.equal(h.ledger.application_fee_refund_pence, 90);
+  assert.equal(h.ledger.developer_allowance_refund_pence, 40);
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
   assert.equal(h.stripePosts.length, 2);
   assert.match(h.stripePosts[1].path, /^charges\/ch_sandbox_123\/refunds$/);
-  assert.equal(h.stripePosts[1].values.amount, "4");
+  assert.equal(h.stripePosts[1].values.amount, "40");
   assert.equal(h.stripePosts[1].values.refund_application_fee, "false");
   assert.equal(h.stripePosts[1].connectedAccountId, "acct_sandbox_123");
   const snapshot = h.events.find(row => row.event_type === "sandbox.fee_snapshot").payload;
@@ -273,7 +273,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
 
 // A 6p overrun can be absorbed from the 90p margin while preserving the 80p minimum.
 {
-  const h = createHarness({ actualFee: 60, allowance: 54, platformFee: 90 });
+  const h = createHarness({ actualFee: 66, allowance: 60, platformFee: 90 });
   const response = await deliver(h);
   assert.equal(response.status, 200);
   assert.equal(h.ledger.application_fee_refund_pence, 60);
@@ -313,7 +313,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
 // Replaying an event from before reconciliation was deployed must refresh
 // its existing fee snapshot, not leave the old incomplete payload in place.
 {
-  const h = createHarness({ actualFee: 56, allowance: 70, platformFee: 90, cardCountry: "US" });
+  const h = createHarness({ actualFee: 56, allowance: 80, platformFee: 90, cardCountry: "US" });
   h.seedExistingSnapshot();
   const response = await deliver(h);
   assert.equal(response.status, 200);
@@ -328,7 +328,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
 
 // An event retry must not create a second application-fee refund.
 {
-  const h = createHarness({ actualFee: 54, allowance: 54, platformFee: 90 });
+  const h = createHarness({ actualFee: 54, allowance: 60, platformFee: 90 });
   assert.equal((await deliver(h)).status, 200);
   assert.equal((await deliver(h)).status, 200);
   assert.equal(h.stripePosts.length, 1);
