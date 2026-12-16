@@ -1,6 +1,7 @@
 import { MINIMUM_PLATFORM_RETAINED_PENCE } from "@/lib/tester-tips/processing-fee";
 
 export type TesterTipProcessingAllowanceRule = {
+  id?: string;
   payout_country: string;
   charge_currency: string;
   settlement_currency: string;
