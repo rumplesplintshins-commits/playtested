@@ -10,16 +10,17 @@ Status: foundation only. This module is deliberately not wired into checkout, qu
 - Explicit euro-area connected Merchant accounts: EUR
 - Other EEA/non-EEA payout countries: blocked until their settlement currency and Stripe corridor are explicitly verified.
 
-The card issuing country is not used to choose the charge currency. It is a separate input to the card-processing pricing estimate. The connected Merchant account's country and verified settlement configuration determine the charge currency.
+The card issuing country is not used to choose the charge currency. It is a separate input to the card-processing pricing estimate. The connected Merchant account's country and verified settlement configuration determine the charge currency. Country is only a candidate mapping; the actual connected account configuration must be checked before a quote is offered.
 
 ## Monetary invariants
 
 1. All persisted and calculated payment amounts must be integer minor units and must carry an explicit ISO currency code.
 2. Never compare, add, subtract, refund, or reconcile amounts across currencies without an explicit verified conversion.
-3. The minimum Playtested retained margin remains GBP 1.00. A non-GBP equivalent must be calculated using an approved, timestamped FX source and rounded up to the next minor unit. If no verified FX quote is available, quote/checkout must fail closed.
-4. All Checkout line items, application fees, payment intents, refunds and reconciliation legs for a given direct charge must use the same charge currency.
-5. Stripe's actual balance transaction and application-fee objects remain authoritative. Test-mode fee amounts must not be used to set live pricing.
-6. A currency conversion alone is not evidence of the fee charged for conversion. Itemized Stripe fee data and account-specific pricing confirmation are required.
+3. The minimum Playtested retained margin remains GBP 1.00. A non-GBP equivalent must be calculated using an approved, timestamped FX quote and rounded up to the next minor unit. If no verified FX quote is available, quote/checkout must fail closed.
+4. The FX helper requires a quote object containing a positive rate, source identifier, and verification timestamp. This is metadata validation only, not authentication. The application must select and allowlist the trusted FX source; callers must not be allowed to assert an arbitrary source or rate.
+5. All Checkout line items, application fees, payment intents, refunds and reconciliation legs for a given direct charge must use the same charge currency.
+6. Stripe's actual balance transaction and application-fee objects remain authoritative. Test-mode fee amounts must not be used to set live pricing.
+7. A currency conversion alone is not evidence of the fee charged for conversion. Itemized Stripe fee data and account-specific pricing confirmation are required.
 
 ## Required next integration work
 
