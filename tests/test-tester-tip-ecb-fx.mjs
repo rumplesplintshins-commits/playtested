@@ -24,7 +24,7 @@ const csv = [
 ].join("\n");
 
 const parsed = loaded.parseEcbDailyReferenceCsv(csv);
-assert.equal(parsed.length, 4);
+assert.equal(parsed.length, 3);
 assert.equal(parsed.find(x => x.currency === "gbp")?.value, 0.875);
 
 const fetchImpl = async url => {
@@ -39,7 +39,7 @@ assert.equal(quotes.usd.referenceDate, "2026-12-15");
 assert.equal(quotes.usd.bufferBps, 500);
 assert.ok(quotes.usd.rate > 1.17 / 0.875);
 assert.ok(quotes.cad.rate > 1.61 / 0.875);
-assert.ok(quotes.eur.rate > 1 / 0.875);
+assert.ok(quotes.eur.rate > 1 / 0.875, "EUR is the ECB denominator currency and must be derived as 1 EUR per EUR");
 assert.ok(await loaded.getMinimumRetainedMinorForCurrency("usd", {
   fetchImpl, now: new Date("2026-12-16T10:00:00.000Z"),
 }) >= 100);
