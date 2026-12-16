@@ -51,6 +51,8 @@ jobs:
         run: node tests/test-tester-tip-unreconciled-pause-guard.mjs
       - name: Actual Stripe fee snapshot migration regressions
         run: node tests/test-tester-tip-actual-stripe-fee-breakdown.mjs
+      - name: Admin payment report exposes reconciliation references
+        run: node tests/test-tester-tip-admin-payment-management.mjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Production build
