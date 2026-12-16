@@ -35,7 +35,8 @@ assert.deepEqual(
   "GBP fee rules must remain unchanged",
 );
 
-const usdRules = convertRules(gbpRules, "usd", 1.33);
+const usdFxQuote = { rate: 1.33, source: "ECB_EXR_DAILY_REFERENCE_PLUS_500BPS", verifiedAt: "2026-12-16T00:00:00Z" };
+const usdRules = convertRules(gbpRules, "usd", usdFxQuote);
 assert.deepEqual(usdRules.map(rule => ({
   from: rule.from_pence, to: rule.to_pence, type: rule.fee_type, value: rule.fee_value,
 })), [
@@ -45,7 +46,7 @@ assert.deepEqual(usdRules.map(rule => ({
   { from: 3325, to: null, type: "percentage", value: 1000 },
 ], "GBP thresholds and fixed fees must convert to USD minor units while percentage rates stay unchanged");
 
-assert.equal(convertSurcharge(20, "usd", 1.33), 27,
+assert.equal(convertSurcharge(20, "usd", usdFxQuote), 27,
   "the GBP EEA surcharge must be converted conservatively into USD minor units");
 assert.deepEqual(getBounds("gbp", 1), { minimumTipMinor: 300, maximumTipMinor: 3000 });
 assert.deepEqual(getBounds("usd", 1.33), { minimumTipMinor: 380, maximumTipMinor: 3800 },
@@ -53,7 +54,7 @@ assert.deepEqual(getBounds("usd", 1.33), { minimumTipMinor: 380, maximumTipMinor
 assert.deepEqual(getBounds("huf", 450), { minimumTipMinor: 128572, maximumTipMinor: 1285714 },
   "zero-decimal display currencies must still use the correct Stripe minor-unit conversion");
 
-assert.throws(() => convertRules(gbpRules, "usd", 0), /valid charge currency and FX rate/);
+assert.throws(() => convertRules(gbpRules, "usd", { rate: 0, source: "ECB", verifiedAt: "2026-12-16T00:00:00Z" }), /valid charge currency and FX rate/);
 assert.throws(() => getBounds("usd", Number.NaN), /valid charge currency and FX rate/);
 
 console.log("Tester-tip local-currency fee conversion tests passed.");
