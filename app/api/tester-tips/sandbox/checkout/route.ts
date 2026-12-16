@@ -100,7 +100,7 @@ export async function POST(request: Request) {
     // Sandbox-only USD pricing: retain at least $1.60 and leave a further
     // $0.20 buffer for a small fee overrun. This is not a live fee rule.
     const platformFee = Math.max(scheduledPlatformFee, minimumPlatformRetainedMinor + (chargeCurrency === "usd" ? 20 : 0));
-    if (platformFee < minimumPlatformRetainedMinor) return reply(503, { error: "The calculated Playtested fee is below the configured minimum. No checkout was created." }, origin);
+    if (platformFee < MINIMUM_PLATFORM_RETAINED_PENCE || platformFee < minimumPlatformRetainedMinor) return reply(503, { error: "The calculated Playtested fee is below the configured minimum. No checkout was created." }, origin);
     const cardOrigin = getTesterTipCardOriginPricingGroup(account.payout_country, cardCountry);
     const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
       p_payout_country: account.payout_country, p_charge_currency: chargeCurrency,
