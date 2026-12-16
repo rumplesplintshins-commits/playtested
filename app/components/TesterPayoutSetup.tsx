@@ -178,9 +178,9 @@ export default function TesterPayoutSetup() {
           )}
             <p className="mt-2 text-xs leading-5 text-zinc-500">Choose the country where you legally live or your business is registered for this Stripe account. Do not choose the country of the developer or the payment card. Stripe locks the account country after creation.</p>
       </div>
-        <button type="button" onClick={() => void (status === "active" ? openStripeDashboard() : startSetup())} disabled={busy || status === "checking" || (status === "not_connected" && !payoutCountry)}
+        <button type="button" onClick={() => void (status === "active" || status === "currency_unsupported" ? openStripeDashboard() : startSetup())} disabled={busy || status === "checking" || (status === "not_connected" && !payoutCountry)}
           className="rounded-lg bg-[#77f29b] px-5 py-3 text-sm font-bold text-[#071009] transition hover:bg-[#8af6a8] disabled:cursor-wait disabled:opacity-50">
-          {busy ? "Opening Stripe..." : status === "checking" ? "Checking Stripe..." : status === "pending" ? "Continue Stripe setup" : status === "active" ? "Manage Stripe Account" : "Set up Stripe payouts"}
+          {busy ? "Opening Stripe..." : status === "checking" ? "Checking Stripe..." : status === "pending" ? "Continue Stripe setup" : status === "active" || status === "currency_unsupported" ? "Manage Stripe Account" : "Set up Stripe payouts"}
         </button>
       </div>
       {status === "active" && (
