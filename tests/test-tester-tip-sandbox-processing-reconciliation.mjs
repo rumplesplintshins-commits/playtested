@@ -131,9 +131,10 @@ assert.equal(usdMultiCurrencySettlement.actualUnclassifiedFeePence, 44,
 assert.equal(usdMultiCurrencySettlement.requiresManualFxReview, true,
   "unclassified multi-currency settlement fees remain manual-review only");
 
-// The tested US payout route has a 77p estimate against a 69p observed
-// Stripe cost. Reimburse 77p to the tester, return the unused 8p to the
-// developer, and retain the full £1.90 Playtested fee.
+// Reconciliation arithmetic for a 77p estimate against a 69p observed
+// same-currency Stripe cost: reimburse 77p to the tester, return the unused
+// 8p to the developer, and retain the full £1.90 Playtested fee. Cross-currency
+// evidence remains subject to the separate manual-review gate above.
 assert.deepEqual(reconcile(69, 77, 190), {
   applicationFeeRefundPence: 77,
   developerAllowanceRefundPence: 8,
@@ -143,8 +144,8 @@ assert.deepEqual(reconcile(69, 77, 190), {
   canReconcileAutomatically: true,
 });
 
-// UK/UK's £10 estimate is 53p. If the actual fee is 56p, Playtested covers
-// the 3p shortfall from its fee while still keeping above the £1.00 floor.
+// A £10 quote estimates 53p. If the actual fee is 56p, Playtested covers the
+// 3p shortfall from its fee while still keeping above the £1.00 floor.
 assert.deepEqual(reconcile(56, 53, 170), {
   applicationFeeRefundPence: 56,
   developerAllowanceRefundPence: 0,
