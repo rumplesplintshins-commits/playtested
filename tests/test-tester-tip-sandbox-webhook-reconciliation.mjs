@@ -220,6 +220,26 @@ async function deliver(harness, eventId = "evt_sandbox_paid_1") {
 
 process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
 
+// A £5 UK payout with a US-issued card was quoted using the domestic
+// 37p estimate. Stripe charged 40p. The £1.00 Playtested fee cannot absorb
+// the 3p overrun without breaching the £1.00 retained floor, so no partial
+// reimbursement is attempted and the record is explicitly held for review.
+{
+  const h = createHarness({ actualFee: 40, allowance: 37, platformFee: 100, cardCountry: "US" });
+  const response = await deliver(h, "evt_sandbox_shortfall_1");
+  assert.equal(response.status, 200);
+  assert.equal(h.ledger.status, "paid");
+  assert.equal(h.ledger.actual_processing_fee_pence, 40);
+  assert.equal(h.ledger.processing_reconciliation_status, "manual_review");
+  assert.equal(h.ledger.tester_reimbursement_status, "manual_review");
+  assert.equal(h.ledger.developer_allowance_refund_status, "manual_review");
+  assert.equal(h.stripePosts.length, 0,
+    "the system must not partially reimburse or breach the minimum retained margin");
+  const snapshot = h.events.find(row => row.event_type === "sandbox.fee_snapshot");
+  assert.equal(snapshot.payload.platformShortfallPence, 3);
+  assert.equal(snapshot.payload.platformFeeRetainedPence, 100);
+}
+
 // A UK £10 tip uses a 60p allowance (the 54p estimate rounded up to 10p).
 // The unused 6p goes back to the developer after the tester is reimbursed.
 {
