@@ -52,8 +52,8 @@ assert.match(route, /p_charge_currency: chargeCurrency/,
   "the pricing lookup must use the actual local charge currency");
 assert.match(route, /minimumPlatformRetainedMinor = chargeCurrency === "usd" \? 160/,
   "USD sandbox charges must preserve the conservative 160-cent platform floor");
-assert.match(route, /minimumPlatformRetainedMinor \+ \(chargeCurrency === "usd" \? 20 : 0\)/,
-  "USD sandbox fee must leave a 20-cent buffer above the retained floor for small overruns");
+assert.match(route, /const sandboxBufferMinor = chargeCurrency === "usd" \? 20 : chargeCurrency === "cad" \? 25 : 0;[\s\S]*?minimumPlatformRetainedMinor \+ sandboxBufferMinor/,
+  "USD and CAD sandbox fees must apply their currency-specific retained-floor buffers");
 assert.match(route, /line_items\[0\]\[price_data\]\[currency\]": chargeCurrency/,
   "the tester reward must be charged in the selected local currency");
 assert.match(route, /line_items\[1\]\[price_data\]\[currency\]": chargeCurrency/,
@@ -72,8 +72,8 @@ assert.match(ui, /formatMinorCurrency/,
   "the quote UI must format the sandbox amount in its actual currency");
 assert.match(ui, /currency: typeof breakdown\.currency === "string"/,
   "the UI must preserve the server-quoted currency");
-assert.match(migration, /CHECK \(currency IN \('gbp','usd'\)\)/,
-  "only the existing GBP and explicitly enabled sandbox USD currencies are permitted");
+assert.match(migration, /CHECK \(currency IN \('gbp','usd','cad'\)\)/,
+  "only GBP and explicitly enabled sandbox USD and CAD currencies are permitted");
 assert.match(migration, /'US','usd','usd','domestic'/,
   "the migration must add only the US domestic USD-to-USD test pricing rule");
 assert.match(migration, /enabled, verification_reference, verification_notes[\s\S]*?false[\s\S]*?SANDBOX_ONLY/,
