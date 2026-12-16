@@ -56,14 +56,32 @@ const verifiedUkRule = {
 const ukAllowance = calculateAllowance(1000, 110, verifiedUkRule);
 assert.equal(ukAllowance, 60,
   "the processing allowance must gross up for the percentage fee on its own Checkout line");
-assert.equal(calculateEstimatedStripeCost(1000, 110, ukAllowance, {
+assert.equal(calculateEstimatedStripeCost(1000, 170, {
   ...verifiedUkRule, processing_rate_bps: 280, processing_fixed_pence: 20,
   fx_rate_bps: 0, fx_fixed_pence: 0,
-}), 53, "show the underlying UK premium-card Stripe estimate (53p) separately from the 60p allowance");
-assert.equal(calculateEstimatedStripeCost(1000, 110, 100, {
+}), 53, "show the unpadded UK premium-card Stripe estimate separately from the £1.70 Playtested fee");
+assert.equal(calculateEstimatedStripeCost(1000, 170, {
   ...verifiedUkRule, payout_country: "CA", settlement_currency: "cad",
   processing_rate_bps: 370, processing_fixed_pence: 25, fx_rate_bps: 200, fx_fixed_pence: 0,
-}), 93, "show Canada's 93p underlying processing and FX estimate separately from the £1.00 allowance");
+}), 93, "show Canada's unpadded processing and FX estimate separately from the Playtested fee");
+const estimateCases = [
+  ["UK premium", 280, 20, 0, 0, 53],
+  ["UK EEA card", 250, 20, 0, 0, 50],
+  ["UK international", 315, 20, 0, 0, 57],
+  ["France EEA with FX", 280, 30, 200, 0, 87],
+  ["France UK card with FX", 250, 30, 200, 0, 84],
+  ["France international with FX", 315, 30, 200, 0, 91],
+  ["US domestic with FX", 290, 30, 100, 0, 76],
+  ["US international with FX", 440, 30, 100, 0, 94],
+  ["Canada domestic with FX", 290, 25, 200, 0, 83],
+  ["Canada international with FX", 370, 25, 200, 0, 93],
+];
+for (const [name, processingRate, processingFixed, fxRate, fxFixed, expected] of estimateCases) {
+  assert.equal(calculateEstimatedStripeCost(1000, 170, {
+    ...verifiedUkRule, processing_rate_bps: processingRate,
+    processing_fixed_pence: processingFixed, fx_rate_bps: fxRate, fx_fixed_pence: fxFixed,
+  }), expected, name + " estimate must use the selected Stripe pricing band without a safety uplift");
+}
 
 const ukFullCheckoutAmount = 1000 + 110 + ukAllowance;
 assert.equal(ukFullCheckoutAmount, 1150);
