@@ -1,0 +1,190 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { PGlite } from "@electric-sql/pglite";
+
+const db = new PGlite();
+await db.exec(`
+  CREATE SCHEMA playtested_studios;
+  CREATE ROLE anon;
+  CREATE ROLE authenticated;
+  CREATE ROLE service_role;
+
+  CREATE TABLE public.community_game_tests (
+    id uuid PRIMARY KEY,
+    status text NOT NULL,
+    review_outcome text,
+    replacement_at timestamptz,
+    feedback_usefulness text,
+    tester_id uuid NOT NULL,
+    playtest_id uuid NOT NULL
+  );
+  CREATE TABLE public.community_playtests (
+    id uuid PRIMARY KEY,
+    developer_id uuid NOT NULL
+  );
+  CREATE TABLE playtested_studios.tester_tips (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    test_id uuid NOT NULL,
+    playtest_id uuid NOT NULL,
+    developer_id uuid NOT NULL,
+    tester_id uuid NOT NULL,
+    tip_amount_pence integer NOT NULL,
+    platform_fee_pence integer NOT NULL,
+    total_amount_pence integer NOT NULL,
+    currency text NOT NULL DEFAULT 'gbp',
+    fee_rules_snapshot jsonb NOT NULL DEFAULT '[]'::jsonb,
+    status text NOT NULL,
+    stripe_connected_account_id text,
+    stripe_checkout_session_id text,
+    stripe_checkout_expires_at timestamptz,
+    stripe_checkout_success_url text,
+    stripe_checkout_cancel_url text,
+    checkout_recovery_version boolean NOT NULL DEFAULT false,
+    stripe_charge_id text,
+    actual_processing_fee_pence integer,
+    actual_fx_fee_pence integer,
+    stripe_processing_fee_refund_pence integer,
+    stripe_application_fee_refund_id text,
+    refunded_amount_pence integer NOT NULL DEFAULT 0,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    paid_at timestamptz,
+    CONSTRAINT tester_tips_total_amount_pence_check
+      CHECK (total_amount_pence = tip_amount_pence + platform_fee_pence)
+  );
+  CREATE FUNCTION playtested_studios.calculate_tester_tip_fee_pence(integer)
+  RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT 100';
+`);
+
+for (const path of [
+  "../supabase/migrations/20261213203809_tester_tip_processing_allowance_rules.sql",
+  "../supabase/migrations/20261214095200_tester_tip_processing_allowance_ledger.sql",
+  "../supabase/migrations/20261216110000_tester_tip_settlement_currency_allowance_rules.sql",
+  "../supabase/migrations/20261216120000_tester_tip_platform_settlement_audit.sql",
+]) {
+  const sql = await readFile(new URL(path, import.meta.url), "utf8");
+  await db.exec(sql);
+}
+
+const testId = "10000000-0000-4000-8000-000000000001";
+const developerId = "20000000-0000-4000-8000-000000000001";
+const testerId = "30000000-0000-4000-8000-000000000001";
+const playtestId = "40000000-0000-4000-8000-000000000001";
+await db.query(
+  "INSERT INTO public.community_game_tests (id,status,review_outcome,replacement_at,feedback_usefulness,tester_id,playtest_id) VALUES ($1,'reviewed','accepted',NULL,'useful',$2,$3)",
+  [testId,testerId,playtestId],
+);
+await db.query(
+  "INSERT INTO public.community_playtests (id,developer_id) VALUES ($1,$2)",
+  [playtestId,developerId],
+);
+
+const gbpRuleId = "50000000-0000-4000-8000-000000000001";
+const usdRuleId = "60000000-0000-4000-8000-000000000001";
+await db.query(
+  "INSERT INTO playtested_studios.tester_tip_processing_allowance_rules (id,payout_country,charge_currency,settlement_currency,card_origin,processing_rate_bps,processing_fixed_pence,fx_rate_bps,fx_fixed_pence,enabled,verification_reference) VALUES ($1,'GB','gbp','gbp','domestic',150,20,0,0,true,'ACCOUNT_VERIFIED:2026-12-16:UK domestic verified'),($2,'US','usd','usd','domestic',300,20,0,0,true,'ACCOUNT_VERIFIED:2026-12-16:US domestic verified')",
+  [gbpRuleId,usdRuleId],
+);
+
+const makeSnapshot = ({
+  payoutCountry,currency,ruleId,allowance,minimum,fxRate,
+}) => [{
+  country_surcharge_pence: 0,
+  payout_country: payoutCountry,
+  charge_currency: currency,
+  settlement_currency: currency,
+  card_origin_rule: "domestic",
+  processing_allowance_rule_id: ruleId,
+  processing_fee_allowance_pence: allowance,
+  minimum_platform_retained_minor: minimum,
+  minimum_margin_fx_rate: fxRate,
+  minimum_margin_fx_source: "ECB_REFERENCE_WITH_BUFFER",
+  minimum_margin_fx_reference_date: "2026-12-16",
+}];
+
+const gbpSnapshot = makeSnapshot({
+  payoutCountry:"GB",currency:"gbp",ruleId:gbpRuleId,allowance:57,minimum:105,fxRate:1.05,
+});
+const gbpInserted = await db.query(
+  "SELECT public.tester_tip_create_ledger($1,$2,1000,111,57,1168,'gbp',105,1.05,'ECB_REFERENCE_WITH_BUFFER','2026-12-16',$3::jsonb) AS id",
+  [testId,developerId,JSON.stringify(gbpSnapshot)],
+);
+const gbpTipId = gbpInserted.rows[0].id;
+assert.ok(gbpTipId);
+
+const gbpRecovery = await db.query(
+  "SELECT id,processing_fee_allowance_pence,application_fee_amount_pence,currency,minimum_platform_retained_minor,minimum_margin_fx_rate,minimum_margin_fx_source,minimum_margin_fx_reference_date FROM public.tester_tip_get_checkout_recovery_v2($1,$2)",
+  [testId,developerId],
+);
+assert.equal(gbpRecovery.rows.length,1);
+assert.deepEqual(gbpRecovery.rows[0],{
+  id:gbpTipId,
+  processing_fee_allowance_pence:57,
+  application_fee_amount_pence:168,
+  currency:"gbp",
+  minimum_platform_retained_minor:105,
+  minimum_margin_fx_rate:"1.05",
+  minimum_margin_fx_source:"ECB_REFERENCE_WITH_BUFFER",
+  minimum_margin_fx_reference_date:"2026-12-16",
+});
+
+const usdSnapshot = makeSnapshot({
+  payoutCountry:"US",currency:"usd",ruleId:usdRuleId,allowance:67,minimum:160,fxRate:1.33,
+});
+const usdInserted = await db.query(
+  "SELECT public.tester_tip_create_ledger($1,$2,1000,180,67,1247,'usd',160,1.33,'ECB_REFERENCE_WITH_BUFFER','2026-12-16',$3::jsonb) AS id",
+  [testId,developerId,JSON.stringify(usdSnapshot)],
+);
+const usdTipId = usdInserted.rows[0].id;
+assert.ok(usdTipId);
+const usdLedger = await db.query(
+  "SELECT currency,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,application_fee_amount_pence,total_amount_pence,minimum_platform_retained_minor FROM playtested_studios.tester_tips WHERE id=$1",
+  [usdTipId],
+);
+assert.deepEqual(usdLedger.rows[0],{
+  currency:"usd",
+  tip_amount_pence:1000,
+  platform_fee_pence:180,
+  processing_fee_allowance_pence:67,
+  application_fee_amount_pence:247,
+  total_amount_pence:1247,
+  minimum_platform_retained_minor:160,
+});
+
+await assert.rejects(
+  db.query(
+    "SELECT public.tester_tip_create_ledger($1,$2,1000,180,67,1247,'usd',160,1.33,'ECB_REFERENCE_WITH_BUFFER','2026-12-16',$3::jsonb)",
+    [testId,developerId,JSON.stringify([{...usdSnapshot[0],settlement_currency:"cad"}])],
+  ),
+  /inconsistent or below the minimum retained margin/,
+  "a local-currency checkout must not accept a settlement currency different from the charge currency",
+);
+
+await db.query(
+  "UPDATE playtested_studios.tester_tips SET status='paid',stripe_charge_id='ch_test',actual_processing_fee_pence=20,processing_fee_reconciliation_status='reconciled',processing_tester_refund_status='not_required',processing_developer_refund_status='not_required',processing_application_fee_offset_status='not_required' WHERE id=$1",
+  [gbpTipId],
+);
+const held = await db.query("SELECT * FROM public.admin_list_unreconciled_tester_tips()");
+assert.ok(held.rows.some(row=>row.tip_id===gbpTipId && row.reason.includes("Platform application-fee settlement/refund reconciliation not complete")));
+
+await db.query(
+  "UPDATE playtested_studios.tester_tips SET platform_fee_balance_transaction_id='txn_platform_fee',platform_fee_settlement_currency='gbp',platform_fee_settlement_status='reconciled',platform_fee_net_gbp_minor=100 WHERE id=$1",
+  [gbpTipId],
+);
+const clear = await db.query("SELECT * FROM public.admin_list_unreconciled_tester_tips()");
+assert.ok(!clear.rows.some(row=>row.tip_id===gbpTipId),
+  "a fully reconciled payment with at least £1.00 actual platform net must clear the release pause guard");
+
+const privileges = await db.query(`
+  SELECT
+    has_function_privilege('service_role','public.tester_tip_create_ledger(uuid,uuid,integer,integer,integer,integer,text,integer,numeric,text,date,jsonb)','EXECUTE') AS service_create,
+    has_function_privilege('anon','public.tester_tip_create_ledger(uuid,uuid,integer,integer,integer,integer,text,integer,numeric,text,date,jsonb)','EXECUTE') AS anon_create,
+    has_function_privilege('service_role','public.tester_tip_get_checkout_recovery_v2(uuid,uuid)','EXECUTE') AS service_recovery,
+    has_function_privilege('anon','public.tester_tip_get_checkout_recovery_v2(uuid,uuid)','EXECUTE') AS anon_recovery
+`);
+assert.deepEqual(privileges.rows[0],{
+  service_create:true,anon_create:false,service_recovery:true,anon_recovery:false,
+});
+
+console.log("Tester-tip local-currency ledger and platform settlement migration tests passed.");
+await db.close();
