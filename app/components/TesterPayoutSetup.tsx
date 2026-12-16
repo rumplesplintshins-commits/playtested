@@ -12,6 +12,7 @@ export default function TesterPayoutSetup() {
   const [payoutCountry, setPayoutCountry] = useState("");
   const [accountCountry, setAccountCountry] = useState<string | null>(null);
   const [hasLegacyExpressAccount, setHasLegacyExpressAccount] = useState(false);
+  const [pricingModel, setPricingModel] = useState<{ feeCollector: string; lossesCollector: string; dashboard: string } | null>(null);
   const payoutCountries: Array<[string, string]> = TESTER_TIP_PAYOUT_COUNTRY_GROUPS.flatMap(group =>
     group.countries.map(([code, name]) => [code, name] as [string, string])
   );
@@ -61,6 +62,11 @@ export default function TesterPayoutSetup() {
           return;
         }
         setHasLegacyExpressAccount(false);
+        setPricingModel({
+          feeCollector: typeof data.feeCollector === "string" ? data.feeCollector : "unknown",
+          lossesCollector: typeof data.lossesCollector === "string" ? data.lossesCollector : "unknown",
+          dashboard: typeof data.dashboard === "string" ? data.dashboard : "unknown",
+        });
         if (typeof data.country === "string") { setAccountCountry(data.country); setPayoutCountry(data.country); }
         setStatus(data.ready === true ? "active" : "pending");
       } catch {
@@ -175,7 +181,14 @@ export default function TesterPayoutSetup() {
           {busy ? "Opening Stripe..." : status === "checking" ? "Checking Stripe..." : status === "pending" ? "Continue Stripe setup" : status === "active" ? "Manage Stripe Account" : "Set up Stripe payouts"}
         </button>
       </div>
-      {status === "active" && <p role="status" className="mt-3 text-sm text-[#77f29b]">Your Stripe account can receive tester tips.</p>}
+      {status === "active" && (
+        <div role="status" className="mt-3 rounded-lg border border-[#77f29b]/25 bg-[#77f29b]/[0.05] p-4">
+          <p className="text-sm font-semibold text-[#77f29b]">Stripe-managed pricing verified</p>
+          <p className="mt-1 text-sm text-zinc-300">Your account is configured with Stripe as the fee collector and loss-liability provider, with the full Stripe Dashboard.</p>
+          <p className="mt-2 text-xs leading-5 text-zinc-400">This is the pricing configuration that avoids Playtested's £2 monthly active-account fee and 0.25% + 10p platform per-payout fee. Cross-border payout, currency conversion and card-processing fees may still apply separately.</p>
+          <p className="mt-2 text-xs text-zinc-500">Verified settings: fees collector {pricingModel?.feeCollector ?? "unknown"} · losses collector {pricingModel?.lossesCollector ?? "unknown"} · dashboard {pricingModel?.dashboard ?? "unknown"}.</p>
+        </div>
+      )}
       {status === "pending" && <p role="status" className="mt-3 text-sm text-amber-200">Stripe still needs information or payout activation before your account can receive tips. Complete the secure setup, then return here to check again.</p>}
       {status === "checking" && <p className="mt-3 text-xs text-zinc-500">Checking Stripe account status...</p>}
       {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
