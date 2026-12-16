@@ -128,7 +128,6 @@ export async function POST(request: Request) {
     // the actual BalanceTransaction fee after payment.
     const playtestedFee = platformFee + formerReserve;
     const estimatedStripeCost = calculateTesterTipEstimatedStripeCostPence(amount, playtestedFee, allowanceRule);
-    const allowance = estimatedStripeCost;
     const applicationFee = playtestedFee + estimatedStripeCost;
     const total = amount + applicationFee;
 
