@@ -21,7 +21,8 @@ assert.match(selector, /useState\(""\)/, "payout country must start unselected r
 assert.match(selector, /<option value="">Select your Stripe account country<\/option>/, "testers must actively confirm their Stripe account country");
 assert.match(selector, /status === "not_connected" && !payoutCountry/, "onboarding must remain disabled until a payout country is selected");
 assert.ok(serverCountries.includes("US"), "United States must be selectable");
-assert.ok(serverCountries.includes("CA"), "Canada must be selectable");
+assert.deepEqual(serverCountries, ["GB"], "initial production onboarding must be UK-only until international fee reconciliation is verified");
+assert.deepEqual(uiCountries, ["GB"], "initial production UI must not offer unverified international payout countries");
 
 assert.match(route, /profiles"\)\.select\("roles"\)[\s\S]*roles\?\.includes\("tester"\)/,
   "only authenticated tester profiles may start onboarding");
