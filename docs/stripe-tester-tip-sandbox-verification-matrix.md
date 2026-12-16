@@ -104,11 +104,12 @@ These are code-level regression checks. They are not additional Stripe transacti
 
 ## Preview, Development and production status
 
-- PR #256 is a draft integration PR. The latest margin/allowance changes are being regression-tested before they are moved onto the dedicated preview branch.
-- The dedicated Render preview service is separate from the production service. Preview deploy and Development database migration status must be checked after the latest CI run; do not assume a Git commit alone means the database migration has been applied.
-- The Development database currently has the previous 90p-to-£2.20 schedule. The new 80p-to-£2.10 margin migration and non-EUR EEA quote-block migration are pending.
-- Public Stripe list-price rows remain sandbox-only and disabled for live checkout. No live pricing rule is enabled by this document.
-- The Playtested production service, production database and live tipping pause have not been changed by this work.
+- PR #256 remains a draft integration PR. The latest preview commit is `8a986116ab03b3a2a0e8e12e2a24fee43e62d0d6` (`Update mocked BalanceTransaction total for the revised application fee`).
+- GitHub Actions passed on both the push and pull-request runs for that commit. The run included all tester-tip regression suites, the 10p allowance-rounding tests, TypeScript and the production build.
+- The dedicated Render `playtested-preview` service is on `feature/private-tip-sandbox`; the latest deploy is live. Production is a separate service and has not been deployed by this work.
+- The Development Supabase project has applied the 80p-to-£2.10 margin migration and the non-EUR EEA quote-block migration. The active database fee schedule was read back and confirmed as 80p through £5, 2% of the portion from £5 to £10, then 6% above £10.
+- Development has zero enabled live processing-pricing rules. Its public-price rows are explicitly sandbox-only; non-EUR EEA rows are marked unpriced and blocked. Production database migrations and live tipping remain untouched.
+- The latest preview build and Development migrations are ready for the quote-only manual matrix. No additional payment is required to check the 16 displayed estimates.
 
 ## Connect pricing model and cost boundaries
 
@@ -124,12 +125,12 @@ Stripe's published UK Connect pricing lists no platform account, payout-volume o
 
 ## Production release gates
 
-1. Latest CI passes and the corrected build is deployed to the private preview.
-2. Complete the 16 quote-only combinations above and verify the displayed estimates, margin and totals.
-3. Complete one UK/UK same-currency sandbox payment using the new margin/allowance model. Verify the actual BalanceTransaction fee, tester receives the full tip, and any unused allowance is returned correctly.
-4. Keep France, USA and Canada cross-currency sandbox checkout blocked until the complete application-fee refund, tester reimbursement and developer unused-allowance refund flow is proven for each settlement currency.
-5. Obtain Stripe confirmation of the live platform-level Stripe handles pricing model, exact country/card rates, cross-border eligibility and any applicable Connect fees.
-6. Define and test full/partial refund and dispute responsibilities.
-7. Only then review production migration, legacy tester payout-account migration and controlled live rollout.
+1. [x] Latest CI passes and the corrected build is deployed to the private preview.
+2. [ ] Complete the 16 quote-only combinations above and verify the displayed estimates, margin and totals.
+3. [ ] Complete one UK/UK same-currency sandbox payment using the new margin/allowance model. Verify the actual BalanceTransaction fee, tester receives the full tip, and any unused allowance is returned correctly.
+4. [ ] Keep France, USA and Canada cross-currency sandbox checkout blocked until the complete application-fee refund, tester reimbursement and developer unused-allowance refund flow is proven for each settlement currency.
+5. [ ] Obtain Stripe confirmation of the live platform-level Stripe handles pricing model, exact country/card rates, cross-border eligibility and any applicable Connect fees.
+6. [ ] Define and test full/partial refund and dispute responsibilities.
+7. [ ] Only then review production migration, legacy tester payout-account migration and controlled live rollout.
 
 Tipping remains paused. No production migration or live payment is authorised by this verification record.
