@@ -292,6 +292,7 @@ function createHarness() {
                         platform_fee_pence: 150,
                         application_fee_amount_pence: 300,
                         total_amount_pence: 1150,
+                        fee_rules_snapshot: [{ settlement_currency: "gbp" }],
                       }, error: null };
                     },
                   };
