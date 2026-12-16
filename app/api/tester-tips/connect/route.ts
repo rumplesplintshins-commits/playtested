@@ -87,6 +87,14 @@ export async function POST(request: Request) {
         include: ["configuration.merchant", "identity", "defaults", "requirements"],
       }, `playtested-tester-merchant-v2-${user.id}`);
       if (typeof account.id !== "string" || !account.id) throw new Error("Stripe did not return an account ID.");
+      const createdCountry = typeof account.identity?.country === "string"
+        ? account.identity.country.toUpperCase() : "";
+      if (!createdCountry || createdCountry !== country) {
+        return reply(409, {
+          error: "Stripe did not confirm the selected payout-account country. No account was linked to your Playtested profile. Please contact support before retrying.",
+          code: "TESTER_STRIPE_CREATED_ACCOUNT_COUNTRY_MISMATCH",
+        });
+      }
       accountId = account.id;
       const { error: saveError } = await admin.rpc("tester_tip_save_standard_merchant_account", {
         p_tester_id: user.id, p_stripe_account_id: accountId,
