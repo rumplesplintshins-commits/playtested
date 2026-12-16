@@ -34,13 +34,12 @@ export async function POST(request: Request) {
     if (!SANDBOX_PAYOUT_COUNTRIES.has(payoutCountry)) {
       return reply(400, { error: "Choose the tester's Stripe sandbox payout country explicitly." }, origin);
     }
-    // USD/CAD sandbox charging is deliberately blocked until GBP source tips
-    // are converted with a persisted FX quote and platform-side application-fee
-    // settlement is reconciled in GBP. Charging the same minor-unit number in
-    // another currency would silently change the tester's reward.
-    if (payoutCountry === "US" || payoutCountry === "CA") {
+    // USD remains blocked until its corridor is verified. CAD is enabled
+    // only for a CAD-native domestic discovery payment; the webhook captures
+    // platform-side settlement and holds all refund legs for manual review.
+    if (payoutCountry === "US") {
       return reply(503, {
-        error: "USD and CAD sandbox payments are temporarily blocked while currency conversion and platform FX reconciliation are completed. No payment has been started. UK GBP sandbox testing remains available.",
+        error: "USD sandbox payments remain blocked while the US corridor is verified. No payment has been started. CAD domestic sandbox discovery is available in manual-review mode.",
       }, origin);
     }
     if (body?.cardCountry !== undefined) {
