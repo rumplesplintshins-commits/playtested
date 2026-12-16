@@ -14,14 +14,20 @@ BEGIN
  END IF;
 END;
 $$;
--- Move the current rules to unused negative identifiers before inserting the
--- new positive rule orders. rule_order is SMALLINT, so large archival offsets
+-- Move current rules to unused negative identifiers before inserting the
+-- new positive rule orders. rule_order is SMALLINT; large archival offsets
 -- would overflow. No existing migration uses negative rule orders.
-DO $ BEGIN
- IF EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE rule_order < 0) THEN
-  RAISE EXCEPTION 'Negative tester-tip rule orders already exist; refusing to archive.';
- END IF;
-END; $;
+DO $guard$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM playtested_studios.tester_tip_fee_rules
+    WHERE rule_order < 0
+  ) THEN
+    RAISE EXCEPTION 'Negative tester-tip rule orders already exist; refusing to archive.';
+  END IF;
+END;
+$guard$;
 UPDATE playtested_studios.tester_tip_fee_rules SET active=false,rule_order=-rule_order WHERE active;
 INSERT INTO playtested_studios.tester_tip_fee_rules(rule_order,from_pence,to_pence,fee_type,fee_value,description,active) VALUES
  (1,0,500,'fixed',80,'80p Playtested margin through £5.00',true),
