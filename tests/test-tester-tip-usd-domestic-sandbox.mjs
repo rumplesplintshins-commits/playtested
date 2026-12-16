@@ -66,6 +66,12 @@ assert.match(webhook, /currencyMismatch = chargeCurrency !== ledgerCurrency \|\|
   "webhook reconciliation must fail closed unless charge, settlement and ledger currencies match");
 assert.match(webhook, /applicationFeeCurrency !== ledgerCurrency/,
   "application-fee currency must match the ledger currency");
+assert.match(webhook, /ledgerCurrency === "usd" \|\| ledgerCurrency === "cad"/,
+  "USD and CAD discovery charges must be held for manual review rather than triggering unverified refunds");
+assert.match(webhook, /no automatic refunds or reimbursements are permitted until the GBP-equivalent platform margin/,
+  "the webhook must explain why local-currency discovery cannot auto-reconcile");
+assert.match(route, /const feeDiscoveryMode = chargeCurrency === "usd" \|\| chargeCurrency === "cad"/,
+  "both USD and CAD domestic corridors must be explicitly marked discovery-only");
 assert.match(webhook, /minimum_platform_retained_minor/,
   "the webhook must use the stored currency-specific retained floor");
 assert.match(ui, /formatMinorCurrency/,
