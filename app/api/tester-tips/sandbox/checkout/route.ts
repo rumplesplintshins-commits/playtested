@@ -85,17 +85,25 @@ export async function POST(request: Request) {
     if (typeof accountCountry !== "string" || accountCountry.toUpperCase() !== account.payout_country) {
       return reply(409, { error: "The Stripe account country does not match the selected sandbox country. No payment has been started." }, origin);
     }
+    // First local-currency sandbox corridor: US tester account + USD direct
+    // charge. Other payout countries remain on the existing GBP path and
+    // continue to fail closed when their settlement currency differs.
+    const chargeCurrency = account.payout_country === "US" ? "usd" : "gbp";
     const settlement = await loadTesterTipSettlementCurrency(
-      account.stripe_account_id, stripeSandboxV1Get, "gbp",
+      account.stripe_account_id, stripeSandboxV1Get, chargeCurrency,
     );
     const settlementCurrency = settlement.settlementCurrency;
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError || !Array.isArray(rules) || rules.length === 0) return reply(503, { error: "The platform fee rules are not available." }, origin);
-    const platformFee = calculateTesterTipFeePence(amount, rules as TesterTipFeeRule[], testerTipCountrySurchargePence(account.payout_country));
-    if (platformFee < MINIMUM_PLATFORM_RETAINED_PENCE) return reply(503, { error: "The calculated Playtested fee is below the configured minimum. No checkout was created." }, origin);
+    const minimumPlatformRetainedMinor = chargeCurrency === "usd" ? 160 : MINIMUM_PLATFORM_RETAINED_PENCE;
+    const scheduledPlatformFee = calculateTesterTipFeePence(amount, rules as TesterTipFeeRule[], testerTipCountrySurchargePence(account.payout_country));
+    // Sandbox-only USD floor: $1.60 gives conservative headroom over the
+    // £1.00 GBP target. This is not a live fee rule; production remains paused.
+    const platformFee = Math.max(scheduledPlatformFee, minimumPlatformRetainedMinor);
+    if (platformFee < minimumPlatformRetainedMinor) return reply(503, { error: "The calculated Playtested fee is below the configured minimum. No checkout was created." }, origin);
     const cardOrigin = getTesterTipCardOriginPricingGroup(account.payout_country, cardCountry);
     const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
-      p_payout_country: account.payout_country, p_charge_currency: "gbp",
+      p_payout_country: account.payout_country, p_charge_currency: chargeCurrency,
       p_settlement_currency: settlementCurrency, p_card_origin: cardOrigin,
     });
     if (allowanceError) throw allowanceError;
@@ -138,19 +146,20 @@ export async function POST(request: Request) {
       return reply(200, { sandbox: true, payoutCountry: account.payout_country, feeVerificationPending: feeDiscoveryMode,
         feeDiscoveryMode, cardCountryEstimate: cardCountry, cardOriginPricingGroup: cardOrigin,
         breakdown: {
+          currency: chargeCurrency.toUpperCase(), chargeCurrency: chargeCurrency.toUpperCase(),
           tipAmountPence: amount, platformFeePence: playtestedFee,
           estimatedStripeCostPence: estimatedStripeCost, processingFeeAllowancePence: estimatedStripeCost, totalAmountPence: total, settlementCurrency: settlementCurrency.toUpperCase(),
           currencyConversionRequired: settlement.currencyConversionRequired,
         } }, origin);
     }
 
-    // The sandbox webhook deliberately holds cross-currency fee refunds for
-    // manual review until the FX conversion and both refund legs are verified.
-    // Do not take a Canada/other non-GBP settlement test payment meanwhile.
+    // The webhook automatically reconciles only when charge, settlement and
+    // ledger currencies are identical. Other cross-currency corridors remain blocked.
     if (settlement.currencyConversionRequired) {
       return reply(409, {
         error: "This sandbox payment is blocked because the tester's Stripe account settles in " +
-          settlementCurrency.toUpperCase() + " while Playtested charges in GBP. Cross-currency fee reconciliation and the matching tester/developer refunds are not yet verified. No payment has been started.",
+          settlementCurrency.toUpperCase() + " while the sandbox charge uses " + chargeCurrency.toUpperCase() +
+          ". Cross-currency fee reconciliation and both refund legs are not yet verified. No payment has been started.",
       }, origin);
     }
     const { data: existing, error: existingError } = await admin.schema("playtested_studios")
@@ -179,7 +188,9 @@ export async function POST(request: Request) {
     // checkout, where the one-paid-tip-per-feedback database constraint wins.
     const { data: ledger, error: insertError } = await admin.schema("playtested_studios").from("tester_tip_sandbox_ledger").insert({
       feedback_id: FEEDBACK_ID, developer_id: DEVELOPER_ID, tester_id: TESTER_ID,
-      stripe_account_id: account.stripe_account_id, tip_amount_pence: amount,
+      stripe_account_id: account.stripe_account_id, currency: chargeCurrency,
+      minimum_platform_retained_minor: minimumPlatformRetainedMinor,
+      tip_amount_pence: amount,
       platform_fee_pence: playtestedFee, processing_fee_allowance_pence: estimatedStripeCost,
       total_amount_pence: total, estimated_card_country: cardCountry,
       estimated_settlement_currency: settlementCurrency,
@@ -207,15 +218,15 @@ export async function POST(request: Request) {
     const cancelUrl = new URL(returnUrl.toString());
     cancelUrl.searchParams.set("tip_sandbox", "cancelled");
     const values: Record<string,string> = {
-      mode: "payment", "line_items[0][price_data][currency]": "gbp",
+      mode: "payment", "line_items[0][price_data][currency]": chargeCurrency,
       "line_items[0][price_data][unit_amount]": String(amount),
       "line_items[0][price_data][product_data][name]": "Tester reward",
       "line_items[0][quantity]": "1",
-      "line_items[1][price_data][currency]": "gbp",
+      "line_items[1][price_data][currency]": chargeCurrency,
       "line_items[1][price_data][unit_amount]": String(playtestedFee),
       "line_items[1][price_data][product_data][name]": "Playtested fee",
       "line_items[1][quantity]": "1",
-      "line_items[2][price_data][currency]": "gbp",
+      "line_items[2][price_data][currency]": chargeCurrency,
       "line_items[2][price_data][unit_amount]": String(estimatedStripeCost),
       "line_items[2][price_data][product_data][name]": "Estimated Stripe costs",
       "line_items[2][price_data][product_data][description]": "Estimated payment processing and currency-conversion costs. Any unused amount is returned after Stripe confirms the actual fee.",
@@ -226,12 +237,14 @@ export async function POST(request: Request) {
       "payment_intent_data[metadata][card_country_estimate]": cardCountry,
       "payment_intent_data[metadata][card_origin_pricing_group]": cardOrigin,
       "payment_intent_data[metadata][settlement_currency_estimate]": settlementCurrency,
+      "payment_intent_data[metadata][charge_currency]": chargeCurrency,
       "metadata[tester_tip_sandbox_id]": String(ledger.id),
       "metadata[fee_discovery_mode]": feeDiscoveryMode ? "true" : "false",
       "metadata[environment]": "sandbox",
       "metadata[card_country_estimate]": cardCountry,
       "metadata[card_origin_pricing_group]": cardOrigin,
       "metadata[settlement_currency_estimate]": settlementCurrency,
+      "metadata[charge_currency]": chargeCurrency,
       "success_url": successUrl.toString(), "cancel_url": cancelUrl.toString(),
     };
     const session = await stripeSandboxV1Post("checkout/sessions", values, "playtested-sandbox-checkout-" + ledger.id, account.stripe_account_id);
@@ -241,8 +254,10 @@ export async function POST(request: Request) {
     if (updateError) throw updateError;
     return reply(200, { url: session.url, sandbox: true, payoutCountry: account.payout_country, feeDiscoveryMode,
       cardCountryEstimate: cardCountry, cardOriginPricingGroup: cardOrigin,
+      chargeCurrency: chargeCurrency.toUpperCase(), currency: chargeCurrency.toUpperCase(),
       settlementCurrency: settlementCurrency.toUpperCase(), currencyConversionRequired: settlement.currencyConversionRequired,
-      breakdown: { tipAmountPence: amount, platformFeePence: playtestedFee,
+      breakdown: { currency: chargeCurrency.toUpperCase(), chargeCurrency: chargeCurrency.toUpperCase(),
+        tipAmountPence: amount, platformFeePence: playtestedFee,
         estimatedStripeCostPence: estimatedStripeCost, processingFeeAllowancePence: estimatedStripeCost, totalAmountPence: total } }, origin);
   } catch (cause) {
     return reply(503, { error: cause instanceof Error ? cause.message : "Sandbox checkout could not be started." }, origin);
