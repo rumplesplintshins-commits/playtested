@@ -3,11 +3,26 @@
 BEGIN;
 DO $$
 BEGIN
-  IF (SELECT count(*) FROM playtested_studios.tester_tip_fee_rules WHERE active) <> 3
-     OR NOT EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=1 AND from_pence=0 AND to_pence=500 AND fee_type='fixed' AND fee_value=80)
-     OR NOT EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=2 AND from_pence=500 AND to_pence=1000 AND fee_type='percentage' AND fee_value=200)
-     OR NOT EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=3 AND from_pence=1000 AND to_pence IS NULL AND fee_type='percentage' AND fee_value=600)
-  THEN RAISE EXCEPTION 'Unexpected active tester-tip fee schedule; refusing to overwrite.';
+  IF (SELECT count(*) FROM playtested_studios.tester_tip_fee_rules WHERE active) = 3
+     AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=1 AND from_pence=0 AND to_pence=500 AND fee_type='fixed' AND fee_value=80)
+     AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=2 AND from_pence=500 AND to_pence=1000 AND fee_type='percentage' AND fee_value=200)
+     AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=3 AND from_pence=1000 AND to_pence IS NULL AND fee_type='percentage' AND fee_value=600)
+  THEN
+    UPDATE playtested_studios.tester_tip_fee_rules
+    SET active=false, rule_order=20000+rule_order WHERE active;
+    INSERT INTO playtested_studios.tester_tip_fee_rules
+      (rule_order,from_pence,to_pence,fee_type,fee_value,description,active)
+    VALUES
+      (1,0,500,'fixed',100,'£1.00 minimum retained Playtested margin through £5.00',true),
+      (2,500,1000,'percentage',200,'2% of tip portion between £5.00 and £10.00',true),
+      (3,1000,NULL,'percentage',600,'6% of tip portion above £10.00',true);
+  ELSIF NOT (
+    (SELECT count(*) FROM playtested_studios.tester_tip_fee_rules WHERE active) = 3
+    AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=1 AND from_pence=0 AND to_pence=500 AND fee_type='fixed' AND fee_value=100)
+    AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=2 AND from_pence=500 AND to_pence=1000 AND fee_type='percentage' AND fee_value=200)
+    AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=3 AND from_pence=1000 AND to_pence IS NULL AND fee_type='percentage' AND fee_value=600)
+  ) THEN
+    RAISE EXCEPTION 'Unexpected active tester-tip fee schedule; refusing to overwrite.';
   END IF;
 END;
 $$;
