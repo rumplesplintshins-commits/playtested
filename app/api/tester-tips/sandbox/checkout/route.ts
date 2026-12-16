@@ -221,7 +221,7 @@ export async function POST(request: Request) {
     return reply(200, { url: session.url, sandbox: true, payoutCountry: account.payout_country, feeDiscoveryMode,
       cardCountryEstimate: cardCountry, cardOriginPricingGroup: cardOrigin,
       settlementCurrency: settlementCurrency.toUpperCase(), currencyConversionRequired: settlement.currencyConversionRequired,
-      breakdown: { tipAmountPence: amount, platformFeePence: platformFee,
+      breakdown: { tipAmountPence: amount, platformFeePence: playtestedFee,
         estimatedStripeCostPence: estimatedStripeCost, processingFeeAllowancePence: estimatedStripeCost, totalAmountPence: total } }, origin);
   } catch (cause) {
     return reply(503, { error: cause instanceof Error ? cause.message : "Sandbox checkout could not be started." }, origin);
