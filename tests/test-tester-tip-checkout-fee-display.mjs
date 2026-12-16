@@ -31,4 +31,12 @@ assert.match(checkout, /"line_items\[2\]\[price_data\]\[unit_amount\]": String\(
   "the processing-fee line must be included in the amount charged to the developer");
 assert.match(checkout, /"payment_intent_data\[application_fee_amount\]": String\(tip\.application_fee_amount_pence\)/,
   "the application fee must include the platform fee and processing allowance");
+assert.match(quote, /accounts\/\$\{encodeURIComponent\(accountId\)\}/,
+  "quote must retrieve the connected account's actual Stripe settlement currency");
+assert.match(quote, /settlementCurrency !== "gbp"/,
+  "quote must block non-GBP settlement while the live ledger and refund legs are GBP-only");
+assert.match(checkout, /settlementCurrency !== "gbp"/,
+  "checkout must independently block non-GBP settlement before creating a charge");
+assert.match(checkout, /TESTER_SETTLEMENT_CURRENCY_NOT_SUPPORTED/,
+  "unsupported settlement currency must return a stable, explicit error code");
 console.log("Tester-tip checkout processing-fee display tests passed.");
