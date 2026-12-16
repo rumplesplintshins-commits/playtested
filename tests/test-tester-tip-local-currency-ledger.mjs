@@ -95,7 +95,7 @@ await db.query(
 );
 
 const makeSnapshot = ({
-  payoutCountry,currency,ruleId,allowance,minimum,fxRate,
+  payoutCountry,currency,ruleId,allowance,minimum,fxRate,fxSource="ECB_EXR_DAILY_REFERENCE_PLUS_500BPS",fxDate="2026-12-16",
 }) => [{
   country_surcharge_pence: 0,
   payout_country: payoutCountry,
@@ -106,15 +106,15 @@ const makeSnapshot = ({
   processing_fee_allowance_pence: allowance,
   minimum_platform_retained_minor: minimum,
   minimum_margin_fx_rate: fxRate,
-  minimum_margin_fx_source: "ECB_REFERENCE_WITH_BUFFER",
-  minimum_margin_fx_reference_date: "2026-12-16",
+  minimum_margin_fx_source: fxSource,
+  minimum_margin_fx_reference_date: fxDate,
 }];
 
 const gbpSnapshot = makeSnapshot({
-  payoutCountry:"GB",currency:"gbp",ruleId:gbpRuleId,allowance:57,minimum:105,fxRate:1.05,
+  payoutCountry:"GB",currency:"gbp",ruleId:gbpRuleId,allowance:57,minimum:100,fxRate:1,fxSource:"GBP_FIXED",fxDate:null,
 });
 const gbpInserted = await db.query(
-  "SELECT public.tester_tip_create_ledger($1,$2,1000,111,57,1168,'gbp',105,1.05,'ECB_REFERENCE_WITH_BUFFER','2026-12-16',$3::jsonb) AS id",
+  "SELECT public.tester_tip_create_ledger($1,$2,1000,105,57,1162,'gbp',100,1,'GBP_FIXED',NULL,$3::jsonb) AS id",
   [testId,developerId,JSON.stringify(gbpSnapshot)],
 );
 const gbpTipId = gbpInserted.rows[0].id;
@@ -128,19 +128,19 @@ assert.equal(gbpRecovery.rows.length,1);
 assert.deepEqual(gbpRecovery.rows[0],{
   id:gbpTipId,
   processing_fee_allowance_pence:57,
-  application_fee_amount_pence:168,
+  application_fee_amount_pence:162,
   currency:"gbp",
-  minimum_platform_retained_minor:105,
-  minimum_margin_fx_source:"ECB_REFERENCE_WITH_BUFFER",
-  minimum_margin_fx_reference_date:"2026-12-16",
+  minimum_platform_retained_minor:100,
+  minimum_margin_fx_source:"GBP_FIXED",
+  minimum_margin_fx_reference_date:null,
 });
-assert.equal(Number(gbpRecovery.rows[0].minimum_margin_fx_rate),1.05);
+assert.equal(Number(gbpRecovery.rows[0].minimum_margin_fx_rate),1);
 
 const usdSnapshot = makeSnapshot({
   payoutCountry:"US",currency:"usd",ruleId:usdRuleId,allowance:67,minimum:160,fxRate:1.33,
 });
 const usdInserted = await db.query(
-  "SELECT public.tester_tip_create_ledger($1,$2,1000,180,67,1247,'usd',160,1.33,'ECB_REFERENCE_WITH_BUFFER','2026-12-16',$3::jsonb) AS id",
+  "SELECT public.tester_tip_create_ledger($1,$2,1000,180,67,1247,'usd',160,1.33,'ECB_EXR_DAILY_REFERENCE_PLUS_500BPS','2026-12-16',$3::jsonb) AS id",
   [testId2,developerId,JSON.stringify(usdSnapshot)],
 );
 const usdTipId = usdInserted.rows[0].id;
@@ -161,7 +161,7 @@ assert.deepEqual(usdLedger.rows[0],{
 
 await assert.rejects(
   db.query(
-    "SELECT public.tester_tip_create_ledger($1,$2,1000,180,67,1247,'usd',160,1.33,'ECB_REFERENCE_WITH_BUFFER','2026-12-16',$3::jsonb)",
+    "SELECT public.tester_tip_create_ledger($1,$2,1000,180,67,1247,'usd',160,1.33,'ECB_EXR_DAILY_REFERENCE_PLUS_500BPS','2026-12-16',$3::jsonb)",
     [testId2,developerId,JSON.stringify([{...usdSnapshot[0],settlement_currency:"cad"}])],
   ),
   /inconsistent or below the minimum retained margin/,
