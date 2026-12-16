@@ -148,6 +148,19 @@ export async function POST(request: Request) {
     const payoutCountry = typeof stripeAccount.identity?.country === "string" ? stripeAccount.identity.country.toUpperCase() : "";
     if (!payoutCountry) return reply(409, { error: "The tester payout country could not be confirmed. Please ask them to complete payout setup again." });
 
+    // Checkout must independently repeat the GBP settlement guard. Never
+    // trust a previous quote or a client-supplied country to authorize an
+    // account whose live Stripe primary settlement currency is different.
+    const settlementAccount = await stripeV1Get(`accounts/${encodeURIComponent(connectedAccountId)}`);
+    const settlementCurrency = typeof settlementAccount.default_currency === "string"
+      ? settlementAccount.default_currency.toLowerCase() : "";
+    if (settlementCurrency !== "gbp") {
+      return reply(409, {
+        error: "Tester tips are temporarily available only for Stripe accounts that settle in GBP. Local-currency payouts are not yet enabled, so no payment has been started.",
+        code: "TESTER_SETTLEMENT_CURRENCY_NOT_SUPPORTED",
+      });
+    }
+
     // Recover an existing tip before consulting mutable pricing configuration.
     // Once a checkout has been created, retries must use its persisted amounts,
     // even if an administrator later disables or changes the allowance rule.
