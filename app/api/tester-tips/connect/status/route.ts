@@ -34,9 +34,13 @@ export async function GET() {
     const capabilities = account.configuration?.merchant?.capabilities;
     const cardPaymentsStatus = typeof capabilities?.card_payments?.status === "string"
       ? capabilities.card_payments.status : "pending";
+    // Accounts v2 provisions the Merchant Stripe Balance Payouts capability
+    // alongside card payments. Require it to be active as well: accepting a
+    // charge is not enough if Stripe cannot pay the tester out to their bank.
+    const stripeBalancePayoutsStatus = typeof capabilities?.stripe_balance?.payouts?.status === "string"
+      ? capabilities.stripe_balance.payouts.status : "pending";
     // Merchant direct-charge readiness also requires Stripe-managed fee
-    // collection and Stripe-owned negative-balance liability. This prevents
-    // an account configured for platform-priced Connect from being marked ready.
+    // collection and Stripe-owned negative-balance liability.
     const defaults = account.defaults as Record<string, unknown> | undefined;
     const responsibilities = defaults?.responsibilities as Record<string, unknown> | undefined;
     const feesCollector = responsibilities?.fees_collector;
@@ -44,7 +48,8 @@ export async function GET() {
     const dashboard = account.dashboard;
     const stripePricingModelReady =
       feesCollector === "stripe" && lossesCollector === "stripe" && dashboard === "full";
-    const ready = cardPaymentsStatus === "active" && stripePricingModelReady;
+    const ready = cardPaymentsStatus === "active" &&
+      stripeBalancePayoutsStatus === "active" && stripePricingModelReady;
     const settlementAccount = await stripeV1Get(`accounts/${encodeURIComponent(saved.merchant_stripe_account_id)}`);
     const settlementCurrency = typeof settlementAccount.default_currency === "string"
       ? settlementAccount.default_currency.toLowerCase() : null;
@@ -77,6 +82,8 @@ export async function GET() {
       connected: true,
       country: typeof account.identity?.country === "string" ? account.identity.country.toUpperCase() : null,
       cardPaymentsActive: cardPaymentsStatus === "active",
+      payoutsActive: stripeBalancePayoutsStatus === "active",
+      stripeBalancePayoutsStatus,
       stripePricingModelReady,
       settlementCurrency,
       tipCurrencySupported,
