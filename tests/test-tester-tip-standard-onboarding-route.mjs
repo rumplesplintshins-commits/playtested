@@ -16,11 +16,11 @@ const [route, selector, status, checkout, quote, migration, notificationGate, fe
   read("../lib/tester-tips/supported-countries.ts"),
 ]);
 
-const serverCountries = [...supportedCountries.matchAll(/\\["([A-Z]{2})",\\s*"[^"]+"\\]/g)].map(match => match[1]).sort();
-assert.match(route, /new Set<string>\\(TESTER_TIP_PAYOUT_COUNTRIES\\)/, "server must use the shared payout country allowlist");
-assert.match(selector, /TESTER_TIP_PAYOUT_COUNTRY_GROUPS\\.map/, "country selector must group UK, EEA / Europe, USA and Canada");
-assert.match(selector, /useState\\("+"\\)/, "payout country must start unselected");
-assert.match(selector, /<option value="">Select your Stripe account country<\\/option>/, "testers must actively confirm their payout country");
+const serverCountries = [...supportedCountries.matchAll(/\["([A-Z]{2})",\s*"[^"]+"\]/g)].map(match => match[1]).sort();
+assert.match(route, /new Set<string>\(TESTER_TIP_PAYOUT_COUNTRIES\)/, "server must use the shared payout country allowlist");
+assert.match(selector, /TESTER_TIP_PAYOUT_COUNTRY_GROUPS\.map/, "country selector must group UK, EEA / Europe, USA and Canada");
+assert.match(selector, /useState\("+"\)/, "payout country must start unselected");
+assert.match(selector, /<option value="">Select your Stripe account country<\/option>/, "testers must actively confirm their payout country");
 assert.match(selector, /status === "not_connected" && !payoutCountry/, "onboarding must remain disabled until a country is selected");
 assert.equal(serverCountries.length, 32, "the allowlist must contain UK, 29 supported EEA payout countries, USA and Canada");
 assert.ok(serverCountries.includes("US") && serverCountries.includes("CA"), "USA and Canada must be selectable");
