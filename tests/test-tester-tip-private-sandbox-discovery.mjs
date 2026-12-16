@@ -174,6 +174,8 @@ assert.match(feeReconciliationMigration, /WHERE status IN/,
   "the sandbox may keep only one active attempt while retaining completed payment history");
 assert.match(feeReconciliationMigration, /DROP INDEX IF EXISTS playtested_studios\.tester_tip_sandbox_ledger_feedback_account_uidx/,
   "completed sandbox payment history must be retained while sequential attempts are enabled");
+assert.match(usefulness, /Tipped \{formatGbp\(tipStatus\.tip_amount_pence\)\}/,
+  "live feedback must show the paid tip amount and remove the repeat-tip action");
 assert.match(usefulness, /Send a tip/,
   "the test account sees the same tip action label as the live site");
 assert.doesNotMatch(usefulness, /Private sandbox checkout/,
