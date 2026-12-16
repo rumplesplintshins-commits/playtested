@@ -145,14 +145,16 @@ assert.match(processingHelper, /extractStripeFeeComponents/,
   "sandbox reconciliation must use the shared itemized-fee classifier");
 assert.match(await read("../lib/tester-tips/processing-allowance.ts"), /const allowance = Math\.ceil\(minimumAllowance \/ 10\) \* 10/,
   "the developer-funded processing allowance and all-in checkout fee must round up to the next 10p so the allowance cannot underfund Stripe costs");
-assert.match(usefulness, /Estimated Stripe processing and conversion costs \(rounded up to 10p\)/,
-  "the temporary Stripe allowance must be identified as the amount used to reimburse the tester");
+assert.match(usefulness, /Estimated Stripe costs/,
+  "the developer must see the separate estimated Stripe cost");
+assert.doesNotMatch(usefulness, /Safety allowance|rounded up to 10p/,
+  "the customer-facing quote must not show a safety allowance or 10p estimate rounding");
 assert.doesNotMatch(usefulness, /£1\.00 retained amount|£1\.00 retained|retained fee/,
   "customer-facing checkout copy must not expose internal margin or allowance-rounding mechanics");
-assert.match(await read("../app/api/tester-tips/sandbox/checkout/route.ts"), /line_items\[1\]\[price_data\]\[unit_amount\].*applicationFee/,
-  "Stripe hosted Checkout must show the combined fee in one line item");
-assert.doesNotMatch(await read("../app/api/tester-tips/sandbox/checkout/route.ts"), /line_items\[2\]\[price_data\]\[unit_amount\]/,
-  "Stripe hosted Checkout must not add the processing allowance a second time");
+assert.match(await read("../app/api/tester-tips/sandbox/checkout/route.ts"), /line_items\[1\]\[price_data\]\[unit_amount\].*playtestedFee/,
+  "Stripe hosted Checkout must show the Playtested fee as its own line item");
+assert.match(await read("../app/api/tester-tips/sandbox/checkout/route.ts"), /line_items\[2\]\[price_data\]\[unit_amount\].*estimatedStripeCost/,
+  "Stripe hosted Checkout must show the estimated Stripe cost as a separate line item");
 
 assert.match(webhook, /extractSandboxStripeFeeBreakdown/,
   "only the Stripe processing-fee component, not the application fee, must be reimbursed");
@@ -172,13 +174,15 @@ assert.doesNotMatch(usefulness, /No live money moves|Private Stripe test mode/,
   "the test-only modal copy must match the customer-facing live wording");
 assert.doesNotMatch(usefulness, /Tipping is optional\. Your tester receives the full tip\./,
   "the modal must not repeat the full-tip reassurance above the tester receives line");
-assert.match(usefulness, /Any unused cost allowance is returned to you/,
-  "the checkout breakdown must explain the unused allowance return after Stripe confirms actual fees");
+assert.match(usefulness, /Any unused Stripe estimate is returned to you/,
+  "the checkout breakdown must explain the unused Stripe estimate return after Stripe confirms actual fees");
+assert.match(usefulness, /Playtested covers any shortfall/,
+  "Playtested must cover any Stripe estimate shortfall");
 assert.doesNotMatch(usefulness, /£1\.00 retained amount|Your tester receives the full tip\. Your tester receives the full tip/,
   "the modal must not expose internal retained-fee mechanics or repeat the full-tip reassurance");
-assert.match(usefulness, /<span>Playtested service fee<\/span>/,
-  "the customer sees the Playtested service fee separately from the Stripe cost estimate");
+assert.match(usefulness, /<span>Playtested fee<\/span>/,
+  "the customer sees one Playtested fee separately from the Stripe cost estimate");
 assert.match(usefulness, /Continue to secure checkout/,
   "the test-only checkout uses the same continuation action as the live checkout");
 
-console.log("PASS tester-tip checkout: secure sandbox routing, 80p retained-margin floor, fail-closed fee estimates, simple all-in fee display, and separate tester/card countries.");
+console.log("PASS tester-tip checkout: secure sandbox routing, retained-margin floor, fail-closed Stripe estimates, separate fee lines, and separate tester/card countries.");
