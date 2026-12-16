@@ -93,6 +93,15 @@ assert.match(status, /dashboard === "full"/,
   "payout-ready status must confirm the full Stripe dashboard");
 assert.match(status, /stripePricingModelReady/,
   "the status endpoint must explicitly return the verified Stripe-managed pricing state");
+assert.match(status, /default_currency/);
+assert.match(status, /tipCurrencySupported = settlementCurrency === "gbp"/,
+  "the tester account must only be marked tip-ready when its primary settlement currency matches the GBP-only live ledger");
+assert.match(status, /canReceiveTips = ready && tipCurrencySupported/,
+  "Stripe onboarding readiness and actual Playtested tip eligibility must remain separate");
+assert.match(selector, /currency_unsupported/,
+  "the tester account page must distinguish a correctly configured account from an unsupported settlement currency");
+assert.match(selector, /local-currency checkout and refund reconciliation are fully verified/,
+  "the tester must be told why a non-GBP settlement account cannot receive tips yet");
 assert.match(selector, /Stripe-managed pricing verified/,
   "the tester account page must visibly confirm the pricing model after onboarding");
 assert.match(selector, /fees collector \{pricingModel\?\.feeCollector/,
