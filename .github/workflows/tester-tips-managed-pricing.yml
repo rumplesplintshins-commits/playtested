@@ -67,6 +67,8 @@ jobs:
         run: node tests/test-tester-tip-sandbox-webhook-reconciliation.mjs
       - name: US domestic USD sandbox corridor regressions
         run: node tests/test-tester-tip-usd-domestic-sandbox.mjs
+      - name: Tester tip local currency foundation regressions
+        run: node tests/test-tester-tip-local-currency.mjs
       - name: Canada domestic CAD sandbox corridor regressions
         run: node tests/test-tester-tip-cad-domestic-sandbox.mjs
       - name: TypeScript
