@@ -55,6 +55,14 @@ type Rule = {
   verified: boolean;
   updatedAt: string;
 };
+type StripeEvidence = {
+  accountFlow: string;
+  paymentIntent: { id: string; status: string | null; amount: number | null; currency: string | null };
+  charge: { id: string; amount: number | null; amountRefunded: number | null; currency: string | null; balanceTransactionId: string; destinationAccountId: string | null; transferId: string | null };
+  balanceTransaction: { id: string; amount: number | null; fee: number | null; net: number | null; currency: string | null; exchangeRate: number | null; feeDetails: { type: string | null; amount: number | null; currency: string | null; description: string | null }[] };
+  applicationFee: { id: string | null; amount: number | null; amountRefunded: number | null; currency: string | null; balanceTransactionId: string | null } | null;
+};
+type EvidenceState = { loading: boolean; error?: string; data?: StripeEvidence };
 type Result = { summary: Summary; recent: RecentTip[]; rules: Rule[] };
 
 const money = (value: number | null) =>
@@ -73,6 +81,22 @@ function Results() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
+  const [stripeEvidence, setStripeEvidence] = useState<Record<string, EvidenceState>>({});
+
+  async function loadStripeEvidence(tipId: string) {
+    setStripeEvidence(current => ({ ...current, [tipId]: { loading: true } }));
+    try {
+      const response = await fetch(`/api/admin/payment-management/stripe-evidence?tipId=${encodeURIComponent(tipId)}`, { cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Stripe evidence could not be retrieved.");
+      setStripeEvidence(current => ({ ...current, [tipId]: { loading: false, data: result } }));
+    } catch (cause) {
+      setStripeEvidence(current => ({
+        ...current,
+        [tipId]: { loading: false, error: cause instanceof Error ? cause.message : "Stripe evidence could not be retrieved." },
+      }));
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -135,7 +159,7 @@ function Results() {
         {!data.recent.length ? <p className="text-sm text-zinc-400">No tip records yet.</p> :
           <div className="overflow-x-auto rounded-lg border border-white/10">
             <table className="w-full min-w-[1100px] text-left text-sm">
-              <thead className="bg-white/5 text-xs text-zinc-400"><tr>{["Date","Status","Card country","Stripe references","Tester reward","Platform fee","Contribution","Processing fee","FX fee","Total Stripe fee","Reimbursed","Shortfall","Reconciliation"].map(label=><th key={label} className="p-3">{label}</th>)}</tr></thead>
+              <thead className="bg-white/5 text-xs text-zinc-400"><tr>{["Date","Status","Card country","Stripe references","Tester reward","Platform fee","Contribution","Processing fee","FX fee","Total Stripe fee","Reimbursed","Shortfall","Reconciliation","Stripe evidence"].map(label=><th key={label} className="p-3">{label}</th>)}</tr></thead>
               <tbody>{data.recent.map(tip=><tr key={tip.id} className="border-t border-white/10">
                 <td className="p-3 whitespace-nowrap">{new Date(tip.createdAt).toLocaleString("en-GB")}</td>
                 <td className="p-3 capitalize">{tip.status.replaceAll("_"," ")}</td>
@@ -150,7 +174,31 @@ function Results() {
                 <td className="p-3">{money(tip.testerReimbursementPence)}</td>
                 <td className="p-3">{money(tip.shortfallPence)}</td>
                 <td className="p-3 capitalize">{tip.reconciliationStatus.replaceAll("_"," ")}</td>
-              </tr>)}</tbody>
+                <td className="p-3">{tip.stripePaymentIntentId
+                  ? <button type="button" onClick={() => void loadStripeEvidence(tip.id)} disabled={stripeEvidence[tip.id]?.loading}
+                    className="rounded-md border border-white/20 px-2 py-1 text-xs hover:bg-white/5 disabled:opacity-50">
+                    {stripeEvidence[tip.id]?.loading ? "Loading…" : stripeEvidence[tip.id]?.data ? "Refresh evidence" : "Retrieve evidence"}
+                  </button>
+                  : <span className="text-zinc-500">No PaymentIntent</span>}</td>
+              </tr>
+              {stripeEvidence[tip.id]?.error && <tr className="border-t border-white/10"><td colSpan={14} className="p-3 text-sm text-amber-200">{stripeEvidence[tip.id].error}</td></tr>}
+              {stripeEvidence[tip.id]?.data && <tr className="border-t border-white/10 bg-white/[0.02]">
+                <td colSpan={14} className="p-4">
+                  <div className="grid gap-3 text-xs sm:grid-cols-2 xl:grid-cols-4">
+                    <div><p className="text-zinc-500">Stripe flow</p><p className="mt-1 text-zinc-100">{stripeEvidence[tip.id].data!.accountFlow.replaceAll("_"," ")}</p></div>
+                    <div><p className="text-zinc-500">Charge</p><p className="mt-1 text-zinc-100">{stripeEvidence[tip.id].data!.charge.id} · {stripeEvidence[tip.id].data!.charge.amount ?? "?"} {stripeEvidence[tip.id].data!.charge.currency?.toUpperCase() ?? ""}</p></div>
+                    <div><p className="text-zinc-500">Balance transaction fee</p><p className="mt-1 text-zinc-100">{stripeEvidence[tip.id].data!.balanceTransaction.fee ?? "?"} {stripeEvidence[tip.id].data!.balanceTransaction.currency?.toUpperCase() ?? ""}</p></div>
+                    <div><p className="text-zinc-500">Application fee</p><p className="mt-1 text-zinc-100">{stripeEvidence[tip.id].data!.applicationFee?.amount ?? "Not found"} {stripeEvidence[tip.id].data!.applicationFee?.currency?.toUpperCase() ?? ""}</p></div>
+                  </div>
+                  <div className="mt-3 space-y-1">
+                    <p className="text-zinc-500">Itemised Stripe fee details</p>
+                    {stripeEvidence[tip.id].data!.balanceTransaction.feeDetails.length
+                      ? stripeEvidence[tip.id].data!.balanceTransaction.feeDetails.map((fee, index) => <p key={index} className="text-zinc-300">{fee.type ?? "Unknown"}: {fee.amount ?? "?"} {fee.currency?.toUpperCase() ?? ""}{fee.description ? ` · ${fee.description}` : ""}</p>)
+                      : <p className="text-zinc-400">Stripe returned no itemised fee details.</p>}
+                  </div>
+                  <p className="mt-3 text-xs text-zinc-500">Read-only Stripe API evidence. No refunds, reimbursements or ledger changes were made.</p>
+                </td>
+              </tr>})}</tbody>
             </table>
           </div>}
       </section>
