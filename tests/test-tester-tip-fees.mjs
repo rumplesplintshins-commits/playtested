@@ -47,6 +47,9 @@ try {
   const feeSource = await readFile(new URL("../lib/tester-tips/fees.ts", import.meta.url), "utf8");
   assert.match(feeSource, /"FR"/);
   assert.match(feeSource, /"DE"/);
+  assert.match(feeSource, /"HR"/);
+  assert.match(feeSource, /"LV"/);
+  assert.doesNotMatch(feeSource, /"BG"\s*,/);
   assert.doesNotMatch(feeSource, /"GB"\s*,/);
   assert.doesNotMatch(feeSource, /"DK"\s*,/);
   assert.doesNotMatch(feeSource, /"PL"\s*,/);
