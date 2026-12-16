@@ -238,7 +238,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(h.stripePosts.length, 2);
   assert.match(h.stripePosts[0].path, /^application_fees\/fee_sandbox_123\/refunds$/);
   assert.equal(h.stripePosts[0].values.amount, "60");
-  assert.match(h.stripePosts[1].path, /^charges\\/ch_sandbox_123\\/refunds$/);
+  assert.match(h.stripePosts[1].path, /^charges\/ch_sandbox_123\/refunds$/);
   assert.equal(h.stripePosts[1].values.amount, "6");
   assert.equal(h.stripePosts[1].values.refund_application_fee, "false");
   assert.equal(h.stripePosts[1].connectedAccountId, "acct_sandbox_123");
