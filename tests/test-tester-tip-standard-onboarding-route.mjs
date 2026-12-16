@@ -41,6 +41,8 @@ assert.match(route, /if \(!existingCountry\)[\s\S]*return reply\(409/,
   "onboarding must fail closed if Stripe does not return the existing account country");
 assert.match(route, /existingCountry !== country[\s\S]*return reply\(409/,
   "an existing Stripe account country must not be silently changed");
+assert.match(route, /\["identity", "defaults", "configuration\.merchant"\]/,
+  "existing account verification must explicitly retrieve the Stripe responsibility and merchant configuration fields");
 assert.match(route, /existingResponsibilities\?\.fees_collector !== "stripe"/,
   "existing mapped accounts must be checked for Stripe-managed fee collection before onboarding resumes");
 assert.match(route, /existingResponsibilities\?\.losses_collector !== "stripe"/,
