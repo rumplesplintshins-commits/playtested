@@ -53,6 +53,8 @@ jobs:
         run: node tests/test-tester-tip-webhook-ordering-and-fees.mjs
       - name: Tester tip processing allowance configuration regressions
         run: node tests/test-tester-tip-processing-allowance-rules.mjs
+      - name: Tester tip processing allowance ledger RPC migration
+        run: node tests/test-tester-tip-processing-allowance-ledger.mjs
       - name: Block resuming tips with unreconciled completed payments
         run: node tests/test-tester-tip-unreconciled-pause-guard.mjs
       - name: Actual Stripe fee snapshot migration regressions
