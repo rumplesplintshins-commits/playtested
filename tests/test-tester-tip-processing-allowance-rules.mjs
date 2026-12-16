@@ -40,6 +40,10 @@ const cardOriginHelpers = await loadTs("../lib/tester-tips/card-origin.ts", {
   "@/lib/tester-tips/supported-countries": supportedCountryHelpers,
 });
 const getCardOrigin = cardOriginHelpers.getTesterTipCardOriginPricingGroup;
+const nonEuroEeaPricingGuard = await readFile(new URL(
+  "../supabase/migrations/20261216003000_tester_tip_block_unpriced_non_eur_eea_routes.sql",
+  import.meta.url,
+), "utf8");
 
 const verifiedUkRule = {
   payout_country: "GB", charge_currency: "gbp", settlement_currency: "gbp", card_origin: "unknown",
@@ -197,6 +201,11 @@ assert.equal(getCardOrigin("FR", "FR"), "eea",
   "the visible EEA region estimate must stay in the EEA corridor even for a French tester account");
 assert.equal(getCardOrigin("US", "FR"), "international");
 assert.equal(getCardOrigin("FR", "US"), "international");
+assert.match(nonEuroEeaPricingGuard, /UNPRICED_SANDBOX_ONLY:/,
+  "non-EUR EEA settlement corridors must fail closed until their local fixed card fees are verified");
+assert.match(nonEuroEeaPricingGuard, /'CZ','DK','HU','LI','NO','PL','RO','SE'/,
+  "only the non-EUR EEA settlement currencies are blocked; EUR-settling France remains available");
+
 assert.equal(getCardOrigin("FR", "GB"), "uk",
   "UK-issued cards on EEA accounts use the separate EEA cross-border card rate");
 assert.equal(getCardOrigin("US", "US"), "domestic");
