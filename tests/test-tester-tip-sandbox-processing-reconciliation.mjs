@@ -133,7 +133,7 @@ assert.equal(usdMultiCurrencySettlement.requiresManualFxReview, true,
 
 // With a 78p developer-funded allowance, the real observed 69p fee is
 // reimbursed in full and the unused 9p goes back to the developer. The
-// configured £1.00 service margin remains intact.
+// configured 90p service margin remains intact.
 assert.deepEqual(reconcile(69, 78, 90), {
   applicationFeeRefundPence: 78,
   developerAllowanceRefundPence: 9,
@@ -151,7 +151,7 @@ assert.deepEqual(reconcile(53, 60, 90), {
   developerAllowanceRefundPence: 7,
   platformShortfallPence: 0,
   platformFeeAbsorbedPence: 0,
-  platformFeeRetainedPence: 100,
+  platformFeeRetainedPence: 90,
   canReconcileAutomatically: true,
 });
 assert.deepEqual(reconcile(37, 60, 90), {
