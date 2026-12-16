@@ -328,7 +328,7 @@ export async function POST(request: Request) {
         platformShortfallPence: plan.platformShortfallPence,
         platformFeeAbsorbedPence: plan.platformFeeAbsorbedPence,
         platformFeeRetainedPence: plan.platformFeeRetainedPence,
-        minimumPlatformRetainedPence: 90,
+        minimumPlatformRetainedPence: 100,
         testerReimbursementStatus: testerStatus,
         developerAllowanceRefundStatus: developerStatus,
         processingReconciliationStatus: processingStatus,
