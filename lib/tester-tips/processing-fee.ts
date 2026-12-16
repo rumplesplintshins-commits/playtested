@@ -204,7 +204,7 @@ export function calculateStripeChargeFeeBreakdown(input: {
 }
 
 
-export const MINIMUM_PLATFORM_RETAINED_PENCE = 80;
+export const MINIMUM_PLATFORM_RETAINED_PENCE = 100;
 
 export type StripeFeeDetailInput = {
   amount?: unknown;
