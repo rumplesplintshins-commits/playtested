@@ -59,6 +59,9 @@ await db.exec(`
 for (const path of [
   "../supabase/migrations/20261213203809_tester_tip_processing_allowance_rules.sql",
   "../supabase/migrations/20261214095200_tester_tip_processing_allowance_ledger.sql",
+  "../supabase/migrations/20261214096000_tester_tip_processing_reconciliation_legs.sql",
+  "../supabase/migrations/20261214096100_tester_tip_processing_reconciliation_state.sql",
+  "../supabase/migrations/20261216100000_tester_tip_unreconciled_pause_guard.sql",
   "../supabase/migrations/20261216110000_tester_tip_settlement_currency_allowance_rules.sql",
   "../supabase/migrations/20261216120000_tester_tip_platform_settlement_audit.sql",
 ]) {
