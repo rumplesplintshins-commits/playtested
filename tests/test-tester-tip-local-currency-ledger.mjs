@@ -70,6 +70,7 @@ const testId = "10000000-0000-4000-8000-000000000001";
 const developerId = "20000000-0000-4000-8000-000000000001";
 const testerId = "30000000-0000-4000-8000-000000000001";
 const playtestId = "40000000-0000-4000-8000-000000000001";
+const testId2 = "10000000-0000-4000-8000-000000000002";
 await db.query(
   "INSERT INTO public.community_game_tests (id,status,review_outcome,replacement_at,feedback_usefulness,tester_id,playtest_id) VALUES ($1,'reviewed','accepted',NULL,'useful',$2,$3)",
   [testId,testerId,playtestId],
@@ -77,6 +78,10 @@ await db.query(
 await db.query(
   "INSERT INTO public.community_playtests (id,developer_id) VALUES ($1,$2)",
   [playtestId,developerId],
+);
+await db.query(
+  "INSERT INTO public.community_game_tests (id,status,review_outcome,replacement_at,feedback_usefulness,tester_id,playtest_id) VALUES ($1,'reviewed','accepted',NULL,'useful',$2,$3)",
+  [testId2,testerId,playtestId],
 );
 
 const gbpRuleId = "50000000-0000-4000-8000-000000000001";
@@ -123,17 +128,17 @@ assert.deepEqual(gbpRecovery.rows[0],{
   application_fee_amount_pence:168,
   currency:"gbp",
   minimum_platform_retained_minor:105,
-  minimum_margin_fx_rate:"1.05",
   minimum_margin_fx_source:"ECB_REFERENCE_WITH_BUFFER",
   minimum_margin_fx_reference_date:"2026-12-16",
 });
+assert.equal(Number(gbpRecovery.rows[0].minimum_margin_fx_rate),1.05);
 
 const usdSnapshot = makeSnapshot({
   payoutCountry:"US",currency:"usd",ruleId:usdRuleId,allowance:67,minimum:160,fxRate:1.33,
 });
 const usdInserted = await db.query(
   "SELECT public.tester_tip_create_ledger($1,$2,1000,180,67,1247,'usd',160,1.33,'ECB_REFERENCE_WITH_BUFFER','2026-12-16',$3::jsonb) AS id",
-  [testId,developerId,JSON.stringify(usdSnapshot)],
+  [testId2,developerId,JSON.stringify(usdSnapshot)],
 );
 const usdTipId = usdInserted.rows[0].id;
 assert.ok(usdTipId);
@@ -154,7 +159,7 @@ assert.deepEqual(usdLedger.rows[0],{
 await assert.rejects(
   db.query(
     "SELECT public.tester_tip_create_ledger($1,$2,1000,180,67,1247,'usd',160,1.33,'ECB_REFERENCE_WITH_BUFFER','2026-12-16',$3::jsonb)",
-    [testId,developerId,JSON.stringify([{...usdSnapshot[0],settlement_currency:"cad"}])],
+    [testId2,developerId,JSON.stringify([{...usdSnapshot[0],settlement_currency:"cad"}])],
   ),
   /inconsistent or below the minimum retained margin/,
   "a local-currency checkout must not accept a settlement currency different from the charge currency",
