@@ -65,19 +65,19 @@ assert.equal(calculateEstimatedStripeCost(1000, 170, {
   processing_rate_bps: 370, processing_fixed_pence: 25, fx_rate_bps: 200, fx_fixed_pence: 0,
 }), 93, "show Canada's unpadded processing and FX estimate separately from the Playtested fee");
 const estimateCases = [
-  ["UK premium", 280, 20, 0, 0, 53],
-  ["UK EEA card", 250, 20, 0, 0, 50],
-  ["UK international", 315, 20, 0, 0, 57],
-  ["France EEA with FX", 280, 30, 200, 0, 87],
-  ["France UK card with FX", 250, 30, 200, 0, 84],
-  ["France international with FX", 315, 30, 200, 0, 91],
-  ["US domestic with FX", 290, 30, 100, 0, 76],
-  ["US international with FX", 440, 30, 100, 0, 94],
-  ["Canada domestic with FX", 290, 25, 200, 0, 83],
-  ["Canada international with FX", 370, 25, 200, 0, 93],
+  ["UK premium", 170, 280, 20, 0, 0, 53],
+  ["UK EEA card", 160, 250, 20, 0, 0, 49],
+  ["UK international", 170, 315, 20, 0, 0, 57],
+  ["France EEA with FX", 200, 280, 30, 200, 0, 88],
+  ["France UK card with FX", 200, 250, 30, 200, 0, 84],
+  ["France international with FX", 210, 315, 30, 200, 0, 94],
+  ["US domestic with FX", 190, 290, 30, 100, 0, 77],
+  ["US international with FX", 210, 440, 30, 100, 0, 97],
+  ["Canada domestic with FX", 200, 290, 25, 200, 0, 84],
+  ["Canada international with FX", 210, 370, 25, 200, 0, 95],
 ];
-for (const [name, processingRate, processingFixed, fxRate, fxFixed, expected] of estimateCases) {
-  assert.equal(calculateEstimatedStripeCost(1000, 170, {
+for (const [name, playtestedFee, processingRate, processingFixed, fxRate, fxFixed, expected] of estimateCases) {
+  assert.equal(calculateEstimatedStripeCost(1000, playtestedFee, {
     ...verifiedUkRule, processing_rate_bps: processingRate,
     processing_fixed_pence: processingFixed, fx_rate_bps: fxRate, fx_fixed_pence: fxFixed,
   }), expected, name + " estimate must use the selected Stripe pricing band without a safety uplift");
