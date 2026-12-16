@@ -29,8 +29,10 @@ const migration = await readFile(new URL(
   const accountStatusUi = await readFile(new URL(
     "../app/components/TesterPayoutSetup.tsx", import.meta.url,
   ), "utf8");
-  assert.match(accountStatusUi, /data\.ready === true/,
-    "tester UI must not show active based on card payments alone");
+  assert.match(accountStatusUi, /data\.canReceiveTips === true/,
+    "tester UI must show active only when Stripe onboarding and GBP tip eligibility are both verified");
+  assert.match(accountStatusUi, /data\.ready === true && data\.tipCurrencySupported === false/,
+    "tester UI must distinguish a Stripe-ready account whose settlement currency is not yet supported");
 
 const db = new PGlite();
 try {
