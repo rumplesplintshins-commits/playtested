@@ -69,6 +69,18 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [tipStatusLoading,setTipStatusLoading]=useState(true);
   const [tipStatusError,setTipStatusError]=useState("");
 
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const result = url.searchParams.get("tip_sandbox");
+    if (result !== "success" && result !== "cancelled") return;
+    showToast(
+      result === "success" ? "Your sandbox tip payment was submitted." : "Your sandbox checkout was cancelled.",
+      result === "success" ? "success" : "info",
+    );
+    url.searchParams.delete("tip_sandbox");
+    window.history.replaceState(window.history.state, "", url.toString());
+  }, []);
+
   async function refreshTipStatus(){
     const {data,error}=await createClient().rpc("get_developer_tester_tip",{p_test_id:testId});
     if(error){setTipStatusError("Tip payment status could not be checked. Refresh before trying again.");return;}
@@ -158,7 +170,12 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         if (authError || !token) throw new Error("Your live Playtested session could not be verified. Please sign in again.");
         response = await fetch("https://playtested-preview.onrender.com/api/tester-tips/sandbox/checkout", {
           method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-          body: JSON.stringify({ tipAmountPence: amountPence, payoutCountry: sandboxPayoutCountry, cardCountry: sandboxCardCountry }),
+          body: JSON.stringify({
+            tipAmountPence: amountPence,
+            payoutCountry: sandboxPayoutCountry,
+            cardCountry: sandboxCardCountry,
+            returnUrl: window.location.pathname + window.location.search + window.location.hash,
+          }),
         });
       } else {
         response = await fetch("/api/tester-tips/checkout", {
