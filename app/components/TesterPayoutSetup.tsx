@@ -7,12 +7,13 @@ import { TESTER_TIP_PAYOUT_COUNTRY_GROUPS } from "@/lib/tester-tips/supported-co
 export default function TesterPayoutSetup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [status, setStatus] = useState<"checking" | "not_connected" | "pending" | "active" | "unavailable">("checking");
+  const [status, setStatus] = useState<"checking" | "not_connected" | "pending" | "active" | "currency_unsupported" | "unavailable">("checking");
   const [tipTotals, setTipTotals] = useState<{ total: number; count: number } | null>(null);
   const [payoutCountry, setPayoutCountry] = useState("");
   const [accountCountry, setAccountCountry] = useState<string | null>(null);
   const [hasLegacyExpressAccount, setHasLegacyExpressAccount] = useState(false);
   const [pricingModel, setPricingModel] = useState<{ feeCollector: string; lossesCollector: string; dashboard: string } | null>(null);
+  const [settlementCurrency, setSettlementCurrency] = useState<string | null>(null);
   const payoutCountries: Array<[string, string]> = TESTER_TIP_PAYOUT_COUNTRY_GROUPS.flatMap(group =>
     group.countries.map(([code, name]) => [code, name] as [string, string])
   );
@@ -68,7 +69,8 @@ export default function TesterPayoutSetup() {
           dashboard: typeof data.dashboard === "string" ? data.dashboard : "unknown",
         });
         if (typeof data.country === "string") { setAccountCountry(data.country); setPayoutCountry(data.country); }
-        setStatus(data.ready === true ? "active" : "pending");
+        setSettlementCurrency(typeof data.settlementCurrency === "string" ? data.settlementCurrency.toUpperCase() : null);
+        setStatus(data.canReceiveTips === true ? "active" : data.ready === true && data.tipCurrencySupported === false ? "currency_unsupported" : "pending");
       } catch {
         if (mounted) setStatus("unavailable");
       } finally {
@@ -190,6 +192,11 @@ export default function TesterPayoutSetup() {
         </div>
       )}
       {status === "pending" && <p role="status" className="mt-3 text-sm text-amber-200">Stripe still needs information or payout activation before your account can receive tips. Complete the secure setup, then return here to check again.</p>}
+      {status === "currency_unsupported" && (
+        <p role="status" className="mt-3 text-sm text-amber-200">
+          Your Stripe account is correctly configured for Stripe-managed pricing, but its primary settlement currency ({settlementCurrency ?? "unverified"}) is not yet supported for tips. Playtested is keeping tips disabled for this account until local-currency checkout and refund reconciliation are fully verified. No payment can be started.
+        </p>
+      )}
       {status === "checking" && <p className="mt-3 text-xs text-zinc-500">Checking Stripe account status...</p>}
       {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
       <p className="mt-3 text-xs leading-5 text-zinc-500">Stripe determines eligibility and payout timing. You must complete its verification before tips can be sent.</p>
