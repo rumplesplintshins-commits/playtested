@@ -1,5 +1,11 @@
 import { convertMinorUnitsCeil } from "./currency.mjs";
 
+export type LocalCurrencyFeeFxQuote = {
+  rate: number;
+  source: string;
+  verifiedAt: string;
+};
+
 export type LocalCurrencyFeeRule = {
   id?: string;
   rule_order?: number;
@@ -14,21 +20,21 @@ export type LocalCurrencyFeeRule = {
 export function convertGbpFeeRulesToChargeCurrency(
   rules: LocalCurrencyFeeRule[],
   currency: string,
-  gbpToChargeRate: number,
+  fxQuote: LocalCurrencyFeeFxQuote,
 ): LocalCurrencyFeeRule[] {
   const normalizedCurrency = currency.trim().toLowerCase();
-  if (!normalizedCurrency || !Number.isFinite(gbpToChargeRate) || gbpToChargeRate <= 0) {
+  if (!normalizedCurrency || !fxQuote || !Number.isFinite(fxQuote.rate) || fxQuote.rate <= 0) {
     throw new Error("A valid charge currency and FX rate are required to convert the tip fee schedule.");
   }
   if (normalizedCurrency === "gbp") return rules.map((rule) => ({ ...rule }));
   return rules.map((rule) => ({
     ...rule,
-    from_pence: convertMinorUnitsCeil(rule.from_pence, "gbp", normalizedCurrency, gbpToChargeRate),
+    from_pence: convertMinorUnitsCeil(rule.from_pence, "gbp", normalizedCurrency, fxQuote),
     to_pence: rule.to_pence === null
       ? null
-      : convertMinorUnitsCeil(rule.to_pence, "gbp", normalizedCurrency, gbpToChargeRate),
+      : convertMinorUnitsCeil(rule.to_pence, "gbp", normalizedCurrency, fxQuote),
     fee_value: rule.fee_type === "fixed"
-      ? convertMinorUnitsCeil(rule.fee_value, "gbp", normalizedCurrency, gbpToChargeRate)
+      ? convertMinorUnitsCeil(rule.fee_value, "gbp", normalizedCurrency, fxQuote)
       : rule.fee_value,
   }));
 }
@@ -36,13 +42,13 @@ export function convertGbpFeeRulesToChargeCurrency(
 export function convertGbpSurchargeToChargeCurrency(
   surchargeGbpMinor: number,
   currency: string,
-  gbpToChargeRate: number,
+  fxQuote: LocalCurrencyFeeFxQuote,
 ): number {
   if (!Number.isFinite(surchargeGbpMinor) || surchargeGbpMinor < 0) {
     throw new Error("The GBP country surcharge must be a non-negative amount.");
   }
   if (currency.trim().toLowerCase() === "gbp") return surchargeGbpMinor;
-  return convertMinorUnitsCeil(surchargeGbpMinor, "gbp", currency.trim().toLowerCase(), gbpToChargeRate);
+  return convertMinorUnitsCeil(surchargeGbpMinor, "gbp", currency.trim().toLowerCase(), fxQuote);
 }
 
 export function getLocalTipAmountBounds(
