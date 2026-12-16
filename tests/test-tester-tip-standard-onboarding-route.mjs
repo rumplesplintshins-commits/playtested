@@ -104,6 +104,8 @@ assert.match(selector, /local-currency checkout and refund reconciliation are fu
   "the tester must be told why a non-GBP settlement account cannot receive tips yet");
 assert.match(selector, /Stripe-managed pricing verified/,
   "the tester account page must visibly confirm the pricing model after onboarding");
+assert.match(selector, /status === "active" \|\| status === "currency_unsupported"/,
+  "the pricing model confirmation must remain visible even when local-currency tips are gated");
 assert.match(selector, /fees collector \{pricingModel\?\.feeCollector/,
   "the tester account page must display the fee-collector value returned by Stripe");
 assert.match(selector, /avoids Playtested's £2 monthly active-account fee/,
