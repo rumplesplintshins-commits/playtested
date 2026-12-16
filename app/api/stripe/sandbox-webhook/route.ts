@@ -129,7 +129,7 @@ export async function POST(request: Request) {
         );
         break;
       }
-      if (!latestChargeId || !charge) throw new Error("Stripe has not exposed the sandbox charge after bounded retries; webhook retry required.");
+      if (!paymentIntent || !latestChargeId || !charge) throw new Error("Stripe has not exposed the sandbox charge after bounded retries; webhook retry required.");
       if (!balanceTransactionId || !balance) throw new Error("Stripe has not exposed the sandbox balance transaction after bounded retries; webhook retry required.");
       const chargeCurrency = asString(charge.currency)?.toLowerCase() ?? "";
       const settlementCurrency = asString(balance.currency)?.toLowerCase() ?? "";
