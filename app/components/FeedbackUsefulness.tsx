@@ -126,6 +126,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
           tipAmountPence: breakdown.tipAmountPence,
           platformFeePence: breakdown.platformFeePence,
           processingFeeAllowancePence: breakdown.processingFeeAllowancePence,
+          estimatedStripeCostPence: Number.isSafeInteger(breakdown.estimatedStripeCostPence) ? breakdown.estimatedStripeCostPence : undefined,
           totalAmountPence: breakdown.totalAmountPence,
           feeVerificationPending: data.feeVerificationPending === true,
           feeDiscoveryMode: data.feeDiscoveryMode === true,
