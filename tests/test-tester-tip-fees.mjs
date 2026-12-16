@@ -27,7 +27,7 @@ const restoredMarginSchedule = await readFile(
   "utf8",
 );
 const agreedMarginSchedule = await readFile(
-  new URL("../supabase/migrations/20261215234000_tester_tip_agreed_margin_scale_90p_to_220p.sql", import.meta.url),
+  new URL("../supabase/migrations/20261216002000_tester_tip_agreed_margin_scale_80p_to_210p.sql", import.meta.url),
   "utf8",
 );
 const cases = await readFile(
@@ -59,14 +59,14 @@ try {
     "SELECT rule_order,from_pence,to_pence,fee_type,fee_value FROM playtested_studios.tester_tip_fee_rules WHERE active ORDER BY rule_order",
   );
   assert.equal(activeRules.rows.length, 3);
-  assert.deepEqual(activeRules.rows.map(row => Number(row.fee_value)), [90, 200, 600]);
+  assert.deepEqual(activeRules.rows.map(row => Number(row.fee_value)), [80, 200, 600]);
   assert.deepEqual(activeRules.rows.map(row => Number(row.from_pence)), [0, 500, 1000]);
   assert.deepEqual(activeRules.rows.map(row => row.to_pence === null ? null : Number(row.to_pence)), [500, 1000, null]);
 
   const feeSource = await readFile(new URL("../lib/tester-tips/fees.ts", import.meta.url), "utf8");
   assert.match(feeSource, /return 0;/,
     "processing and FX exposure must be covered by the country-specific allowance, not a separate retained surcharge");
-  console.log("Tester tip 90p–£2.20 progressive service-margin schedule tests passed.");
+  console.log("Tester tip 80p–£2.10 progressive service-margin schedule tests passed.");
 } finally {
   await db.close();
 }
