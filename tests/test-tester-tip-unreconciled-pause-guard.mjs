@@ -62,6 +62,13 @@ try {
   assert.match(route, /admin_list_unreconciled_tester_tips/);
   assert.match(route, /unreconciledTips\.length > 0/);
   assert.match(route, /Tipping remains paused/);
+  const firstReconciliationCheck = route.indexOf("const unreconciledTips = await listUnreconciledTips(admin)");
+  const stripeSessionRecovery = route.indexOf("const session = await stripeV1Get");
+  const postRecoveryReconciliationCheck = route.indexOf("const newlyUnreconciledTips = await listUnreconciledTips(admin)");
+  const unpauseWrite = route.indexOf("admin_set_tester_tipping_paused");
+  assert.ok(firstReconciliationCheck >= 0 && stripeSessionRecovery > firstReconciliationCheck &&
+    postRecoveryReconciliationCheck > stripeSessionRecovery && unpauseWrite > postRecoveryReconciliationCheck,
+    "the admin route must re-check completed tips after recovering Stripe sessions and before clearing the pause");
   console.log("Unreconciled completed-tip pause guard migration and admin route checks passed.");
 } finally {
   await db.close();
