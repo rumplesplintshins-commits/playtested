@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV1Get, stripeV2Get, stripePostForm } from "@/lib/tester-tips/server";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { hasTrustedOrigin } from "@/lib/request-origin";
-import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
+import { calculateTesterTipProcessingAllowancePence, calculateTesterTipEstimatedStripeCostPence } from "@/lib/tester-tips/processing-allowance";
 import { loadTesterTipSettlementCurrency, readTesterTipSettlementCurrencySnapshot } from "@/lib/tester-tips/settlement-currency";
 import { getStripeManagedMerchantPricing } from "@/lib/tester-tips/stripe-managed-merchant";
 import {
