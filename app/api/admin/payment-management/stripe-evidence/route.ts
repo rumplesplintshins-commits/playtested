@@ -42,7 +42,7 @@ export async function GET(request: Request) {
   try {
     const admin = createAdminClient();
     const { data: tip, error } = await admin.schema("playtested_studios").from("tester_tips")
-      .select("id,status,stripe_payment_intent_id,stripe_charge_id")
+      .select("id,status,stripe_payment_intent_id,stripe_charge_id,total_amount_pence,application_fee_amount_pence")
       .eq("id", tipId)
       .maybeSingle();
     if (error) throw error;
@@ -66,6 +66,12 @@ export async function GET(request: Request) {
     if (metadata.tester_tip_id !== tipId) {
       return reply(409, { error: "The Stripe PaymentIntent metadata does not match this tester-tip record." });
     }
+    const expectedChargeAmount = safeInteger(tip.total_amount_pence);
+    const expectedApplicationFee = safeInteger(tip.application_fee_amount_pence);
+    if (expectedChargeAmount === null || expectedApplicationFee === null ||
+        safeInteger(intent.amount) !== expectedChargeAmount || intent.currency !== "gbp") {
+      return reply(409, { error: "The Stripe PaymentIntent amount or currency does not match the historical GBP tip ledger." });
+    }
     const latestChargeId = stripeId(intent.latest_charge) ?? tip.stripe_charge_id;
     if (!latestChargeId) return reply(409, { error: "Stripe has not exposed a Charge for this PaymentIntent yet." });
 
@@ -73,8 +79,14 @@ export async function GET(request: Request) {
     if (charge.livemode !== expectedLiveMode) {
       return reply(409, { error: "The Stripe Charge mode does not match the configured Stripe API key." });
     }
-    if (stripeId(charge.payment_intent) !== paymentIntentId) {
-      return reply(409, { error: "The Stripe Charge does not belong to the stored PaymentIntent." });
+    if (stripeId(charge.payment_intent) !== paymentIntentId ||
+        safeInteger(charge.amount) !== expectedChargeAmount || charge.currency !== "gbp") {
+      return reply(409, { error: "The Stripe Charge does not match the historical GBP tip ledger." });
+    }
+    const destination = isRecord(intent.transfer_data) ? stripeId(intent.transfer_data.destination) : null;
+    const transferId = stripeId(charge.transfer);
+    if (!destination && !transferId) {
+      return reply(409, { error: "This is not a platform destination charge. Connected-account charges require a separate evidence lookup." });
     }
     const balanceTransactionId = stripeId(charge.balance_transaction);
     if (!balanceTransactionId) return reply(409, { error: "The Stripe Charge has no BalanceTransaction yet." });
@@ -86,8 +98,10 @@ export async function GET(request: Request) {
       ? await stripeV1Get(`application_fees/${encodeURIComponent(applicationFeeId)}`)
       : null;
     const feeDetails = Array.isArray(balance.fee_details) ? balance.fee_details.filter(isRecord) : [];
-    const destination = isRecord(intent.transfer_data) ? stripeId(intent.transfer_data.destination) : null;
-    const transferId = stripeId(charge.transfer);
+    if (!applicationFee || safeInteger(applicationFee.amount) !== expectedApplicationFee ||
+        applicationFee.currency !== "gbp") {
+      return reply(409, { error: "The Stripe application fee does not match the historical GBP tip ledger." });
+    }
 
     return reply(200, {
       readOnly: true,
