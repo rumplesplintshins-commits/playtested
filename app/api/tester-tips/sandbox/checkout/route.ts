@@ -97,9 +97,9 @@ export async function POST(request: Request) {
     if (rulesError || !Array.isArray(rules) || rules.length === 0) return reply(503, { error: "The platform fee rules are not available." }, origin);
     const minimumPlatformRetainedMinor = chargeCurrency === "usd" ? 160 : MINIMUM_PLATFORM_RETAINED_PENCE;
     const scheduledPlatformFee = calculateTesterTipFeePence(amount, rules as TesterTipFeeRule[], testerTipCountrySurchargePence(account.payout_country));
-    // Sandbox-only USD floor: $1.60 gives conservative headroom over the
-    // £1.00 GBP target. This is not a live fee rule; production remains paused.
-    const platformFee = Math.max(scheduledPlatformFee, minimumPlatformRetainedMinor);
+    // Sandbox-only USD pricing: retain at least $1.60 and leave a further
+    // $0.20 buffer for a small fee overrun. This is not a live fee rule.
+    const platformFee = Math.max(scheduledPlatformFee, minimumPlatformRetainedMinor + (chargeCurrency === "usd" ? 20 : 0));
     if (platformFee < minimumPlatformRetainedMinor) return reply(503, { error: "The calculated Playtested fee is below the configured minimum. No checkout was created." }, origin);
     const cardOrigin = getTesterTipCardOriginPricingGroup(account.payout_country, cardCountry);
     const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
