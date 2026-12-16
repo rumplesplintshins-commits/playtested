@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/tester-tips/server";
 import { stripeSandboxV1Get, stripeSandboxV1Post, stripeSandboxV2Get } from "@/lib/tester-tips/sandbox";
 import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-currency";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
-import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
+import { calculateTesterTipProcessingAllowancePence, calculateTesterTipEstimatedStripeCostPence } from "@/lib/tester-tips/processing-allowance";
 import { MINIMUM_PLATFORM_RETAINED_PENCE } from "@/lib/tester-tips/processing-fee";
 import { getTesterTipCardOriginPricingGroup, type TesterTipCardCountryEstimate } from "@/lib/tester-tips/card-origin";
 import { authenticateSandboxRequest, sandboxCorsHeaders, sandboxOptions } from "@/lib/tester-tips/sandbox-auth";
@@ -127,6 +127,7 @@ export async function POST(request: Request) {
     // application fee, then the Stripe webhook reimburses the tester from that
     // fee using the actual BalanceTransaction fee. Any unused allowance is
     // returned to the developer and offset against the application fee.
+    const estimatedStripeCost = calculateTesterTipEstimatedStripeCostPence(amount, platformFee, allowance, allowanceRule);
     const applicationFee = platformFee + allowance;
     const total = amount + applicationFee;
 
@@ -135,7 +136,7 @@ export async function POST(request: Request) {
         feeDiscoveryMode, cardCountryEstimate: cardCountry, cardOriginPricingGroup: cardOrigin,
         breakdown: {
           tipAmountPence: amount, platformFeePence: platformFee,
-          processingFeeAllowancePence: allowance, totalAmountPence: total, settlementCurrency: settlementCurrency.toUpperCase(),
+          estimatedStripeCostPence: estimatedStripeCost, processingFeeAllowancePence: allowance, totalAmountPence: total, settlementCurrency: settlementCurrency.toUpperCase(),
           currencyConversionRequired: settlement.currencyConversionRequired,
         } }, origin);
     }
@@ -216,7 +217,7 @@ export async function POST(request: Request) {
       cardCountryEstimate: cardCountry, cardOriginPricingGroup: cardOrigin,
       settlementCurrency: settlementCurrency.toUpperCase(), currencyConversionRequired: settlement.currencyConversionRequired,
       breakdown: { tipAmountPence: amount, platformFeePence: platformFee,
-        processingFeeAllowancePence: allowance, totalAmountPence: total } }, origin);
+        estimatedStripeCostPence: estimatedStripeCost, processingFeeAllowancePence: allowance, totalAmountPence: total } }, origin);
   } catch (cause) {
     return reply(503, { error: cause instanceof Error ? cause.message : "Sandbox checkout could not be started." }, origin);
   }
