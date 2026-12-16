@@ -33,6 +33,7 @@ const calculatePlatformMargin = feeCalculator.calculateTesterTipFeePence;
 const scaledFeeRules = [
   { rule_order:1, from_pence:0, to_pence:500, fee_type:"fixed", fee_value:80, description:"80p through £5" },
   { rule_order:2, from_pence:500, to_pence:1000, fee_type:"percentage", fee_value:200, description:"2% from £5 to £10, reaching 90p" },
+  { rule_order:3, from_pence:1000, to_pence:null, fee_type:"percentage", fee_value:600, description:"6% above £10" },
 ];
 const calculateAllowance = allowanceHelpers.calculateTesterTipProcessingAllowancePence;
 const supportedCountryHelpers = await loadTs("../lib/tester-tips/supported-countries.ts");
