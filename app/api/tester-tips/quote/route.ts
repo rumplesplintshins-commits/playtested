@@ -121,7 +121,7 @@ export async function GET(request: Request) {
     );
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError) throw rulesError;
-    const platformFeePence = calculateTesterTipFeePence(tipAmountPence, rules ?? [], countrySurchargePence);
+    const serviceFeePence = calculateTesterTipFeePence(tipAmountPence, rules ?? [], countrySurchargePence);
     const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
       p_payout_country: country, p_charge_currency: "gbp",
       p_settlement_currency: settlementCurrency, p_card_origin: cardOriginPricing,
@@ -134,11 +134,18 @@ export async function GET(request: Request) {
         { status: 503, headers: { "Cache-Control": "private, no-store" } },
       );
     }
-    const processingFeeAllowancePence = calculateTesterTipProcessingAllowancePence(
+    // Preserve the existing customer-facing Playtested fee amount, but stop
+    // treating its former rounded reserve as a Stripe-cost allowance. The full
+    // fee is now one Playtested charge; the Stripe estimate is additional.
+    const formerReserve = calculateTesterTipProcessingAllowancePence(
+      tipAmountPence, serviceFeePence, allowanceRule,
+    );
+    const platformFeePence = serviceFeePence + formerReserve;
+    const estimatedStripeCostPence = calculateTesterTipEstimatedStripeCostPence(
       tipAmountPence, platformFeePence, allowanceRule,
     );
-    const estimatedStripeCostPence = calculateTesterTipEstimatedStripeCostPence(tipAmountPence, platformFeePence, processingFeeAllowancePence, allowanceRule);
-    const applicationFeeAmountPence = platformFeePence + processingFeeAllowancePence;
+    const processingFeeAllowancePence = estimatedStripeCostPence;
+    const applicationFeeAmountPence = platformFeePence + estimatedStripeCostPence;
     const totalAmountPence = tipAmountPence + applicationFeeAmountPence;
     return NextResponse.json({
       tipAmountPence,
