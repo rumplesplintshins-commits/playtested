@@ -24,11 +24,13 @@ export async function POST(request: Request) {
   let quoteOnly = false;
   let cardCountry: TesterTipCardCountryEstimate = "GB";
   let payoutCountry = "";
+  let requestedReturnUrl = "";
   try {
     const body = await request.json();
     amount = Number(body?.tipAmountPence);
     quoteOnly = body?.quoteOnly === true;
     payoutCountry = typeof body?.payoutCountry === "string" ? body.payoutCountry.trim().toUpperCase() : "";
+    requestedReturnUrl = typeof body?.returnUrl === "string" ? body.returnUrl : "";
     if (!SANDBOX_PAYOUT_COUNTRIES.has(payoutCountry)) {
       return reply(400, { error: "Choose the tester's Stripe sandbox payout country explicitly." }, origin);
     }
@@ -183,8 +185,22 @@ export async function POST(request: Request) {
     }
     if (insertError || !ledger?.id) throw insertError ?? new Error("Could not create sandbox ledger record.");
     if (!origin) return reply(400, { error: "Request origin is missing." }, origin);
-    const successUrl = new URL("/account?tip_sandbox=success", origin).toString();
-    const cancelUrl = new URL("/account?tip_sandbox=cancelled", origin).toString();
+    // Return the developer to the feedback page they tipped from, not the
+    // account settings page. Accept only a same-origin relative application
+    // path supplied by the authenticated preview UI.
+    let returnUrl = new URL("/my-games", origin);
+    if (requestedReturnUrl.startsWith("/") && !requestedReturnUrl.startsWith("//")) {
+      try {
+        const candidate = new URL(requestedReturnUrl, origin);
+        if (candidate.origin === origin && !candidate.pathname.startsWith("/api/")) {
+          returnUrl = candidate;
+        }
+      } catch { /* Use the safe My Games fallback. */ }
+    }
+    const successUrl = new URL(returnUrl.toString());
+    successUrl.searchParams.set("tip_sandbox", "success");
+    const cancelUrl = new URL(returnUrl.toString());
+    cancelUrl.searchParams.set("tip_sandbox", "cancelled");
     const values: Record<string,string> = {
       mode: "payment", "line_items[0][price_data][currency]": "gbp",
       "line_items[0][price_data][unit_amount]": String(amount),
