@@ -71,21 +71,28 @@ If the account settles in a currency other than GBP, the quote may be displayed 
 
 ## Actual Stripe test-mode transactions recorded
 
-| Tester connected-account country | Actual card issuing country | Charge / settlement currency | Tip | Actual Stripe operating fees | Reconciliation outcome | Status |
-|---|---|---|---:|---:|---|---|
-| United Kingdom (GB) | United States (US) | GBP / GBP | £5.00 | 40p processing | The £37p estimate was below the 40p actual fee; automatic reimbursement was correctly held to protect the £1.00 retained-margin floor. Tester reimbursement remains outstanding for manual resolution. | Review required |
-| United States (US) | United States (US) | GBP / USD | £10.00 | $0.73 processing + $0.15 currency conversion = $0.88; £0.69 equivalent at Stripe's recorded exchange rate | No automatic refund. Cross-currency reconciliation held for manual review. | Review required |
+The Development database was inspected again on 16 December after the latest US and CAD tests. The actual Charge card country is used below; the card-country selector is only an estimate and can differ.
 
-These transactions pre-date the current £1.00-to-£2.30 margin schedule and the 10p-rounded developer-funded allowance. They prove that the connected-account charge and the UK/US BalanceTransaction evidence paths have worked in test mode. They do **not** prove that the new margin/allowance model has completed its end-to-end acceptance cycle.
+| Tester connected-account country | Selected card estimate | Actual Stripe card country | Charge / connected settlement | Tip / application fee / total | Actual connected processing fee | Platform application-fee settlement evidence | Current interpretation |
+|---|---|---|---|---|---:|---|---|
+| UK | US | US | GBP / GBP | £10.00 / £1.50 + £0.59 allowance / £12.09 | 58p | Not captured in this older event snapshot | Tester reimbursement of 59p and unused developer allowance return of 1p completed in the earlier GBP reconciliation. |
+| USA | US | US | USD / USD | US$10.00 / US$1.80 + US$0.67 allowance / US$12.47 | US$0.66 | Not captured in this older event snapshot | Earlier code reimbursed the tester US$0.67 and returned US$0.01 unused allowance. This is not sufficient release evidence because the platform-side application-fee settlement and its costs were not captured. The current webhook deliberately holds USD/CAD for manual review until that audit is complete. |
+| Canada | CA | **US** | CAD / CAD | CA$10.00 / CA$2.25 + CA$0.68 allowance / CA$12.93 | CA$0.78 | Platform application fee: £1.59 gross, 3p Stripe conversion fee, £1.56 net; recorded exchange rate 0.541639 | Held for manual review. No tester reimbursement or developer allowance refund was issued. The actual card was US-issued, so this does not prove a Canada-issued card corridor. |
+
+The Canadian payment is useful evidence that a CAD-denominated application fee can settle into Playtested's GBP platform balance, and that Stripe reports a separate platform-side conversion fee. It does **not** prove the full refund economics: the application-fee refund to reimburse the tester has not yet been made, so its actual GBP balance effect and any associated conversion cost are unknown. The current sandbox webhook therefore correctly keeps the Canadian record in manual review.
+
+The older US domestic record did complete the connected-account reimbursement and unused-allowance return, but it predates the platform-side settlement audit. It must not be treated as proof that the complete platform margin is verified. The current sandbox code holds both USD and CAD routes for manual review until the original application-fee credit and the tester reimbursement/refund balance transactions can be reconciled in GBP.
+
+These records pre-date the current final integration and are sandbox evidence only. They do not establish live Stripe processing prices or authorize production pricing rules.
 
 ## Country and card-origin coverage
 
-| Connected-account country | Account in Development database | Actual completed charge under current allowance model | Remaining work |
-|---|---|---|---|
-| UK | Active | A £5 payment completed with a US-issued test card, not a UK-issued card. Actual fee exceeded the estimate by 3p and reimbursement was held safely. | Resolve the held test record, then complete a UK-issued card test using the corrected grossed-up estimate. |
-| EEA | France sandbox account created and account-readiness checks passed. EUR-settling France rules exist as sandbox-only estimates. Non-EUR EEA settlement routes are blocked pending fixed-fee pricing. | None yet under the revised allowance model | Quote-only matrix first. A French GBP-to-EUR payment and both refund legs remain blocked pending verification. |
-| USA | US sandbox account created and account-readiness checks passed. | An older GBP/USD payment remains held for manual review. | Do not start another USD-settled payment until the cross-currency reimbursement/refund workflow is verified. |
-| Canada | Canadian sandbox account created and account-readiness checks passed. CAD sandbox estimate rules exist. | None yet under the revised allowance model | Quote-only matrix first. A CAD-settled payment and both refund legs remain blocked pending verification. |
+| Connected-account country | Development evidence | Remaining work |
+|---|---|---|
+| UK | GBP-settled tips have completed with UK, EEA, US and Canadian-issued test cards. The connected-account fee reimbursement and unused-allowance return have passed for the recorded GBP examples. | Retain the GBP regression coverage and verify current platform-side balance transaction evidence before release. |
+| EEA | France sandbox account created and readiness checks passed. EUR quote estimates exist, but no EUR payment has completed through the current reconciliation flow. | Complete EUR domestic and cross-border tests, including platform-side settlement and both refund legs. Non-EUR EEA settlement routes remain blocked until separately priced. |
+| USA | US sandbox account created. A US-issued card completed a USD domestic charge and an earlier tester reimbursement/allowance return. Platform-side settlement evidence was not captured for that older run. | Re-run or replay under the current audit code to capture the platform application-fee BalanceTransaction and verify the tester reimbursement's GBP balance effect before enabling automatic USD reconciliation. |
+| Canada | Canadian sandbox account created. A CAD charge completed, but Stripe reported the actual card country as US rather than Canada. Platform-side application-fee settlement evidence was captured in GBP. | Use a Canada-issued test card to prove the domestic card-origin band, then verify the application-fee refund's actual GBP balance effect and any developer allowance return. |
 
 The card issuing country is not the tester's payout-account country. Stripe's actual Charge card country is the payment evidence; the checkout selector is only an estimate for selecting a test-card scenario.
 
