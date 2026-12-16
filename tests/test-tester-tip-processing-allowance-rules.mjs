@@ -288,7 +288,7 @@ await assert.rejects(
   "A rate cannot be enabled without a dated account-verification reference.",
 );
 
-assert.throws(() => calculateAllowance(1000, 90, {
+assert.throws(() => calculateAllowance(1000, 110, {
   ...verifiedUkRule, verification_reference: "ACCOUNT_VERIFIED:not-a-date:unconfirmed",
 }), /pricing has not been verified/,
   "account verification references must include a date and evidence description");
