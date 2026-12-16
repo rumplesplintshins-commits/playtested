@@ -216,6 +216,7 @@ export type StripeFeeDetailInput = {
 export type StripeFeeComponents = {
   processingFeeSettlementMinor: number;
   fxFeeSettlementMinor: number;
+  unclassifiedFeeSettlementMinor: number;
   itemizedFeeSettlementMinor: number;
   hasUnknownFeeTypes: boolean;
   itemizationMatchesBalanceFee: boolean;
@@ -237,6 +238,7 @@ export function extractStripeFeeComponents(
 
   let processing = 0;
   let fx = 0;
+  let unclassified = 0;
   let itemizedTotal = 0;
   let hasUnknownFeeTypes = false;
 
@@ -255,23 +257,33 @@ export function extractStripeFeeComponents(
     }
 
     if (type === "application_fee") continue;
-    if (type === "stripe_fx_fee" || type === "currency_conversion_fee" ||
+    // Stripe's multi-currency settlement fee is not the same as a normal
+    // currency-conversion fee. Its rate/minimum and payer depend on the
+    // connected account's settlement setup. Until that exact route is priced,
+    // keep the entire reconciliation in manual review.
+    if (/multi[\s_-]?currency[\s_-]?settlement/i.test(description)) {
+      unclassified += amount;
+      hasUnknownFeeTypes = true;
+    } else if (type === "stripe_fx_fee" || type === "currency_conversion_fee" ||
         /currency conversion|foreign exchange|\bfx fee\b/i.test(description)) {
       fx += amount;
     } else if (type === "stripe_fee") {
       processing += amount;
     } else {
+      unclassified += amount;
       hasUnknownFeeTypes = true;
     }
   }
 
-  if (!Number.isSafeInteger(processing) || !Number.isSafeInteger(fx)) {
+  if (!Number.isSafeInteger(processing) || !Number.isSafeInteger(fx) ||
+      !Number.isSafeInteger(unclassified)) {
     throw new Error("Stripe fee details exceed the supported amount range.");
   }
 
   return {
     processingFeeSettlementMinor: processing,
     fxFeeSettlementMinor: fx,
+    unclassifiedFeeSettlementMinor: unclassified,
     itemizedFeeSettlementMinor: itemizedTotal,
     hasUnknownFeeTypes,
     itemizationMatchesBalanceFee: itemizedTotal === balanceFeeMinor,
@@ -279,9 +291,9 @@ export function extractStripeFeeComponents(
 }
 
 /**
- * Protect a hard £1 minimum Playtested retention. Developer allowance covers
- * expected Stripe costs; only a small overrun may consume the portion of the
- * platform fee above £1. If that is insufficient, stop all automatic refund
+ * Protect the configured minimum Playtested margin. Developer allowance covers
+ * expected Stripe costs; only a verified amount above the minimum margin may
+ * absorb a small overrun. If that is insufficient, stop all automatic refund
  * legs and require manual review rather than partially reimbursing the tester.
  */
 export function calculateProcessingAllowanceReconciliationWithMinimum(

@@ -151,7 +151,10 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   const actualFxFeePence = convertBalanceFeeToChargeMinorUnits(
     feeComponents.fxFeeSettlementMinor, settlementCurrency, chargeCurrency, balance.exchange_rate,
   );
-  const actualTotalCostPence = actualProcessingFeePence + actualFxFeePence;
+  const actualUnclassifiedFeePence = convertBalanceFeeToChargeMinorUnits(
+    feeComponents.unclassifiedFeeSettlementMinor, settlementCurrency, chargeCurrency, balance.exchange_rate,
+  );
+  const actualTotalCostPence = actualProcessingFeePence + actualFxFeePence + actualUnclassifiedFeePence;
 
   const { data: tipLedger, error: tipLedgerError } = await admin
     .schema("playtested_studios")
@@ -240,6 +243,8 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
       platform_fee_retained_pence: split.platformFeeRetainedPence,
       actual_processing_fee_settlement_minor: feeComponents.processingFeeSettlementMinor,
       actual_fx_fee_settlement_minor: feeComponents.fxFeeSettlementMinor,
+      actual_unclassified_fee_settlement_minor: feeComponents.unclassifiedFeeSettlementMinor,
+      actual_unclassified_fee_pence: actualUnclassifiedFeePence,
       fee_settlement_currency: settlementCurrency,
       fee_exchange_rate: typeof balance.exchange_rate === "number" ? balance.exchange_rate : null,
     })
@@ -248,7 +253,7 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
 
   // Cross-currency reimbursement and any FX or unclassified fee component
   // remain manual until their refund conversion semantics are verified. Also
-  // stop if the allowance overrun would leave less than £1 retained by Playtested.
+  // stop if an allowance overrun would reduce the margin below its configured minimum.
   if (feeComponents.hasUnknownFeeTypes || !feeComponents.itemizationMatchesBalanceFee ||
       chargeCurrency !== settlementCurrency || feeComponents.fxFeeSettlementMinor > 0 ||
       fxFeeTransactions.length > 0 || !split.canReconcileAutomatically) {

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV2Get } from "@/lib/tester-tips/server";
 import { testerTipNotificationsEnabled } from "@/lib/tester-tips/notifications-enabled.mjs";
+import { getStripeManagedMerchantPricing } from "@/lib/tester-tips/stripe-managed-merchant";
+import { getStripeAccountUserRequirementsDue } from "@/lib/tester-tips/stripe-account-requirements";
 
 export async function GET() {
   const supabase = await createClient();
@@ -37,20 +39,15 @@ export async function GET() {
     // Merchant direct-charge readiness also requires Stripe-managed fee
     // collection and Stripe-owned negative-balance liability. This prevents
     // an account configured for platform-priced Connect from being marked ready.
-    const defaults = account.defaults as Record<string, unknown> | undefined;
-    const responsibilities = defaults?.responsibilities as Record<string, unknown> | undefined;
-    const feesCollector = responsibilities?.fees_collector;
-    const lossesCollector = responsibilities?.losses_collector;
-    const dashboard = account.dashboard;
-    const stripePricingModelReady =
-      feesCollector === "stripe" && lossesCollector === "stripe" && dashboard === "full";
+    const { feesCollector, lossesCollector, dashboard, ready: stripePricingModelReady } =
+      getStripeManagedMerchantPricing(account);
     const ready = cardPaymentsStatus === "active" && stripePricingModelReady;
     const rawStatus = cardPaymentsStatus === "restricted" ? "restricted"
       : cardPaymentsStatus === "inactive" ? "disabled"
       : ready ? "active" : "pending";
     const status = rawStatus;
-    const requirements = account.requirements ?? {};
-    const due = Array.isArray(requirements.currently_due) ? requirements.currently_due : [];
+    const due = getStripeAccountUserRequirementsDue(account);
+    if (due === null) throw new Error("Stripe returned an unexpected Accounts v2 requirements response.");
     const { error: updateError } = await admin.rpc("tester_tip_update_merchant_account_status", {
       p_tester_id: user.id,
       p_status: status,
@@ -73,8 +70,8 @@ export async function GET() {
       country: typeof account.identity?.country === "string" ? account.identity.country.toUpperCase() : null,
       cardPaymentsActive: cardPaymentsStatus === "active",
       stripePricingModelReady,
-      feeCollector: feesCollector ?? "unknown",
-      lossesCollector: lossesCollector ?? "unknown",
+      feeCollector: feesCollector,
+      lossesCollector: lossesCollector,
       dashboard: dashboard ?? "unknown",
       ready,
       status,

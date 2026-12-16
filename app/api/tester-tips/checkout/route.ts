@@ -3,7 +3,9 @@ import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV1Get, stripeV2Get, stripePostForm } from "@/lib/tester-tips/server";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence, type TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { hasTrustedOrigin } from "@/lib/request-origin";
-import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
+import { calculateTesterTipProcessingAllowancePence, calculateTesterTipEstimatedStripeCostPence } from "@/lib/tester-tips/processing-allowance";
+import { loadTesterTipSettlementCurrency, readTesterTipSettlementCurrencySnapshot } from "@/lib/tester-tips/settlement-currency";
+import { getStripeManagedMerchantPricing } from "@/lib/tester-tips/stripe-managed-merchant";
 import {
   getTesterTipCardOriginPricingGroup,
   TESTER_TIP_CARD_COUNTRY_ESTIMATES,
@@ -116,12 +118,8 @@ export async function POST(request: Request) {
     const cardPaymentsStatus = stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status;
     // The connected account must use Stripe-managed pricing. Verify its
     // immutable v2 responsibilities again immediately before checkout.
-    const connectedDefaults = stripeAccount.defaults as Record<string, unknown> | undefined;
-    const connectedResponsibilities = connectedDefaults?.responsibilities as Record<string, unknown> | undefined;
-    const feesCollector = connectedResponsibilities?.fees_collector;
-    const lossesCollector = connectedResponsibilities?.losses_collector;
-    const dashboard = stripeAccount.dashboard;
-    if (feesCollector !== "stripe" || lossesCollector !== "stripe" || dashboard !== "full") {
+    const managedPricing = getStripeManagedMerchantPricing(stripeAccount);
+    if (!managedPricing.ready) {
       return reply(409, {
         error: "This tester's Stripe account is not configured for Stripe-managed pricing and Stripe-covered negative balances. No payment has been started.",
         code: "TESTER_STRIPE_PRICING_CONFIGURATION_REQUIRED",
@@ -147,6 +145,10 @@ export async function POST(request: Request) {
 
     const payoutCountry = typeof stripeAccount.identity?.country === "string" ? stripeAccount.identity.country.toUpperCase() : "";
     if (!payoutCountry) return reply(409, { error: "The tester payout country could not be confirmed. Please ask them to complete payout setup again." });
+    // Re-read the Stripe account's actual primary settlement currency and bank
+    // accounts on every request, including recovery of an existing checkout.
+    const settlement = await loadTesterTipSettlementCurrency(connectedAccountId, stripeV1Get, "gbp");
+    const settlementCurrency = settlement.settlementCurrency;
 
     // Recover an existing tip before consulting mutable pricing configuration.
     // Once a checkout has been created, retries must use its persisted amounts,
@@ -164,6 +166,32 @@ export async function POST(request: Request) {
     let feeSnapshot: Record<string, unknown>[];
 
     if (recoveredTip) {
+      // The original allowance is valid only for the settlement currency that
+      // was checked when it was quoted. If the tester has since added or
+      // changed a settlement bank account, force a fresh quote rather than
+      // silently reusing stale FX/MCS pricing.
+      const { data: savedPricing, error: savedPricingError } = await admin.schema("playtested_studios")
+        .from("tester_tips")
+        .select("fee_rules_snapshot")
+        .eq("id", recoveredTip.id)
+        .maybeSingle();
+      if (savedPricingError) throw savedPricingError;
+      const savedSettlementCurrency = readTesterTipSettlementCurrencySnapshot(savedPricing?.fee_rules_snapshot);
+      const savedPricingSnapshot = Array.isArray(savedPricing?.fee_rules_snapshot)
+        ? savedPricing.fee_rules_snapshot[0] as Record<string, unknown> | undefined
+        : undefined;
+      if (savedPricingSnapshot?.pricing_model_version !== "separate_stripe_cost_v1") {
+        return reply(409, {
+          error: "This pending tip was created under the previous pricing structure. It cannot be resumed with the new separate-fee checkout. Resolve or expire the previous attempt before starting a fresh quote.",
+          code: "TESTER_TIP_PRICING_VERSION_CHANGED",
+        });
+      }
+      if (savedSettlementCurrency !== settlementCurrency) {
+        return reply(409, {
+          error: "The tester's Stripe settlement currency has changed since this quote was calculated. Please calculate a fresh total before checkout.",
+          code: "TESTER_SETTLEMENT_CURRENCY_CHANGED",
+        });
+      }
       const savedTipAmount = Number(recoveredTip.tip_amount_pence);
       platformFeePence = Number(recoveredTip.platform_fee_pence);
       processingFeeAllowancePence = Number(recoveredTip.processing_fee_allowance_pence);
@@ -186,14 +214,21 @@ export async function POST(request: Request) {
       const cardOriginPricing = getTesterTipCardOriginPricingGroup(
         payoutCountry, cardCountryEstimate as TesterTipCardCountryEstimate,
       );
-      platformFeePence = calculateTesterTipFeePence(tipAmountPence, activeRules, countrySurchargePence);
+      const serviceFeePence = calculateTesterTipFeePence(tipAmountPence, activeRules, countrySurchargePence);
       const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
-        p_payout_country: payoutCountry, p_charge_currency: "gbp", p_card_origin: cardOriginPricing,
+        p_payout_country: payoutCountry, p_charge_currency: "gbp",
+        p_settlement_currency: settlementCurrency, p_card_origin: cardOriginPricing,
       });
       if (allowanceError) throw allowanceError;
       const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
       if (!allowanceRule) return reply(503, { error: "Stripe processing pricing has not been verified for this tester payout route. No payment has been started." });
-      processingFeeAllowancePence = calculateTesterTipProcessingAllowancePence(
+      // Preserve the current all-in Playtested fee (service fee plus the
+      // former reserve) as one charge. The Stripe estimate is separate.
+      const formerReserve = calculateTesterTipProcessingAllowancePence(
+        tipAmountPence, serviceFeePence, allowanceRule,
+      );
+      platformFeePence = serviceFeePence + formerReserve;
+      processingFeeAllowancePence = calculateTesterTipEstimatedStripeCostPence(
         tipAmountPence, platformFeePence, allowanceRule,
       );
       applicationFeeAmountPence = platformFeePence + processingFeeAllowancePence;
@@ -203,10 +238,12 @@ export async function POST(request: Request) {
         fee_type: rule.fee_type, fee_value: rule.fee_value, description: rule.description,
         ...(index === 0 ? {
           country_surcharge_pence: countrySurchargePence, payout_country: payoutCountry,
-          charge_currency: "gbp", card_origin_rule: cardOriginPricing,
-          card_country_estimate: cardCountryEstimate,
+          charge_currency: "gbp", settlement_currency: settlementCurrency,
+          currency_conversion_required: settlement.currencyConversionRequired,
+          card_origin_rule: cardOriginPricing, card_country_estimate: cardCountryEstimate,
           processing_allowance_rule_id: allowanceRule.id ?? null,
           processing_fee_allowance_pence: processingFeeAllowancePence,
+          pricing_model_version: "separate_stripe_cost_v1",
           processing_rate_bps: allowanceRule.processing_rate_bps,
           processing_fixed_pence: allowanceRule.processing_fixed_pence,
           fx_rate_bps: allowanceRule.fx_rate_bps, fx_fixed_pence: allowanceRule.fx_fixed_pence,
@@ -370,13 +407,11 @@ export async function POST(request: Request) {
           "line_items[1][price_data][unit_amount]": String(tip.platform_fee_pence),
           "line_items[1][price_data][product_data][name]": "Playtested fee",
           "line_items[1][quantity]": "1",
-          ...(Number(tip.processing_fee_allowance_pence) > 0 ? {
-            "line_items[2][price_data][currency]": "gbp",
-            "line_items[2][price_data][unit_amount]": String(tip.processing_fee_allowance_pence),
-            "line_items[2][price_data][product_data][name]": "Estimated Stripe processing and FX",
-            "line_items[2][price_data][product_data][description]": "Estimated Stripe processing and currency-conversion costs. The tester receives the full tip; unused allowance is returned to the developer.",
-            "line_items[2][quantity]": "1",
-          } : {}),
+          "line_items[2][price_data][currency]": "gbp",
+          "line_items[2][price_data][unit_amount]": String(tip.processing_fee_allowance_pence),
+          "line_items[2][price_data][product_data][name]": "Estimated Stripe costs",
+          "line_items[2][price_data][product_data][description]": "Estimated payment processing and currency-conversion costs. Any unused amount is returned after Stripe confirms the actual fee.",
+          "line_items[2][quantity]": "1",
           "payment_intent_data[application_fee_amount]": String(tip.application_fee_amount_pence),
           "payment_intent_data[metadata][tester_tip_id]": tipId,
           "metadata[tester_tip_id]": tipId,

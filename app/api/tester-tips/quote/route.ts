@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
-import { createAdminClient, stripeV2Get } from "@/lib/tester-tips/server";
+import { createAdminClient, stripeV1Get, stripeV2Get } from "@/lib/tester-tips/server";
+import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-currency";
+import { getStripeManagedMerchantPricing } from "@/lib/tester-tips/stripe-managed-merchant";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence } from "@/lib/tester-tips/fees";
-import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
+import { calculateTesterTipProcessingAllowancePence, calculateTesterTipEstimatedStripeCostPence } from "@/lib/tester-tips/processing-allowance";
 import {
   getTesterTipCardOriginPricingGroup,
   TESTER_TIP_CARD_COUNTRY_ESTIMATES,
@@ -84,12 +86,8 @@ export async function GET(request: Request) {
       "configuration.merchant", "requirements", "identity", "defaults",
     ]);
     const cardPaymentsStatus = stripeAccount.configuration?.merchant?.capabilities?.card_payments?.status;
-    const connectedDefaults = stripeAccount.defaults as Record<string, unknown> | undefined;
-    const connectedResponsibilities = connectedDefaults?.responsibilities as Record<string, unknown> | undefined;
-    const feesCollector = connectedResponsibilities?.fees_collector;
-    const lossesCollector = connectedResponsibilities?.losses_collector;
-    const dashboard = stripeAccount.dashboard;
-    if (feesCollector !== "stripe" || lossesCollector !== "stripe" || dashboard !== "full") {
+    const managedPricing = getStripeManagedMerchantPricing(stripeAccount);
+    if (!managedPricing.ready) {
       return NextResponse.json({
         error: "This tester's Stripe account is not configured for Stripe-managed pricing and Stripe-covered negative balances. No payment has been started or charged.",
         code: "TESTER_STRIPE_PRICING_CONFIGURATION_REQUIRED",
@@ -115,15 +113,18 @@ export async function GET(request: Request) {
     }
     const country = typeof stripeAccount.identity?.country === "string" ? stripeAccount.identity.country.toUpperCase() : "";
     if (!country) throw new Error("The tester payout country could not be confirmed.");
+    const settlement = await loadTesterTipSettlementCurrency(accountId, stripeV1Get, "gbp");
+    const settlementCurrency = settlement.settlementCurrency;
     const countrySurchargePence = testerTipCountrySurchargePence(country);
     const cardOriginPricing = getTesterTipCardOriginPricingGroup(
       country, cardCountry as TesterTipCardCountryEstimate,
     );
     const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
     if (rulesError) throw rulesError;
-    const platformFeePence = calculateTesterTipFeePence(tipAmountPence, rules ?? [], countrySurchargePence);
+    const serviceFeePence = calculateTesterTipFeePence(tipAmountPence, rules ?? [], countrySurchargePence);
     const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
-      p_payout_country: country, p_charge_currency: "gbp", p_card_origin: cardOriginPricing,
+      p_payout_country: country, p_charge_currency: "gbp",
+      p_settlement_currency: settlementCurrency, p_card_origin: cardOriginPricing,
     });
     if (allowanceError) throw allowanceError;
     const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
@@ -133,20 +134,31 @@ export async function GET(request: Request) {
         { status: 503, headers: { "Cache-Control": "private, no-store" } },
       );
     }
-    const processingFeeAllowancePence = calculateTesterTipProcessingAllowancePence(
+    // Preserve the existing customer-facing Playtested fee amount, but stop
+    // treating its former rounded reserve as a Stripe-cost allowance. The full
+    // fee is now one Playtested charge; the Stripe estimate is additional.
+    const formerReserve = calculateTesterTipProcessingAllowancePence(
+      tipAmountPence, serviceFeePence, allowanceRule,
+    );
+    const platformFeePence = serviceFeePence + formerReserve;
+    const estimatedStripeCostPence = calculateTesterTipEstimatedStripeCostPence(
       tipAmountPence, platformFeePence, allowanceRule,
     );
-    const applicationFeeAmountPence = platformFeePence + processingFeeAllowancePence;
+    const processingFeeAllowancePence = estimatedStripeCostPence;
+    const applicationFeeAmountPence = platformFeePence + estimatedStripeCostPence;
     const totalAmountPence = tipAmountPence + applicationFeeAmountPence;
     return NextResponse.json({
       tipAmountPence,
       platformFeePence,
+      estimatedStripeCostPence,
       processingFeeAllowancePence,
       applicationFeeAmountPence,
       totalAmountPence,
       countrySurchargePence,
       payoutCountry: country,
       chargeCurrency: "GBP",
+      settlementCurrency: settlementCurrency.toUpperCase(),
+      currencyConversionRequired: settlement.currencyConversionRequired,
       cardOriginPricing,
       cardCountryEstimate: cardCountry,
     }, { headers: { "Cache-Control": "private, no-store" } });

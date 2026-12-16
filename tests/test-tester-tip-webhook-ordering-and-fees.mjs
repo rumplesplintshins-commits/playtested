@@ -238,12 +238,12 @@ assert.deepEqual(
     testerReimbursementPence: 200, unusedAllowancePence: 0, shortfallPence: 0,
     platformFeeAbsorbedPence: 50, platformFeeRetainedPence: 100, canReconcileAutomatically: true,
   },
-  "an allowance overrun may use the platform fee only down to the £1 retained target",
+  "an allowance overrun may use margin above the configured 80p minimum",
 );
 assert.equal(
-  feeExports.calculateProcessingAllowanceReconciliationWithMinimum(201, 150, 150).canReconcileAutomatically,
+  feeExports.calculateProcessingAllowanceReconciliationWithMinimum(221, 150, 150).canReconcileAutomatically,
   false,
-  "a one-penny breach of the £1 floor must stop automated refunds",
+  "a one-penny breach of the 80p minimum retained margin must stop automated refunds",
 );
 
 
