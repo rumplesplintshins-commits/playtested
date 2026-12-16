@@ -1363,7 +1363,7 @@ function TesterPage() {
           heading.style.scrollMarginTop = "100px";
           heading.scrollIntoView({
             block: "start",
-            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+            behavior: "instant",
           });
         }
       });
