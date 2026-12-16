@@ -188,6 +188,16 @@ await assert.rejects(
   /check constraint/i,
   "A rate cannot be enabled without a verification reference.",
 );
+await assert.rejects(
+  db.query(`
+    INSERT INTO playtested_studios.tester_tip_processing_allowance_rules
+      (payout_country,charge_currency,settlement_currency,card_origin,processing_rate_bps,
+       processing_fixed_pence,fx_rate_bps,fx_fixed_pence,enabled,verification_reference)
+    VALUES ('US','usd','usd','domestic',300,20,0,0,true,'just checked')
+  `),
+  /check constraint/i,
+  "an enabled fee rule must have a dated account verification or Stripe support case reference",
+);
 
 const privileges = await db.query(`
   SELECT
