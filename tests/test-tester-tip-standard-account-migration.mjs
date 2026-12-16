@@ -19,6 +19,8 @@ const migration = await readFile(new URL(
   assert.match(checkoutSource, /TESTER_STANDARD_PAYOUT_SETUP_REQUIRED/);
   assert.doesNotMatch(checkoutSource, /Notifications are currently disabled/,
     "checkout must not claim notifications are disabled after sending them");
+  assert.doesNotMatch(checkoutSource, /They have been notified to complete setup/,
+    "checkout must not claim a notice was sent when notifications are disabled");
 
 
   const statusSource = await readFile(new URL(
