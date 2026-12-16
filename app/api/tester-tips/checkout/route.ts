@@ -11,6 +11,7 @@ import {
 } from "@/lib/tester-tips/card-origin";
 import { sendTesterPayoutSetupEmail } from "@/lib/tester-tips/payout-setup-email.mjs";
 import { testerTipNotificationsEnabled } from "@/lib/tester-tips/notifications-enabled.mjs";
+import { loadTesterTipSettlementCurrency, readTesterTipSettlementCurrencySnapshot } from "@/lib/tester-tips/settlement-currency";
 
 
 const reply = (status: number, body: Record<string, unknown>) =>
@@ -167,9 +168,16 @@ export async function POST(request: Request) {
     // Checkout must independently repeat the GBP settlement guard. Never
     // trust a previous quote or a client-supplied country to authorize an
     // account whose live Stripe primary settlement currency is different.
-    const settlementAccount = await stripeV1Get(`accounts/${encodeURIComponent(connectedAccountId)}`);
-    const settlementCurrency = typeof settlementAccount.default_currency === "string"
-      ? settlementAccount.default_currency.toLowerCase() : "";
+    let settlementCurrency = "";
+    try {
+      const settlement = await loadTesterTipSettlementCurrency(connectedAccountId, stripeV1Get, "gbp");
+      settlementCurrency = settlement.settlementCurrency;
+    } catch {
+      return reply(409, {
+        error: "Stripe's primary settlement currency and bank-account setup could not be verified. No payment has been started.",
+        code: "TESTER_SETTLEMENT_CURRENCY_UNVERIFIED",
+      });
+    }
     if (settlementCurrency !== "gbp") {
       return reply(409, {
         error: "Tester tips are temporarily available only for Stripe accounts that settle in GBP. Local-currency payouts are not yet enabled, so no payment has been started.",
@@ -185,6 +193,23 @@ export async function POST(request: Request) {
     });
     if (recoveryError) throw recoveryError;
     const recoveredTip = Array.isArray(recoveryRows) ? recoveryRows[0] ?? null : null;
+    if (recoveredTip) {
+      let savedSettlementCurrency = "";
+      try {
+        savedSettlementCurrency = readTesterTipSettlementCurrencySnapshot(recoveredTip.fee_rules_snapshot);
+      } catch {
+        return reply(409, {
+          error: "The saved checkout does not contain verified settlement-currency evidence. Please contact support before retrying.",
+          code: "TESTER_CHECKOUT_SETTLEMENT_SNAPSHOT_MISSING",
+        });
+      }
+      if (savedSettlementCurrency !== settlementCurrency) {
+        return reply(409, {
+          error: "The tester's Stripe settlement currency has changed since this checkout was created. Please request a fresh quote.",
+          code: "TESTER_CHECKOUT_SETTLEMENT_CURRENCY_CHANGED",
+        });
+      }
+    }
 
     let platformFeePence: number;
     let processingFeeAllowancePence: number;
@@ -217,7 +242,8 @@ export async function POST(request: Request) {
       );
       platformFeePence = calculateTesterTipFeePence(tipAmountPence, activeRules, countrySurchargePence);
       const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
-        p_payout_country: payoutCountry, p_charge_currency: "gbp", p_card_origin: cardOriginPricing,
+        p_payout_country: payoutCountry, p_charge_currency: "gbp",
+        p_settlement_currency: settlementCurrency, p_card_origin: cardOriginPricing,
       });
       if (allowanceError) throw allowanceError;
       const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
@@ -232,7 +258,8 @@ export async function POST(request: Request) {
         fee_type: rule.fee_type, fee_value: rule.fee_value, description: rule.description,
         ...(index === 0 ? {
           country_surcharge_pence: countrySurchargePence, payout_country: payoutCountry,
-          charge_currency: "gbp", card_origin_rule: cardOriginPricing,
+          charge_currency: "gbp", settlement_currency: settlementCurrency,
+          card_origin_rule: cardOriginPricing,
           card_country_estimate: cardCountryEstimate,
           processing_allowance_rule_id: allowanceRule.id ?? null,
           processing_fee_allowance_pence: processingFeeAllowancePence,
