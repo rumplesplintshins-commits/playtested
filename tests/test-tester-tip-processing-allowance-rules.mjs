@@ -36,6 +36,7 @@ const scaledFeeRules = [
   { rule_order:3, from_pence:1000, to_pence:null, fee_type:"percentage", fee_value:600, description:"6% above £10" },
 ];
 const calculateAllowance = allowanceHelpers.calculateTesterTipProcessingAllowancePence;
+const calculateEstimatedStripeCost = allowanceHelpers.calculateTesterTipEstimatedStripeCostPence;
 const supportedCountryHelpers = await loadTs("../lib/tester-tips/supported-countries.ts");
 const cardOriginHelpers = await loadTs("../lib/tester-tips/card-origin.ts", {
   "@/lib/tester-tips/supported-countries": supportedCountryHelpers,
@@ -55,6 +56,15 @@ const verifiedUkRule = {
 const ukAllowance = calculateAllowance(1000, 90, verifiedUkRule);
 assert.equal(ukAllowance, 60,
   "the processing allowance must gross up for the percentage fee on its own Checkout line");
+assert.equal(calculateEstimatedStripeCost(1000, 90, ukAllowance, {
+  ...verifiedUkRule, processing_rate_bps: 280, processing_fixed_pence: 20,
+  fx_rate_bps: 0, fx_fixed_pence: 0,
+}), 53, "show the underlying UK premium-card Stripe estimate (53p) separately from the 60p allowance");
+assert.equal(calculateEstimatedStripeCost(1000, 90, 100, {
+  ...verifiedUkRule, payout_country: "CA", settlement_currency: "cad",
+  processing_rate_bps: 370, processing_fixed_pence: 25, fx_rate_bps: 200, fx_fixed_pence: 0,
+}), 93, "show Canada's 93p underlying processing and FX estimate separately from the £1.00 allowance");
+
 const ukFullCheckoutAmount = 1000 + 90 + ukAllowance;
 assert.equal(ukFullCheckoutAmount, 1150);
 assert.ok(ukAllowance >= Math.ceil(ukFullCheckoutAmount * 315 / 10000) + 20,
