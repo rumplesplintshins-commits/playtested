@@ -112,7 +112,37 @@ await db.exec(migration);
 const settlementCurrencyMigration = await readFile(new URL(
   "../supabase/migrations/20261216110000_tester_tip_settlement_currency_allowance_rules.sql", import.meta.url,
 ), "utf8");
+const payoutCurrencies = [
+  ["GB","gbp"],["US","usd"],["CA","cad"],
+  ["AT","eur"],["BE","eur"],["BG","eur"],["CY","eur"],["DE","eur"],
+  ["EE","eur"],["ES","eur"],["FI","eur"],["FR","eur"],["GR","eur"],
+  ["HR","eur"],["IE","eur"],["IT","eur"],["LT","eur"],["LU","eur"],
+  ["LV","eur"],["MT","eur"],["NL","eur"],["PT","eur"],["SI","eur"],["SK","eur"],
+  ["CZ","czk"],["DK","dkk"],["HU","huf"],["LI","chf"],
+  ["NO","nok"],["PL","pln"],["RO","ron"],["SE","sek"],
+];
+for (const [country] of payoutCurrencies) {
+  await db.query(
+    "INSERT INTO playtested_studios.tester_tip_processing_allowance_rules (payout_country,charge_currency,card_origin,processing_rate_bps,processing_fixed_pence,enabled) VALUES ($1,'gbp','unknown',0,0,false)",
+    [country],
+  );
+}
 await db.exec(settlementCurrencyMigration);
+const mappedCurrencies = await db.query(
+  "SELECT payout_country,settlement_currency FROM playtested_studios.tester_tip_processing_allowance_rules ORDER BY payout_country",
+);
+assert.deepEqual(
+  mappedCurrencies.rows.map(row => [row.payout_country,row.settlement_currency]),
+  [...payoutCurrencies].sort(([a],[b]) => a.localeCompare(b)),
+  "all supported UK, EEA, US and Canadian payout countries must have an explicit settlement currency",
+);
+await db.query(
+  "INSERT INTO playtested_studios.tester_tip_processing_allowance_rules (payout_country,charge_currency,settlement_currency,card_origin,processing_rate_bps,processing_fixed_pence,enabled) VALUES ('FR','gbp','eur','uk',0,0,false)",
+);
+const ukBand = await db.query(
+  "SELECT count(*)::integer AS count FROM playtested_studios.tester_tip_processing_allowance_rules WHERE payout_country='FR' AND card_origin='uk'",
+);
+assert.equal(Number(ukBand.rows[0].count),1,"the processing rules schema must accept the dedicated UK card-origin band for EEA payouts");
 
 const empty = await db.query(
   "SELECT count(*)::integer AS count FROM playtested_studios.tester_tip_processing_allowance_rules WHERE enabled",
