@@ -3,7 +3,7 @@ on:
   push:
     branches: [feature/tester-tips-stripe-managed-pricing, feature/admin-tester-tip-emergency-pause, feature/tip-payout-setup-notifications, feature/stripe-connect-standard-managed-pricing, feature/tester-tip-local-currency-foundation]
   pull_request:
-    branches: [feature/tester-tips-stripe, feature/tester-tips-stripe-managed-pricing, v11, main]
+    branches: [feature/tester-tips-stripe, feature/tester-tips-stripe-managed-pricing, feature/stripe-connect-standard-managed-pricing, v11, main]
 permissions:
   contents: read
 jobs:
