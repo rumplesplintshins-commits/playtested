@@ -34,14 +34,10 @@ export async function POST(request: Request) {
     if (!SANDBOX_PAYOUT_COUNTRIES.has(payoutCountry)) {
       return reply(400, { error: "Choose the tester's Stripe sandbox payout country explicitly." }, origin);
     }
-    // USD remains blocked until its corridor is verified. CAD is enabled
-    // only for a CAD-native domestic discovery payment; the webhook captures
-    // platform-side settlement and holds all refund legs for manual review.
-    if (payoutCountry === "US") {
-      return reply(503, {
-        error: "USD sandbox payments remain blocked while the US corridor is verified. No payment has been started. CAD domestic sandbox discovery is available in manual-review mode.",
-      }, origin);
-    }
+    // USD and CAD are enabled only for domestic sandbox fee-discovery
+    // payments. The webhook captures Stripe's actual fee evidence and holds
+    // all refund/reimbursement legs for manual review. This does not authorise
+    // production pricing or automatic reconciliation.
     if (body?.cardCountry !== undefined) {
       if (!["GB","FR","US","CA"].includes(body.cardCountry)) {
         return reply(400, { error: "Choose UK, EEA / Europe, United States or Canada as the card region." }, origin);
@@ -141,7 +137,7 @@ export async function POST(request: Request) {
         error: "A verified sandbox processing estimate is not configured for this tester account and card country. No checkout has been created.",
       }, origin);
     }
-    const feeDiscoveryMode = chargeCurrency === "cad";
+    const feeDiscoveryMode = chargeCurrency === "usd" || chargeCurrency === "cad";
     // Validate that the configured conservative allowance can cover this
     // route, but do not add it to the Playtested fee. The developer sees and
     // pays the estimated Stripe cost once as a separate line item below.
@@ -165,11 +161,11 @@ export async function POST(request: Request) {
         } }, origin);
     }
 
-    // CAD domestic is enabled only as a discovery payment. The webhook captures
-    // the platform application-fee BalanceTransaction and holds all refund legs
-    // for manual review. No CAD payment can be automatically reimbursed yet.
-    // The webhook automatically reconciles only when charge, settlement and
-    // ledger currencies are identical. Other cross-currency corridors remain blocked.
+    // USD and CAD domestic payments are discovery-only. The webhook captures
+    // the platform application-fee BalanceTransaction and holds all refund
+    // legs for manual review. Neither corridor can be automatically reimbursed
+    // until currency-normalised margin and refund handling are verified.
+    // Cross-currency corridors remain blocked.
     if (settlement.currencyConversionRequired) {
       return reply(409, {
         error: "This sandbox payment is blocked because the tester's Stripe account settles in " +
