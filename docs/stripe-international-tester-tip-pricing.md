@@ -73,6 +73,32 @@ The private sandbox can validate Stripe-hosted onboarding, account capability st
 
 Set production processing allowances from Stripe's account-specific written pricing confirmation and the applicable published country/card-origin schedule. Use sandbox records to validate the shape and currency handling of the fee data and to exercise the refund/reconciliation logic, not to infer live fee amounts. Once the rates are confirmed, configure the evidence-backed rules and run a second sandbox pass to validate the calculation and the three-leg reimbursement/unused-allowance workflow.
 
+## Release preparation status (16 December 2026)
+
+### UK Standard-account release branch
+
+- PR #249 is still a draft and has not been merged. Its Stripe managed-pricing workflow, privacy workflow and wider Merge 26.1 release-readiness workflow all pass on head `27d4e584a8f3276e4270b3ac1cc13d64e7cb48fb`.
+- Production tipping remains paused. No PR #249 migrations have been applied to production and no live Stripe account has been changed.
+- Production has one successful paid £5 tip (£6.70 total) and one failed attempt. The failed attempt has no Checkout Session, PaymentIntent or Charge reference.
+- Production has zero enabled processing-allowance rules, so new tips cannot proceed using unverified pricing.
+- The production account table contains 25 existing V2 merchant mappings (6 active, 5 pending, 14 restricted). The new Standard account mapping is separate; the old mappings are preserved and are not silently reused.
+- The historical successful payment is valid. Its Charge ID and actual Stripe fee snapshot were not saved in the ledger, so its fee evidence is still needed for final reconciliation. This is not a code-build blocker.
+
+### International currency work
+
+- Draft PR #271 is stacked on PR #249. It adds country-to-currency mapping for UK, US, Canada and the supported EEA payout countries, ECB reference-rate helpers, settlement-currency-aware fee rules, a dedicated UK-card band for EEA payout accounts, and settlement-currency evidence checks in checkout recovery and the webhook.
+- PR #271 deliberately keeps production quote and checkout GBP-only. It does not enable non-GBP payments.
+- Local-currency checkout and the platform-side application-fee/refund BalanceTransaction reconciliation are not yet production-ready. Non-GBP corridors must remain blocked until the actual platform FX costs, fee-refund legs and minimum retained GBP margin are proven.
+
+### Remaining release sequence
+
+1. Merge and deploy PR #249 only after the user authorises it. Apply its migrations to production only as part of that approved release; keep the emergency pause active.
+2. Verify the new Standard onboarding flow with the user's tester account. Confirm Stripe returns the expected account country, `fees_collector=stripe`, `losses_collector=stripe`, full dashboard access, active card-payments capability and active Stripe Balance Payouts capability.
+3. Confirm the newly created connected account is on Stripe-managed pricing in the live Stripe Dashboard and does not incur the old £2 monthly active-account fee or per-payout charges.
+4. Verify one controlled GBP live payment, actual Stripe processing fee, tester reimbursement and unused-allowance refund. Keep tipping paused until all legs reconcile.
+5. Reconcile the historical successful £5 payment using its live PaymentIntent/Charge/BalanceTransaction evidence.
+6. Only then consider unpausing UK tipping. Treat international rollout as a separate release after local-currency checkout and platform-side FX/refund reconciliation pass.
+
 ## Sources
 
 - UK online card rates: https://stripe.com/gb/pricing
