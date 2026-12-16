@@ -60,7 +60,7 @@ export function formatGbpPence(value: number) {
 
 /** Add the EUR settlement buffer only for countries that use the euro. */
 const EURO_COUNTRY_CODES = new Set([
-  "AT", "BE", "BG", "CY", "DE", "EE", "ES", "FI", "FR", "GR",
+  "AT", "BE", "CY", "DE", "EE", "ES", "FI", "FR", "GR",
   "HR", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PT", "SI", "SK",
 ]);
 
