@@ -29,30 +29,30 @@ The minimum Playtested margin retained after processing costs is £1.00. A trans
 
 ## £10 quote-only corridor matrix
 
-Use a £10 tip for the first pass so the combinations can be compared like-for-like. The figures below are **private-sandbox estimate outputs** using the disabled SANDBOX_ONLY rate rows. They are based on public Stripe list prices and conservative fixed-cost assumptions (30p for EUR/USD and 25p for CAD settlement routes). They are not account-specific negotiated quotes or actual transaction fees and do not authorise live pricing.
+Use a £10 tip for the first pass so the combinations can be compared like-for-like. The figures below are **private-sandbox estimate outputs** using the disabled SANDBOX_ONLY rate rows. They are based on public Stripe list prices and conservative fixed-cost assumptions (30p for EUR/USD and 25p for CAD settlement routes). The estimator now grosses up exactly for the percentage fee charged on the Stripe-estimate line itself; it does not add a discretionary buffer or round the estimate to 10p. They are not account-specific negotiated quotes or actual transaction fees and do not authorise live pricing.
 
 | Tester payout account | Card issuing region | Estimated Stripe cost | Playtested fee | Developer total |
 |---|---|---:|---:|---:|
-| UK | UK | 53p | £1.70 | £12.23 |
-| UK | EEA / Europe | 49p | £1.60 | £12.09 |
-| UK | USA | 57p | £1.70 | £12.27 |
-| UK | Canada | 57p | £1.70 | £12.27 |
-| France (EEA) | EEA / Europe | 88p | £2.00 | £12.88 |
-| France (EEA) | UK | 84p | £2.00 | £12.84 |
-| France (EEA) | USA | 94p | £2.10 | £13.04 |
-| France (EEA) | Canada | 94p | £2.10 | £13.04 |
-| USA | USA | 77p | £1.90 | £12.67 |
-| USA | UK | 97p | £2.10 | £13.07 |
-| USA | EEA / Europe | 97p | £2.10 | £13.07 |
-| USA | Canada | 97p | £2.10 | £13.07 |
-| Canada | Canada | 84p | £2.00 | £12.84 |
-| Canada | UK | 95p | £2.10 | £13.05 |
-| Canada | EEA / Europe | 95p | £2.10 | £13.05 |
-| Canada | USA | 95p | £2.10 | £13.05 |
+| UK | UK | 55p | £1.70 | £12.25 |
+| UK | EEA / Europe | 51p | £1.60 | £12.11 |
+| UK | USA | 59p | £1.70 | £12.29 |
+| UK | Canada | 59p | £1.70 | £12.29 |
+| France (EEA) | EEA / Europe | 93p | £2.00 | £12.93 |
+| France (EEA) | UK | 89p | £2.00 | £12.89 |
+| France (EEA) | USA | 99p | £2.10 | £13.09 |
+| France (EEA) | Canada | 99p | £2.10 | £13.09 |
+| USA | USA | 80p | £1.90 | £12.70 |
+| USA | UK | 102p | £2.10 | £13.12 |
+| USA | EEA / Europe | 102p | £2.10 | £13.12 |
+| USA | Canada | 102p | £2.10 | £13.12 |
+| Canada | Canada | 89p | £2.00 | £12.89 |
+| Canada | UK | 101p | £2.10 | £13.11 |
+| Canada | EEA / Europe | 101p | £2.10 | £13.11 |
+| Canada | USA | 101p | £2.10 | £13.11 |
 
 The quote and Stripe-hosted Checkout must display separate lines for **Tester receives**, **Estimated Stripe costs**, and **Playtested fee**, followed by **Total you pay**. The application fee sent to Stripe equals the Playtested fee plus the separately collected Stripe estimate.
 
-The figures are derived from published public prices and the configured conservative fixed-cost estimates. They are useful for checking that the correct country/card pricing band is selected and that the displayed allowance is rounded correctly. They are not evidence of the connected accounts' negotiated live prices. Stripe test-mode BalanceTransaction fees validate the integration and reconciliation data shape, not live processing prices.
+The figures are derived from published public prices and the configured conservative fixed-cost estimates. They are useful for checking that the correct country/card pricing band is selected and that the displayed Stripe estimate covers the percentage charge on the full Checkout amount. They are not evidence of the connected accounts' negotiated live prices. Stripe test-mode BalanceTransaction fees validate the integration and reconciliation data shape, not live processing prices.
 
 ## How to run the first manual test pass
 
@@ -73,7 +73,7 @@ If the account settles in a currency other than GBP, the quote may be displayed 
 
 | Tester connected-account country | Actual card issuing country | Charge / settlement currency | Tip | Actual Stripe operating fees | Reconciliation outcome | Status |
 |---|---|---|---:|---:|---|---|
-| United Kingdom (GB) | United States (US) | GBP / GBP | £10.00 | £0.56 processing | £0.56 application-fee refund credited to connected account; recorded tester net £10.00 | Completed |
+| United Kingdom (GB) | United States (US) | GBP / GBP | £5.00 | 40p processing | The £37p estimate was below the 40p actual fee; automatic reimbursement was correctly held to protect the £1.00 retained-margin floor. Tester reimbursement remains outstanding for manual resolution. | Review required |
 | United States (US) | United States (US) | GBP / USD | £10.00 | $0.73 processing + $0.15 currency conversion = $0.88; £0.69 equivalent at Stripe's recorded exchange rate | No automatic refund. Cross-currency reconciliation held for manual review. | Review required |
 
 These transactions pre-date the current £1.00-to-£2.30 margin schedule and the 10p-rounded developer-funded allowance. They prove that the connected-account charge and the UK/US BalanceTransaction evidence paths have worked in test mode. They do **not** prove that the new margin/allowance model has completed its end-to-end acceptance cycle.
@@ -82,7 +82,7 @@ These transactions pre-date the current £1.00-to-£2.30 margin schedule and the
 
 | Connected-account country | Account in Development database | Actual completed charge under current allowance model | Remaining work |
 |---|---|---|---|
-| UK | Active | None yet under the revised 10p-rounded allowance model | Complete a UK/UK same-currency sandbox payment and verify tester reimbursement plus unused-allowance return. |
+| UK | Active | A £5 payment completed with a US-issued test card, not a UK-issued card. Actual fee exceeded the estimate by 3p and reimbursement was held safely. | Resolve the held test record, then complete a UK-issued card test using the corrected grossed-up estimate. |
 | EEA | France sandbox account created and account-readiness checks passed. EUR-settling France rules exist as sandbox-only estimates. Non-EUR EEA settlement routes are blocked pending fixed-fee pricing. | None yet under the revised allowance model | Quote-only matrix first. A French GBP-to-EUR payment and both refund legs remain blocked pending verification. |
 | USA | US sandbox account created and account-readiness checks passed. | An older GBP/USD payment remains held for manual review. | Do not start another USD-settled payment until the cross-currency reimbursement/refund workflow is verified. |
 | Canada | Canadian sandbox account created and account-readiness checks passed. CAD sandbox estimate rules exist. | None yet under the revised allowance model | Quote-only matrix first. A CAD-settled payment and both refund legs remain blocked pending verification. |
