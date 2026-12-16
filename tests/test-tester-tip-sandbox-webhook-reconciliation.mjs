@@ -140,6 +140,12 @@ function createHarness({ actualFee = 54, allowance = 54, platformFee = 100, card
               },
             };
           }
+          if (path === "balance_transactions/txn_platform_123") {
+            return {
+              currency: "gbp", amount: platformFee + allowance, fee: 0,
+              net: platformFee + allowance, exchange_rate: null, fee_details: [],
+            };
+          }
           if (path.startsWith("balance_transactions/")) {
             const applicationFeeSettlementMinor = settlementCurrency === "gbp"
               ? platformFee + allowance
@@ -163,6 +169,7 @@ function createHarness({ actualFee = 54, allowance = 54, platformFee = 100, card
               amount: platformFee + allowance,
               amount_refunded: 0,
               currency: "gbp",
+              balance_transaction: "txn_platform_123",
             };
           }
           throw new Error("Unexpected Stripe GET: " + path);
@@ -255,6 +262,11 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(h.ledger.tester_reimbursement_status, "succeeded");
   assert.equal(h.ledger.developer_allowance_refund_status, "succeeded");
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
+  assert.equal(h.ledger.platform_fee_balance_transaction_id, "txn_platform_123");
+  assert.equal(h.ledger.platform_fee_settlement_currency, "gbp");
+  assert.equal(h.ledger.platform_fee_settlement_amount_minor, 160);
+  assert.equal(h.ledger.platform_fee_settlement_net_minor, 160);
+  assert.equal(h.ledger.platform_fee_net_gbp_minor, 160);
   assert.equal(h.stripePosts.length, 2);
   assert.match(h.stripePosts[0].path, /^application_fees\/fee_sandbox_123\/refunds$/);
   assert.equal(h.stripePosts[0].values.amount, "60");
