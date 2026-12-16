@@ -123,7 +123,7 @@ const payoutCurrencies = [
 ];
 for (const [country] of payoutCurrencies) {
   await db.query(
-    "INSERT INTO playtested_studios.tester_tip_processing_allowance_rules (payout_country,charge_currency,card_origin,processing_rate_bps,processing_fixed_pence,enabled) VALUES ($1,'gbp','unknown',0,0,false)",
+    "INSERT INTO playtested_studios.tester_tip_processing_allowance_rules (payout_country,charge_currency,card_origin,processing_rate_bps,processing_fixed_pence,enabled) VALUES ($1,'gbp','eea',0,0,false)",
     [country],
   );
 }
