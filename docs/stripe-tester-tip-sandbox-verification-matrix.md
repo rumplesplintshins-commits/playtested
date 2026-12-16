@@ -6,14 +6,15 @@
 
 ## Current pricing design
 
-The developer-funded fee is made up of two distinct components:
+The developer pays three separate amounts:
 
-1. The Playtested service fee, which is retained by Playtested.
-2. A conservative Stripe processing and currency-conversion allowance, estimated from the connected tester account's country, settlement currency and the developer's selected card-origin region.
+1. The tester tip, which is the amount the tester must ultimately receive.
+2. One Playtested fee, retained by Playtested after the tester's Stripe costs are reimbursed.
+3. A separate estimated Stripe processing and currency-conversion cost, calculated from the tester's connected-account country, settlement currency and selected card-origin region.
 
-The allowance is calculated against the full Checkout amount, including the allowance itself, and rounded **up** to the next 10p. It is never rounded down. The actual Stripe fee is confirmed from the connected-account BalanceTransaction after a payment. Any unused allowance is returned to the developer through the paired reconciliation refunds. The allowance is not Playtested profit.
+There is no separate safety-allowance line. The existing Playtested fee amount is preserved as one fee. The Stripe estimate is shown and charged separately, without rounding up to a 10p safety buffer. After payment, Stripe's actual BalanceTransaction fee is used to reimburse the tester so they receive the full tip. Any unused estimate is returned to the developer; if actual costs exceed the estimate, Playtested covers the shortfall subject to the existing minimum-retained-margin safeguard.
 
-The current progressive service-fee schedule is:
+The current progressive base service-fee schedule is:
 
 | Tester tip | Playtested service fee |
 |---:|---:|
@@ -28,28 +29,28 @@ The minimum Playtested margin retained after processing costs is £1.00. A trans
 
 ## £10 quote-only corridor matrix
 
-Use a £10 tip for the first pass so the combinations can be compared like-for-like. The figures below are the current **private-sandbox estimate outputs** using the disabled SANDBOX_ONLY rate rows, with the allowance rounded up to 10p. They are based on public Stripe list prices, conservative fixed-cost assumptions (30p for EUR/USD and 25p for CAD settlement routes), and current Development fee rules. They are not account-specific negotiated quotes or actual transaction fees and do not authorise live pricing.
+Use a £10 tip for the first pass so the combinations can be compared like-for-like. The figures below are **private-sandbox estimate outputs** using the disabled SANDBOX_ONLY rate rows. They are based on public Stripe list prices and conservative fixed-cost assumptions (30p for EUR/USD and 25p for CAD settlement routes). They are not account-specific negotiated quotes or actual transaction fees and do not authorise live pricing.
 
-| Tester payout account | Card issuing region | Raw cost estimate (approx.) | Displayed allowance | Playtested service fee | Total Playtested fee | Developer total |
-|---|---|---:|---:|---:|---:|---:|
-| UK | UK | 53p | 60p | £1.10 | £1.70 | £11.70 |
-| UK | EEA / Europe | 49p | 50p | £1.10 | £1.60 | £11.60 |
-| UK | USA | 57p | 60p | £1.10 | £1.70 | £11.70 |
-| UK | Canada | 57p | 60p | £1.10 | £1.70 | £11.70 |
-| France (EEA) | EEA / Europe | 88p | 90p | £1.10 | £2.00 | £12.00 |
-| France (EEA) | UK | 84p | 90p | £1.10 | £2.00 | £12.00 |
-| France (EEA) | USA | 94p | £1.00 | £1.10 | £2.10 | £12.10 |
-| France (EEA) | Canada | 94p | £1.00 | £1.10 | £2.10 | £12.10 |
-| USA | USA | 77p | 80p | £1.10 | £1.90 | £11.90 |
-| USA | UK | 97p | £1.00 | £1.10 | £2.10 | £12.10 |
-| USA | EEA / Europe | 97p | £1.00 | £1.10 | £2.10 | £12.10 |
-| USA | Canada | 97p | £1.00 | £1.10 | £2.10 | £12.10 |
-| Canada | Canada | 84p | 90p | £1.10 | £2.00 | £12.00 |
-| Canada | UK | 95p | £1.00 | £1.10 | £2.10 | £12.10 |
-| Canada | EEA / Europe | 95p | £1.00 | £1.10 | £2.10 | £12.10 |
-| Canada | USA | 95p | £1.00 | £1.10 | £2.10 | £12.10 |
+| Tester payout account | Card issuing region | Estimated Stripe cost | Playtested fee | Developer total |
+|---|---|---:|---:|---:|
+| UK | UK | 53p | £1.70 | £12.23 |
+| UK | EEA / Europe | 50p | £1.70 | £12.20 |
+| UK | USA | 57p | £1.70 | £12.27 |
+| UK | Canada | 57p | £1.70 | £12.27 |
+| France (EEA) | EEA / Europe | 87p | £1.70 | £12.57 |
+| France (EEA) | UK | 84p | £1.70 | £12.54 |
+| France (EEA) | USA | 91p | £1.70 | £12.61 |
+| France (EEA) | Canada | 91p | £1.70 | £12.61 |
+| USA | USA | 76p | £1.70 | £12.46 |
+| USA | UK | 94p | £1.70 | £12.64 |
+| USA | EEA / Europe | 94p | £1.70 | £12.64 |
+| USA | Canada | 94p | £1.70 | £12.64 |
+| Canada | Canada | 83p | £1.70 | £12.53 |
+| Canada | UK | 93p | £1.70 | £12.63 |
+| Canada | EEA / Europe | 93p | £1.70 | £12.63 |
+| Canada | USA | 93p | £1.70 | £12.63 |
 
-The quote must display these components as separate rows: **Tester receives**, **Estimated Stripe processing and conversion costs (rounded up to 10p)**, **Playtested service fee**, and **Total Playtested fee**, followed by **Total you pay**. Stripe-hosted Checkout still uses a single combined Playtested-fee line item, so the allowance is not charged twice.
+The quote and Stripe-hosted Checkout must display separate lines for **Tester receives**, **Estimated Stripe costs**, and **Playtested fee**, followed by **Total you pay**. The application fee sent to Stripe equals the Playtested fee plus the separately collected Stripe estimate.
 
 The figures are derived from published public prices and the configured conservative fixed-cost estimates. They are useful for checking that the correct country/card pricing band is selected and that the displayed allowance is rounded correctly. They are not evidence of the connected accounts' negotiated live prices. Stripe test-mode BalanceTransaction fees validate the integration and reconciliation data shape, not live processing prices.
 
@@ -91,8 +92,8 @@ The card issuing country is not the tester's payout-account country. Stripe's ac
 ## Automated verification versus Stripe transaction evidence
 
 The regression suite covers:
-- processing/FX allowance gross-up against the full Checkout amount;
-- 10p upward rounding across UK, EEA, US and Canada estimate bands;
+- separate Stripe cost estimates across UK, EEA, US and Canada processing/FX bands;
+- one Playtested fee plus one separate Stripe cost in the developer total;
 - the £1.00 minimum retained Playtested margin and progressive margin schedule;
 - account settlement-currency detection and non-EUR EEA route blocking;
 - application-fee reimbursement, unused-allowance return and shortfall handling;
