@@ -142,7 +142,7 @@ export async function POST(request: Request) {
         error: "A verified sandbox processing estimate is not configured for this tester account and card country. No checkout has been created.",
       }, origin);
     }
-    const feeDiscoveryMode = false;
+    const feeDiscoveryMode = chargeCurrency === "cad";
     // Validate that the configured conservative allowance can cover this
     // route, but do not add it to the Playtested fee. The developer sees and
     // pays the estimated Stripe cost once as a separate line item below.
@@ -166,6 +166,9 @@ export async function POST(request: Request) {
         } }, origin);
     }
 
+    // CAD domestic is enabled only as a discovery payment. The webhook captures
+    // the platform application-fee BalanceTransaction and holds all refund legs
+    // for manual review. No CAD payment can be automatically reimbursed yet.
     // The webhook automatically reconciles only when charge, settlement and
     // ledger currencies are identical. Other cross-currency corridors remain blocked.
     if (settlement.currencyConversionRequired) {
