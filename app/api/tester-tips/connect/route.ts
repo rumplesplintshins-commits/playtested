@@ -54,6 +54,16 @@ export async function POST(request: Request) {
       if (!existingCountry) {
         return reply(409, { error: "We could not verify the country registered on your existing Stripe payout account. Please contact support before continuing." });
       }
+      const existingDefaults = existingAccount.defaults as Record<string, unknown> | undefined;
+      const existingResponsibilities = existingDefaults?.responsibilities as Record<string, unknown> | undefined;
+      if (existingResponsibilities?.fees_collector !== "stripe" ||
+          existingResponsibilities?.losses_collector !== "stripe" ||
+          existingAccount.dashboard !== "full") {
+        return reply(409, {
+          error: "This Stripe account was not created with Stripe-managed pricing and cannot be changed in place. Do not continue onboarding on this account. Please contact Playtested support so a correctly configured account can be created.",
+          code: "TESTER_STRIPE_PRICING_CONFIGURATION_IMMUTABLE",
+        });
+      }
       if (existingCountry !== country) {
         return reply(409, { error: "Your Stripe payout account is already registered in " + existingCountry + ". Stripe does not allow changing its country." });
       }
