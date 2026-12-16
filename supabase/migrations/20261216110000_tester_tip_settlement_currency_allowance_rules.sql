@@ -83,6 +83,60 @@ ALTER TABLE playtested_studios.tester_tip_processing_allowance_rules
   ADD CONSTRAINT tester_tip_processing_allowance_rules_card_origin_check
     CHECK (card_origin IN ('domestic','eea','uk','international','unknown'));
 
+ALTER TABLE playtested_studios.tester_tip_processing_allowance_rules
+  DROP CONSTRAINT IF EXISTS tester_tip_processing_allowance_verified_reference_check;
+
+ALTER TABLE playtested_studios.tester_tip_processing_allowance_rules
+  ADD CONSTRAINT tester_tip_processing_allowance_verified_reference_check
+  CHECK (
+    NOT enabled OR COALESCE(verification_reference, '') ~
+      '^(ACCOUNT_VERIFIED|STRIPE_SUPPORT_CASE):[0-9]{4}-[0-9]{2}-[0-9]{2}:.+DROP FUNCTION IF EXISTS public.tester_tip_get_processing_allowance_rule(text,text,text);
+
+CREATE OR REPLACE FUNCTION public.tester_tip_get_processing_allowance_rule(
+  p_payout_country text,
+  p_charge_currency text,
+  p_settlement_currency text,
+  p_card_origin text
+) RETURNS TABLE (
+  id uuid,
+  payout_country text,
+  charge_currency text,
+  settlement_currency text,
+  card_origin text,
+  processing_rate_bps integer,
+  processing_fixed_pence integer,
+  fx_rate_bps integer,
+  fx_fixed_pence integer,
+  enabled boolean,
+  verification_reference text
+)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $fn$
+  SELECT r.id,r.payout_country::text,r.charge_currency::text,
+    r.settlement_currency::text,r.card_origin,r.processing_rate_bps,
+    r.processing_fixed_pence,r.fx_rate_bps,r.fx_fixed_pence,
+    r.enabled,r.verification_reference
+  FROM playtested_studios.tester_tip_processing_allowance_rules r
+  WHERE r.payout_country = upper(btrim(p_payout_country))
+    AND r.charge_currency = lower(btrim(p_charge_currency))
+    AND r.settlement_currency = lower(btrim(p_settlement_currency))
+    AND r.card_origin = lower(btrim(p_card_origin))
+  LIMIT 1;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.tester_tip_get_processing_allowance_rule(text,text,text,text)
+FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.tester_tip_get_processing_allowance_rule(text,text,text,text)
+TO service_role;
+
+COMMENT ON COLUMN playtested_studios.tester_tip_processing_allowance_rules.settlement_currency IS
+  'The exact currency into which Stripe settles the connected Merchant account balance. Rules must not be reused across settlement currencies.';
+
+NOTIFY pgrst,'reload schema';
+COMMIT;
+
+  );
+
 DROP FUNCTION IF EXISTS public.tester_tip_get_processing_allowance_rule(text,text,text);
 
 CREATE OR REPLACE FUNCTION public.tester_tip_get_processing_allowance_rule(
