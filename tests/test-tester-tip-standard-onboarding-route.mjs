@@ -114,11 +114,16 @@ assert.match(selector, /avoids Playtested(?:'s|&apos;s) £2 monthly active-accou
   "the tester account page must explain the £2 monthly active-account fee is avoided only for this verified configuration");
 assert.match(selector, /Cross-border payout, currency conversion and card-processing fees may still apply separately/,
   "the tester account page must not imply all Stripe fees are removed");
-assert.match(status, /const ready = cardPaymentsStatus === "active"/,
-  "a Merchant account is ready when its v2 card_payments capability is active");
-assert.match(status, /\n\s+ready,/);
-assert.doesNotMatch(status, /capabilities\?\.\s*stripe_balance|payoutsStatus|payoutsActive/,
-  "Merchant readiness must not depend on Recipient stripe_balance transfer capabilities");
+assert.match(status, /const ready = cardPaymentsStatus === "active"[\s\S]*stripeBalancePayoutsStatus === "active"/,
+  "a Merchant account must have active card payments and Stripe Balance Payouts before it is marked ready");
+assert.match(status, /payoutsActive: stripeBalancePayoutsStatus === "active"/);
+assert.match(status, /stripeBalancePayoutsStatus/);
+assert.doesNotMatch(status, /configuration\?\.recipient|stripe_transfers/,
+  "Merchant payout readiness must not depend on Recipient transfer capabilities");
+assert.match(checkout, /payoutsStatus !== "active"/,
+  "checkout must fail closed until Stripe bank payouts are active");
+assert.match(quote, /payoutsStatus !== "active"/,
+  "quote must fail closed until Stripe bank payouts are active");
 assert.match(checkout, /tester_tip_get_merchant_account/);
 assert.match(checkout, /feesCollector !== "stripe"/,
   "production checkout must block accounts not using Stripe-managed pricing");
