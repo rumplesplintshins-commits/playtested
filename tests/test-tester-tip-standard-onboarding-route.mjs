@@ -51,7 +51,7 @@ assert.match(route, /existingAccount\.dashboard !== "full"/,
   "existing mapped accounts must be checked for the expected full dashboard");
 assert.match(route, /TESTER_STRIPE_PRICING_CONFIGURATION_IMMUTABLE/,
   "accounts created with the wrong immutable fee settings must be blocked rather than re-onboarded");
-assert.match(route, /createdCountry !== country[\\s\\S]*TESTER_STRIPE_CREATED_ACCOUNT_COUNTRY_MISMATCH/,
+assert.match(route, /createdCountry !== country[\s\S]*TESTER_STRIPE_CREATED_ACCOUNT_COUNTRY_MISMATCH/,
   "a newly created account must have its returned Stripe country verified before the account ID is saved");
 assert.match(route, /playtested-tester-merchant-v2-\$\{user\.id\}/,
   "Stripe account creation idempotency key must be stable across country retries");
