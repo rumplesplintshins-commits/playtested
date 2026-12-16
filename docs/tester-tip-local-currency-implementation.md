@@ -1,6 +1,6 @@
 # Tester-tip local-currency implementation boundary
 
-Status: foundation only. This module is deliberately not wired into checkout, quote, ledger, or webhook processing.
+Status: private sandbox checkout now obtains a server-side ECB reference quote for the USD/CAD minimum-margin floor. Production quote, checkout, ledger and webhook remain GBP-only and local-currency refunds remain manual-review only.
 
 ## Supported currency mapping
 
@@ -34,4 +34,4 @@ The card issuing country is not used to choose the charge currency. It is a sepa
 
 ## Why this foundation is not yet enabled
 
-The existing webhook currently treats GBP as an invariant and deliberately sends cross-currency fee/reimbursement legs to manual review. Replacing only the checkout currency would create unsafe mixed-currency accounting. The helper and tests establish the supported-currency boundary and minimum-margin conversion rule without weakening those existing safeguards.
+The existing webhook currently treats GBP as an invariant and deliberately sends cross-currency fee/reimbursement legs to manual review. Replacing only the checkout currency would create unsafe mixed-currency accounting. The helper and tests establish the supported-currency boundary and minimum-margin conversion rule without weakening those existing safeguards. USD/CAD webhook processing remains manual review even when the quote succeeds.
