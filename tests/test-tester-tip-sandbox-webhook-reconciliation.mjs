@@ -24,7 +24,7 @@ const webhookJs = ts.transpileModule(webhookSource, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 
-function createHarness({ actualFee = 54, allowance = 54, platformFee = 100, cardCountry = "GB", fx = false, settlementCurrency = "gbp", exchangeRate = null } = {}) {
+function createHarness({ actualFee = 54, allowance = 54, platformFee = 100, cardCountry = "GB", fx = false, settlementCurrency = "gbp", exchangeRate = null, platformSettlementFee = 0 } = {}) {
   const ledger = {
     id: "00000000-0000-4000-8000-000000000001",
     status: "checkout_created",
@@ -142,8 +142,8 @@ function createHarness({ actualFee = 54, allowance = 54, platformFee = 100, card
           }
           if (path === "balance_transactions/txn_platform_123") {
             return {
-              currency: "gbp", amount: platformFee + allowance, fee: 0,
-              net: platformFee + allowance, exchange_rate: null, fee_details: [],
+              currency: "gbp", amount: platformFee + allowance, fee: platformSettlementFee,
+              net: platformFee + allowance - platformSettlementFee, exchange_rate: null, fee_details: [],
             };
           }
           if (path.startsWith("balance_transactions/")) {
@@ -318,6 +318,21 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(h.ledger.platform_fee_absorbed_pence, 6);
   assert.equal(h.ledger.platform_fee_retained_pence, 100);
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
+}
+
+// The connected charge may reconcile, but the platform must independently
+// retain at least £1 after Stripe's own application-fee settlement costs.
+{
+  const h = createHarness({ actualFee: 54, allowance: 60, platformFee: 100, platformSettlementFee: 1 });
+  const response = await deliver(h);
+  assert.equal(response.status, 200);
+  assert.equal(h.ledger.platform_fee_settlement_net_minor, 159);
+  assert.equal(h.ledger.platform_fee_net_gbp_minor, 159);
+  assert.equal(h.ledger.processing_reconciliation_status, "manual_review");
+  assert.equal(h.ledger.tester_reimbursement_status, "manual_review");
+  assert.equal(h.ledger.developer_allowance_refund_status, "manual_review");
+  assert.equal(h.stripePosts.length, 0,
+    "the webhook must not refund the tester if platform-side Stripe costs leave less than £1 net");
 }
 
 // An overrun beyond the 10p buffer is held for manual review.
