@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { testerTipNotificationsEnabled } from "../lib/tester-tips/notifications-enabled.mjs";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [route, selector, status, checkout, quote, migration, notificationGate, feedbackUsefulness] = await Promise.all([
+const [route, selector, status, checkout, quote, migration, notificationGate, feedbackUsefulness, supportedCountries] = await Promise.all([
   read("../app/api/tester-tips/connect/route.ts"),
   read("../app/components/TesterPayoutSetup.tsx"),
   read("../app/api/tester-tips/connect/status/route.ts"),
@@ -12,17 +12,19 @@ const [route, selector, status, checkout, quote, migration, notificationGate, fe
   read("../supabase/migrations/20261214095000_tester_tip_standard_managed_accounts.sql"),
   read("../lib/tester-tips/notifications-enabled.mjs"),
   read("../app/components/FeedbackUsefulness.tsx"),
+  read("../lib/tester-tips/supported-countries.ts"),
 ]);
 
-const serverCountries = [...route.match(/ALLOWED_PAYOUT_COUNTRIES = new Set\(\[([^\]]+)\]/)[1].matchAll(/"([A-Z]{2})"/g)].map(match => match[1]).sort();
-const uiCountries = [...selector.match(/const payoutCountries = \[([\s\S]*?)\n  \];/)[1].matchAll(/\["([A-Z]{2})","[^"]+"\]/g)].map(match => match[1]).sort();
-assert.deepEqual(uiCountries, serverCountries, "UI country options must exactly match the server allowlist");
-assert.match(selector, /useState\(""\)/, "payout country must start unselected rather than defaulting every tester to the UK");
-assert.match(selector, /<option value="">Select your Stripe account country<\/option>/, "testers must actively confirm their Stripe account country");
-assert.match(selector, /status === "not_connected" && !payoutCountry/, "onboarding must remain disabled until a payout country is selected");
-assert.ok(serverCountries.includes("US"), "United States must be selectable");
-assert.deepEqual(serverCountries, ["GB"], "initial production onboarding must be UK-only until international fee reconciliation is verified");
-assert.deepEqual(uiCountries, ["GB"], "initial production UI must not offer unverified international payout countries");
+const serverCountries = [...supportedCountries.matchAll(/\\["([A-Z]{2})",\\s*"[^"]+"\\]/g)].map(match => match[1]).sort();
+assert.match(route, /new Set<string>\\(TESTER_TIP_PAYOUT_COUNTRIES\\)/, "server must use the shared payout country allowlist");
+assert.match(selector, /TESTER_TIP_PAYOUT_COUNTRY_GROUPS\\.map/, "country selector must group UK, EEA / Europe, USA and Canada");
+assert.match(selector, /useState\\("+"\\)/, "payout country must start unselected");
+assert.match(selector, /<option value="">Select your Stripe account country<\\/option>/, "testers must actively confirm their payout country");
+assert.match(selector, /status === "not_connected" && !payoutCountry/, "onboarding must remain disabled until a country is selected");
+assert.equal(serverCountries.length, 32, "the allowlist must contain UK, 29 supported EEA payout countries, USA and Canada");
+assert.ok(serverCountries.includes("US") && serverCountries.includes("CA"), "USA and Canada must be selectable");
+assert.ok(serverCountries.includes("LI") && serverCountries.includes("NO"), "supported EEA EFTA payout countries must be selectable");
+assert.ok(!serverCountries.includes("IS") && !serverCountries.includes("CH") && !serverCountries.includes("GI"), "unsupported payout countries must not be offered");
 
 assert.match(route, /profiles"\)\.select\("roles"\)[\s\S]*roles\?\.includes\("tester"\)/,
   "only authenticated tester profiles may start onboarding");
