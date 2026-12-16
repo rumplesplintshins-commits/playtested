@@ -33,6 +33,12 @@ Published conversion add-ons:
 
 Card origin and currency conversion are separate variables. The tester's connected-account country selects the local pricing schedule; the developer's card origin selects the card-origin band; the charge and settlement currencies determine whether conversion applies.
 
+## Live eligibility gate (16 December 2026)
+
+The production tip ledger, Checkout line items, application-fee refunds and webhook reconciliation are still GBP-denominated. Therefore the quote and checkout endpoints now independently retrieve the connected Merchant account's actual Stripe `default_currency` and reject any account whose primary settlement currency is not GBP. This is a deliberate fail-closed release boundary: a US, Canadian or EUR-primary account may complete Stripe onboarding and have its Stripe-managed pricing configuration verified, but it cannot receive a Playtested tip until local-currency checkout and refund reconciliation are fully integrated and tested. A non-GBP account is not described as tip-ready in the tester account UI.
+
+For the first live verification, use a UK Merchant account with GBP as its primary settlement currency. Card-origin estimates for UK, EEA, US and Canadian cards remain separate from the tester's payout country. The production processing-allowance rules table is intentionally empty until the exact connected-account rates have been verified; quotes remain blocked while no enabled rule exists.
+
 ## Multi-currency settlement update (16 December 2026)
 
 Stripe's current Connect guidance says a multi-currency settlement fee is charged when funds settle into an account balance in a currency other than that account's primary currency. Since October 2026, the fee is recorded when the eligible payment settles, rather than when the payout is created. A payment settling in the connected account's primary currency does not incur this multi-currency settlement fee. The fee follows the account where the funds settle.
