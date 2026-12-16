@@ -20,7 +20,6 @@ const csv = [
   "EXR.D.GBP.EUR.SP00.A,D,GBP,EUR,SP00,A,2026-12-15,0.875",
   "EXR.D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-12-15,1.17",
   "EXR.D.CAD.EUR.SP00.A,D,CAD,EUR,SP00,A,2026-12-15,1.61",
-  "EXR.D.EUR.EUR.SP00.A,D,EUR,EUR,SP00,A,2026-12-15,1",
 ].join("\n");
 
 const parsed = loaded.parseEcbDailyReferenceCsv(csv);
