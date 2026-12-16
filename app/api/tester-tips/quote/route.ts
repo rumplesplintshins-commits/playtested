@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
-import { createAdminClient, stripeV2Get } from "@/lib/tester-tips/server";
+import { createAdminClient, stripeV1Get, stripeV2Get } from "@/lib/tester-tips/server";
 import { calculateTesterTipFeePence, testerTipCountrySurchargePence } from "@/lib/tester-tips/fees";
 import { calculateTesterTipProcessingAllowancePence } from "@/lib/tester-tips/processing-allowance";
 import {
@@ -115,6 +115,19 @@ export async function GET(request: Request) {
     }
     const country = typeof stripeAccount.identity?.country === "string" ? stripeAccount.identity.country.toUpperCase() : "";
     if (!country) throw new Error("The tester payout country could not be confirmed.");
+    // The live ledger, application-fee refunds and webhook reconciliation
+    // are GBP-only. A non-GBP primary settlement currency would trigger FX
+    // fees and manual-review refund legs, so do not quote it until the
+    // currency-aware ledger and refund flow are deployed.
+    const settlementAccount = await stripeV1Get(`accounts/${encodeURIComponent(accountId)}`);
+    const settlementCurrency = typeof settlementAccount.default_currency === "string"
+      ? settlementAccount.default_currency.toLowerCase() : "";
+    if (settlementCurrency !== "gbp") {
+      return NextResponse.json({
+        error: "Tester tips are temporarily available only for Stripe accounts that settle in GBP. Local-currency payouts are not yet enabled, so no payment has been started.",
+        code: "TESTER_SETTLEMENT_CURRENCY_NOT_SUPPORTED",
+      }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
+    }
     const countrySurchargePence = testerTipCountrySurchargePence(country);
     const cardOriginPricing = getTesterTipCardOriginPricingGroup(
       country, cardCountry as TesterTipCardCountryEstimate,
