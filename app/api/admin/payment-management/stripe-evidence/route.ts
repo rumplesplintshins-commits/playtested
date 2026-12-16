@@ -8,6 +8,25 @@ const isRecord = (value: unknown): value is JsonRecord =>
 const safeInteger = (value: unknown): number | null => typeof value === "number" && Number.isSafeInteger(value) ? value : null;
 const stripeId = (value: unknown): string | null =>
   typeof value === "string" ? value : isRecord(value) && typeof value.id === "string" ? value.id : null;
+async function listPlatformFxFeeTransactions(chargeId: string) {
+  const transactions: JsonRecord[] = [];
+  let startingAfter: string | null = null;
+  for (let page = 0; page < 100; page += 1) {
+    const query = new URLSearchParams({ source: chargeId, type: "stripe_fx_fee", limit: "100" });
+    if (startingAfter) query.set("starting_after", startingAfter);
+    const result = await stripeV1Get(`balance_transactions?${query.toString()}`);
+    const rows = Array.isArray(result.data) ? result.data.filter(isRecord) : [];
+    transactions.push(...rows);
+    if (result.has_more !== true || rows.length === 0) return transactions;
+    const lastId = rows[rows.length - 1].id;
+    if (typeof lastId !== "string" || lastId === startingAfter) {
+      throw new Error("Stripe FX-fee transaction pagination could not advance.");
+    }
+    startingAfter = lastId;
+  }
+  throw new Error("Stripe FX-fee transaction history exceeded the reconciliation limit.");
+}
+
 const reply = (status: number, body: JsonRecord) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
@@ -60,6 +79,7 @@ export async function GET(request: Request) {
     const balanceTransactionId = stripeId(charge.balance_transaction);
     if (!balanceTransactionId) return reply(409, { error: "The Stripe Charge has no BalanceTransaction yet." });
     const balance = await stripeV1Get(`balance_transactions/${encodeURIComponent(balanceTransactionId)}`);
+    const fxFeeTransactions = await listPlatformFxFeeTransactions(latestChargeId);
 
     const applicationFeeId = stripeId(charge.application_fee);
     const applicationFee = applicationFeeId
@@ -87,6 +107,20 @@ export async function GET(request: Request) {
         destinationAccountId: destination,
         transferId,
       },
+      fxFeeTransactions: fxFeeTransactions.map(item => ({
+        id: typeof item.id === "string" ? item.id : null,
+        amount: safeInteger(item.amount),
+        fee: safeInteger(item.fee),
+        net: safeInteger(item.net),
+        currency: typeof item.currency === "string" ? item.currency.toLowerCase() : null,
+        exchangeRate: typeof item.exchange_rate === "number" ? item.exchange_rate : null,
+        feeDetails: Array.isArray(item.fee_details) ? item.fee_details.filter(isRecord).map(detail => ({
+          type: typeof detail.type === "string" ? detail.type : null,
+          amount: safeInteger(detail.amount),
+          currency: typeof detail.currency === "string" ? detail.currency.toLowerCase() : null,
+          description: typeof detail.description === "string" ? detail.description : null,
+        })) : [],
+      })),
       balanceTransaction: {
         id: balanceTransactionId,
         amount: safeInteger(balance.amount),
