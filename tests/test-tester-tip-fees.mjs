@@ -11,7 +11,7 @@ const progressiveFees = await readFile(
   "utf8",
 );
 const flatOnePoundFee = await readFile(
-  new URL("../supabase/migrations/20261214096200_tester_tip_flat_one_pound_fee.sql", import.meta.url),
+  new URL("../supabase/migrations/20261214096500_tester_tip_flat_one_pound_fee.sql", import.meta.url),
   "utf8",
 );
 const cases = await readFile(
