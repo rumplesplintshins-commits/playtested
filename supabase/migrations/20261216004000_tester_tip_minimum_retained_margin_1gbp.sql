@@ -8,10 +8,28 @@ BEGIN
      AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=2 AND from_pence=500 AND to_pence=1000 AND fee_type='percentage' AND fee_value=200)
      AND EXISTS (SELECT 1 FROM playtested_studios.tester_tip_fee_rules WHERE active AND rule_order=3 AND from_pence=1000 AND to_pence IS NULL AND fee_type='percentage' AND fee_value=600)
   THEN
-    UPDATE playtested_studios.tester_tip_fee_rules
-    SET active=false,
-        rule_order=(SELECT coalesce(max(rule_order),0)+10000 FROM playtested_studios.tester_tip_fee_rules)+rule_order
-    WHERE active;
+    -- rule_order is SMALLINT in production. Archive active rules below
+    -- the current minimum rather than adding a large positive offset, which
+    -- would overflow after the earlier 30,000-series history rows exist.
+    DO $archive$
+    DECLARE v_min_order integer;
+    BEGIN
+      SELECT coalesce(min(rule_order),0) INTO v_min_order
+      FROM playtested_studios.tester_tip_fee_rules;
+      IF v_min_order - (SELECT count(*) FROM playtested_studios.tester_tip_fee_rules WHERE active) < -32768 THEN
+        RAISE EXCEPTION 'No safe SMALLINT rule_order values remain for archiving active rules.';
+      END IF;
+      WITH ranked AS (
+        SELECT id, (v_min_order - row_number() OVER (ORDER BY rule_order))::smallint AS archived_order
+        FROM playtested_studios.tester_tip_fee_rules
+        WHERE active
+      )
+      UPDATE playtested_studios.tester_tip_fee_rules AS rules
+      SET active=false, rule_order=ranked.archived_order
+      FROM ranked
+      WHERE rules.id=ranked.id;
+    END;
+    $archive$;
     INSERT INTO playtested_studios.tester_tip_fee_rules
       (rule_order,from_pence,to_pence,fee_type,fee_value,description,active)
     VALUES
