@@ -11,7 +11,7 @@ const progressiveFees = await readFile(
   "utf8",
 );
 const flatOnePoundFee = await readFile(
-  new URL("../supabase/migrations/20261214096500_tester_tip_flat_one_pound_fee.sql", import.meta.url),
+  new URL("../supabase/migrations/20261214096200_tester_tip_flat_one_pound_fee.sql", import.meta.url),
   "utf8",
 );
 const cases = await readFile(
@@ -45,16 +45,14 @@ try {
   assert.equal(activeRules.rows[1].to_pence, null);
 
   const feeSource = await readFile(new URL("../lib/tester-tips/fees.ts", import.meta.url), "utf8");
-  assert.match(feeSource, /"FR"/);
-  assert.match(feeSource, /"DE"/);
-  assert.match(feeSource, /"HR"/);
-  assert.match(feeSource, /"LV"/);
-  assert.doesNotMatch(feeSource, /"BG"\s*,/);
-  assert.doesNotMatch(feeSource, /"GB"\s*,/);
-  assert.doesNotMatch(feeSource, /"DK"\s*,/);
-  assert.doesNotMatch(feeSource, /"PL"\s*,/);
+  for (const code of ["AT", "BE", "BG", "CY", "DE", "EE", "ES", "FI", "FR", "GR", "HR", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PT", "SI", "SK"]) {
+    assert.match(feeSource, new RegExp(`"${code}"`), `${code} should receive the EUR settlement buffer`);
+  }
+  for (const code of ["GB", "DK", "PL", "SE", "US", "CA"]) {
+    assert.doesNotMatch(feeSource, new RegExp(`"${code}"`), `${code} should not receive the EUR settlement buffer`);
+  }
   assert.ok(feeSource.includes("EURO_COUNTRY_CODES.has(countryCode.trim().toUpperCase()) ? 20 : 0"));
-  console.log("Tester tip flat £1 platform fee tests passed.");
+  console.log("Tester tip flat £1 platform fee and EUR country classification tests passed.");
 } finally {
   await db.close();
 }
