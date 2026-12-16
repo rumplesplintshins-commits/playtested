@@ -170,28 +170,28 @@ assert.deepEqual(reconcile(37, 53, 170), {
   platformFeeRetainedPence: 170,
   canReconcileAutomatically: true,
 });
-assert.deepEqual(reconcile(90, 78, 90), {
-  applicationFeeRefundPence: 0,
+assert.deepEqual(reconcile(90, 78, 110), {
+  applicationFeeRefundPence: 90,
   developerAllowanceRefundPence: 0,
-  platformShortfallPence: 2,
-  platformFeeAbsorbedPence: 10,
-  platformFeeRetainedPence: 80,
-  canReconcileAutomatically: false,
+  platformShortfallPence: 0,
+  platformFeeAbsorbedPence: 12,
+  platformFeeRetainedPence: 98,
+  canReconcileAutomatically: true,
 });
-assert.deepEqual(reconcile(120, 70, 90), {
+assert.deepEqual(reconcile(120, 70, 110), {
   applicationFeeRefundPence: 0,
   developerAllowanceRefundPence: 0,
   platformShortfallPence: 40,
   platformFeeAbsorbedPence: 10,
-  platformFeeRetainedPence: 80,
+  platformFeeRetainedPence: 100,
   canReconcileAutomatically: false,
 });
-assert.deepEqual(reconcile(121, 70, 90), {
+assert.deepEqual(reconcile(121, 70, 110), {
   applicationFeeRefundPence: 0,
   developerAllowanceRefundPence: 0,
   platformShortfallPence: 41,
   platformFeeAbsorbedPence: 10,
-  platformFeeRetainedPence: 80,
+  platformFeeRetainedPence: 100,
   canReconcileAutomatically: false,
 });
 assert.equal(reconcile(0, 70, 99).canReconcileAutomatically, false,
