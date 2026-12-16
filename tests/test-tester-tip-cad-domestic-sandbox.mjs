@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 const route = await readFile(new URL("../app/api/tester-tips/sandbox/checkout/route.ts", import.meta.url), "utf8");
 const webhook = await readFile(new URL("../app/api/stripe/sandbox-webhook/route.ts", import.meta.url), "utf8");
 const ui = await readFile(new URL("../app/components/FeedbackUsefulness.tsx", import.meta.url), "utf8");
-const migration = await readFile(new URL("../supabase/migrations/20261216143000_tester_tip_sandbox_cad_domestic.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261216125915_tester_tip_sandbox_cad_domestic.sql", import.meta.url), "utf8");
 
 assert.match(route, /account\.payout_country === "CA" \? "cad"/,
   "Canadian tester accounts must use CAD direct charges in the private sandbox");
