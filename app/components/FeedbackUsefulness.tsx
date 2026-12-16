@@ -281,7 +281,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
 
         {tipStatus?.paid_at ? (
           <div className="rounded-lg border border-[#77f29b]/25 bg-[#77f29b]/[0.045] px-3 py-2 text-xs font-semibold text-[#aef8c2]" role="status">
-            <span className="inline-flex items-center gap-2"><span aria-hidden="true">✓</span> Useful · Rating locked after tip sent</span>
+            <span className="inline-flex items-center gap-2"><span aria-hidden="true">✓</span> Tipped {formatGbp(tipStatus.tip_amount_pence)}</span>
           </div>
         ) : (
           <div className="flex flex-wrap gap-2" aria-label="Feedback usefulness">
