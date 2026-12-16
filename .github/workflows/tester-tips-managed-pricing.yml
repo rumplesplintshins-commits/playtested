@@ -43,6 +43,8 @@ jobs:
         run: node tests/test-tester-tip-settlement-currency.mjs
       - name: Tester tip local-currency ledger and platform settlement audit
         run: node tests/test-tester-tip-local-currency-ledger.mjs
+      - name: Tester tip local-currency fee conversion
+        run: node tests/test-tester-tip-local-currency-fees.mjs
       - name: Tester tip dispute ledger regressions
         run: node tests/test-tester-tip-dispute-ledger.mjs
       - name: Tester tip dispute fee rule configuration regressions
