@@ -100,7 +100,7 @@ export async function GET() {
         fxRateBps: rule.fx_rate_bps,
         fxFixedPence: rule.fx_fixed_pence,
         enabled: rule.enabled,
-        verified: Boolean(rule.verification_reference?.trim()),
+        verified: /^(ACCOUNT_VERIFIED|STRIPE_SUPPORT_CASE):\\d{4}-\\d{2}-\\d{2}:.+$/.test(String(rule.verification_reference ?? "").trim()),
         updatedAt: rule.updated_at,
       })),
     });
