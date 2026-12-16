@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       cardCountry = body.cardCountry as TesterTipCardCountryEstimate;
     }
   } catch { return reply(400, { error: "Invalid request." }, origin); }
-  if (!Number.isSafeInteger(amount) || amount < 300 || amount > 3000) return reply(400, { error: "Choose a tip between £3 and £30." }, origin);
+  if (!Number.isSafeInteger(amount) || amount < 300 || amount > 3000) return reply(400, { error: "Choose a tip between 3.00 and 30.00 in the selected tester currency." }, origin);
   try {
     const admin = createAdminClient();
     const { data: profile, error: profileError } = await admin.from("profiles").select("roles").eq("id", user.id).maybeSingle();
