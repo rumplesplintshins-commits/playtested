@@ -85,7 +85,8 @@ BEGIN
      OR p_minimum_platform_retained_minor IS NULL OR p_minimum_platform_retained_minor < 1
      OR p_minimum_margin_fx_rate IS NULL OR p_minimum_margin_fx_rate <= 0
      OR p_minimum_margin_fx_source IS NULL OR length(btrim(p_minimum_margin_fx_source)) = 0
-     OR p_minimum_margin_fx_reference_date IS NULL THEN
+     OR (p_currency = 'gbp' AND (p_minimum_margin_fx_source <> 'GBP_FIXED' OR p_minimum_margin_fx_rate <> 1 OR p_minimum_margin_fx_reference_date IS NOT NULL))
+     OR (p_currency <> 'gbp' AND (p_minimum_margin_fx_source <> 'ECB_EXR_DAILY_REFERENCE_PLUS_500BPS' OR p_minimum_margin_fx_reference_date IS NULL)) THEN
     RAISE EXCEPTION 'Invalid tester tip currency, margin quote or amounts.';
   END IF;
 
