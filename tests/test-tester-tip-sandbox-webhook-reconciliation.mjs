@@ -233,11 +233,15 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(h.ledger.application_fee_refund_pence, 60);
   assert.equal(h.ledger.developer_allowance_refund_pence, 6);
   assert.equal(h.ledger.tester_reimbursement_status, "succeeded");
-  assert.equal(h.ledger.developer_allowance_refund_status, "not_required");
+  assert.equal(h.ledger.developer_allowance_refund_status, "succeeded");
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
-  assert.equal(h.stripePosts.length, 1);
+  assert.equal(h.stripePosts.length, 2);
   assert.match(h.stripePosts[0].path, /^application_fees\/fee_sandbox_123\/refunds$/);
   assert.equal(h.stripePosts[0].values.amount, "60");
+  assert.match(h.stripePosts[1].path, /^charges\\/ch_sandbox_123\\/refunds$/);
+  assert.equal(h.stripePosts[1].values.amount, "6");
+  assert.equal(h.stripePosts[1].values.refund_application_fee, "false");
+  assert.equal(h.stripePosts[1].connectedAccountId, "acct_sandbox_123");
   assert.equal(h.stripePosts[0].connectedAccountId, undefined,
     "application-fee refunds must be made on the platform account, not with Stripe-Account");
   const snapshot = h.events.find(row => row.event_type === "sandbox.fee_snapshot");
