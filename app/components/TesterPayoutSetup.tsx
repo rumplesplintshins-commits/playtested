@@ -187,7 +187,7 @@ export default function TesterPayoutSetup() {
         <div role="status" className="mt-3 rounded-lg border border-[#77f29b]/25 bg-[#77f29b]/[0.05] p-4">
           <p className="text-sm font-semibold text-[#77f29b]">Stripe-managed pricing verified</p>
           <p className="mt-1 text-sm text-zinc-300">Your account is configured with Stripe as the fee collector and loss-liability provider, with the full Stripe Dashboard.</p>
-          <p className="mt-2 text-xs leading-5 text-zinc-400">This is the pricing configuration that avoids Playtested's £2 monthly active-account fee and 0.25% + 10p platform per-payout fee. Cross-border payout, currency conversion and card-processing fees may still apply separately.</p>
+          <p className="mt-2 text-xs leading-5 text-zinc-400">This is the pricing configuration that avoids Playtested&apos;s £2 monthly active-account fee and 0.25% + 10p platform per-payout fee. Cross-border payout, currency conversion and card-processing fees may still apply separately.</p>
           <p className="mt-2 text-xs text-zinc-500">Verified settings: fees collector {pricingModel?.feeCollector ?? "unknown"} · losses collector {pricingModel?.lossesCollector ?? "unknown"} · dashboard {pricingModel?.dashboard ?? "unknown"}.</p>
         </div>
       )}
