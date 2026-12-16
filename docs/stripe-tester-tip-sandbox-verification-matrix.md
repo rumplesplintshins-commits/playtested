@@ -28,26 +28,26 @@ The minimum Playtested margin retained after processing costs is £1.00. A trans
 
 ## £10 quote-only corridor matrix
 
-Use a £10 tip for the first pass so the combinations can be compared like-for-like. The figures below are the current **sandbox estimates based on public Stripe list prices**, with the allowance rounded up to 10p. They are not account-specific live quotes and do not authorise live pricing.
+Use a £10 tip for the first pass so the combinations can be compared like-for-like. The figures below are the current **private-sandbox estimate outputs** using the disabled SANDBOX_ONLY rate rows, with the allowance rounded up to 10p. They are based on public Stripe list prices, conservative fixed-cost assumptions (30p for EUR/USD and 25p for CAD settlement routes), and current Development fee rules. They are not account-specific negotiated quotes or actual transaction fees and do not authorise live pricing.
 
 | Tester payout account | Card issuing region | Raw cost estimate (approx.) | Displayed allowance | Playtested service fee | Total Playtested fee | Developer total |
 |---|---|---:|---:|---:|---:|---:|
-| UK | UK | 52p | 60p | £1.10 | £1.70 | £11.70 |
+| UK | UK | 53p | 60p | £1.10 | £1.70 | £11.70 |
 | UK | EEA / Europe | 49p | 50p | £1.10 | £1.60 | £11.60 |
-| UK | USA | 73p | 80p | £1.10 | £1.90 | £11.90 |
-| UK | Canada | 73p | 80p | 90p | £1.70 | £11.70 |
-| France (EEA) | EEA / Europe | 87p | 90p | £1.10 | £2.00 | £12.00 |
-| France (EEA) | UK | 83p | 90p | 90p | £1.80 | £11.80 |
-| France (EEA) | USA | 91p | £1.00 | £1.10 | £2.10 | £12.10 |
-| France (EEA) | Canada | 91p | £1.00 | 90p | £1.90 | £11.90 |
-| USA | USA | 76p | 80p | 90p | £1.70 | £11.70 |
-| USA | UK | 94p | £1.00 | 90p | £1.90 | £11.90 |
-| USA | EEA / Europe | 94p | £1.00 | 90p | £1.90 | £11.90 |
-| USA | Canada | 94p | £1.00 | 90p | £1.90 | £11.90 |
-| Canada | Canada | 83p | 90p | 90p | £1.80 | £11.80 |
-| Canada | UK | 93p | £1.00 | 90p | £1.90 | £11.90 |
-| Canada | EEA / Europe | 93p | £1.00 | 90p | £1.90 | £11.90 |
-| Canada | USA | 93p | £1.00 | 90p | £1.90 | £11.90 |
+| UK | USA | 57p | 60p | £1.10 | £1.70 | £11.70 |
+| UK | Canada | 57p | 60p | £1.10 | £1.70 | £11.70 |
+| France (EEA) | EEA / Europe | 88p | 90p | £1.10 | £2.00 | £12.00 |
+| France (EEA) | UK | 84p | 90p | £1.10 | £2.00 | £12.00 |
+| France (EEA) | USA | 94p | £1.00 | £1.10 | £2.10 | £12.10 |
+| France (EEA) | Canada | 94p | £1.00 | £1.10 | £2.10 | £12.10 |
+| USA | USA | 77p | 80p | £1.10 | £1.90 | £11.90 |
+| USA | UK | 97p | £1.00 | £1.10 | £2.10 | £12.10 |
+| USA | EEA / Europe | 97p | £1.00 | £1.10 | £2.10 | £12.10 |
+| USA | Canada | 97p | £1.00 | £1.10 | £2.10 | £12.10 |
+| Canada | Canada | 84p | 90p | £1.10 | £2.00 | £12.00 |
+| Canada | UK | 95p | £1.00 | £1.10 | £2.10 | £12.10 |
+| Canada | EEA / Europe | 95p | £1.00 | £1.10 | £2.10 | £12.10 |
+| Canada | USA | 95p | £1.00 | £1.10 | £2.10 | £12.10 |
 
 The quote must display these components as separate rows: **Tester receives**, **Estimated Stripe processing and conversion costs (rounded up to 10p)**, **Playtested service fee**, and **Total Playtested fee**, followed by **Total you pay**. Stripe-hosted Checkout still uses a single combined Playtested-fee line item, so the allowance is not charged twice.
 
@@ -107,7 +107,7 @@ These are code-level regression checks. They are not additional Stripe transacti
 - PR #256 remains a draft integration PR. The latest preview commit is `8a986116ab03b3a2a0e8e12e2a24fee43e62d0d6` (`Update mocked BalanceTransaction total for the revised application fee`).
 - GitHub Actions passed on both the push and pull-request runs for that commit. The run included all tester-tip regression suites, the 10p allowance-rounding tests, TypeScript and the production build.
 - The dedicated Render `playtested-preview` service is on `feature/private-tip-sandbox`; the latest deploy is live. Production is a separate service and has not been deployed by this work.
-- The Development Supabase project has applied the 80p-to-£2.10 margin migration and the non-EUR EEA quote-block migration. The active database fee schedule was read back and confirmed as £1.00 through £5, 2% of the portion from £5 to £10, then 6% above £10.
+- The Development Supabase project has the £1.00-to-£2.30 margin schedule active and the non-EUR EEA quote-block migration. The active database fee schedule was read back and confirmed as £1.00 through £5, 2% of the portion from £5 to £10, then 6% above £10.
 - Development has zero enabled live processing-pricing rules. Its public-price rows are explicitly sandbox-only; non-EUR EEA rows are marked unpriced and blocked. Production database migrations and live tipping remain untouched.
 - The latest preview build and Development migrations are ready for the quote-only manual matrix. No additional payment is required to check the 16 displayed estimates.
 
