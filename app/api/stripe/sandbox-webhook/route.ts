@@ -165,7 +165,7 @@ export async function POST(request: Request) {
       const allowancePence = asInteger(ledger.processing_fee_allowance_pence) ?? 0;
       const platformFeePence = asInteger(ledger.platform_fee_pence) ?? 0;
       const minimumPlatformRetainedMinor = asInteger(ledger.minimum_platform_retained_minor) ??
-        (ledgerCurrency === "usd" ? 160 : 100);
+        (ledgerCurrency === "usd" ? 160 : ledgerCurrency === "cad" ? 200 : 100);
       const plan = calculateSandboxFeeReconciliation(
         actualTotalCostPence, allowancePence, platformFeePence, minimumPlatformRetainedMinor,
       );
