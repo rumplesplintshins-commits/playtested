@@ -143,11 +143,11 @@ assert.match(processingFeeHelper, /stripe_fx_fee/,
   "structured Stripe FX fee entries must be identified in the shared fee classifier");
 assert.match(processingHelper, /extractStripeFeeComponents/,
   "sandbox reconciliation must use the shared itemized-fee classifier");
-assert.match(await read("../lib/tester-tips/processing-allowance.ts"), /const allowance = minimumAllowance/,
-  "the developer-funded processing allowance and all-in checkout fee must round up only to the minimum whole penny");
-assert.match(usefulness, /Estimated Stripe cost allowance \(reimburses tester\)/,
+assert.match(await read("../lib/tester-tips/processing-allowance.ts"), /const allowance = Math\.ceil\(minimumAllowance \/ 10\) \* 10/,
+  "the developer-funded processing allowance and all-in checkout fee must round up to the next 10p so the allowance cannot underfund Stripe costs");
+assert.match(usefulness, /Estimated Stripe processing and conversion costs \(rounded up to 10p\)/,
   "the temporary Stripe allowance must be identified as the amount used to reimburse the tester");
-assert.doesNotMatch(usefulness, /£1\.00 retained amount|£1\.00 retained|retained fee|rounded up to the next 10p/,
+assert.doesNotMatch(usefulness, /£1\.00 retained amount|£1\.00 retained|retained fee/,
   "customer-facing checkout copy must not expose internal margin or allowance-rounding mechanics");
 assert.match(await read("../app/api/tester-tips/sandbox/checkout/route.ts"), /line_items\[1\]\[price_data\]\[unit_amount\].*applicationFee/,
   "Stripe hosted Checkout must show the combined fee in one line item");
