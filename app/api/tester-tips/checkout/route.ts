@@ -140,7 +140,7 @@ export async function POST(request: Request) {
         await sendTesterPayoutSetupEmail({ admin, testerId: test.tester_id, testId: test.id, gameTitle: campaign.title, hasLegacyAccount: false });
       }
       return reply(409, {
-        error: "This tester's Stripe merchant account is not yet authorised to accept direct card payments. They have been notified to complete setup.",
+        error: "This tester's Stripe merchant account is not yet authorised to accept direct card payments. They must complete Stripe setup before a tip can be sent.",
         code: "TESTER_STANDARD_PAYOUT_SETUP_REQUIRED",
       });
     }
