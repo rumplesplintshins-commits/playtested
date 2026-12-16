@@ -186,6 +186,7 @@ export async function GET(request: Request) {
       countrySurchargePence,
       payoutCountry: country,
       chargeCurrency: "GBP",
+      settlementCurrency,
       cardOriginPricing,
       cardCountryEstimate: cardCountry,
     }, { headers: { "Cache-Control": "private, no-store" } });
