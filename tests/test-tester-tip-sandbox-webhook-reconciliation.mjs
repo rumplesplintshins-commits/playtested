@@ -335,7 +335,9 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   const h = createHarness({ actualFee: 54, allowance: 60, platformFee: 90 });
   assert.equal((await deliver(h)).status, 200);
   assert.equal((await deliver(h)).status, 200);
-  assert.equal(h.stripePosts.length, 1);
+  assert.equal(h.stripePosts.length, 2);
+  assert.equal(h.stripePosts[0].values.amount, "60");
+  assert.equal(h.stripePosts[1].values.amount, "6");
   assert.equal(h.ledger.stripe_application_fee_refund_id, "fr_application_123");
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
 }
