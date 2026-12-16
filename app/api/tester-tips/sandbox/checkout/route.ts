@@ -120,23 +120,24 @@ export async function POST(request: Request) {
       }, origin);
     }
     const feeDiscoveryMode = false;
-    const allowance = calculateTesterTipProcessingAllowancePence(amount, platformFee, allowanceRule, {
+    const formerReserve = calculateTesterTipProcessingAllowancePence(amount, platformFee, allowanceRule, {
       allowSandboxOnlyReference: hasSandboxOnlyEstimate,
     });
-    // Match the live flow: collect the processing allowance inside the
-    // application fee, then the Stripe webhook reimburses the tester from that
-    // fee using the actual BalanceTransaction fee. Any unused allowance is
-    // returned to the developer and offset against the application fee.
-    const estimatedStripeCost = calculateTesterTipEstimatedStripeCostPence(amount, platformFee, allowance, allowanceRule);
-    const applicationFee = platformFee + allowance;
+    // Keep the existing quoted Playtested fee as one fee. The estimated Stripe
+    // cost is a separate additional developer charge and is reconciled against
+    // the actual BalanceTransaction fee after payment.
+    const playtestedFee = platformFee + formerReserve;
+    const estimatedStripeCost = calculateTesterTipEstimatedStripeCostPence(amount, playtestedFee, allowanceRule);
+    const allowance = estimatedStripeCost;
+    const applicationFee = playtestedFee + estimatedStripeCost;
     const total = amount + applicationFee;
 
     if (quoteOnly) {
       return reply(200, { sandbox: true, payoutCountry: account.payout_country, feeVerificationPending: feeDiscoveryMode,
         feeDiscoveryMode, cardCountryEstimate: cardCountry, cardOriginPricingGroup: cardOrigin,
         breakdown: {
-          tipAmountPence: amount, platformFeePence: platformFee,
-          estimatedStripeCostPence: estimatedStripeCost, processingFeeAllowancePence: allowance, totalAmountPence: total, settlementCurrency: settlementCurrency.toUpperCase(),
+          tipAmountPence: amount, platformFeePence: playtestedFee,
+          estimatedStripeCostPence: estimatedStripeCost, processingFeeAllowancePence: estimatedStripeCost, totalAmountPence: total, settlementCurrency: settlementCurrency.toUpperCase(),
           currencyConversionRequired: settlement.currencyConversionRequired,
         } }, origin);
     }
@@ -172,7 +173,7 @@ export async function POST(request: Request) {
     const { data: ledger, error: insertError } = await admin.schema("playtested_studios").from("tester_tip_sandbox_ledger").insert({
       feedback_id: FEEDBACK_ID, developer_id: DEVELOPER_ID, tester_id: TESTER_ID,
       stripe_account_id: account.stripe_account_id, tip_amount_pence: amount,
-      platform_fee_pence: platformFee, processing_fee_allowance_pence: allowance,
+      platform_fee_pence: playtestedFee, processing_fee_allowance_pence: estimatedStripeCost,
       total_amount_pence: total, estimated_card_country: cardCountry,
       estimated_settlement_currency: settlementCurrency,
       status: "pending", stripe_livemode: false,
@@ -190,10 +191,14 @@ export async function POST(request: Request) {
       "line_items[0][price_data][product_data][name]": "Tester reward",
       "line_items[0][quantity]": "1",
       "line_items[1][price_data][currency]": "gbp",
-      "line_items[1][price_data][unit_amount]": String(applicationFee),
-      "line_items[1][price_data][product_data][name]": "Playtested fee (includes estimated payment costs)",
-      "line_items[1][price_data][product_data][description]": "Includes the Playtested service fee and estimated Stripe processing and currency-conversion costs. Any unused estimate is returned after payment.",
+      "line_items[1][price_data][unit_amount]": String(playtestedFee),
+      "line_items[1][price_data][product_data][name]": "Playtested fee",
       "line_items[1][quantity]": "1",
+      "line_items[2][price_data][currency]": "gbp",
+      "line_items[2][price_data][unit_amount]": String(estimatedStripeCost),
+      "line_items[2][price_data][product_data][name]": "Estimated Stripe costs",
+      "line_items[2][price_data][product_data][description]": "Estimated payment processing and currency-conversion costs. Any unused amount is returned after Stripe confirms the actual fee.",
+      "line_items[2][quantity]": "1",
       "payment_intent_data[application_fee_amount]": String(applicationFee),
       "payment_intent_data[metadata][tester_tip_sandbox_id]": String(ledger.id),
       "payment_intent_data[metadata][fee_discovery_mode]": feeDiscoveryMode ? "true" : "false",
@@ -217,7 +222,7 @@ export async function POST(request: Request) {
       cardCountryEstimate: cardCountry, cardOriginPricingGroup: cardOrigin,
       settlementCurrency: settlementCurrency.toUpperCase(), currencyConversionRequired: settlement.currencyConversionRequired,
       breakdown: { tipAmountPence: amount, platformFeePence: platformFee,
-        estimatedStripeCostPence: estimatedStripeCost, processingFeeAllowancePence: allowance, totalAmountPence: total } }, origin);
+        estimatedStripeCostPence: estimatedStripeCost, processingFeeAllowancePence: estimatedStripeCost, totalAmountPence: total } }, origin);
   } catch (cause) {
     return reply(503, { error: cause instanceof Error ? cause.message : "Sandbox checkout could not be started." }, origin);
   }
