@@ -13,6 +13,7 @@ const [route, selector, status, checkout, quote, migration, notificationGate, fe
   read("../lib/tester-tips/notifications-enabled.mjs"),
   read("../app/components/FeedbackUsefulness.tsx"),
   read("../lib/tester-tips/supported-countries.ts"),
+  read("../lib/tester-tips/supported-countries.ts"),
 ]);
 
 const serverCountries = [...supportedCountries.matchAll(/\\["([A-Z]{2})",\\s*"[^"]+"\\]/g)].map(match => match[1]).sort();
