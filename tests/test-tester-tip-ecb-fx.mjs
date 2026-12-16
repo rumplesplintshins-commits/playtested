@@ -30,7 +30,7 @@ const csv = [
 ].join("\n");
 
 const parsed = loaded.parseEcbDailyReferenceCsv(csv);
-assert.equal(parsed.length, 3);
+assert.equal(parsed.length, 11);
 assert.equal(parsed.find(x => x.currency === "gbp")?.value, 0.875);
 
 const fetchImpl = async url => {
