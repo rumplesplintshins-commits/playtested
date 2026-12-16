@@ -32,7 +32,7 @@ const feeCalculator = await loadTs("../lib/tester-tips/fees.ts", {
 const calculatePlatformMargin = feeCalculator.calculateTesterTipFeePence;
 const scaledFeeRules = [
   { rule_order:1, from_pence:0, to_pence:500, fee_type:"fixed", fee_value:80, description:"80p through £5" },
-  { rule_order:2, from_pence:500, to_pence:1000, fee_type:"percentage", fee_value:200, description:"2% from £5 to £10, capped at 90p" },
+  { rule_order:2, from_pence:500, to_pence:1000, fee_type:"percentage", fee_value:200, description:"2% from £5 to £10, reaching 90p" },
 ];
 const calculateAllowance = allowanceHelpers.calculateTesterTipProcessingAllowancePence;
 const supportedCountryHelpers = await loadTs("../lib/tester-tips/supported-countries.ts");
@@ -94,7 +94,7 @@ assert.ok(calculateAllowance(1000, 90, ukDomesticPremiumCeiling) >
   "the premium-card ceiling must safely over-reserve relative to the standard UK rate");
 
 // The retained Playtested margin is 80p through £5, rises by 2% of the
-// portion above £5 to reach 90p at £10, then remains capped at 90p.
+// portion above £5 to reach 90p at £10, then rises by 6% above £10.
 const ukDomesticSchedule = [300, 500, 1000, 1500, 2000, 2500, 3000].map(tip => {
   const platformMargin = calculatePlatformMargin(tip, scaledFeeRules);
   const allowance = calculateAllowance(tip, platformMargin, ukDomesticPremiumCeiling);
@@ -110,19 +110,19 @@ assert.deepEqual(ukDomesticSchedule, [
   { tip:300, platformMargin:80, allowance:32, allInFee:112, checkoutTotal:412 },
   { tip:500, platformMargin:80, allowance:38, allInFee:118, checkoutTotal:618 },
   { tip:1000, platformMargin:90, allowance:52, allInFee:142, checkoutTotal:1142 },
-  { tip:1500, platformMargin:90, allowance:67, allInFee:157, checkoutTotal:1657 },
-  { tip:2000, platformMargin:90, allowance:81, allInFee:171, checkoutTotal:2171 },
-  { tip:2500, platformMargin:90, allowance:96, allInFee:186, checkoutTotal:2686 },
-  { tip:3000, platformMargin:90, allowance:110, allInFee:200, checkoutTotal:3200 },
+  { tip:1500, platformMargin:120, allowance:68, allInFee:188, checkoutTotal:1688 },
+  { tip:2000, platformMargin:150, allowance:83, allInFee:233, checkoutTotal:2233 },
+  { tip:2500, platformMargin:180, allowance:98, allInFee:278, checkoutTotal:2778 },
+  { tip:3000, platformMargin:210, allowance:114, allInFee:324, checkoutTotal:3324 },
 ]);
 assert.ok(ukDomesticSchedule.every(row => Number.isSafeInteger(row.allowance)),
   "every processing allowance must be rounded up only to a whole penny");
-assert.ok(ukDomesticSchedule.every(row => row.platformMargin >= 80 && row.platformMargin <= 90),
-  "the retained margin must stay within the intended 80p to 90p range");
+assert.ok(ukDomesticSchedule.every(row => row.platformMargin >= 80 && row.platformMargin <= 210),
+  "the retained margin must start at 80p and scale progressively with larger tips");
 assert.equal(ukDomesticSchedule[0].platformMargin, 80, "£3 tips retain an 80p Playtested margin.");
 assert.equal(ukDomesticSchedule[1].platformMargin, 80, "£5 tips retain an 80p Playtested margin.");
 assert.equal(ukDomesticSchedule[2].platformMargin, 90, "£10 tips target a 90p Playtested margin.");
-assert.equal(ukDomesticSchedule[6].platformMargin, 90, "£30 tips retain a 90p Playtested margin.");
+assert.equal(ukDomesticSchedule[6].platformMargin, 210, "£30 tips retain a £2.10 Playtested margin.");
 assert.equal(feeCalculator.testerTipCountrySurchargePence("FR"), 0,
   "country-specific FX and settlement cost must be priced in the processing allowance, not added as a second retained surcharge");
 
@@ -136,7 +136,7 @@ const combinedFullAmount = 1000 + 90 + combinedAllowance;
 const combinedActualFees =
   Math.ceil(combinedFullAmount * 315 / 10000) + 20 +
   Math.ceil(combinedFullAmount * 200 / 10000) + 5;
-assert.equal(combinedAllowance, 87,
+assert.equal(combinedAllowance, 86,
   "processing and FX allowances must both be grossed up on the full Checkout amount");
 assert.ok(combinedAllowance >= combinedActualFees,
   "both independently rounded percentage fees must be covered");
@@ -146,13 +146,13 @@ const countryCorridors = [
   { name:"US international", rule:{ ...verifiedUkRule, payout_country:"US", settlement_currency:"usd", processing_rate_bps:440, processing_fixed_pence:26, fx_rate_bps:100 }, expected:91 },
   { name:"Canada domestic", rule:{ ...verifiedUkRule, payout_country:"CA", settlement_currency:"cad", processing_rate_bps:290, processing_fixed_pence:19, fx_rate_bps:200 }, expected:78 },
   { name:"Canada international", rule:{ ...verifiedUkRule, payout_country:"CA", settlement_currency:"cad", processing_rate_bps:370, processing_fixed_pence:19, fx_rate_bps:200 }, expected:88 },
-  { name:"France EEA premium-card ceiling with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", settlement_currency:"eur", processing_rate_bps:280, processing_fixed_pence:23, fx_rate_bps:200 }, expected:81 },
-  { name:"France UK-issued card pricing with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", settlement_currency:"eur", processing_rate_bps:250, processing_fixed_pence:23, fx_rate_bps:200 }, expected:77 },
-  { name:"France international-card ceiling with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", settlement_currency:"eur", processing_rate_bps:315, processing_fixed_pence:23, fx_rate_bps:200 }, expected:85 },
+  { name:"France EEA premium-card ceiling with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", settlement_currency:"eur", processing_rate_bps:280, processing_fixed_pence:23, fx_rate_bps:200 }, expected:80 },
+  { name:"France UK-issued card pricing with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", settlement_currency:"eur", processing_rate_bps:250, processing_fixed_pence:23, fx_rate_bps:200 }, expected:76 },
+  { name:"France international-card ceiling with GBP-to-EUR conversion", rule:{ ...verifiedUkRule, payout_country:"FR", settlement_currency:"eur", processing_rate_bps:315, processing_fixed_pence:23, fx_rate_bps:200 }, expected:84 },
 ];
 for (const corridor of countryCorridors) {
-  assert.equal(calculateAllowance(1000, 100, corridor.rule), corridor.expected,
-    corridor.name + " gross-up for a £10 reward and £1.00 Playtested service margin");
+  assert.equal(calculateAllowance(1000, 90, corridor.rule), corridor.expected,
+    corridor.name + " gross-up for a £10 reward and 90p Playtested service margin");
 }
 
 const fixedOnlyRule = {
@@ -160,7 +160,7 @@ const fixedOnlyRule = {
   processing_rate_bps: 0, processing_fixed_pence: 20,
   fx_rate_bps: 0, fx_fixed_pence: 0,
 };
-assert.equal(calculateAllowance(1000, 100, fixedOnlyRule), 20);
+assert.equal(calculateAllowance(1000, 90, fixedOnlyRule), 20);
 assert.throws(() => calculateAllowance(1000, 150, {
   ...verifiedUkRule, processing_rate_bps: 7000, fx_rate_bps: 3000,
 }), /combined Stripe processing and FX rates must be below 100%/);
@@ -168,7 +168,7 @@ assert.throws(() => calculateAllowance(-1, 150, verifiedUkRule), /tip or Playtes
 assert.throws(() => calculateAllowance(1000, 150, {
   ...verifiedUkRule, enabled: false,
 }), /pricing has not been verified/);
-assert.throws(() => calculateAllowance(1000, 100, {
+assert.throws(() => calculateAllowance(1000, 90, {
   ...verifiedUkRule, verification_reference: "https://stripe.com/gb/pricing",
 }), /pricing has not been verified/,
   "a public Stripe list-price URL must not authorize live checkout");
@@ -177,7 +177,7 @@ const sandboxOnlyRule = {
   verification_reference: "SANDBOX_ONLY: https://stripe.com/gb/pricing",
   enabled: false,
 };
-assert.throws(() => calculateAllowance(1000, 100, sandboxOnlyRule),
+assert.throws(() => calculateAllowance(1000, 90, sandboxOnlyRule),
   /pricing has not been verified/,
   "sandbox-only references must be rejected by the live/default calculator");
 assert.equal(calculateAllowance(1000, 90, sandboxOnlyRule, {
