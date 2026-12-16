@@ -96,7 +96,7 @@ export async function GET(request: Request) {
         exchangeRate: typeof balance.exchange_rate === "number" ? balance.exchange_rate : null,
         feeDetails: feeDetails.map(item => ({
           type: typeof item.type === "string" ? item.type : null,
-          amount: Number.isSafeInteger(item.amount) ? item.amount : null,
+          amount: safeInteger(item.amount),
           currency: typeof item.currency === "string" ? item.currency.toLowerCase() : null,
           description: typeof item.description === "string" ? item.description : null,
         })),
