@@ -54,7 +54,7 @@ await assert.rejects(() => loaded.fetchEcbTesterTipMinimumMarginQuotes({
   now: new Date("2026-12-16T10:00:00.000Z"),
 }), /stale/);
 await assert.rejects(() => loaded.fetchEcbTesterTipMinimumMarginQuotes({
-  fetchImpl: async () => ({ ok: true, text: async () => csv.replace("EXR.D.CAD.EUR.SP00.A,D,CAD,EUR,SP00,A,2026-12-15,1.61\n", "") }),
+  fetchImpl: async () => ({ ok: true, text: async () => csv.split("\n").filter(line => !line.includes(",CAD,EUR,SP00,A,")).join("\n") }),
   now: new Date("2026-12-16T10:00:00.000Z"),
 }), /complete/);
 await assert.rejects(() => loaded.getMinimumRetainedMinorForCurrency("dkk", { fetchImpl }),
