@@ -161,6 +161,12 @@ const exact = await db.query(
 assert.equal(exact.rows.length, 1);
 assert.equal(exact.rows[0].enabled, true);
 assert.ok(exact.rows[0].id, "The exact matched rule identity must be returned for the checkout ledger snapshot.");
+assert.equal(exact.rows[0].settlement_currency, "gbp");
+const wrongSettlement = await db.query(
+  "SELECT * FROM public.tester_tip_get_processing_allowance_rule('GB','gbp','usd','domestic')",
+);
+assert.equal(wrongSettlement.rows.length, 0,
+  "a processing rule must never be reused across a different Stripe settlement currency");
 assert.equal(Number(exact.rows[0].processing_rate_bps), 150);
 assert.equal(Number(exact.rows[0].processing_fixed_pence), 20);
 
