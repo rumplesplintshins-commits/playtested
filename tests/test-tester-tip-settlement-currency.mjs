@@ -81,6 +81,14 @@ assert.throws(
   }),
   /settlement bank accounts could not be verified/,
 );
+assert.throws(
+  () => resolve({
+    defaultCurrency: "jpy",
+    chargeCurrency: "gbp",
+    externalAccounts: { data: [], has_more: false },
+  }),
+  /supported account settlement currency/,
+);
 
 const requestedPaths = [];
 const loadedCurrency = await load("acct_123", async path => {
