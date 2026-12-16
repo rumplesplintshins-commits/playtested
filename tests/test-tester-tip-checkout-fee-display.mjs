@@ -48,6 +48,10 @@ assert.match(checkout, /"payment_intent_data\[application_fee_amount\]": String\
   "the application fee must include the Playtested fee and separate Stripe cost");
 assert.match(checkout, /applicationFeeAmountPence = platformFeePence \+ processingFeeAllowancePence/,
   "the total application fee must be the Playtested fee plus the separate Stripe cost");
+assert.match(checkout, /pricing_model_version: "separate_stripe_cost_v1"/,
+  "new ledger snapshots must record the separate-fee pricing version");
+assert.match(checkout, /savedPricingSnapshot\?\.pricing_model_version !== "separate_stripe_cost_v1"/,
+  "a pending checkout created under the old combined-fee model must not be resumed with new pricing");
 assert.match(sandboxCheckout, /"line_items\[1\]\[price_data\]\[product_data\]\[name\]": "Playtested fee"/,
   "sandbox Checkout must show one separate Playtested fee line");
 assert.match(sandboxCheckout, /"line_items\[2\]\[price_data\]\[product_data\]\[name\]": "Estimated Stripe costs"/,
