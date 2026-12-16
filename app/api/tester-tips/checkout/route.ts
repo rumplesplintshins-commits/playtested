@@ -44,8 +44,8 @@ export async function POST(request: Request) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(testId)) {
     return reply(400, { error: "Invalid feedback reference." });
   }
-  if (!Number.isSafeInteger(tipAmountPence) || tipAmountPence < 300 || tipAmountPence > 3000) {
-    return reply(400, { error: "Choose a tip between £3 and £30." });
+  if (!Number.isSafeInteger(tipAmountPence) || tipAmountPence <= 0) {
+    return reply(400, { error: "Enter a valid tip amount." });
   }
   if (!TESTER_TIP_CARD_COUNTRY_ESTIMATES.includes(cardCountryEstimate as TesterTipCardCountryEstimate)) {
     return reply(400, { error: "Choose the country where your payment card was issued." });
