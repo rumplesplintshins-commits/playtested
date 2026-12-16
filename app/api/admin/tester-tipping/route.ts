@@ -170,6 +170,20 @@ export async function POST(request: Request) {
           error: `${unresolved} Checkout Session(s) are still open or could not be verified. Tipping remains paused. Retry checkout expiry before resuming.`,
         });
       }
+
+      // Re-check after retrieving Stripe sessions: a session may have completed
+      // since the first query and just been promoted from pending to paid above.
+      // It must not slip through the initial completed-tip reconciliation guard.
+      const newlyUnreconciledTips = await listUnreconciledTips(admin);
+      if (newlyUnreconciledTips.length > 0) {
+        const state = await loadPauseState(admin);
+        return reply(409, {
+          state,
+          openSessions: 0,
+          unreconciledTips: newlyUnreconciledTips.length,
+          error: `${newlyUnreconciledTips.length} completed tip(s) were found while checking Stripe Checkout Sessions and still need fee/refund reconciliation. Tipping remains paused.`,
+        });
+      }
     }
 
     const { data, error } = await admin.rpc("admin_set_tester_tipping_paused", {
