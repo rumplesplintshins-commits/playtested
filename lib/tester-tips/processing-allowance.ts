@@ -37,15 +37,30 @@ export function calculateTesterTipEstimatedStripeCostPence(
     throw new Error("Invalid amounts for the estimated Stripe cost.");
   }
   const estimateBase = tipAmountPence + playtestedFeePence;
-  const processing = Math.ceil(estimateBase * rule.processing_rate_bps / 10000) +
-    rule.processing_fixed_pence;
-  const fx = Math.ceil(estimateBase * rule.fx_rate_bps / 10000) +
-    rule.fx_fixed_pence;
-  const total = processing + fx;
-  if (![estimateBase, processing, fx, total].every(Number.isSafeInteger)) {
+  if (!Number.isSafeInteger(estimateBase)) {
     throw new Error("The estimated Stripe cost exceeds the supported amount range.");
   }
-  return total;
+
+  // The Stripe estimate is itself a Checkout line item. Percentage processing
+  // and FX fees therefore apply to the estimate as well as the tip and
+  // Playtested fee. Solve the small fixed-point equation without adding a
+  // discretionary buffer or rounding to a 10p increment.
+  let total = 0;
+  for (let pass = 0; pass < 20; pass += 1) {
+    const fullCheckoutAmount = estimateBase + total;
+    const processing = Math.ceil(fullCheckoutAmount * rule.processing_rate_bps / 10000) +
+      rule.processing_fixed_pence;
+    const fx = Math.ceil(fullCheckoutAmount * rule.fx_rate_bps / 10000) +
+      rule.fx_fixed_pence;
+    const next = processing + fx;
+    if (![fullCheckoutAmount, processing, fx, next].every(Number.isSafeInteger)) {
+      throw new Error("The estimated Stripe cost exceeds the supported amount range.");
+    }
+    if (next === total) return total;
+    if (next < total) throw new Error("The estimated Stripe cost calculation did not converge safely.");
+    total = next;
+  }
+  throw new Error("The estimated Stripe cost calculation did not converge safely.");
 }
 
 export function calculateTesterTipProcessingAllowancePence(
