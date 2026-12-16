@@ -8,7 +8,7 @@ const migration = await readFile(new URL("../supabase/migrations/20261216125915_
 
 assert.doesNotMatch(route, /payoutCountry === "US" \|\| payoutCountry === "CA"/,
   "CAD domestic sandbox discovery must no longer be blocked at checkout");
-assert.match(route, /const feeDiscoveryMode = chargeCurrency === "cad"/,
+assert.match(route, /const feeDiscoveryMode = chargeCurrency === "usd" \|\| chargeCurrency === "cad"/,
   "CAD checkout must be explicitly marked as fee-discovery mode");
 assert.match(route, /account\.payout_country === "CA" \? "cad"/,
   "Canadian tester accounts must use CAD direct charges in the private sandbox");
