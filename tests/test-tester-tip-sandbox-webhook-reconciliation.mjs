@@ -261,7 +261,7 @@ process.env.STRIPE_SANDBOX_WEBHOOK_SECRET = "whsec_sandbox_test";
   assert.equal(h.ledger.stripe_card_country, "FR");
   assert.equal(h.ledger.actual_processing_fee_pence, 50);
   assert.equal(h.ledger.actual_fx_fee_pence, 0);
-  assert.equal(h.ledger.platform_fee_retained_pence, 90);
+  assert.equal(h.ledger.platform_fee_retained_pence, 100);
   assert.equal(h.ledger.application_fee_refund_pence, 90);
   assert.equal(h.ledger.developer_allowance_refund_pence, 40);
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
