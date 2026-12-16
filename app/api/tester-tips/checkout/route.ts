@@ -205,7 +205,7 @@ export async function POST(request: Request) {
       const cardOriginPricing = getTesterTipCardOriginPricingGroup(
         payoutCountry, cardCountryEstimate as TesterTipCardCountryEstimate,
       );
-      platformFeePence = calculateTesterTipFeePence(tipAmountPence, activeRules, countrySurchargePence);
+      const serviceFeePence = calculateTesterTipFeePence(tipAmountPence, activeRules, countrySurchargePence);
       const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
         p_payout_country: payoutCountry, p_charge_currency: "gbp",
         p_settlement_currency: settlementCurrency, p_card_origin: cardOriginPricing,
@@ -213,7 +213,13 @@ export async function POST(request: Request) {
       if (allowanceError) throw allowanceError;
       const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
       if (!allowanceRule) return reply(503, { error: "Stripe processing pricing has not been verified for this tester payout route. No payment has been started." });
-      processingFeeAllowancePence = calculateTesterTipProcessingAllowancePence(
+      // Preserve the current all-in Playtested fee (service fee plus the
+      // former reserve) as one charge. The Stripe estimate is separate.
+      const formerReserve = calculateTesterTipProcessingAllowancePence(
+        tipAmountPence, serviceFeePence, allowanceRule,
+      );
+      platformFeePence = serviceFeePence + formerReserve;
+      processingFeeAllowancePence = calculateTesterTipEstimatedStripeCostPence(
         tipAmountPence, platformFeePence, allowanceRule,
       );
       applicationFeeAmountPence = platformFeePence + processingFeeAllowancePence;
@@ -388,10 +394,14 @@ export async function POST(request: Request) {
           "line_items[0][price_data][product_data][description]": "The tester receives this full amount.",
           "line_items[0][quantity]": "1",
           "line_items[1][price_data][currency]": "gbp",
-          "line_items[1][price_data][unit_amount]": String(tip.application_fee_amount_pence),
-          "line_items[1][price_data][product_data][name]": "Playtested fee (includes estimated payment costs)",
-          "line_items[1][price_data][product_data][description]": "Includes the Playtested service fee and estimated Stripe processing and currency-conversion costs. Any unused estimate is returned after payment.",
+          "line_items[1][price_data][unit_amount]": String(tip.platform_fee_pence),
+          "line_items[1][price_data][product_data][name]": "Playtested fee",
           "line_items[1][quantity]": "1",
+          "line_items[2][price_data][currency]": "gbp",
+          "line_items[2][price_data][unit_amount]": String(tip.processing_fee_allowance_pence),
+          "line_items[2][price_data][product_data][name]": "Estimated Stripe costs",
+          "line_items[2][price_data][product_data][description]": "Estimated payment processing and currency-conversion costs. Any unused amount is returned after Stripe confirms the actual fee.",
+          "line_items[2][quantity]": "1",
           "payment_intent_data[application_fee_amount]": String(tip.application_fee_amount_pence),
           "payment_intent_data[metadata][tester_tip_id]": tipId,
           "metadata[tester_tip_id]": tipId,
