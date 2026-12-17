@@ -72,8 +72,7 @@ export async function GET() {
       row.standard_managed_tip === true && (
         row.stripe_charge_id === null ||
         row.actual_processing_fee_pence === null ||
-        row.processing_fee_reconciliation_status !== "reconciled" &&
-          row.processing_fee_reconciliation_status !== "shortfall" ||
+        row.processing_fee_reconciliation_status !== "reconciled" ||
         row.processing_tester_refund_status !== "succeeded" &&
           row.processing_tester_refund_status !== "not_required" ||
         row.processing_developer_refund_status !== "succeeded" &&
