@@ -2231,13 +2231,30 @@ function PlaytestManager({
         if (!response.ok || result.paid !== true) {
           throw new Error(typeof result.error === "string" ? result.error : "Payment confirmation is still pending. Refresh this section shortly.");
         }
-        const { data, error } = await createClient().rpc("get_my_developer_reciprocity_status");
+        const supabase = createClient();
+        const { data, error } = await supabase.rpc("get_my_developer_reciprocity_status");
         const row = Array.isArray(data) ? data[0] : data;
         if (error || !row || row.enabled !== true || row.available_unlock_count < 1) {
           throw new Error("Payment was confirmed, but the campaign unlock is not yet visible. Refresh this page shortly before publishing.");
         }
+        const { data: refreshedEligibilityData, error: refreshedEligibilityError } = await supabase.rpc(
+          "get_playtest_eligibility",
+          {
+            p_imported_game_id: gameSource.importedGameId,
+            p_approved_game_id: gameSource.approvedGameId,
+            p_submission_id: gameSource.submissionId,
+          },
+        );
+        const refreshedEligibility = Array.isArray(refreshedEligibilityData)
+          ? refreshedEligibilityData[0] : refreshedEligibilityData;
+        if (refreshedEligibilityError || !refreshedEligibility || refreshedEligibility.tester_hub_eligible !== true) {
+          throw new Error("Payment was confirmed, but this campaign is not currently eligible to publish. The unlock remains available in your account.");
+        }
         if (!active) return;
         setReciprocityStatus(row);
+        setEligibility(refreshedEligibility);
+        setEligibilityError("");
+        setEligibilityLoading(false);
         const paidAmount = typeof result.amount_minor === "number" ? result.amount_minor : 0;
         const paidCurrency = typeof result.currency === "string" ? result.currency.toUpperCase() : "GBP";
         const formattedPaidAmount = paidAmount > 0
