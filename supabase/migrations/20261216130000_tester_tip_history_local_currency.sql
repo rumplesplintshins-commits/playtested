@@ -23,6 +23,22 @@ BEGIN
 END;
 $$;
 
+-- Currency totals must remain separate. Summing USD, CAD and GBP minor units
+-- into one number would produce a meaningless financial total.
+DROP FUNCTION IF EXISTS public.get_my_tester_tip_totals();
+CREATE FUNCTION public.get_my_tester_tip_totals()
+RETURNS TABLE(currency text,total_tip_amount_pence bigint,tip_count bigint)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $
+  SELECT coalesce(x.currency,'gbp')::text,
+    coalesce(sum(x.tip_amount_pence),0)::bigint,
+    count(*)::bigint
+  FROM playtested_studios.tester_tips x
+  WHERE x.tester_id=auth.uid() AND x.status='paid' AND x.paid_at IS NOT NULL
+  GROUP BY coalesce(x.currency,'gbp')
+  ORDER BY coalesce(x.currency,'gbp');
+$;
+
 DROP FUNCTION IF EXISTS public.get_my_tester_tip_history();
 CREATE FUNCTION public.get_my_tester_tip_history()
 RETURNS TABLE(test_id uuid,playtest_id uuid,tip_amount_pence integer,currency text,paid_at timestamptz,game_title text)
@@ -90,11 +106,13 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.get_developer_tester_tip(uuid),
+  public.get_my_tester_tip_totals(),
   public.get_my_tester_tip_history(),
   public.get_admin_tester_tip_history(uuid[]),
   public._notify_paid_tester_tip()
 FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.get_developer_tester_tip(uuid),
+  public.get_my_tester_tip_totals(),
   public.get_my_tester_tip_history(),
   public.get_admin_tester_tip_history(uuid[])
 TO authenticated;
