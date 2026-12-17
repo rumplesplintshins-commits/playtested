@@ -43,10 +43,14 @@ const migration = await readFile(new URL(
     "checkout recovery must compare the saved settlement currency with the live Stripe account");
   assert.match(checkoutSource, /p_settlement_currency: settlementCurrency/,
     "checkout must use the settlement-currency-specific processing rule");
-  assert.match(quoteSource, /settlementCurrency !== "gbp"/,
-    "non-GBP quotes must remain blocked until local-currency refunds and platform FX are verified");
-  assert.match(checkoutSource, /settlementCurrency !== "gbp"/,
-    "non-GBP checkout must remain blocked until local-currency reconciliation is production-ready");
+  assert.match(quoteSource, /calculateLocalCurrencyTesterTipPricing/,
+    "quotes must calculate local-currency fees and minimum retained margin");
+  assert.match(checkoutSource, /calculateLocalCurrencyTesterTipPricing/,
+    "checkout must independently calculate local-currency fees and minimum retained margin");
+  assert.match(checkoutSource, /price_data\]\[currency\]": chargeCurrency/,
+    "all checkout line items must use the verified local charge currency");
+  assert.doesNotMatch(checkoutSource, /price_data\]\[currency\]": "gbp"/,
+    "checkout must not hard-code GBP line items for international testers");
 
 
 
