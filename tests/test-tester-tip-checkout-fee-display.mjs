@@ -39,8 +39,8 @@ assert.match(checkout, /settlementCurrency !== chargeCurrency/,
   "checkout must independently enforce matching local charge and settlement currencies before creating a charge");
 assert.match(checkout, /TESTER_SETTLEMENT_CURRENCY_MISMATCH/,
   "a charge and payout currency mismatch must return a stable, explicit error code");
-assert.match(checkout, /"line_items\\[0\\]\\[price_data\\]\\[currency\\]": chargeCurrency/,
+assert.ok(checkout.includes('"line_items[0][price_data][currency]": chargeCurrency'),
   "the tester reward must be charged in the verified local currency");
-assert.match(checkout, /"line_items\\[1\\]\\[price_data\\]\\[currency\\]": chargeCurrency/,
+assert.ok(checkout.includes('"line_items[1][price_data][currency]": chargeCurrency'),
   "the Playtested fee must be charged in the verified local currency");
 console.log("Tester-tip checkout processing-fee display tests passed.");
