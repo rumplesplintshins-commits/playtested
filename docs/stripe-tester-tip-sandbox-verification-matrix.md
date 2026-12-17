@@ -1,6 +1,6 @@
 # Tester tip sandbox verification matrix
 
-**Updated:** 16 December 2026  
+**Updated:** 17 December 2026  
 **Environment:** Playtested Development Supabase project and Stripe test mode  
 **Purpose:** Separate completed Stripe test transactions, quote-only corridor checks, automated regression coverage and outstanding live-release gates.
 
@@ -79,7 +79,7 @@ The Development database was inspected again on 16 December after the latest US 
 | USA | US | US | USD / USD | US$10.00 / US$1.80 + US$0.67 allowance / US$12.47 | US$0.66 | Not captured in this older event snapshot | Earlier code reimbursed the tester US$0.67 and returned US$0.01 unused allowance. This is not sufficient release evidence because the platform-side application-fee settlement and its costs were not captured. The current webhook deliberately holds USD/CAD for manual review until that audit is complete. |
 | Canada | CA | **US** | CAD / CAD | CA$10.00 / CA$2.25 + CA$0.68 allowance / CA$12.93 | CA$0.78 | Platform application fee: £1.59 gross, 3p Stripe conversion fee, £1.56 net; recorded exchange rate 0.541639 | Held for manual review. No tester reimbursement or developer allowance refund was issued. The actual card was US-issued, so this does not prove a Canada-issued card corridor. |
 
-The Canadian payment is useful evidence that a CAD-denominated application fee can settle into Playtested's GBP platform balance, and that Stripe reports a separate platform-side conversion fee. It does **not** prove the full refund economics: the application-fee refund to reimburse the tester has not yet been made, so its actual GBP balance effect and any associated conversion cost are unknown. The current sandbox webhook therefore correctly keeps the Canadian record in manual review.
+The Canadian payment proves that the CAD-denominated ApplicationFee settled into Playtested's GBP platform balance: £1.59 gross, 3p fee and £1.56 net. It does **not** yet prove the refund economics. A private, fixed-record test-mode audit endpoint is now available to reimburse the recorded CA$0.78 processing fee and capture the resulting platform GBP BalanceTransaction plus any separate FX-fee entries. The audit has not yet been triggered, so the ledger remains in manual review.
 
 The older US domestic record did complete the connected-account reimbursement and unused-allowance return, but it predates the platform-side settlement audit. It must not be treated as proof that the complete platform margin is verified. The current sandbox code holds both USD and CAD routes for manual review until the original application-fee credit and the tester reimbursement/refund balance transactions can be reconciled in GBP.
 
@@ -115,10 +115,11 @@ These are code-level regression checks. They are not additional Stripe transacti
 - PR #257 remains a draft integration PR and is not mergeable onto the Standard integration branch. Its latest documentation-only commit is `267fc98ff5f07fdfc40b6e15032eea94a54330c2`; the dedicated Render `playtested-preview` service deployed that commit successfully and remains on `feature/private-tip-sandbox`.
 - GitHub Actions run `49912754413` passed on the updated preview branch, including the tester-tip regression suite, TypeScript and production build.
 - The Development Supabase project now has the two latest sandbox audit migrations: `20261216214924_tester_tip_sandbox_fx_quote_audit` and `20261216214928_tester_tip_sandbox_platform_settlement_audit`. The repository migration filenames now use those same applied versions, so these two audit migrations match Development's recorded history. Older preview migrations still need a full drift review before this branch can be promoted. These were applied to Development only; no production migration was applied.
+- Added Development audit migration `20261217070000_tester_tip_sandbox_platform_fee_refund_audit`, storing the actual platform refund BalanceTransaction, refund FX fee transactions and post-refund GBP retained amount. This migration is applied to Development only. The preview branch now contains a guarded CAD-only sandbox refund endpoint and a private feedback-page control; it requires a signed-in designated developer and explicit confirmation, and uses only `STRIPE_SANDBOX_SECRET_KEY` (`sk_test_`).
 - The existing Canadian sandbox payment's platform-side settlement evidence was backfilled from its stored, signed-webhook fee snapshot into the new Development ledger columns: GBP 159p gross, 3p fee, 156p net, exchange rate 0.541639. The row remains `manual_review`; no tester reimbursement or developer allowance refund was issued.
 - The same CAD record confirms the selected card estimate was CA, but Stripe reported the actual card country as US. It is not evidence of a Canadian-issued card.
 - Development still has zero enabled live processing-pricing rules. Public-price rows remain sandbox-only, non-EUR EEA rows remain unpriced and blocked, and production migrations and live tipping remain untouched.
-- The platform-side refund BalanceTransaction for reimbursing the Canadian tester is still missing. Its actual GBP debit and any conversion fee must be observed before automatic CAD reconciliation can be enabled.
+- The platform-side refund BalanceTransaction for reimbursing the Canadian tester is still missing. The new one-off test-mode audit control will capture it, but has not yet been run. It does not issue a developer allowance refund and always leaves the row in `manual_review`; automatic CAD reconciliation remains disabled until the evidence and wider regression suite are reviewed.
 
 ## Connect pricing model and cost boundaries
 
@@ -137,9 +138,10 @@ Stripe's published UK Connect pricing lists no platform account, payout-volume o
 1. [x] Latest CI passes and the corrected build is deployed to the private preview.
 2. [ ] Complete the 16 quote-only combinations above and verify the displayed estimates, margin and totals.
 3. [ ] Complete one UK/UK same-currency sandbox payment using the new margin/allowance model. Verify the actual BalanceTransaction fee, tester receives the full tip, and any unused allowance is returned correctly.
-4. [ ] Keep France, USA and Canada cross-currency sandbox checkout blocked until the complete application-fee refund, tester reimbursement and developer unused-allowance refund flow is proven for each settlement currency.
-5. [ ] Obtain Stripe confirmation of the live platform-level Stripe handles pricing model, exact country/card rates, cross-border eligibility and any applicable Connect fees.
-6. [ ] Define and test full/partial refund and dispute responsibilities.
-7. [ ] Only then review production migration, legacy tester payout-account migration and controlled live rollout.
+4. [ ] Trigger the fixed-record CAD test-mode application-fee refund audit, verify the actual GBP debit and any FX fees leave at least £1.00 net, then repeat with a fresh US domestic sandbox payment under the same audit.
+5. [ ] Keep France and all cross-currency sandbox checkout blocked until the complete application-fee refund, tester reimbursement and developer unused-allowance refund flow is proven for each settlement currency.
+6. [ ] Obtain Stripe confirmation of the live platform-level Stripe handles pricing model, exact country/card rates, cross-border eligibility and any applicable Connect fees.
+7. [ ] Define and test full/partial refund and dispute responsibilities.
+8. [ ] Only then review production migration, legacy tester payout-account migration and controlled live rollout.
 
 Tipping remains paused. No production migration or live payment is authorised by this verification record.
