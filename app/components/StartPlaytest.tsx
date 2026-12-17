@@ -21,6 +21,7 @@ import {emitBuildReception,receptionFromReports} from "./BuildReceptionSummary";
 import AnonymousTesterLabel from "./AnonymousTesterLabel";
 import { summarizePlaytime, formatPlaytime } from "@/lib/playtime";
 import TesterInvitationAction, {type TesterInvitationStatus} from "./TesterInvitationAction";
+import { canPurchaseReciprocityUnlock } from "@/lib/developer-reciprocity/eligibility.mjs";
 
 type GameSource = {
   importedGameId: string | null;
@@ -1999,6 +2000,7 @@ function PlaytestManager({
       eligibility === null ||
       !eligibility.tester_hub_eligible
     );
+  const reciprocityUnlockPurchaseAllowed = canPurchaseReciprocityUnlock(eligibility);
 
   useEffect(() => {
     let active = true;
@@ -2321,57 +2323,69 @@ function PlaytestManager({
       {!testerRoleLoading && !hasTesterRole && <p className="mt-2 text-xs leading-5 text-zinc-400">
         To test another game, add the Tester role to your existing account. Your Developer role and games will remain unchanged.
       </p>}
-      <div className="mt-3 max-w-xl rounded-lg border border-violet-300/25 bg-black/20 p-3">
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-violet-100">One-time campaign unlock</p>
-            <label htmlFor={`unlock-card-country-${gameLinkId ?? "game"}`} className="mt-2 block text-xs font-medium text-zinc-300">
-              Where was your payment card issued?
-            </label>
-            <select
-              id={`unlock-card-country-${gameLinkId ?? "game"}`}
-              value={unlockCardCountry}
-              onChange={(event) => {
-                setUnlockCardCountry(event.target.value);
-                setUnlockPriceQuote(null);
-                setUnlockPriceLoading(Boolean(event.target.value));
-                setUnlockPriceError("");
-                setUnlockCheckoutError("");
-              }}
-              className="mt-1 w-full max-w-xs rounded-lg border border-violet-300/25 bg-[#101512] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-violet-300/60"
-            >
-              <option value="">Select card-issuing country</option>
-              <option value="GB">United Kingdom (GBP)</option>
-              <option value="FR">EEA / Europe (EUR)</option>
-              <option value="US">United States (USD)</option>
-              <option value="CA">Canada (CAD)</option>
-            </select>
-            <p className="mt-1 max-w-md text-xs leading-5 text-zinc-400">
-              The price is converted from £6.99 at the current exchange rate and rounded to the nearest .99. Playtested covers Stripe processing costs.
-            </p>
-          </div>
-          <div className="flex flex-col items-start gap-2 sm:items-end">
-            <div className="text-left sm:text-right">
-              <p className="text-xs text-zinc-400">Total to pay</p>
-              <p className="text-lg font-semibold tabular-nums text-white">
-                {unlockPriceLoading ? "Calculating…" : unlockPriceQuote?.formattedAmount ?? "—"}
+      {reciprocityStatus.free_campaign_remaining ? (
+        <p className="mt-3 max-w-xl text-xs leading-5 text-emerald-200">
+          Your first campaign after activation is free. No payment is needed for this launch.
+        </p>
+      ) : reciprocityLoading || eligibilityLoading ? (
+        <p className="mt-3 max-w-xl text-xs leading-5 text-zinc-400">Checking whether this game can use a one-time campaign unlock…</p>
+      ) : reciprocityUnlockPurchaseAllowed ? (
+        <div className="mt-3 max-w-xl rounded-lg border border-violet-300/25 bg-black/20 p-3">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-violet-100">One-time campaign unlock</p>
+              <label htmlFor={`unlock-card-country-${gameLinkId ?? "game"}`} className="mt-2 block text-xs font-medium text-zinc-300">
+                Where was your payment card issued?
+              </label>
+              <select
+                id={`unlock-card-country-${gameLinkId ?? "game"}`}
+                value={unlockCardCountry}
+                onChange={(event) => {
+                  setUnlockCardCountry(event.target.value);
+                  setUnlockPriceQuote(null);
+                  setUnlockPriceLoading(Boolean(event.target.value));
+                  setUnlockPriceError("");
+                  setUnlockCheckoutError("");
+                }}
+                className="mt-1 w-full max-w-xs rounded-lg border border-violet-300/25 bg-[#101512] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-violet-300/60"
+              >
+                <option value="">Select card-issuing country</option>
+                <option value="GB">United Kingdom (GBP)</option>
+                <option value="FR">EEA / Europe (EUR)</option>
+                <option value="US">United States (USD)</option>
+                <option value="CA">Canada (CAD)</option>
+              </select>
+              <p className="mt-1 max-w-md text-xs leading-5 text-zinc-400">
+                The price is converted from £6.99 at the current exchange rate and rounded to the nearest .99. Playtested covers Stripe processing costs.
               </p>
             </div>
-            <button
-              type="button"
-              disabled={unlockCheckoutLoading || unlockPriceLoading || !unlockPriceQuote || !gameLinkId || Boolean(studioId) || accountHasActivePlaytest}
-              onClick={() => void startReciprocityUnlockCheckout()}
-              className="inline-flex min-h-11 w-fit max-w-full flex-none self-start items-center justify-center whitespace-nowrap rounded-lg border border-violet-300/40 bg-violet-300/15 px-4 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/20 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {unlockCheckoutLoading ? "Opening Stripe Checkout…" : unlockPriceQuote ? `Pay ${unlockPriceQuote.formattedAmount}` : "Pay campaign unlock"}
-            </button>
+            <div className="flex flex-col items-start gap-2 sm:items-end">
+              <div className="text-left sm:text-right">
+                <p className="text-xs text-zinc-400">Total to pay</p>
+                <p className="text-lg font-semibold tabular-nums text-white">
+                  {unlockPriceLoading ? "Calculating…" : unlockPriceQuote?.formattedAmount ?? "—"}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={unlockCheckoutLoading || unlockPriceLoading || !unlockPriceQuote || !gameLinkId || Boolean(studioId) || accountHasActivePlaytest}
+                onClick={() => void startReciprocityUnlockCheckout()}
+                className="inline-flex min-h-11 w-fit max-w-full flex-none self-start items-center justify-center whitespace-nowrap rounded-lg border border-violet-300/40 bg-violet-300/15 px-4 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/20 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {unlockCheckoutLoading ? "Opening Stripe Checkout…" : unlockPriceQuote ? `Pay ${unlockPriceQuote.formattedAmount}` : "Pay campaign unlock"}
+              </button>
+            </div>
           </div>
+          {unlockPriceError && <p role="alert" className="mt-2 text-xs text-amber-200">{unlockPriceError}</p>}
+          {accountHasActivePlaytest && <p className="mt-2 text-xs text-amber-200">Close your other active playtest before paying for or publishing another campaign.</p>}
+          {(!gameLinkId || studioId) && <p className="mt-2 text-xs text-amber-200">Paid campaign unlocks are currently available for personal game workspaces only.</p>}
+          {unlockCheckoutError && <p role="alert" className="mt-2 text-xs text-amber-200">{unlockCheckoutError}</p>}
         </div>
-        {unlockPriceError && <p role="alert" className="mt-2 text-xs text-amber-200">{unlockPriceError}</p>}
-        {accountHasActivePlaytest && <p className="mt-2 text-xs text-amber-200">Close your other active playtest before paying for or publishing another campaign.</p>}
-        {(!gameLinkId || studioId) && <p className="mt-2 text-xs text-amber-200">Paid campaign unlocks are currently available for personal game workspaces only.</p>}
-        {unlockCheckoutError && <p role="alert" className="mt-2 text-xs text-amber-200">{unlockCheckoutError}</p>}
-      </div>
+      ) : (
+        <p className="mt-3 max-w-xl text-xs leading-5 text-amber-200">
+          {eligibility?.tester_hub_reason || "This game must be eligible for Tester Hub before a paid campaign unlock can be purchased."}
+        </p>
+      )}
       {reciprocityError && <p className="mt-2 text-xs text-amber-200">Status refresh issue: {reciprocityError}</p>}
     </div>
   ) : reciprocityLoading ? (
