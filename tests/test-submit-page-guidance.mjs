@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [page, steps, pulse, pulseCopy, approvalMigration, approvalWorker] = await Promise.all([
+const [page, layout, steps, pulse, pulseCopy, approvalMigration, approvalWorker] = await Promise.all([
   readFile("app/submit/page.tsx", "utf8"),
+  readFile("app/submit/layout.tsx", "utf8"),
   readFile("app/submit/SubmitNextSteps.tsx", "utf8"),
   readFile("app/components/PulseAvailability.tsx", "utf8"),
   readFile("lib/pulse-availability.ts", "utf8"),
@@ -10,16 +11,15 @@ const [page, steps, pulse, pulseCopy, approvalMigration, approvalWorker] = await
   readFile("scripts/workers/game-approval-email-worker.mjs", "utf8"),
 ]);
 
-assert.match(
-  steps,
-  /textContent\?\.trim\(\) === "1\. Game details"/,
-  "The guidance locates the first Game details section"
-);
-assert.match(
-  steps,
-  /insertBefore\(\s*mountPoint,\s*gameDetailsSection\s*\)/,
-  "The guidance is mounted immediately before Game details"
-);
+const guidanceIndex = page.indexOf("<SubmitNextSteps />");
+const detailsIndex = page.indexOf("1. Game details");
+assert(guidanceIndex >= 0 && detailsIndex > guidanceIndex,
+  "The guidance panel is rendered above the first Game details section");
+assert.doesNotMatch(layout, /SubmitNextSteps/,
+  "The layout does not render a second copy of the guidance panel");
+assert.doesNotMatch(page, /What happens next\?/,
+  "The old bottom-of-form guidance panel has been removed");
+
 assert.match(steps, /Reviews can take up to 24 hours/);
 assert.match(steps, /We’ll email you once your game has been approved/);
 assert.match(steps, /From submission to playtest/);
