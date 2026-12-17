@@ -53,6 +53,14 @@ assert.match(route, /TESTER_STRIPE_PRICING_CONFIGURATION_IMMUTABLE/,
   "accounts created with the wrong immutable fee settings must be blocked rather than re-onboarded");
 assert.match(route, /createdCountry !== country[\s\S]*TESTER_STRIPE_CREATED_ACCOUNT_COUNTRY_MISMATCH/,
   "a newly created account must have its returned Stripe country verified before the account ID is saved");
+assert.match(route, /createdResponsibilities\?\.fees_collector !== "stripe"/,
+  "a new account must return Stripe-managed fee collection before it is linked");
+assert.match(route, /createdResponsibilities\?\.losses_collector !== "stripe"/,
+  "a new account must return Stripe-managed negative-balance liability before it is linked");
+assert.match(route, /account\.dashboard !== "full"/,
+  "a new account must return full Stripe Dashboard access before it is linked");
+assert.match(route, /TESTER_STRIPE_CREATED_PRICING_CONFIGURATION_UNCONFIRMED/,
+  "the onboarding route must fail closed when Stripe does not confirm the immutable managed-pricing settings");
 assert.match(route, /playtested-tester-merchant-v2-\$\{user\.id\}/,
   "Stripe account creation idempotency key must be stable across country retries");
 assert.doesNotMatch(route, /playtested-tester-merchant-v2-\$\{country\}/,
