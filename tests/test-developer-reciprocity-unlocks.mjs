@@ -117,6 +117,9 @@ try {
   const webhook = fs.readFileSync("app/api/stripe/webhook/route.ts","utf8");
   const dashboard = fs.readFileSync("app/my-submissions/page.tsx","utf8");
   const launchMigration = fs.readFileSync("supabase/migrations/20261217235000_reciprocity_credit_free_plan_extra_campaign.sql","utf8");
+  const startAnotherAt = ui.indexOf("Ready for another playtest?");
+  const startAllowanceAt = ui.indexOf("<CampaignAllowancePanel", startAnotherAt);
+  const startAnotherSection = ui.slice(startAnotherAt, startAllowanceAt);
   assert.ok(ui.includes("get_my_developer_reciprocity_status"));
   assert.ok(ui.includes("reciprocityStatus?.enabled && !reciprocityStatus.eligible_to_publish"));
   assert.ok(ui.includes("Continue to payment"));
@@ -124,6 +127,10 @@ try {
   assert.ok(ui.includes("w-fit max-w-full"));
   assert.ok(ui.includes("reciprocityStatus.available_unlock_count > 0"));
   assert.ok(ui.includes("disabled={accountHasActivePlaytest}"));
+  assert.ok(startAnotherAt >= 0 && startAllowanceAt > startAnotherAt);
+  assert.ok(startAnotherSection.includes("Start another playtest"));
+  assert.ok(!startAnotherSection.includes("disabled="));
+  assert.ok(ui.includes("if (publish && accountHasActivePlaytest)"));
   assert.ok(!ui.includes("disabled={accountHasActivePlaytest || developerPlan.loading"));
 
   assert.ok(ui.includes("Payment confirmed. Your £6.99 one-time campaign unlock is ready"));
