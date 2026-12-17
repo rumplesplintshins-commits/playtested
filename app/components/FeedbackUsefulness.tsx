@@ -110,6 +110,54 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
     return()=>{active=false;window.clearInterval(timer);};
   },[testId,tipStatus?.status]);
 
+  useEffect(() => {
+    let active = true;
+    if (!tipOpen) return () => { active = false; };
+    if (privateSandboxMode) {
+      setTipCurrency("gbp");
+      setTipMinimumAmountPence(300);
+      setTipMaximumAmountPence(3000);
+      setTipCurrencyReady(true);
+      setTipCurrencyLoading(false);
+      return () => { active = false; };
+    }
+
+    setTipCurrencyLoading(true);
+    setTipCurrencyReady(false);
+    setTipError("");
+    const params = new URLSearchParams({
+      testId,
+      cardCountry: cardCountryEstimate,
+      currencyOnly: "1",
+    });
+    void fetch("/api/tester-tips/quote?" + params.toString(), { cache: "no-store" })
+      .then(async response => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || typeof data.currency !== "string" ||
+            !Number.isSafeInteger(data.minimumTipAmountPence) ||
+            !Number.isSafeInteger(data.maximumTipAmountPence) ||
+            data.minimumTipAmountPence <= 0 ||
+            data.maximumTipAmountPence < data.minimumTipAmountPence) {
+          throw new Error(data.error || "The tester's payout currency could not be verified.");
+        }
+        if (!active) return;
+        setTipCurrency(data.currency.toLowerCase());
+        setTipMinimumAmountPence(data.minimumTipAmountPence);
+        setTipMaximumAmountPence(data.maximumTipAmountPence);
+        setTipCurrencyReady(true);
+      })
+      .catch(cause => {
+        if (!active) return;
+        setTipCurrencyReady(false);
+        setTipError(cause instanceof Error ? cause.message : "The tester's payout currency could not be verified.");
+      })
+      .finally(() => {
+        if (active) setTipCurrencyLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [tipOpen, privateSandboxMode, testId, cardCountryEstimate]);
+
   async function loadTipQuote() {
     const parsed = Number(tipAmount);
     const pence = Math.round(parsed * 100);
