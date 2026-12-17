@@ -155,6 +155,11 @@ BEGIN
       AND r.charge_currency = v_charge_currency
       AND r.settlement_currency = v_settlement_currency
       AND r.card_origin = v_card_origin
+      AND r.processing_rate_bps = nullif(v_snapshot->>'processing_rate_bps','')::integer
+      AND r.processing_fixed_pence = nullif(v_snapshot->>'processing_fixed_pence','')::integer
+      AND r.fx_rate_bps = nullif(v_snapshot->>'fx_rate_bps','')::integer
+      AND r.fx_fixed_pence = nullif(v_snapshot->>'fx_fixed_pence','')::integer
+      AND r.verification_reference = nullif(v_snapshot->>'processing_verification_reference','')
       AND r.enabled
       AND r.verification_reference ~
         '^(ACCOUNT_VERIFIED|STRIPE_SUPPORT_CASE):[0-9]{4}-[0-9]{2}-[0-9]{2}:.+'
