@@ -33,10 +33,14 @@ assert.match(checkout, /"payment_intent_data\[application_fee_amount\]": String\
   "the application fee must include the platform fee and processing allowance");
 assert.match(quote, /accounts\/\$\{encodeURIComponent\(accountId\)\}/,
   "quote must retrieve the connected account's actual Stripe settlement currency");
-assert.match(quote, /settlementCurrency !== "gbp"/,
-  "quote must block non-GBP settlement while the live ledger and refund legs are GBP-only");
-assert.match(checkout, /settlementCurrency !== "gbp"/,
-  "checkout must independently block non-GBP settlement before creating a charge");
-assert.match(checkout, /TESTER_SETTLEMENT_CURRENCY_NOT_SUPPORTED/,
-  "unsupported settlement currency must return a stable, explicit error code");
+assert.match(quote, /settlementCurrency !== chargeCurrency/,
+  "quote must require the connected account settlement currency to match the tester's local charge currency");
+assert.match(checkout, /settlementCurrency !== chargeCurrency/,
+  "checkout must independently enforce matching local charge and settlement currencies before creating a charge");
+assert.match(checkout, /TESTER_SETTLEMENT_CURRENCY_MISMATCH/,
+  "a charge and payout currency mismatch must return a stable, explicit error code");
+assert.match(checkout, /"line_items\\[0\\]\\[price_data\\]\\[currency\\]": chargeCurrency/,
+  "the tester reward must be charged in the verified local currency");
+assert.match(checkout, /"line_items\\[1\\]\\[price_data\\]\\[currency\\]": chargeCurrency/,
+  "the Playtested fee must be charged in the verified local currency");
 console.log("Tester-tip checkout processing-fee display tests passed.");
