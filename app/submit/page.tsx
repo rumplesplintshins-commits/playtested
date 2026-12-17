@@ -3886,7 +3886,6 @@ export default function SubmitGamePage() {
 
 
 
-            <PulseAvailability/>
             <div className="rounded-xl border border-amber-300/20 bg-amber-300/[0.04] p-5">
 
               <h3 className="font-semibold text-amber-200">
