@@ -124,7 +124,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
       cardCountry: cardCountryEstimate,
       currencyOnly: "1",
     });
-    if (tipSelfTestQuoteOnly) params.set("previewPayoutCountry", previewPayoutCountry);
+    params.set("previewPayoutCountry", previewPayoutCountry);
     void fetch("/api/tester-tips/quote?" + params.toString(), { cache: "no-store" })
       .then(async response => {
         const data = await response.json().catch(() => ({}));
