@@ -38,6 +38,263 @@ async function listApplicationFeeRefunds(feeId: string) {
   throw new Error("Stripe application-fee refund history exceeded the reconciliation limit.");
 }
 
+async function markPlatformFeeSettlementManualReview(
+  tipId: string,
+  admin: ReturnType<typeof createAdminClient>,
+  reason: string,
+  additionalFields: Record<string, unknown> = {},
+) {
+  const { error } = await admin.schema("playtested_studios").from("tester_tips")
+    .update({
+      ...additionalFields,
+      platform_fee_settlement_status: "manual_review",
+      platform_fee_settlement_reason: reason.slice(0, 500),
+    })
+    .eq("id", tipId);
+  if (error) throw error;
+}
+
+async function reconcileTesterTipPlatformFeeSettlement(
+  tipId: string,
+  feeId: string,
+  admin: ReturnType<typeof createAdminClient>,
+) {
+  const { data: ledger, error: ledgerError } = await admin.schema("playtested_studios")
+    .from("tester_tips")
+    .select("currency")
+    .eq("id", tipId)
+    .maybeSingle();
+  if (ledgerError) throw ledgerError;
+  if (!ledger || typeof ledger.currency !== "string" || !/^[a-z]{3}$/.test(ledger.currency)) {
+    await markPlatformFeeSettlementManualReview(tipId, admin, "The tester-tip ledger currency is missing or invalid.");
+    return;
+  }
+
+  const applicationFee = await stripeV1Get(`application_fees/${encodeURIComponent(feeId)}`);
+  const applicationFeeCurrency = typeof applicationFee.currency === "string"
+    ? applicationFee.currency.toLowerCase() : "";
+  if (applicationFeeCurrency !== ledger.currency) {
+    await markPlatformFeeSettlementManualReview(
+      tipId, admin, "The platform ApplicationFee currency does not match the saved tester-tip currency.",
+    );
+    return;
+  }
+
+  const baseBalanceTransactionId = stripeId(applicationFee.balance_transaction);
+  if (!baseBalanceTransactionId) {
+    await markPlatformFeeSettlementManualReview(
+      tipId, admin, "Stripe has not supplied the platform ApplicationFee BalanceTransaction.",
+    );
+    return;
+  }
+  const baseBalance = await stripeV1Get(
+    `balance_transactions/${encodeURIComponent(baseBalanceTransactionId)}`,
+  );
+  const readBalanceTransaction = (
+    value: JsonRecord,
+    expectedType: string,
+    expectedSource: string,
+    expectedSign: "positive" | "negative",
+  ) => {
+    const id = typeof value.id === "string" ? value.id : "";
+    const amount = Number(value.amount);
+    const fee = Number(value.fee);
+    const net = Number(value.net);
+    const currency = typeof value.currency === "string" ? value.currency.toLowerCase() : "";
+    const type = typeof value.type === "string" ? value.type : "";
+    const source = stripeId(value.source);
+    const feeDetails = Array.isArray(value.fee_details) ? value.fee_details.filter(isRecord) : [];
+    const allowedFeeTypes = new Set([
+      "application_fee", "payment_method_passthrough_fee", "stripe_fee", "tax",
+    ]);
+    const feeDetailsKnown = feeDetails.every(detail =>
+      typeof detail.type === "string" && allowedFeeTypes.has(detail.type) &&
+      Number.isSafeInteger(Number(detail.amount)) && Number(detail.amount) >= 0 &&
+      typeof detail.currency === "string" && /^[a-z]{3}$/.test(detail.currency.toLowerCase()),
+    );
+    const feeDetailsTotal = feeDetails.reduce((total, detail) => total + Number(detail.amount), 0);
+    const valid = Boolean(id) && type === expectedType && source === expectedSource &&
+      /^[a-z]{3}$/.test(currency) &&
+      [amount, fee, net].every(Number.isSafeInteger) && fee >= 0 &&
+      net === amount - fee && feeDetailsKnown &&
+      (fee === 0 || feeDetailsTotal === fee) &&
+      (expectedSign === "positive" ? amount > 0 && net > 0 : amount < 0 && net < 0);
+    return valid ? {
+      id, amount, fee, net, currency,
+      exchangeRate: typeof value.exchange_rate === "number" && Number.isFinite(value.exchange_rate)
+        ? value.exchange_rate : null,
+      feeDetails,
+    } : null;
+  };
+
+  const base = readBalanceTransaction(baseBalance, "application_fee", feeId, "positive");
+  if (!base) {
+    await markPlatformFeeSettlementManualReview(
+      tipId, admin, "The platform ApplicationFee BalanceTransaction has inconsistent type, source, amount, fee or net evidence.",
+      { platform_fee_balance_transaction_id: baseBalanceTransactionId },
+    );
+    return;
+  }
+
+  const feeRefunds = await listApplicationFeeRefunds(feeId);
+  const applicationFeeAmountRefunded = Number(applicationFee.amount_refunded ?? 0);
+  if (!Number.isSafeInteger(applicationFeeAmountRefunded) || applicationFeeAmountRefunded < 0) {
+    await markPlatformFeeSettlementManualReview(
+      tipId, admin, "Stripe returned an invalid ApplicationFee refunded total.",
+      { platform_fee_balance_transaction_id: base.id },
+    );
+    return;
+  }
+
+  const refundEntries: JsonRecord[] = [];
+  let refundedFeeAmount = 0;
+  let refundNetTotal = 0;
+  for (const refund of feeRefunds) {
+    const refundStatus = typeof refund.status === "string" ? refund.status : "succeeded";
+    if (refundStatus === "pending") {
+      await markPlatformFeeSettlementManualReview(
+        tipId, admin, "An ApplicationFee refund is still pending Stripe settlement.",
+        { platform_fee_balance_transaction_id: base.id },
+      );
+      return;
+    }
+    if (refundStatus === "failed" || refundStatus === "canceled") continue;
+    if (refundStatus !== "succeeded") {
+      await markPlatformFeeSettlementManualReview(
+        tipId, admin, "Stripe returned an unrecognised ApplicationFee refund status.",
+        { platform_fee_balance_transaction_id: base.id },
+      );
+      return;
+    }
+    const refundId = typeof refund.id === "string" ? refund.id : "";
+    const refundAmount = Number(refund.amount);
+    const refundCurrency = typeof refund.currency === "string" ? refund.currency.toLowerCase() : "";
+    const refundBalanceId = stripeId(refund.balance_transaction);
+    if (!refundId || !Number.isSafeInteger(refundAmount) || refundAmount <= 0 ||
+        refundCurrency !== applicationFeeCurrency || !refundBalanceId) {
+      await markPlatformFeeSettlementManualReview(
+        tipId, admin, "A succeeded ApplicationFee refund is missing a valid amount, currency or BalanceTransaction.",
+        { platform_fee_balance_transaction_id: base.id },
+      );
+      return;
+    }
+    const refundBalance = await stripeV1Get(
+      `balance_transactions/${encodeURIComponent(refundBalanceId)}`,
+    );
+    const refundEntry = readBalanceTransaction(refundBalance, "application_fee_refund", refundId, "negative");
+    if (!refundEntry) {
+      await markPlatformFeeSettlementManualReview(
+        tipId, admin, "An ApplicationFee refund BalanceTransaction has inconsistent type, source, amount, fee or net evidence.",
+        { platform_fee_balance_transaction_id: base.id },
+      );
+      return;
+    }
+    refundedFeeAmount += refundAmount;
+    refundNetTotal += refundEntry.net;
+    refundEntries.push({
+      refund_id: refundId,
+      balance_transaction_id: refundEntry.id,
+      amount_minor: refundEntry.amount,
+      fee_minor: refundEntry.fee,
+      net_minor: refundEntry.net,
+      currency: refundEntry.currency,
+      exchange_rate: refundEntry.exchangeRate,
+      fee_details: refundEntry.feeDetails,
+    });
+  }
+  if (!Number.isSafeInteger(refundedFeeAmount) || refundedFeeAmount !== applicationFeeAmountRefunded) {
+    await markPlatformFeeSettlementManualReview(
+      tipId, admin, "The listed succeeded ApplicationFee refunds do not reconcile to Stripe's amount_refunded total.",
+      { platform_fee_balance_transaction_id: base.id },
+    );
+    return;
+  }
+
+  // Stripe can record a separate platform FX-fee BalanceTransaction. Include
+  // it in the actual net rather than treating the ApplicationFee credit alone
+  // as platform profit.
+  const fxQuery = new URLSearchParams({ source: feeId, type: "stripe_fx_fee", limit: "100" });
+  const fxResult = await stripeV1Get(`balance_transactions?${fxQuery.toString()}`);
+  const fxRows = Array.isArray(fxResult.data) ? fxResult.data.filter(isRecord) : [];
+  if (fxResult.has_more === true) {
+    await markPlatformFeeSettlementManualReview(
+      tipId, admin, "Stripe returned more platform FX-fee transactions than the audit can safely verify.",
+      { platform_fee_balance_transaction_id: base.id },
+    );
+    return;
+  }
+  let fxNetTotal = 0;
+  const fxEntries: JsonRecord[] = [];
+  for (const row of fxRows) {
+    const entry = readBalanceTransaction(row, "stripe_fx_fee", feeId, "negative");
+    if (!entry) {
+      await markPlatformFeeSettlementManualReview(
+        tipId, admin, "A platform FX-fee BalanceTransaction has inconsistent type, source, amount, fee or net evidence.",
+        { platform_fee_balance_transaction_id: base.id },
+      );
+      return;
+    }
+    fxNetTotal += entry.net;
+    fxEntries.push({
+      balance_transaction_id: entry.id,
+      amount_minor: entry.amount,
+      fee_minor: entry.fee,
+      net_minor: entry.net,
+      currency: entry.currency,
+      exchange_rate: entry.exchangeRate,
+      fee_details: entry.feeDetails,
+    });
+  }
+
+  const allEntries = [base, ...refundEntries.map(entry => ({
+    currency: entry.currency,
+  })), ...fxEntries.map(entry => ({ currency: entry.currency }))];
+  if (allEntries.some(entry => entry.currency !== "gbp")) {
+    await markPlatformFeeSettlementManualReview(
+      tipId, admin,
+      "The platform ApplicationFee or refund BalanceTransactions are not all expressed in GBP, so the actual GBP retained margin cannot be verified.",
+      {
+        platform_fee_balance_transaction_id: base.id,
+        platform_fee_settlement_currency: base.currency,
+        platform_fee_settlement_amount_minor: base.amount,
+        platform_fee_settlement_fee_minor: base.fee,
+        platform_fee_settlement_net_minor: base.net,
+        platform_fee_settlement_exchange_rate: base.exchangeRate,
+        platform_fee_settlement_fee_details: base.feeDetails,
+        platform_fee_refund_balance_transactions: refundEntries,
+      },
+    );
+    return;
+  }
+
+  const platformNetGbpMinor = base.net + refundNetTotal + fxNetTotal;
+  if (!Number.isSafeInteger(platformNetGbpMinor)) {
+    await markPlatformFeeSettlementManualReview(
+      tipId, admin, "The platform GBP net calculation exceeded the supported integer range.",
+      { platform_fee_balance_transaction_id: base.id },
+    );
+    return;
+  }
+  const isRetainedMinimumMet = platformNetGbpMinor >= 100;
+  const { error: auditError } = await admin.schema("playtested_studios").from("tester_tips")
+    .update({
+      platform_fee_balance_transaction_id: base.id,
+      platform_fee_settlement_currency: "gbp",
+      platform_fee_settlement_amount_minor: base.amount,
+      platform_fee_settlement_fee_minor: base.fee,
+      platform_fee_settlement_net_minor: base.net,
+      platform_fee_settlement_exchange_rate: base.exchangeRate,
+      platform_fee_settlement_fee_details: base.feeDetails,
+      platform_fee_refund_balance_transactions: refundEntries,
+      platform_fee_net_gbp_minor: platformNetGbpMinor,
+      platform_fee_settlement_status: isRetainedMinimumMet ? "reconciled" : "manual_review",
+      platform_fee_settlement_reason: isRetainedMinimumMet
+        ? null : "Actual platform net after all ApplicationFee refunds and FX fees is below £1.00.",
+    })
+    .eq("id", tipId);
+  if (auditError) throw auditError;
+}
+
 async function listChargeRefunds(chargeId: string, connectedAccountId?: string) {
   const refunds: JsonRecord[] = [];
   let startingAfter: string | null = null;
