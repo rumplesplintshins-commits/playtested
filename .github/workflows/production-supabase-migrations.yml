@@ -44,8 +44,26 @@ jobs:
       - name: Link production project
         run: supabase link --project-ref "${SUPABASE_PROJECT_ID}"
 
+      - name: Build IPv4 session-pooler connection URL
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          from urllib.parse import quote
+
+          project_ref = os.environ["SUPABASE_PROJECT_ID"]
+          password = os.environ["SUPABASE_DB_PASSWORD"]
+          encoded_password = quote(password, safe="")
+          db_url = (
+              f"postgresql://postgres.{project_ref}:{encoded_password}"
+              "@aws-eu-west-1.pooler.supabase.com:5432/postgres"
+          )
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              env_file.write(f"SUPABASE_DB_URL={db_url}\\n")
+          PY
+
       - name: Compare local and production migration history
-        run: supabase migration list --remote
+        run: supabase migration list --db-url "$SUPABASE_DB_URL"
 
       - name: Preview pending production migrations without applying them
-        run: supabase db push --dry-run --remote
+        run: supabase db push --dry-run --db-url "$SUPABASE_DB_URL"
