@@ -27,12 +27,63 @@ export async function POST(request: Request) {
     const admin = createAdminClient();
     const { data: link, error: linkError } = await admin
       .from("game_developer_links")
-      .select("id")
+      .select("id, imported_game_id, approved_game_id, submission_id")
       .eq("id", gameLinkId)
       .eq("developer_id", user.id)
       .maybeSingle();
     if (linkError) return reply(500, { error: "The selected game could not be verified." });
     if (!link) return reply(404, { error: "That game is not linked to your developer account." });
+
+    // Never take payment for a game that the normal publish path would reject.
+    const { data: eligibilityData, error: eligibilityError } = await supabase.rpc(
+      "get_playtest_eligibility",
+      {
+        p_imported_game_id: link.imported_game_id,
+        p_approved_game_id: link.approved_game_id,
+        p_submission_id: link.submission_id,
+      },
+    );
+    if (eligibilityError) {
+      return reply(503, { error: "We could not confirm that this game can publish. No payment has been started." });
+    }
+    const eligibility = Array.isArray(eligibilityData) ? eligibilityData[0] : eligibilityData;
+    if (!eligibility || eligibility.tester_hub_eligible !== true) {
+      const reason = typeof eligibility?.tester_hub_reason === "string"
+        ? eligibility.tester_hub_reason
+        : "This game is not currently eligible to publish a Tester Hub campaign.";
+      return reply(409, { error: reason });
+    }
+
+    // Match My Games: another open or paused campaign on any linked game
+    // blocks publishing, so block Checkout before charging in that state too.
+    const { data: linkedGames, error: linkedGamesError } = await admin
+      .from("game_developer_links")
+      .select("id, imported_game_id, approved_game_id, submission_id")
+      .eq("developer_id", user.id);
+    if (linkedGamesError) {
+      return reply(503, { error: "We could not confirm your other campaign activity. No payment has been started." });
+    }
+    const { data: activeCampaigns, error: activeCampaignsError } = await admin
+      .from("community_playtests")
+      .select("studio_link_id, imported_game_id, approved_game_id, submission_id, status")
+      .eq("developer_id", user.id)
+      .in("status", ["open", "paused"]);
+    if (activeCampaignsError) {
+      return reply(503, { error: "We could not confirm your other campaign activity. No payment has been started." });
+    }
+    const hasOtherActiveCampaign = (activeCampaigns ?? []).some((campaign) =>
+      (linkedGames ?? []).some((game) =>
+        (campaign.studio_link_id && campaign.studio_link_id === game.id) ||
+        (!campaign.studio_link_id && (
+          (!!game.imported_game_id && campaign.imported_game_id === game.imported_game_id) ||
+          (!!game.approved_game_id && campaign.approved_game_id === game.approved_game_id) ||
+          (!!game.submission_id && campaign.submission_id === game.submission_id)
+        ))
+      )
+    );
+    if (hasOtherActiveCampaign) {
+      return reply(409, { error: "Close your other active playtest before paying for another campaign unlock. No payment has been started." });
+    }
 
     const { data: unlockId, error: createError } = await admin.rpc(
       "create_developer_reciprocity_unlock_payment",
