@@ -95,7 +95,7 @@ export async function GET(request: Request) {
     const selfTestQuoteOnly = test.tester_id === user.id;
     const selfTestQuoteRequested = params.get("selfTest") === "1";
     if (campaignError || !campaign || (campaign.developer_id !== user.id && !adminPreviewAuthorized) ||
-        (selfTestQuoteOnly && !currencyOnly && !selfTestQuoteRequested) ||
+        (!adminPreviewAuthorized && selfTestQuoteOnly && !currencyOnly && !selfTestQuoteRequested) ||
         (!selfTestQuoteOnly && selfTestQuoteRequested) ||
         (adminPreviewRequested && !previewPayoutCountry)) {
       return NextResponse.json({ error: "Only the developer who owns this playtest can calculate its tip." }, { status: 403 });
