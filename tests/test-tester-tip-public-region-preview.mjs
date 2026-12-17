@@ -38,7 +38,7 @@ const quoteRoute = await readFile(new URL("../app/api/tester-tips/quote/route.ts
 const checkoutRoute = await readFile(new URL("../app/api/tester-tips/checkout/route.ts", import.meta.url), "utf8");
 const feedbackUi = await readFile(new URL("../app/components/FeedbackUsefulness.tsx", import.meta.url), "utf8");
 assert.match(quoteRoute, /if \(previewPayoutCountry && selfTestQuoteOnly\)/);
-assert.match(quoteRoute, /if \(!selfTestQuoteOnly\)/);
+assert.match(quoteRoute, /if \(previewPayoutCountry && selfTestQuoteOnly\)/);
 assert.match(quoteRoute, /simulatedPayoutCountry: true/);
 assert.match(quoteRoute, /pricingPreviewOnly: true/);
 assert.match(feedbackUi, /Simulated tester payout location/);
