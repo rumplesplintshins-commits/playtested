@@ -78,7 +78,7 @@ jobs:
               f"@{pooler_host}:5432/postgres"
           )
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
-              env_file.write(f"SUPABASE_DB_URL={db_url}\\n")
+              env_file.write(f"SUPABASE_DB_URL={db_url}\n")
           print(f"Using IPv4 session pooler host: {pooler_host}")
           PY
 
