@@ -490,7 +490,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 )}
                 {tipSelfTestQuoteOnly ? (
                   <p className="rounded-lg border border-amber-300/20 bg-amber-300/[0.04] p-3 text-xs leading-5 text-amber-100">
-                    Admin-only, quote-only simulation. The payout location is simulated and does not change the tester's real Stripe account. No checkout, payment, onboarding email or production fee rule is created.
+                    Admin-only, quote-only simulation. The payout location is simulated and does not change the tester&apos;s real Stripe account. No checkout, payment, onboarding email or production fee rule is created.
                   </p>
                 ) : (
                   <p className="mt-1 text-xs leading-5 text-zinc-500">This estimates the card fee only. Stripe confirms the actual card country after payment.</p>
@@ -547,7 +547,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                     </p>
                     {tipQuote.pricingSourceUrl && (
                       <a href={tipQuote.pricingSourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-semibold text-[#aef8c2] underline underline-offset-2">
-                        View Stripe's published pricing for this region
+                        View Stripe&apos;s published pricing for this region
                       </a>
                     )}
                   </div>
