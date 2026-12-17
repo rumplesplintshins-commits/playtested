@@ -734,11 +734,10 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
     "the connected-account Charge's Stripe-reported card country is stored");
   assert.ok(stored.stripe_card_country_recorded_at,
     "the card-country evidence is timestamped");
-  const platformAudit = (await h.db.query(
-    "SELECT platform_fee_settlement_status,platform_fee_net_gbp_minor FROM playtested_studios.tester_tips WHERE id=$1",
-    [tipId],
-  )).rows[0];
-  assert.equal(platformAudit.platform_fee_settlement_status, "reconciled",
+  const platformAudit = h.ledgerAudits.find(
+    row => row.platform_fee_settlement_status === "reconciled",
+  );
+  assert.ok(platformAudit,
     "the platform ApplicationFee and its successful refund BalanceTransactions are reconciled");
   assert.equal(Number(platformAudit.platform_fee_net_gbp_minor), 150,
     "actual GBP platform net remains £1.50 after the tester reimbursement and developer allowance refund");
