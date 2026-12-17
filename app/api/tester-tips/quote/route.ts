@@ -14,7 +14,7 @@ import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-cu
 import { formatMinorAmount, getTesterTipChargeCurrency } from "@/lib/tester-tips/currency.mjs";
 import { getMinimumRetainedMarginQuote } from "@/lib/tester-tips/ecb-fx";
 import { getLocalTipAmountBounds } from "@/lib/tester-tips/local-currency-fees";
-import { getPublicRegionSelfTestProcessingPreviewRule, PUBLIC_REGION_PREVIEW_COUNTRIES } from "@/lib/tester-tips/public-region-preview.mjs";
+import { estimatePublicRegionStripeFees, getPublicRegionSelfTestProcessingPreviewRule, PUBLIC_REGION_PREVIEW_COUNTRIES } from "@/lib/tester-tips/public-region-preview.mjs";
 
 function getPublicUkSelfTestProcessingPreviewRule(
   payoutCountry: string,
@@ -164,6 +164,7 @@ export async function GET(request: Request) {
           referenceDate: marginQuote.fxReferenceDate,
         },
       });
+      const estimatedStripeFees = estimatePublicRegionStripeFees(pricing.totalMinor, allowanceRule);
       return NextResponse.json({
         tipAmountPence: pricing.tipAmountMinor,
         platformFeePence: pricing.platformFeeMinor,
@@ -182,12 +183,8 @@ export async function GET(request: Request) {
         processingFixedMinor: allowanceRule.processing_fixed_pence,
         fxRateBps: allowanceRule.fx_rate_bps,
         fxFixedMinor: allowanceRule.fx_fixed_pence,
-        estimatedStripeProcessingFeeMinor:
-          Math.ceil(pricing.totalMinor * allowanceRule.processing_rate_bps / 10000) +
-          allowanceRule.processing_fixed_pence,
-        estimatedStripeFxFeeMinor:
-          Math.ceil(pricing.totalMinor * allowanceRule.fx_rate_bps / 10000) +
-          allowanceRule.fx_fixed_pence,
+        estimatedStripeProcessingFeeMinor: estimatedStripeFees.processingFeeMinor,
+        estimatedStripeFxFeeMinor: estimatedStripeFees.fxFeeMinor,
         minimumPlatformRetainedMinor: pricing.minimumPlatformRetainedMinor,
         minimumPlatformFeePence: pricing.minimumPlatformFeeMinor,
         minimumMarginFxRate: pricing.minimumMarginFxRate,
@@ -383,6 +380,9 @@ export async function GET(request: Request) {
         referenceDate: marginQuote.fxReferenceDate,
       },
     });
+    const estimatedStripeFees = pricingPreviewOnly
+      ? estimatePublicRegionStripeFees(pricing.totalMinor, allowanceRule)
+      : null;
     return NextResponse.json({
       tipAmountPence: pricing.tipAmountMinor,
       platformFeePence: pricing.platformFeeMinor,
@@ -390,12 +390,8 @@ export async function GET(request: Request) {
       applicationFeeAmountPence: pricing.applicationFeeMinor,
       totalAmountPence: pricing.totalMinor,
       countrySurchargePence: pricing.countrySurchargeMinor,
-      estimatedStripeProcessingFeeMinor: pricingPreviewOnly
-        ? Math.ceil(pricing.totalMinor * allowanceRule.processing_rate_bps / 10000) + allowanceRule.processing_fixed_pence
-        : null,
-      estimatedStripeFxFeeMinor: pricingPreviewOnly
-        ? Math.ceil(pricing.totalMinor * allowanceRule.fx_rate_bps / 10000) + allowanceRule.fx_fixed_pence
-        : null,
+      estimatedStripeProcessingFeeMinor: estimatedStripeFees?.processingFeeMinor ?? null,
+      estimatedStripeFxFeeMinor: estimatedStripeFees?.fxFeeMinor ?? null,
       payoutCountry: country,
       chargeCurrency: pricing.currency,
       currency: pricing.currency,
