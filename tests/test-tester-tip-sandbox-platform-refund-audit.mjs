@@ -54,6 +54,8 @@ const fixtures = {
     feeId: "fee_1UnHSDPwNzjESHbpICkaDUmx",
     feeRefundId: "fr_1UnHjDPwNzjESHbpThszg1tQ",
     feeRefundTxnId: "txn_sandbox_usd_fee_refund",
+    connectedChargeTxnId: "txn_3UnHSAPwNzjESHbp1igxL9E9",
+    connectedDeveloperRefundTxnId: "txn_sandbox_usd_dev_refund",
     originalTxnId: "txn_sandbox_usd_app_fee",
     currency: "usd",
     tip: 1000, platformFee: 180, allowance: 67, total: 1247,
@@ -182,6 +184,7 @@ function harness({
         if (path === "charges/" + fixture.chargeId) return {
           id: fixture.chargeId, livemode: false, payment_intent: fixture.paymentIntentId,
           application_fee: fixture.feeId, amount: fixture.total, currency: fixture.currency,
+          balance_transaction: currency === "usd" ? fixture.connectedChargeTxnId : null,
           payment_method_details: { type: "card", card: { country: fixture.cardCountry } },
         };
         if (path === "application_fees/" + fixture.feeId) return {
@@ -200,6 +203,14 @@ function harness({
           exchange_rate: currency === "cad" ? 0.541639 : 0.54,
           source: fixture.feeId, fee_details: [],
         };
+        if (currency === "usd" && path === "balance_transactions/" + fixture.connectedChargeTxnId) return {
+          id: fixture.connectedChargeTxnId, type: "charge", amount: fixture.total,
+          fee: 313, net: 934, currency: "usd",
+          fee_details: [
+            { type: "stripe_fee", amount: 66, currency: "usd", description: "Stripe processing fees" },
+            { type: "application_fee", amount: 247, currency: "usd", description: "Playtested application fee" },
+          ],
+        };
         if (path === "application_fees/" + fixture.feeId + "/refunds?limit=100") return {
           data: cadRefundCreated ? [{
             id: fixture.feeRefundId, amount: fixture.processingFee + fixture.fxFee,
@@ -214,6 +225,17 @@ function harness({
           currency: fixture.currency, fee: fixture.feeId,
           balance_transaction: missingBalanceTransaction ? null : fixture.feeRefundTxnId,
           metadata: { tester_tip_sandbox_id: fixture.ledgerId, purpose: "tester_processing_fee_reimbursement" },
+        };
+        if (currency === "usd" && path === "balance_transactions/" + fixture.connectedDeveloperRefundTxnId) return {
+          id: fixture.connectedDeveloperRefundTxnId, type: "refund",
+          amount: -1, fee: 0, net: -1, currency: "usd",
+          source: fixture.developerRefundId, fee_details: [],
+        };
+        if (currency === "usd" && path === "refunds/" + fixture.developerRefundId) return {
+          id: fixture.developerRefundId, livemode: false, amount: 1,
+          currency: "usd", charge: fixture.chargeId, status: "succeeded",
+          balance_transaction: fixture.connectedDeveloperRefundTxnId,
+          metadata: { tester_tip_sandbox_id: fixture.ledgerId, purpose: "sandbox_unused_allowance_return" },
         };
         if (path === "balance_transactions/" + fixture.feeRefundTxnId) return {
           id: fixture.feeRefundTxnId, type: "application_fee_refund",
@@ -303,7 +325,12 @@ const request = (currency = "cad") => new Request(
   assert.equal(body.minimumMarginVerified, true);
   assert.equal(body.developerRefundVerified, true);
   assert.equal(body.developerAllowanceRefundMinor, 1);
+  assert.equal(body.connectedChargeNetMinor, 934);
+  assert.equal(body.connectedDeveloperRefundNetMinor, -1);
+  assert.equal(body.connectedTesterNetAfterReconciliationMinor, 1000);
   assert.equal(body.reconciliationStatus, "reconciled");
+  assert.equal(h.ledger.connected_tester_net_after_reconciliation_minor, 1000);
+  assert.equal(h.stripePosts.length, 0, "the USD audit must not create any new Stripe refunds");
   assert.equal(h.stripePosts.length, 0, "the USD audit must not create any new Stripe refunds");
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
   assert.equal(h.ledger.platform_fee_refund_net_minor, -35);
