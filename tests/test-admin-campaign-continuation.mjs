@@ -5,6 +5,11 @@ const migration = await readFile(
   new URL("../supabase/migrations/20261217190000_admin_campaign_continuations.sql", import.meta.url),
   "utf8"
 );
+const fix = await readFile(
+  new URL("../supabase/migrations/20261217191000_fix_admin_campaign_continuation_key_variable.sql", import.meta.url),
+  "utf8"
+);
+
 const section = (start, end) => {
   const from = migration.indexOf(start);
   assert.notEqual(from, -1, `Missing section: ${start}`);
