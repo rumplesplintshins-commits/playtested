@@ -5,6 +5,7 @@ import { hasTrustedOrigin } from "@/lib/request-origin";
 import {
   DEVELOPER_RECIPROCITY_CARD_REGIONS,
   getDeveloperReciprocityUnlockPrice,
+  type DeveloperReciprocityUnlockPrice,
 } from "@/lib/developer-reciprocity/unlock-pricing";
 
 const reply = (status: number, body: Record<string, unknown>) =>
@@ -97,7 +98,7 @@ export async function POST(request: Request) {
     const origin = request.headers.get("origin");
     if (!origin) return reply(400, { error: "Checkout origin is missing." });
 
-    let price;
+    let price: DeveloperReciprocityUnlockPrice;
     try {
       price = await getDeveloperReciprocityUnlockPrice(cardCountryEstimate);
     } catch {
