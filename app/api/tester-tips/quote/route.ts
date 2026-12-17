@@ -182,6 +182,12 @@ export async function GET(request: Request) {
         processingFixedMinor: allowanceRule.processing_fixed_pence,
         fxRateBps: allowanceRule.fx_rate_bps,
         fxFixedMinor: allowanceRule.fx_fixed_pence,
+        estimatedStripeProcessingFeeMinor:
+          Math.ceil(pricing.totalMinor * allowanceRule.processing_rate_bps / 10000) +
+          allowanceRule.processing_fixed_pence,
+        estimatedStripeFxFeeMinor:
+          Math.ceil(pricing.totalMinor * allowanceRule.fx_rate_bps / 10000) +
+          allowanceRule.fx_fixed_pence,
         minimumPlatformRetainedMinor: pricing.minimumPlatformRetainedMinor,
         minimumPlatformFeePence: pricing.minimumPlatformFeeMinor,
         minimumMarginFxRate: pricing.minimumMarginFxRate,
@@ -384,6 +390,12 @@ export async function GET(request: Request) {
       applicationFeeAmountPence: pricing.applicationFeeMinor,
       totalAmountPence: pricing.totalMinor,
       countrySurchargePence: pricing.countrySurchargeMinor,
+      estimatedStripeProcessingFeeMinor: pricingPreviewOnly
+        ? Math.ceil(pricing.totalMinor * allowanceRule.processing_rate_bps / 10000) + allowanceRule.processing_fixed_pence
+        : null,
+      estimatedStripeFxFeeMinor: pricingPreviewOnly
+        ? Math.ceil(pricing.totalMinor * allowanceRule.fx_rate_bps / 10000) + allowanceRule.fx_fixed_pence
+        : null,
       payoutCountry: country,
       chargeCurrency: pricing.currency,
       currency: pricing.currency,
