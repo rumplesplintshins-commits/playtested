@@ -118,7 +118,6 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
     if (privateSandboxMode) {
       return () => { active = false; };
     }
-    setTipCurrencyLoading(true);
     const params = new URLSearchParams({
       testId,
       cardCountry: cardCountryEstimate,
