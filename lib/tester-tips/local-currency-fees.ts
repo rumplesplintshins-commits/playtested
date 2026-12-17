@@ -68,7 +68,7 @@ export function getLocalTipAmountBounds(
     ? 1
     : bufferedGbpToChargeRate / 1.05;
   return {
-    minimumTipMinor: Math.ceil(300 * unbufferedRate),
+    minimumTipMinor: Math.ceil(500 * unbufferedRate),
     maximumTipMinor: Math.floor(3000 * unbufferedRate),
   };
 }
