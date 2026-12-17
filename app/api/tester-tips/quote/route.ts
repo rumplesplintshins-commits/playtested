@@ -96,7 +96,7 @@ export async function GET(request: Request) {
     const selfTestQuoteRequested = params.get("selfTest") === "1";
     if (campaignError || !campaign || (campaign.developer_id !== user.id && !adminPreviewAuthorized) ||
         (!adminPreviewAuthorized && selfTestQuoteOnly && !currencyOnly && !selfTestQuoteRequested) ||
-        (!selfTestQuoteOnly && selfTestQuoteRequested) ||
+        (!adminPreviewAuthorized && !selfTestQuoteOnly && selfTestQuoteRequested) ||
         (adminPreviewRequested && !previewPayoutCountry)) {
       return NextResponse.json({ error: "Only the developer who owns this playtest can calculate its tip." }, { status: 403 });
     }
@@ -127,7 +127,7 @@ export async function GET(request: Request) {
           currency: simulatedCurrency,
           chargeCurrency: simulatedCurrency,
           settlementCurrency: simulatedCurrency,
-          selfTestQuoteOnly: true,
+          selfTestQuoteOnly: selfTestQuoteOnly && !adminPreviewAuthorized,
           payoutCountry: previewPayoutCountry,
           simulatedPayoutCountry: true,
           minimumTipAmountPence: minimumTipMinor,
