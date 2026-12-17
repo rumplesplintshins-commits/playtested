@@ -123,7 +123,8 @@ try {
   assert.ok(ui.includes("get_my_developer_reciprocity_status"));
   assert.ok(ui.includes("reciprocityStatus?.enabled && !reciprocityStatus.eligible_to_publish"));
   assert.ok(ui.includes("Continue to payment"));
-  assert.ok(ui.includes("justify-items-start"));
+  assert.ok(ui.includes("flex flex-wrap items-start gap-2"));
+  assert.ok(ui.includes("w-fit max-w-full self-start"));
   assert.ok(ui.includes("w-fit max-w-full"));
   assert.ok(ui.includes("reciprocityStatus.available_unlock_count > 0"));
   assert.ok(ui.includes("disabled={accountHasActivePlaytest}"));
