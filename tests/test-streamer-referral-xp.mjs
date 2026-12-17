@@ -9,6 +9,10 @@ const progressMigration = await readFile(
   "supabase/migrations/20261217210000_featured_streamer_public_progress.sql",
   "utf8"
 );
+const accessMigration = await readFile(
+  "supabase/migrations/20261217220000_featured_streamer_progress_access_control.sql",
+  "utf8"
+);
 const progressComponent = await readFile("app/components/FeaturedStreamerProgress.tsx", "utf8");
 
 assert.match(
@@ -31,8 +35,45 @@ assert.doesNotMatch(
   /featured_welcome[\s\S]*?set xp_amount/,
   "The 50 XP welcome award is not changed"
 );
-assert.match(progressMigration, /create or replace function public\.get_featured_streamer_progress\(p_slug text\)/i, "Public progress is queried for a specific streamer");
-assert.match(progressMigration, /grant execute on function public\.get_featured_streamer_progress\(text\) to anon, authenticated/i, "Public streamer cards can read aggregate progress");
-assert.match(progressComponent, /rpc\("get_featured_streamer_progress",\{p_slug:slug\}\)/, "Each card requests progress for its own slug");
-assert.doesNotMatch(progressComponent, /get_my_featured_streamer_progress/, "Public cards do not use the signed-in user preview RPC");
-console.log("PASS Featured Streamer referral awards and slug-specific public XP display.");
+
+assert.match(
+  progressMigration,
+  /create or replace function public\.get_featured_streamer_progress\(p_slug text\)/i,
+  "Progress is queried for a specific streamer"
+);
+assert.match(
+  accessMigration,
+  /r\.is_admin or s\.claimed_user_id = r\.user_id/i,
+  "Only the claimed streamer or an administrator can read the XP"
+);
+assert.match(
+  accessMigration,
+  /p\.role = 'admin'/i,
+  "Administrator access is checked against the admin role"
+);
+assert.match(
+  accessMigration,
+  /r\.user_id is not null/i,
+  "Anonymous requests cannot read streamer progress"
+);
+assert.match(
+  accessMigration,
+  /revoke all on function public\.get_featured_streamer_progress\(text\)[\s\S]*?from public, anon, authenticated/i,
+  "The old public and anonymous execute grants are removed"
+);
+assert.match(
+  accessMigration,
+  /grant execute on function public\.get_featured_streamer_progress\(text\)[\s\S]*?to authenticated, service_role/i,
+  "Only authenticated users and trusted service operations can execute the progress RPC"
+);
+assert.doesNotMatch(
+  accessMigration,
+  /grant execute on function public\.get_featured_streamer_progress\(text\)[\s\S]*?to anon/i,
+  "Anonymous users are not granted progress access"
+);
+assert.match(
+  progressComponent,
+  /rpc\("get_featured_streamer_progress",\{p_slug:slug\}\)/,
+  "Each profile requests progress for its own slug"
+);
+console.log("PASS Featured Streamer referral awards and owner/admin-only XP access.");
