@@ -53,6 +53,8 @@ const places = migration.slice(
   migration.indexOf("DO $patch$", migration.indexOf("CREATE OR REPLACE FUNCTION public.campaign_places"))
 );
 assert.match(places, /has_test_conflict/);
+assert.match(places, /admin_campaign_reopen_audits/);
+assert.match(places, /not exists[\s\S]*admin_campaign_reopen_audits[\s\S]*has_test_conflict/);
 assert.match(places, /counts\.submitted/);
 assert.match(places, /target_testers/);
 
