@@ -2183,7 +2183,6 @@ function PlaytestManager({
         }
         if (!active) return;
         setUnlockReturnMessage("Payment confirmed. Your £6.99 one-time campaign unlock is ready. Continue setting up this playtest below.");
-        resetNewPlaytestForm();
         setOpen(true);
         const { data, error } = await createClient().rpc("get_my_developer_reciprocity_status");
         if (!error) {
