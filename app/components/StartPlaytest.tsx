@@ -2326,7 +2326,7 @@ function PlaytestManager({
             </div>
             <button
               type="button"
-              disabled={unlockCheckoutLoading || unlockPriceLoading || !unlockPriceQuote || !gameLinkId || Boolean(studioId)}
+              disabled={unlockCheckoutLoading || unlockPriceLoading || !unlockPriceQuote || !gameLinkId || Boolean(studioId) || accountHasActivePlaytest}
               onClick={() => void startReciprocityUnlockCheckout()}
               className="inline-flex min-h-11 w-fit max-w-full flex-none self-start items-center justify-center whitespace-nowrap rounded-lg border border-violet-300/40 bg-violet-300/15 px-4 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/20 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -2335,6 +2335,7 @@ function PlaytestManager({
           </div>
         </div>
         {unlockPriceError && <p role="alert" className="mt-2 text-xs text-amber-200">{unlockPriceError}</p>}
+        {accountHasActivePlaytest && <p className="mt-2 text-xs text-amber-200">Close your other active playtest before paying for or publishing another campaign.</p>}
         {(!gameLinkId || studioId) && <p className="mt-2 text-xs text-amber-200">Paid campaign unlocks are currently available for personal game workspaces only.</p>}
         {unlockCheckoutError && <p role="alert" className="mt-2 text-xs text-amber-200">{unlockCheckoutError}</p>}
       </div>
