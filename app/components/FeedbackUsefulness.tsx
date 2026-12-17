@@ -443,7 +443,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                   <select
                     id={"tip-card-country-" + testId}
                     value={cardCountryEstimate}
-                    onChange={(event) => { setCardCountryEstimate(event.target.value); setCustomTipSelected(false); setTipQuote(null); setTipError(""); }}
+                    onChange={(event) => { setCardCountryEstimate(event.target.value); setTipCurrencyReady(false); setTipCurrencyLoading(true); setTipCurrencyFxNote(""); setCustomTipSelected(false); setTipQuote(null); setTipError(""); }}
                     disabled={tipCheckoutBusy}
                     className="mt-2 h-11 w-full rounded-lg border border-white/15 bg-[#090b0a] px-3 text-sm text-white outline-none focus:border-[#77f29b] disabled:opacity-50"
                   >
@@ -485,7 +485,10 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 )}
               </div>
             )}
-            <p className="mt-5 text-xs font-semibold text-zinc-300">Choose a tip amount</p>
+            <p className="mt-5 text-xs font-semibold text-zinc-300">Choose a tip amount ({tipCurrency.toUpperCase()})</p>
+            {tipCurrency !== tipPayoutCurrency && (
+              <p className="mt-1 text-xs leading-5 text-zinc-500">Amounts are shown in {tipCurrency.toUpperCase()} for the developer. The tester receives the converted amount in {tipPayoutCurrency.toUpperCase()}, and Stripe Checkout charges in {tipPayoutCurrency.toUpperCase()}. Your card issuer may apply its own exchange rate.</p>
+            )}
             <div className="mt-2 grid grid-cols-4 gap-2">
               {tipPresetAmountsPence.map((amountMinor) => (
                 <button key={amountMinor} type="button" disabled={!tipCurrencyReady || tipCurrencyLoading}
@@ -533,6 +536,9 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                   </div>
                 )}
                 <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total charged by Stripe</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatMoney(tipQuote.totalAmountPence, tipQuote.currency ?? tipPayoutCurrency)}</span></div>
+                {typeof tipQuote.developerTotalEquivalentPence === "number" && tipQuote.developerCurrency && tipQuote.developerCurrency !== tipQuote.currency && (
+                  <div className="flex justify-between gap-3 text-zinc-400"><span>Approximate total in {tipQuote.developerCurrency.toUpperCase()} (ECB)</span><span className="shrink-0 tabular-nums">{formatMoney(tipQuote.developerTotalEquivalentPence, tipQuote.developerCurrency)}</span></div>
+                )}
                 {tipQuote.pricingPreviewOnly && (
                   <div className="border-t border-white/10 pt-2">
                     <p className="text-xs leading-5 text-amber-200">
