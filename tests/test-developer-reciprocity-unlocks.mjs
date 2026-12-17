@@ -133,6 +133,7 @@ try {
   assert.ok(ui.includes("get_my_developer_reciprocity_status"));
   assert.ok(ui.includes("reciprocityStatus?.enabled && !reciprocityStatus.eligible_to_publish"));
   assert.ok(ui.includes("Where was your payment card issued?"));
+  assert.ok(ui.includes("The regional price has updated. Review the new total before continuing to Stripe."));
   assert.ok(ui.includes("option value=\"FR\">EEA / Europe (EUR)"));
   assert.ok(ui.includes("unlockPriceQuote?.formattedAmount"));
   assert.ok(ui.includes("max-w-2xl"));
