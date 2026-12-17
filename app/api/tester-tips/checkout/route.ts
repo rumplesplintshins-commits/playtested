@@ -258,7 +258,22 @@ export async function POST(request: Request) {
     let applicationFeeAmountPence: number;
     let totalAmountPence: number;
     let feeSnapshot: Record<string, unknown>[];
-    const marginQuote = await getMinimumRetainedMarginQuote(chargeCurrency);
+    const marginQuote = recoveredTip ? {
+      minimumRetainedMinor: Number(recoveredTip.minimum_platform_retained_minor),
+      fxRate: Number(recoveredTip.minimum_margin_fx_rate),
+      fxSource: String(recoveredTip.minimum_margin_fx_source ?? ""),
+      fxReferenceDate: typeof recoveredTip.minimum_margin_fx_reference_date === "string"
+        ? recoveredTip.minimum_margin_fx_reference_date : null,
+    } : await getMinimumRetainedMarginQuote(chargeCurrency);
+    if (!Number.isSafeInteger(marginQuote.minimumRetainedMinor) ||
+        marginQuote.minimumRetainedMinor < 1 || !Number.isFinite(marginQuote.fxRate) ||
+        marginQuote.fxRate <= 0 || !marginQuote.fxSource.trim() ||
+        (chargeCurrency !== "gbp" && !marginQuote.fxReferenceDate)) {
+      return reply(409, {
+        error: "The saved or current minimum-margin FX evidence is incomplete. Please request a fresh quote.",
+        code: "TESTER_CHECKOUT_MARGIN_SNAPSHOT_INVALID",
+      });
+    }
     const { minimumTipMinor, maximumTipMinor } = getLocalTipAmountBounds(chargeCurrency, marginQuote.fxRate);
     if (recoveredTip) {
       const savedTipAmount = Number(recoveredTip.tip_amount_pence);
