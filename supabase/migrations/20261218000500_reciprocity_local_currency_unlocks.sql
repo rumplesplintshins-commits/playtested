@@ -173,7 +173,8 @@ begin
   select user_id,status,amount_pence,currency
     into v_user_id,v_status,v_amount,v_currency
   from private.developer_reciprocity_unlock_payments
-  where id=p_unlock_id and stripe_checkout_session_id=p_session_id
+  where id=p_unlock_id
+    and (stripe_checkout_session_id is null or stripe_checkout_session_id=p_session_id)
   for update;
   if v_user_id is null then return false; end if;
   if v_amount <> p_amount_pence or v_currency <> lower(trim(coalesce(p_currency,''))) then
@@ -183,7 +184,8 @@ begin
   if v_status not in ('pending','checkout_created') then return false; end if;
 
   update private.developer_reciprocity_unlock_payments
-  set status='paid',stripe_payment_intent_id=p_payment_intent_id,paid_at=coalesce(paid_at,now())
+  set status='paid',stripe_checkout_session_id=p_session_id,
+      stripe_payment_intent_id=p_payment_intent_id,paid_at=coalesce(paid_at,now())
   where id=p_unlock_id;
 
   insert into private.developer_reciprocity_credits(user_id,source_type,source_id,created_at)
