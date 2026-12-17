@@ -12,7 +12,7 @@ const [page, steps, pulse, pulseCopy, approvalMigration, approvalWorker] = await
 
 assert.match(
   steps,
-  /textContent?\.trim\(\) === "1\. Game details"/,
+  /textContent\\?\\.trim\(\) === "1\. Game details"/,
   "The guidance locates the first Game details section"
 );
 assert.match(
