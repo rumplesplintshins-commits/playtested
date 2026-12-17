@@ -300,9 +300,11 @@ export async function POST(request: Request) {
       if (!feeRefundId) throw new Error("Stripe did not return the ApplicationFee refund ID.");
     }
 
+    if (!feeRefundId) throw new Error("Stripe did not return the tester ApplicationFee refund ID.");
+    const resolvedFeeRefundId = feeRefundId;
     const feeRefund = await stripeSandboxV1Get(
       "application_fees/" + encodeURIComponent(applicationFeeId) +
-      "/refunds/" + encodeURIComponent(feeRefundId),
+      "/refunds/" + encodeURIComponent(resolvedFeeRefundId),
     );
     if (asString(feeRefund.id) !== feeRefundId || asId(feeRefund.fee) !== applicationFeeId ||
         asNonNegative(feeRefund.amount) !== refundAmount ||
@@ -349,9 +351,9 @@ export async function POST(request: Request) {
       return reply(409, { error: "The tester reimbursement BalanceTransaction is not a verified platform debit. Reconciliation remains manual." }, origin);
     }
 
-    const fxRows = await getRefundFxTransactions(feeRefundId);
+    const fxRows = await getRefundFxTransactions(resolvedFeeRefundId);
     const fxTransactions = fxRows.map(row => verifiedBalanceTransaction(row, "stripe_fx_fee"));
-    if (fxTransactions.some(row => !row.id || row.source !== feeRefundId || row.net >= 0)) {
+    if (fxTransactions.some(row => !row.id || row.source !== resolvedFeeRefundId || row.net >= 0)) {
       return reply(409, { error: "A separate Stripe FX refund-fee transaction could not be matched to the tester reimbursement." }, origin);
     }
 
