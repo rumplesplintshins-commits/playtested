@@ -10,6 +10,10 @@ const route = await readFile(
   new URL("../app/api/admin/tester-tipping/route.ts", import.meta.url),
   "utf8",
 );
+const standardManagedMigration = await readFile(
+  new URL("../supabase/migrations/20261216120000_tester_tip_platform_settlement_audit.sql", import.meta.url),
+  "utf8",
+);
 const db = new PGlite();
 try {
   await db.exec(`
@@ -59,6 +63,10 @@ try {
     true,
   );
 
+  assert.match(standardManagedMigration, /standard_managed_tip boolean NOT NULL DEFAULT false/,
+    "existing tip rows must default to legacy so historical payments are excluded");
+  assert.match(standardManagedMigration, /WHERE t\.standard_managed_tip IS TRUE/,
+    "the final release pause guard must apply only to new Standard-managed tips");
   assert.match(route, /admin_list_unreconciled_tester_tips/);
   assert.match(route, /unreconciledTips\.length > 0/);
   assert.match(route, /Tipping remains paused/);
