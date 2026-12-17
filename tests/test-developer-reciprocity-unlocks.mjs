@@ -165,7 +165,7 @@ try {
   assert.ok(exemptionMigration.includes("playtested_studios.first_launch"));
   assert.ok(exemptionMigration.includes("public.get_playtest_eligibility"));
   assert.ok(exemptionMigration.includes("public.create_developer_reciprocity_unlock_payment"));
-  assert.ok(ui.includes("rounded to a .99 price point"));
+  assert.ok(ui.includes("rounded to the nearest .99"));
   assert.ok(ui.includes("Playtested covers Stripe processing costs."));
   assert.ok(!ui.toLowerCase().includes("unlock is coming soon"));
   assert.ok(paidMigration.includes("amount_pence integer not null default 699"));
