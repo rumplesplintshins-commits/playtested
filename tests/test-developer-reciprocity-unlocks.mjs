@@ -199,6 +199,8 @@ try {
   assert.ok(localCurrencyMigration.includes("Keep the original one-argument GBP-only RPC"));
   assert.ok(localCurrencyMigration.includes("p_amount_pence integer"));
   assert.ok(localCurrencyMigration.includes("p_currency text"));
+  assert.ok(localCurrencyMigration.includes("stripe_checkout_session_id is null or stripe_checkout_session_id=p_session_id"));
+  assert.ok(localCurrencyMigration.includes("set status='paid',stripe_checkout_session_id=p_session_id"));
   assert.equal(roundUpToEnding99(699),699);
   assert.equal(roundUpToEnding99(700),799);
   assert.equal(roundUpToEnding99(875),899);
