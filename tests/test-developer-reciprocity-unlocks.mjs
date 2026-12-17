@@ -114,6 +114,7 @@ try {
   const paidMigration = fs.readFileSync("supabase/migrations/20261212160000_developer_reciprocity_paid_unlocks.sql","utf8");
   const checkout = fs.readFileSync("app/api/developer-reciprocity/checkout/route.ts","utf8");
   const verify = fs.readFileSync("app/api/developer-reciprocity/checkout/verify/route.ts","utf8");
+  const webhook = fs.readFileSync("app/api/stripe/webhook/route.ts","utf8");
   const dashboard = fs.readFileSync("app/my-submissions/page.tsx","utf8");
   assert.ok(ui.includes("get_my_developer_reciprocity_status"));
   assert.ok(ui.includes("reciprocityStatus?.enabled && !reciprocityStatus.eligible_to_publish"));
@@ -132,6 +133,9 @@ try {
   assert.ok(checkout.includes("reciprocity_unlock=success"));
   assert.ok(verify.includes('session.payment_status !== "paid"'));
   assert.ok(verify.includes("session.amount_total !== 699"));
+  assert.ok(webhook.includes('object.payment_status !== "paid"'));
+  assert.ok(webhook.includes("object.amount_total !== 699"));
+  assert.ok(webhook.includes('String(object.currency ?? "").toLowerCase() !== "gbp"'));
   assert.ok(dashboard.includes('id={`start-playtest-${game.linkId}`}'));
   assert.ok(dashboard.includes("unlockReturnSessionId"));
 
