@@ -9,11 +9,19 @@ const previewAllowance = await readFile(new URL("../lib/tester-tips/processing-a
 
 assert.ok(quote.includes('if (!currencyOnly && (amount === null || !/^\\d+$/.test(amount)))'),
   "the quote endpoint must accept numeric tip amounts and allow the authenticated currency-only discovery request");
-assert.ok(quote.includes('presetTipAmountsPence: [500, 1000, 1500].map'),
-  "the currency-only response must convert the £5, £10 and £15 presets using the verified FX quote");
-assert.ok(component.includes('currencyOnly: "1"'),
+assert.match(quote, /getTesterTipDeveloperCurrencyForCardOrigin\(cardCountry as TesterTipCardCountryEstimate\)/,
+  "the developer-facing amount currency must follow the selected card-issuing region");
+assert.match(quote, /presetTipAmountsMinor: \[500, 1000, 1500\]/,
+  "developer-facing presets must be based on the GBP reference amounts and converted to the developer display currency");
+assert.match(quote, /convertDeveloperTipToPayoutCurrency\(tipAmountPence, developerRate, payoutRate\)/,
+  "the developer-entered amount must be converted server-side into the tester payout currency before fee calculation");
+assert.match(quote, /tipAmountMinor: payoutTipAmountMinor/,
+  "pricing and settlement must use the tester's local payout-currency amount");
+assert.match(quote, /developerTotalEquivalentPence/,
+  "the quote must provide an indicative total in the developer display currency");
+assert.ok(component.includes('currencyOnly: "1"') && component.includes("cardCountry: cardCountryEstimate"),
   "the tip form must obtain payout currency from the authenticated server endpoint");
-assert.ok(component.includes("tipPresetAmountsPence.map"),
+assert.ok(component.includes("tipPresetAmountsPence.map") && component.includes("tipCurrency.toUpperCase()"),
   "quick-tip buttons must use the converted local-currency presets");
 assert.ok(component.includes('formatMoney(tipQuote.tipAmountPence, tipQuote.currency ?? tipCurrency)'),
   "the full quote must format the tester's amount in the currency confirmed by the server");
@@ -52,12 +60,10 @@ assert.doesNotMatch(component, /The Playtested fee is calculated in the tester/,
   "the live tip dialog must not disclose Playtested's internal margin or processing-cost explanation");
 assert.doesNotMatch(component, /This estimate uses the tester payout country[\s\S]*?retained margin/,
   "the live quote must not show a further internal processing-cost explanation");
-assert.doesNotMatch(checkout, /line_items\[2\]\[price_data\]\[product_data\]\[description\]/,
-  "Stripe Checkout must keep the estimated processing allowance as a simple line item without an explanatory paragraph");
-assert.match(checkout, /"line_items\[2\]\[price_data\]\[product_data\]\[name\]": "Estimated Stripe processing and FX"/,
-  "Stripe Checkout must show the processing fee as its own line item");
-assert.match(checkout, /"line_items\[2\]\[price_data\]\[unit_amount\]": String\(tip\.processing_fee_allowance_pence\)/,
-  "the processing-fee line must be included in the amount charged to the developer");
+assert.doesNotMatch(checkout, /line_items\[2\]|Estimated Stripe processing and FX/,
+  "Stripe Checkout must not show a separate processing and FX allowance line item");
+assert.match(checkout, /"line_items\[1\]\[price_data\]\[unit_amount\]": String\(tip\.application_fee_amount_pence\)/,
+  "the single Playtested fee line must include the processing allowance while preserving the same total");
 assert.match(checkout, /"payment_intent_data\[application_fee_amount\]": String\(tip\.application_fee_amount_pence\)/,
   "the application fee must include the platform fee and processing allowance");
 assert.match(quote, /accounts\/\$\{encodeURIComponent\(accountId\)\}/,
