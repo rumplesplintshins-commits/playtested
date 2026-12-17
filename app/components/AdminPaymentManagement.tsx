@@ -302,7 +302,7 @@ function Results() {
             </div>
             <label className="space-y-1 text-xs text-zinc-400">
               <span>Card-origin pricing group</span>
-              <select value={pricingForm.cardOrigin} onChange={event => setPricingForm(value => ({ ...value, cardOrigin: event.target.value, verificationReference: "", verificationNotes: "", enabled: false }))} className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100">
+              <select value={pricingForm.cardOrigin} onChange={event => { setPricingForm(value => ({ ...value, cardOrigin: event.target.value, verificationReference: "", verificationNotes: "", enabled: false })); setEditingRuleId(null); }} className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100">
                 <option value="domestic">Domestic</option>
                 <option value="eea">EEA</option>
                 <option value="uk">UK-issued card</option>
