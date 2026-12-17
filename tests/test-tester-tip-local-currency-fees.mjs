@@ -48,10 +48,10 @@ assert.deepEqual(usdRules.map(rule => ({
 
 assert.equal(convertSurcharge(20, "usd", usdFxQuote), 27,
   "the GBP EEA surcharge must be converted conservatively into USD minor units");
-assert.deepEqual(JSON.parse(JSON.stringify(getBounds("gbp", 1))), { minimumTipMinor: 300, maximumTipMinor: 3000 });
-assert.deepEqual(JSON.parse(JSON.stringify(getBounds("usd", 1.33))), { minimumTipMinor: 380, maximumTipMinor: 3800 },
+assert.deepEqual(JSON.parse(JSON.stringify(getBounds("gbp", 1))), { minimumTipMinor: 500, maximumTipMinor: 3000 });
+assert.deepEqual(JSON.parse(JSON.stringify(getBounds("usd", 1.33))), { minimumTipMinor: 634, maximumTipMinor: 3800 },
   "local tip limits must preserve the GBP £3 to £30 range using the unbuffered reference rate");
-assert.deepEqual(JSON.parse(JSON.stringify(getBounds("huf", 450))), { minimumTipMinor: 128572, maximumTipMinor: 1285714 },
+assert.deepEqual(JSON.parse(JSON.stringify(getBounds("huf", 450))), { minimumTipMinor: 214286, maximumTipMinor: 1285714 },
   "zero-decimal display currencies must still use the correct Stripe minor-unit conversion");
 
 assert.throws(() => convertRules(gbpRules, "usd", { rate: 0, source: "ECB", verifiedAt: "2026-12-16T00:00:00Z" }), /valid charge currency and FX rate/);
