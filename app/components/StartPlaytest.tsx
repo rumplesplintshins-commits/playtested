@@ -2181,14 +2181,15 @@ function PlaytestManager({
         if (!response.ok || result.paid !== true) {
           throw new Error(typeof result.error === "string" ? result.error : "Payment confirmation is still pending. Refresh this section shortly.");
         }
+        const { data, error } = await createClient().rpc("get_my_developer_reciprocity_status");
+        const row = Array.isArray(data) ? data[0] : data;
+        if (error || !row || row.enabled !== true || row.available_unlock_count < 1) {
+          throw new Error("Payment was confirmed, but the campaign unlock is not yet visible. Refresh this page shortly before publishing.");
+        }
         if (!active) return;
+        setReciprocityStatus(row);
         setUnlockReturnMessage("Payment confirmed. Your £6.99 one-time campaign unlock is ready. Continue setting up this playtest below.");
         setOpen(true);
-        const { data, error } = await createClient().rpc("get_my_developer_reciprocity_status");
-        if (!error) {
-          const row = Array.isArray(data) ? data[0] : data;
-          if (row && typeof row.enabled === "boolean") setReciprocityStatus(row);
-        }
       } catch (error) {
         if (active) setUnlockCheckoutError(error instanceof Error ? error.message : "Payment confirmation could not be checked.");
       }
