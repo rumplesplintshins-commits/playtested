@@ -13,8 +13,9 @@ const componentSource = await readFile(new URL(
 ), "utf8");
 assert.match(componentSource, /Verify Canadian sandbox refund/);
 assert.match(componentSource, /platform-refund-audit/);
-assert.match(componentSource, /sandboxPayoutCountry === "CA"/,
-  "the one-off refund action must only be exposed for the dedicated Canadian sandbox account selection");
+assert.match(componentSource, /sandboxPayoutCountry === "CA" \|\| sandboxPayoutCountry === "US"/,
+  "the refund audit control must be limited to the designated US/CAD sandbox account selections");
+assert.match(componentSource, /Audit existing US sandbox refunds/);
 assert.match(componentSource, /does not issue a developer refund or enable live payments/);
 
 const developerId = "64acc8c1-c78d-47b8-b1d7-4fd9ac6e89d9";
@@ -42,6 +43,7 @@ function harness({ userId = developerId, refundNet = -42, liveSecret = false, ch
     actual_processing_fee_pence: 78,
     actual_fx_fee_pence: 0,
     actual_unclassified_fee_pence: 0,
+    stripe_card_country: "US",
     stripe_application_fee_id: feeId,
     stripe_application_fee_refund_id: null,
     application_fee_refund_pence: 0,
@@ -156,7 +158,7 @@ function harness({ userId = developerId, refundNet = -42, liveSecret = false, ch
   return { route: exports, ledger, updates, stripeGets, stripePosts };
 }
 
-const request = () => new Request(
+const request = (currency = "cad") => new Request(
   "https://playtested-preview.onrender.com/api/tester-tips/sandbox/platform-refund-audit",
   {
     method: "POST",
@@ -164,7 +166,7 @@ const request = () => new Request(
       origin: "https://playtested-preview.onrender.com",
       "content-type": "application/json",
     },
-    body: JSON.stringify({ confirm: true }),
+    body: JSON.stringify({ confirm: true, currency }),
   },
 );
 
@@ -172,7 +174,7 @@ const request = () => new Request(
 // tester's actual CAD processing fee, then records the real GBP platform debit.
 {
   const h = harness();
-  const response = await h.route.POST(request());
+  const response = await h.route.POST(request("cad"));
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.sandbox, true);
@@ -195,7 +197,7 @@ const request = () => new Request(
   assert.ok(!h.stripePosts.some(x => x.path.startsWith("charges/")),
     "the audit must not issue a developer allowance/charge refund");
   // A retry reuses the saved FeeRefund and never creates another reimbursement.
-  const retry = await h.route.POST(request());
+  const retry = await h.route.POST(request("cad"));
   assert.equal(retry.status, 200);
   assert.equal(h.stripePosts.length, 1);
 }
