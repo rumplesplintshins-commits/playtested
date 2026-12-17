@@ -31,6 +31,8 @@ assert.match(component, /Settlement currency/,
 assert.match(component, /moneyInCurrency\(rule\.processingFixedPence, rule\.chargeCurrency\)/,
   "fixed processing costs must be displayed in the rule's charge currency");
 
+assert.match(route, /select\("id,status,created_at,currency,/,
+  "the admin API must fetch the currency stored on each tip before formatting or grouping values");
 assert.match(route, /const currencyGroups = new Map/,
   "settled financial amounts must be grouped by currency before aggregation");
 assert.match(route, /currencyTotals/,
