@@ -41,9 +41,33 @@ export async function GET() {
     const standardPendingAccounts = accounts.filter(row => Boolean(row.standard_merchant_stripe_account_id) && row.standard_merchant_status !== "active");
     const legacyAwaitingMigration = legacyAccounts.filter(row => !row.standard_merchant_stripe_account_id || row.standard_merchant_status !== "active");
     const settled = tips.filter(row => ["paid", "refunded", "partially_refunded", "disputed"].includes(row.status));
-    const sum = (rows: typeof tips, field: string) =>
+    const currencyGroups = new Map<string, typeof settled>();
+    for (const row of settled) {
+      const currency = typeof row.currency === "string" && /^[a-z]{3}$/i.test(row.currency)
+        ? row.currency.toLowerCase() : "gbp";
+      const group = currencyGroups.get(currency) ?? [];
+      group.push(row);
+      currencyGroups.set(currency, group);
+    }
+    const sum = (rows: typeof settled, field: string) =>
       rows.reduce((total, row) => total + pence((row as Record<string, unknown>)[field]), 0);
-    const actualKnown = settled.filter(row => row.actual_processing_fee_pence !== null);
+    const currencyTotals = [...currencyGroups.entries()].sort(([left], [right]) => left.localeCompare(right))
+      .map(([currency, rows]) => {
+        const actualKnown = rows.filter(row => row.actual_processing_fee_pence !== null);
+        return {
+          currency,
+          settledTips: rows.length,
+          tipRewardsMinor: sum(rows, "tip_amount_pence"),
+          platformFeesMinor: sum(rows, "platform_fee_pence"),
+          processingContributionsMinor: sum(rows, "processing_fee_allowance_pence"),
+          actualProcessingFeesMinor: sum(actualKnown, "actual_processing_fee_pence"),
+          actualFxFeesMinor: sum(actualKnown, "actual_fx_fee_pence"),
+          actualTotalStripeFeesMinor: sum(actualKnown, "actual_processing_fee_pence") + sum(actualKnown, "actual_fx_fee_pence"),
+          testerReimbursementsMinor: sum(rows, "stripe_processing_fee_refund_pence"),
+          processingShortfallsMinor: sum(rows, "processing_fee_shortfall_pence"),
+          feeDataComplete: actualKnown.length === rows.length,
+        };
+      });
     const pendingReconciliation = settled.filter(row =>
       !["reconciled", "shortfall"].includes(String(row.processing_fee_reconciliation_status ?? "not_started")),
     );
@@ -53,16 +77,7 @@ export async function GET() {
         recordedTips: tips.length,
         settledTips: settled.length,
         pendingTips: tips.filter(row => row.status === "pending" || row.status === "checkout_created").length,
-        tipRewardsPence: sum(settled, "tip_amount_pence"),
-        platformFeesPence: sum(settled, "platform_fee_pence"),
-        processingContributionsPence: sum(settled, "processing_fee_allowance_pence"),
-        actualProcessingFeesPence: sum(actualKnown, "actual_processing_fee_pence"),
-        actualFxFeesPence: sum(actualKnown, "actual_fx_fee_pence"),
-        actualTotalStripeFeesPence: sum(actualKnown, "actual_processing_fee_pence") + sum(actualKnown, "actual_fx_fee_pence"),
-        testerReimbursementsPence: sum(settled, "stripe_processing_fee_refund_pence"),
-        processingShortfallsPence: sum(settled, "processing_fee_shortfall_pence"),
         unreconciledTips: pendingReconciliation.length,
-        feeDataComplete: actualKnown.length === settled.length,
         totalTesterAccounts: accounts.length,
         legacyAccounts: legacyAccounts.length,
         legacyAwaitingMigration: legacyAwaitingMigration.length,
@@ -70,10 +85,12 @@ export async function GET() {
         standardPendingAccounts: standardPendingAccounts.length,
         limited: tips.length === 5000,
       },
+      currencyTotals,
       recent: tips.slice(0, 25).map(row => ({
         id: row.id,
         status: row.status,
         createdAt: row.created_at,
+        currency: typeof row.currency === "string" && /^[a-z]{3}$/i.test(row.currency) ? row.currency.toLowerCase() : "gbp",
         cardIssuingCountry: row.stripe_card_country ?? null,
         cardIssuingCountryRecordedAt: row.stripe_card_country_recorded_at ?? null,
         stripePaymentIntentId: row.stripe_payment_intent_id ?? null,
