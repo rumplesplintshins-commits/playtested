@@ -2215,17 +2215,17 @@ function PlaytestManager({
           : "Unlock your next campaign by tipping a tester or completing another developer's playtest with approved feedback."}
       </p>
       <div className="mt-4 flex flex-wrap items-start gap-2">
-        <a href={(() => { const feedbackCampaignId = existingPlaytest?.id ?? playtests[0]?.id; return feedbackCampaignId ? `/my-submissions?campaign=${encodeURIComponent(feedbackCampaignId)}&responses=individual` : "/my-submissions"; })()} className="inline-flex min-h-11 w-fit max-w-full self-start items-center justify-center rounded-lg border border-violet-300/35 bg-violet-300/10 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/15">
+        <a href={(() => { const feedbackCampaignId = existingPlaytest?.id ?? playtests[0]?.id; return feedbackCampaignId ? `/my-submissions?campaign=${encodeURIComponent(feedbackCampaignId)}&responses=individual` : "/my-submissions"; })()} className="inline-flex min-h-11 w-fit max-w-full flex-none self-start items-center justify-center rounded-lg border border-violet-300/35 bg-violet-300/10 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/15">
           View individual feedback and tip a tester
         </a>
         {testerRoleLoading ? (
-          <span className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-center text-sm text-zinc-500">Checking tester access…</span>
+          <span className="inline-flex min-h-11 items-center rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-zinc-500">Checking tester access…</span>
         ) : hasTesterRole ? (
-          <a href="/tester" className="inline-flex min-h-11 w-fit max-w-full self-start items-center justify-center rounded-lg border border-violet-300/35 bg-violet-300/10 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/15">
+          <a href="/tester" className="inline-flex min-h-11 w-fit max-w-full flex-none self-start items-center justify-center rounded-lg border border-violet-300/35 bg-violet-300/10 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/15">
             Open Tester Hub
           </a>
         ) : (
-          <a href="/account#roles" className="inline-flex min-h-11 w-fit max-w-full self-start items-center justify-center rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-center text-sm font-semibold text-zinc-100 transition hover:border-violet-300/40 hover:bg-white/[0.05]">
+          <a href="/account#roles" className="inline-flex min-h-11 w-fit max-w-full flex-none self-start items-center justify-center rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-center text-sm font-semibold text-zinc-100 transition hover:border-violet-300/40 hover:bg-white/[0.05]">
             Become a tester or manage roles
           </a>
         )}
@@ -2233,17 +2233,16 @@ function PlaytestManager({
       {!testerRoleLoading && !hasTesterRole && <p className="mt-2 text-xs leading-5 text-zinc-400">
         To test another game, add the Tester role to your existing account. Your Developer role and games will remain unchanged.
       </p>}
-      <div className="mt-3 rounded-lg border border-violet-300/25 bg-black/20 px-3 py-3">
-        <p className="text-sm leading-6 text-violet-100">
-          <span className="font-semibold">Want to launch without completing an action?</span> Pay £6.99 for a one-time unlock of one campaign. That is the full amount charged to you. Playtested covers Stripe processing costs.
-        </p>
-        <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-sm">
-          <span className="text-zinc-400">Total due</span>
-          <span className="font-semibold text-white">£6.99 GBP</span>
+      <div className="mt-3 rounded-lg border border-violet-300/25 bg-black/20 p-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-violet-100">One-time campaign unlock</p>
+            <p className="mt-1 text-sm leading-5 text-zinc-300">Pay £6.99 total. Playtested covers the Stripe processing cost.</p>
+          </div>
+          <button type="button" disabled={unlockCheckoutLoading || !gameLinkId || Boolean(studioId)} onClick={() => void startReciprocityUnlockCheckout()} className="inline-flex min-h-11 w-fit max-w-full flex-none self-start items-center justify-center whitespace-nowrap rounded-lg border border-violet-300/40 bg-violet-300/15 px-4 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/20 disabled:cursor-not-allowed disabled:opacity-50">
+            {unlockCheckoutLoading ? "Opening Stripe Checkout…" : "Pay £6.99"}
+          </button>
         </div>
-        <button type="button" disabled={unlockCheckoutLoading || !gameLinkId || Boolean(studioId)} onClick={() => void startReciprocityUnlockCheckout()} className="mt-3 inline-flex min-h-11 w-fit max-w-full self-start items-center justify-center rounded-lg border border-violet-300/40 bg-violet-300/15 px-4 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/20 disabled:cursor-not-allowed disabled:opacity-50">
-          {unlockCheckoutLoading ? "Opening secure Stripe Checkout…" : "Continue to payment"}
-        </button>
         {(!gameLinkId || studioId) && <p className="mt-2 text-xs text-amber-200">Paid campaign unlocks are currently available for personal game workspaces only.</p>}
         {unlockCheckoutError && <p role="alert" className="mt-2 text-xs text-amber-200">{unlockCheckoutError}</p>}
       </div>
