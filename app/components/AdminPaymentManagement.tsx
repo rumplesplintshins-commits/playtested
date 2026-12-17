@@ -167,7 +167,7 @@ function Results() {
         pricingForm.fxRateBps,
         pricingForm.fxFixedMinor,
       ];
-      if (numericFields.some(value => !/^\\d+$/.test(value))) {
+      if (numericFields.some(value => !/^\d+$/.test(value))) {
         throw new Error("Enter whole-number basis points and minor currency units for every fee field.");
       }
       const response = await fetch("/api/admin/payment-management/pricing-rules", {
