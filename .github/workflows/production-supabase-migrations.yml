@@ -49,17 +49,37 @@ jobs:
         run: |
           python3 - <<'PY'
           import os
+          import socket
           from urllib.parse import quote
 
           project_ref = os.environ["SUPABASE_PROJECT_ID"]
+          region = "eu-west-1"
           password = os.environ["SUPABASE_DB_PASSWORD"]
+          candidates = [
+              f"aws-0-{region}.pooler.supabase.com",
+              f"aws-{region}.pooler.supabase.com",
+          ]
+          pooler_host = None
+          for candidate in candidates:
+              try:
+                  socket.getaddrinfo(candidate, 5432)
+                  pooler_host = candidate
+                  break
+              except OSError:
+                  continue
+          if pooler_host is None:
+              raise RuntimeError(
+                  "Could not resolve the Supabase session-pooler hostname for the production region."
+              )
+
           encoded_password = quote(password, safe="")
           db_url = (
               f"postgresql://postgres.{project_ref}:{encoded_password}"
-              "@aws-eu-west-1.pooler.supabase.com:5432/postgres"
+              f"@{pooler_host}:5432/postgres"
           )
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
               env_file.write(f"SUPABASE_DB_URL={db_url}\\n")
+          print(f"Using IPv4 session pooler host: {pooler_host}")
           PY
 
       - name: Compare local and production migration history
