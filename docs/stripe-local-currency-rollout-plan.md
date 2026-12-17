@@ -1,6 +1,6 @@
 # Standard tester-tip local-currency rollout plan
 
-This branch completes the local-currency checkout and Stripe platform-settlement reconciliation implementation, stacked on PR #271 and PR #249. The final combined code and regression checks are being validated before production deployment. Production database changes, deployment, live pricing-rule activation and unpausing tips remain separate controlled release steps.
+This branch completes the local-currency checkout and Stripe platform-settlement reconciliation implementation from PRs #249, #271 and #272. On 17 December 2026, the 20 new production schema migrations were applied in order through Supabase and verified. The application release still needs to be merged and deployed to Render. Tipping remains paused.
 
 ## Supported payout corridors
 
@@ -55,4 +55,6 @@ If any condition fails, keep the payment in manual review. Never guess an exchan
 
 ## Deployment boundary
 
-The final branch contains the integrated implementation from PR #249 (Standard accounts), PR #271 (settlement-aware rules) and this local-currency work. Production migrations and deployment have not yet been applied. Keep tipping paused until the schema and application deployment are verified, the user's Standard account onboarding has been checked, and live account-specific processing and settlement pricing rules are configured with dated evidence. Do not require an additional live test payment solely to release the code. Existing Express mappings and historical tip records must remain unchanged.
+The final branch contains the integrated implementation from PR #249 (Standard accounts), PR #271 (settlement-aware rules) and PR #272 (local currencies and platform reconciliation). All 20 release migrations were applied to production on 17 December 2026 and their resulting schema was verified. The new Standard account mapping is separate; existing Express mappings and historical tip records remain unchanged.
+
+The production application still needs to be merged and deployed. Tipping must remain paused until the user's tester account has completed the new Standard onboarding and Stripe's returned account configuration has been checked. Processing-allowance rules are deliberately empty and must only be populated with dated, account-specific live Stripe pricing and settlement evidence for each route. Do not seed production rules from public list prices or sandbox fees. No additional live payment is a code-release prerequisite.
