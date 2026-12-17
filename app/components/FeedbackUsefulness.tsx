@@ -578,7 +578,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                     ? "Creates the recorded tester reimbursement in Stripe test mode, then reads the actual GBP platform debit and any separate Stripe FX fees. It does not issue a developer refund or affect live payments."
                     : "Read-only audit of the already-completed US tester reimbursement and developer allowance return. It retrieves their actual platform GBP fee/refund BalanceTransactions and does not create any new refund."}
                 </p>
-                <button type="button" onClick={() => void runSandboxRefundAudit(sandboxPayoutCountry as "US" | "CA")}
+                <button type="button" onClick={() => void runSandboxRefundAudit(sandboxPayoutCountry === "US" ? "USD" : "CAD")}
                   disabled={sandboxRefundAuditBusy}
                   className="w-full rounded-lg border border-amber-300/30 px-4 py-2.5 text-sm font-semibold text-amber-100 hover:bg-amber-300/10 disabled:opacity-50">
                   {sandboxRefundAuditBusy
