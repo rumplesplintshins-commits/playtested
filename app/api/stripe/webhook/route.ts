@@ -5,7 +5,6 @@ import {
   calculateProcessingAllowanceReconciliationWithMinimum,
   convertBalanceFeeToChargeMinorUnits,
   extractStripeFeeComponents,
-  MINIMUM_PLATFORM_RETAINED_PENCE,
 } from "@/lib/tester-tips/processing-fee";
 import { assessStripeCounteredDisputeFee } from "@/lib/tester-tips/dispute-fees";
 import { readTesterTipSettlementCurrencySnapshot } from "@/lib/tester-tips/settlement-currency";
@@ -157,7 +156,7 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   const { data: tipLedger, error: tipLedgerError } = await admin
     .schema("playtested_studios")
     .from("tester_tips")
-    .select("processing_fee_allowance_pence,platform_fee_pence,application_fee_amount_pence,total_amount_pence,fee_rules_snapshot")
+    .select("processing_fee_allowance_pence,platform_fee_pence,application_fee_amount_pence,total_amount_pence,currency,minimum_platform_retained_minor,fee_rules_snapshot")
     .eq("id", tipId)
     .maybeSingle();
   if (tipLedgerError) throw tipLedgerError;
@@ -170,12 +169,17 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   }
   const allowancePence = Number(tipLedger.processing_fee_allowance_pence ?? 0);
   const platformFeePence = Number(tipLedger.platform_fee_pence ?? 0);
+  const ledgerCurrency = typeof tipLedger.currency === "string"
+    ? tipLedger.currency.trim().toLowerCase() : "";
+  const minimumPlatformRetainedMinor = Number(tipLedger.minimum_platform_retained_minor);
   if (!Number.isSafeInteger(allowancePence) || allowancePence < 0 ||
-      !Number.isSafeInteger(platformFeePence) || platformFeePence < 0) {
-    throw new Error("Tester tip ledger contains invalid processing-fee or platform-fee amounts.");
+      !Number.isSafeInteger(platformFeePence) || platformFeePence < 0 ||
+      !/^[a-z]{3}$/.test(ledgerCurrency) ||
+      !Number.isSafeInteger(minimumPlatformRetainedMinor) || minimumPlatformRetainedMinor < 1) {
+    throw new Error("Tester tip ledger contains invalid currency, minimum margin or fee amounts.");
   }
   const split = calculateProcessingAllowanceReconciliationWithMinimum(
-    actualTotalCostPence, allowancePence, platformFeePence, MINIMUM_PLATFORM_RETAINED_PENCE,
+    actualTotalCostPence, allowancePence, platformFeePence, minimumPlatformRetainedMinor,
   );
   const applicationFee = await stripeV1Get(`application_fees/${encodeURIComponent(feeId)}`);
   const feeAmount = Number(applicationFee.amount);
@@ -189,10 +193,12 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   if (![feeAmount, feeRefunded, chargeAmount, chargeRefunded,
         expectedApplicationFee, expectedChargeAmount].every(Number.isSafeInteger) ||
       feeAmount !== expectedApplicationFee || chargeAmount !== expectedChargeAmount ||
-      chargeCurrency !== "gbp" || applicationFeeCurrency !== "gbp" ||
+      chargeCurrency !== ledgerCurrency || applicationFeeCurrency !== ledgerCurrency ||
+      expectedSettlementCurrency !== settlementCurrency ||
+      chargeCurrency !== settlementCurrency ||
       feeAmount < 0 || feeRefunded < 0 || feeRefunded > feeAmount ||
       chargeAmount < 0 || chargeRefunded < 0 || chargeRefunded > chargeAmount) {
-    throw new Error("Stripe charge or application-fee amounts do not match the GBP tester-tip ledger.");
+    throw new Error("Stripe charge or application-fee amounts do not match the saved local-currency tester-tip ledger.");
   }
 
   const feeRefunds = await listApplicationFeeRefunds(feeId);
