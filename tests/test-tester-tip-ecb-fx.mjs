@@ -46,7 +46,7 @@ const bundledEur = loaded.getBundledEcbTesterTipMinimumMarginQuote("eur", {
   now: new Date("2026-12-17T14:00:00.000Z"),
 });
 assert.equal(bundledEur.fxRate, Number(((1 / 0.83885) * 1.05).toFixed(10)));
-await assert.rejects(() => loaded.getBundledEcbTesterTipMinimumMarginQuote("cad", {
+assert.throws(() => loaded.getBundledEcbTesterTipMinimumMarginQuote("cad", {
   now: new Date("2026-12-21T14:00:00.000Z"),
 }), /four-day freshness window/);
 
