@@ -25,13 +25,13 @@ alter table private.developer_reciprocity_unlock_payments
           and fx_rate=1 and fx_source='GBP_FIXED' and fx_reference_date is null)
         or
         (currency='eur' and card_country_estimate='FR' and amount_pence % 100=99
-          and fx_source='ECB_EXR_DAILY_REFERENCE_PLUS_500BPS' and fx_reference_date is not null)
+          and fx_source='ECB_EXR_DAILY_REFERENCE' and fx_reference_date is not null)
         or
         (currency='usd' and card_country_estimate='US' and amount_pence % 100=99
-          and fx_source='ECB_EXR_DAILY_REFERENCE_PLUS_500BPS' and fx_reference_date is not null)
+          and fx_source='ECB_EXR_DAILY_REFERENCE' and fx_reference_date is not null)
         or
         (currency='cad' and card_country_estimate='CA' and amount_pence % 100=99
-          and fx_source='ECB_EXR_DAILY_REFERENCE_PLUS_500BPS' and fx_reference_date is not null)
+          and fx_source='ECB_EXR_DAILY_REFERENCE' and fx_reference_date is not null)
       )
     );
 
@@ -87,13 +87,15 @@ begin
       raise exception 'The UK campaign unlock must be exactly GBP 6.99';
     end if;
   else
-    if p_fx_source <> 'ECB_EXR_DAILY_REFERENCE_PLUS_500BPS' or p_fx_reference_date is null or
+    if p_fx_source <> 'ECB_EXR_DAILY_REFERENCE' or p_fx_reference_date is null or
        p_fx_reference_date < current_date - 4 or p_fx_reference_date > current_date + 1 then
       raise exception 'The non-GBP campaign unlock FX quote is not current';
     end if;
     v_expected_converted := ceil(699::numeric * p_fx_rate)::integer;
     v_expected_amount := (floor(v_expected_converted::numeric / 100) * 100 + 99)::integer;
-    if v_expected_amount < v_expected_converted then
+    if v_expected_amount < v_expected_converted and
+       (v_expected_converted - v_expected_amount) >=
+       (v_expected_amount + 100 - v_expected_converted) then
       v_expected_amount := v_expected_amount + 100;
     end if;
     if p_amount_pence <> v_expected_amount then
