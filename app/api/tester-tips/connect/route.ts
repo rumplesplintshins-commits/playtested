@@ -95,6 +95,16 @@ export async function POST(request: Request) {
           code: "TESTER_STRIPE_CREATED_ACCOUNT_COUNTRY_MISMATCH",
         });
       }
+      const createdDefaults = account.defaults as Record<string, unknown> | undefined;
+      const createdResponsibilities = createdDefaults?.responsibilities as Record<string, unknown> | undefined;
+      if (createdResponsibilities?.fees_collector !== "stripe" ||
+          createdResponsibilities?.losses_collector !== "stripe" ||
+          account.dashboard !== "full") {
+        return reply(409, {
+          error: "Stripe did not confirm Stripe-managed payment fees, Stripe-covered negative balances and the full Stripe Dashboard. The account has not been linked and onboarding has not started. Please contact Playtested support before retrying.",
+          code: "TESTER_STRIPE_CREATED_PRICING_CONFIGURATION_UNCONFIRMED",
+        });
+      }
       accountId = account.id;
       const { error: saveError } = await admin.rpc("tester_tip_save_standard_merchant_account", {
         p_tester_id: user.id, p_stripe_account_id: accountId,
