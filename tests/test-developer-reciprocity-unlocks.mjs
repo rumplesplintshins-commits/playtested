@@ -5,6 +5,7 @@ import {
   calculateCampaignUnlockLocalPrice,
   roundToNearestEnding99,
 } from "../lib/developer-reciprocity/pricing.mjs";
+import { canPurchaseReciprocityUnlock } from "../lib/developer-reciprocity/eligibility.mjs";
 
 const db = new PGlite();
 const user = "1281af8d-0681-4f06-8cfa-9b045b39e883";
@@ -133,6 +134,9 @@ try {
   assert.ok(ui.includes("get_my_developer_reciprocity_status"));
   assert.ok(ui.includes("reciprocityStatus?.enabled && !reciprocityStatus.eligible_to_publish"));
   assert.ok(ui.includes("Where was your payment card issued?"));
+  assert.ok(ui.includes("canPurchaseReciprocityUnlock(eligibility)"));
+  assert.ok(ui.includes("Your first campaign after activation is free. No payment is needed for this launch."));
+  assert.ok(ui.includes("This game must be eligible for Tester Hub before a paid campaign unlock can be purchased."));
   assert.ok(ui.includes("The regional price has updated. Review the new total before continuing to Stripe."));
   assert.ok(ui.includes("option value=\"FR\">EEA / Europe (EUR)"));
   assert.ok(ui.includes("unlockPriceQuote?.formattedAmount"));
@@ -181,7 +185,7 @@ try {
   assert.ok(checkout.includes('"metadata[game_link_id]": gameLinkId'));
   assert.ok(checkout.includes("game_developer_links"));
   assert.ok(checkout.includes("get_playtest_eligibility"));
-  assert.ok(checkout.includes("eligibility.tester_hub_eligible !== true"));
+  assert.ok(checkout.includes("canPurchaseReciprocityUnlock(eligibility)"));
   assert.ok(checkout.includes("community_playtests"));
   assert.ok(checkout.includes('in("status", ["open", "paused"])'));
   assert.ok(checkout.includes("Close your other active playtest before paying"));
@@ -204,6 +208,27 @@ try {
   assert.ok(localCurrencyMigration.includes("p_currency text"));
   assert.ok(localCurrencyMigration.includes("stripe_checkout_session_id is null or stripe_checkout_session_id=p_session_id"));
   assert.ok(localCurrencyMigration.includes("set status='paid',stripe_checkout_session_id=p_session_id"));
+  assert.equal(canPurchaseReciprocityUnlock({
+    tester_hub_eligible:false,has_active_playtest:false,active_playtest_status:null,
+    tester_hub_reason:"Free allowance used: 1 of 1 free campaigns used. Next campaign available soon.",
+  }),true);
+  assert.equal(canPurchaseReciprocityUnlock({
+    tester_hub_eligible:false,has_active_playtest:false,active_playtest_status:null,
+    tester_hub_reason:"This canonical game is in its 30-day Free launch cooldown.",
+  }),true);
+  assert.equal(canPurchaseReciprocityUnlock({
+    tester_hub_eligible:false,has_active_playtest:false,active_playtest_status:null,
+    tester_hub_reason:"Complete initial listing admission and obtain admin approval before publishing to Tester Hub.",
+  }),false);
+  assert.equal(canPurchaseReciprocityUnlock({
+    tester_hub_eligible:false,has_active_playtest:true,active_playtest_status:"open",
+    tester_hub_reason:"Free allowance used: 1 of 1 free campaigns used.",
+  }),false);
+  assert.equal(canPurchaseReciprocityUnlock({
+    tester_hub_eligible:true,has_active_playtest:false,active_playtest_status:null,
+    tester_hub_reason:"Free allowance: 0 of 1 free campaigns used; save a draft to publish.",
+  }),false);
+  assert.equal(canPurchaseReciprocityUnlock(null),false);
   assert.equal(roundToNearestEnding99(699),699);
   assert.equal(roundToNearestEnding99(700),699);
   assert.equal(roundToNearestEnding99(875),899);
