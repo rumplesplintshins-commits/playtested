@@ -2213,7 +2213,7 @@ function PlaytestManager({
           ? "After your free campaign, unlock each new campaign by tipping a tester or completing another developer's playtest with approved feedback."
           : "Unlock your next campaign by tipping a tester or completing another developer's playtest with approved feedback."}
       </p>
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+      <div className="mt-4 grid justify-items-start gap-2 sm:grid-cols-2">
         <a href={(() => { const feedbackCampaignId = existingPlaytest?.id ?? playtests[0]?.id; return feedbackCampaignId ? `/my-submissions?campaign=${encodeURIComponent(feedbackCampaignId)}&responses=individual` : "/my-submissions"; })()} className="inline-flex min-h-11 w-fit max-w-full items-center justify-center justify-self-start rounded-lg border border-violet-300/35 bg-violet-300/10 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/15">
           View individual feedback and tip a tester
         </a>
