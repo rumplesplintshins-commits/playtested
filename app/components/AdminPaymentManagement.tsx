@@ -10,6 +10,8 @@ type Summary = {
   settledTips: number;
   pendingTips: number;
   unreconciledTips: number;
+  verifiedPlatformMarginGbpMinor: number;
+  verifiedPlatformMarginTips: number;
   limited: boolean;
   totalTesterAccounts: number;
   legacyAccounts: number;
@@ -247,6 +249,7 @@ function Results() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Settled tips" value={data.summary.settledTips.toLocaleString("en-GB")} detail={`${data.summary.pendingTips} awaiting completion`}/>
         <Metric label="Awaiting reconciliation" value={data.summary.unreconciledTips.toLocaleString("en-GB")}/>
+        <Metric label="Verified net platform margin" value={moneyInCurrency(data.summary.verifiedPlatformMarginGbpMinor,"gbp")} detail={`Audited across ${data.summary.verifiedPlatformMarginTips} Standard-managed tips`}/>
         <Metric label="Tester accounts" value={data.summary.totalTesterAccounts.toLocaleString("en-GB")}/>
         <Metric label="Legacy accounts to migrate" value={data.summary.legacyAwaitingMigration.toLocaleString("en-GB")} detail={`${data.summary.legacyAccounts} existing legacy accounts identified`}/>
         <Metric label="New Stripe accounts active" value={data.summary.standardActiveAccounts.toLocaleString("en-GB")} detail={`${data.summary.standardPendingAccounts} awaiting verification`}/>
