@@ -1,5 +1,7 @@
--- Do not allow tipping to resume while any completed tip lacks verified
--- Stripe fee evidence or a completed processing-allowance reconciliation.
+-- Do not allow tipping to resume while any completed tip created against a
+-- new Standard Merchant account lacks verified Stripe fee evidence or a
+-- completed processing-allowance reconciliation. Legacy Express / previous
+-- Connect-flow tips are historical records and must not block the new rollout.
 BEGIN;
 
 CREATE OR REPLACE FUNCTION public.admin_list_unreconciled_tester_tips()
@@ -32,6 +34,8 @@ AS $fn$
         THEN 'Application-fee offset not complete' END
     )
   FROM playtested_studios.tester_tips t
+  INNER JOIN playtested_studios.tester_stripe_accounts a
+    ON a.standard_merchant_stripe_account_id = t.stripe_connected_account_id
   WHERE t.status IN ('paid','partially_refunded','refunded','disputed')
     AND (
       t.stripe_charge_id IS NULL
