@@ -205,6 +205,18 @@ await db.query(
   "UPDATE playtested_studios.tester_tips SET status='paid',stripe_charge_id='ch_test',actual_processing_fee_pence=20,processing_fee_reconciliation_status='reconciled',processing_tester_refund_status='not_required',processing_developer_refund_status='not_required',processing_application_fee_offset_status='not_required' WHERE id=$1",
   [gbpTipId],
 );
+await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)", [testerId]);
+const currencyTotals = await db.query(
+  "SELECT currency,total_tip_amount_pence,tip_count FROM public.get_my_tester_tip_totals() ORDER BY currency",
+);
+assert.deepEqual(currencyTotals.rows.map(row => ({
+  currency:row.currency,
+  total:Number(row.total_tip_amount_pence),
+  count:Number(row.tip_count),
+})),[
+  {currency:"gbp",total:1000,count:1},
+  {currency:"usd",total:1000,count:1},
+],"tester tip totals must keep each currency separate instead of adding unlike currencies");
 const held = await db.query("SELECT * FROM public.admin_list_unreconciled_tester_tips()");
 assert.ok(held.rows.some(row=>row.tip_id===gbpTipId && row.reason.includes("Platform application-fee settlement/refund reconciliation not complete")));
 
