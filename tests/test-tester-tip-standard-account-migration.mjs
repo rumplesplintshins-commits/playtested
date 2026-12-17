@@ -30,6 +30,11 @@ const payoutSetupEmail = await readFile(new URL(
   assert.doesNotMatch(payoutSetupEmail, /Stripe Express account cannot be converted/);
   assert.match(payoutSetupEmail, /tester-tip-standard-reonboard-required-v2/);
   assert.match(reonboardingMigration, /the tester has completed the new Stripe payout setup and is verified to receive tips/);
+  assert.match(reonboardingMigration, /tester-tip-standard-payout-required-v2/,
+    "legacy testers who previously saw the old notice must receive the updated re-onboarding message on their next tip attempt");
+  assert.match(payoutSetupEmail, /Re-onboard to receive your tip/,
+    "the legacy payout email must clearly instruct testers to re-onboard");
+
   assert.doesNotMatch(checkoutSource, /Notifications are currently disabled/,
     "checkout must not claim notifications are disabled after sending them");
   assert.doesNotMatch(checkoutSource, /They have been notified to complete setup/,
