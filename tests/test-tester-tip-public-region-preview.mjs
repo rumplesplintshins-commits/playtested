@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { getPublicRegionSelfTestProcessingPreviewRule } from "../lib/tester-tips/public-region-preview.mjs";
 
 const cases = [
@@ -33,4 +34,18 @@ assert.equal(getPublicRegionSelfTestProcessingPreviewRule("US", "usd", "usd", "e
 assert.equal(getPublicRegionSelfTestProcessingPreviewRule("CA", "cad", "cad", "uk"), null);
 assert.equal(getPublicRegionSelfTestProcessingPreviewRule("DE", "eur", "eur", "domestic"), null);
 
-console.log("Multi-region public Stripe preview pricing matrix passed.");
+const quoteRoute = await readFile(new URL("../app/api/tester-tips/quote/route.ts", import.meta.url), "utf8");
+const checkoutRoute = await readFile(new URL("../app/api/tester-tips/checkout/route.ts", import.meta.url), "utf8");
+const feedbackUi = await readFile(new URL("../app/components/FeedbackUsefulness.tsx", import.meta.url), "utf8");
+assert.match(quoteRoute, /if \(previewPayoutCountry\)/);
+assert.match(quoteRoute, /if \(!selfTestQuoteOnly\)/);
+assert.match(quoteRoute, /simulatedPayoutCountry: true/);
+assert.match(quoteRoute, /pricingPreviewOnly: true/);
+assert.match(feedbackUi, /Simulated tester payout location/);
+assert.match(feedbackUi, /Admin-only, quote-only simulation/);
+assert.match(feedbackUi, /previewPayoutCountry/);
+assert.match(checkoutRoute, /admin_get_tester_tipping_pause_state/);
+assert.match(checkoutRoute, /is_paused/);
+assert.match(checkoutRoute, /test\.tester_id === user\.id/);
+
+console.log("Multi-region quote-only pricing matrix and safety boundary tests passed.");
