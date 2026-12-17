@@ -113,17 +113,8 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
     let active = true;
     if (!tipOpen) return () => { active = false; };
     if (privateSandboxMode) {
-      setTipCurrency("gbp");
-      setTipMinimumAmountPence(300);
-      setTipMaximumAmountPence(3000);
-      setTipCurrencyReady(true);
-      setTipCurrencyLoading(false);
       return () => { active = false; };
     }
-
-    setTipCurrencyLoading(true);
-    setTipCurrencyReady(false);
-    setTipError("");
     const params = new URLSearchParams({
       testId,
       cardCountry: cardCountryEstimate,
