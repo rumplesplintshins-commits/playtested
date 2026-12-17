@@ -118,7 +118,7 @@ try {
   const dashboard = fs.readFileSync("app/my-submissions/page.tsx","utf8");
   assert.ok(ui.includes("get_my_developer_reciprocity_status"));
   assert.ok(ui.includes("reciprocityStatus?.enabled && !reciprocityStatus.eligible_to_publish"));
-  assert.ok(ui.includes("Continue to secure payment"));
+  assert.ok(ui.includes("Continue to payment"));
   assert.ok(ui.includes("Payment confirmed. Your £6.99 one-time campaign unlock is ready"));
   assert.ok(ui.includes("Playtested covers Stripe processing costs."));
   assert.ok(!ui.toLowerCase().includes("unlock is coming soon"));
