@@ -75,6 +75,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
     refundAmountMinor?: number;
     refundCurrency?: string;
     developerRefundVerified?: boolean;
+    connectedTesterNetAfterReconciliationMinor?: number;
     error?: string;
   } | null>(null);
   const [tipError, setTipError] = useState("");
@@ -239,6 +240,8 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         refundAmountMinor: Number.isSafeInteger(data.refundAmountMinor) ? data.refundAmountMinor : undefined,
         refundCurrency: typeof data.refundCurrency === "string" ? data.refundCurrency : undefined,
         developerRefundVerified: data.developerRefundVerified === true,
+        connectedTesterNetAfterReconciliationMinor: Number.isSafeInteger(data.connectedTesterNetAfterReconciliationMinor)
+          ? data.connectedTesterNetAfterReconciliationMinor : undefined,
       });
     } catch (cause) {
       setSandboxRefundAuditResult({
@@ -585,7 +588,10 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 {sandboxRefundAuditResult?.error && <p role="alert" className="text-xs text-red-300">{sandboxRefundAuditResult.error}</p>}
                 {sandboxRefundAuditResult && !sandboxRefundAuditResult.error && (
                   <p role="status" className="text-xs leading-5 text-zinc-300">
-                    Verified {formatMinorCurrency(sandboxRefundAuditResult.refundAmountMinor ?? 0, sandboxRefundAuditResult.refundCurrency ?? (sandboxPayoutCountry === "CA" ? "CAD" : "USD"))} tester reimbursement. Actual platform amount retained after the refund: {formatMinorCurrency(sandboxRefundAuditResult.retainedAfterTesterRefundGbpMinor ?? 0, "GBP")}. {sandboxRefundAuditResult.minimumMarginVerified ? "The £1.00 minimum is verified for this transaction." : "The £1.00 minimum was not met. Keep this corridor blocked."} {sandboxRefundAuditResult.developerRefundVerified ? "The developer unused-allowance refund was also verified." : "No developer refund was issued by this audit."}
+                    Verified {formatMinorCurrency(sandboxRefundAuditResult.refundAmountMinor ?? 0, sandboxRefundAuditResult.refundCurrency ?? (sandboxPayoutCountry === "CA" ? "CAD" : "USD"))} tester reimbursement. Actual platform amount retained after the refund: {formatMinorCurrency(sandboxRefundAuditResult.retainedAfterTesterRefundGbpMinor ?? 0, "GBP")}. {sandboxRefundAuditResult.minimumMarginVerified ? "The £1.00 minimum is verified for this transaction." : "The £1.00 minimum was not met. Keep this corridor blocked."} {sandboxRefundAuditResult.connectedTesterNetAfterReconciliationMinor !== undefined
+                      ? "Connected account net after all refunds: " + formatMinorCurrency(sandboxRefundAuditResult.connectedTesterNetAfterReconciliationMinor, sandboxPayoutCountry === "US" ? "USD" : "CAD") + "."
+                      : ""}
+                    {sandboxRefundAuditResult.developerRefundVerified ? "The developer unused-allowance refund was also verified." : "No developer refund was issued by this audit."}
                   </p>
                 )}
               </div>
