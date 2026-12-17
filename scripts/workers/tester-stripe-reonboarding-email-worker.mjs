@@ -117,9 +117,13 @@ export function startTesterStripeReonboardingEmailWorker() {
         const result = await deliverOneTesterStripeReonboardingEmail({ client });
         if (result.kind === "empty" || result.kind === "busy") break;
         console.info("Tester Stripe re-onboarding email processed:", result.kind);
-        if (result.kind === "sent" || result.kind === "failed" || result.kind === "unknown" || result.kind === "pending") {
-          await delay(SEND_INTERVAL_MS);
+        if (result.kind !== "sent") {
+          // Stop the batch on the first provider rejection, uncertain outcome
+          // or retryable rate limit. A bad sender/configuration must not cause
+          // the worker to fire the same failure at every remaining recipient.
+          break;
         }
+        await delay(SEND_INTERVAL_MS);
       }
     } catch (error) {
       console.error("Tester Stripe re-onboarding email worker error:", error instanceof Error ? error.message : "Unknown error");
