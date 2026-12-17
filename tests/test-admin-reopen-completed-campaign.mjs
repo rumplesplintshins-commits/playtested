@@ -78,7 +78,7 @@ assert.match(resume, /independent_accepted/);
 assert.match(resume, /v_new_target:=v_independent_accepted\+2/);
 const developerLock = resume.indexOf("playtested:developer:");
 const canonicalLock = resume.indexOf("playtested:canonical:");
-const scopeLock = resume.indexOf("playtested:"||v_round_key");
+const scopeLock = resume.indexOf("playtested:'||v_round_key");
 const sequenceLock = resume.indexOf("playtested:campaign-sequence:");
 assert.ok(developerLock>=0 && canonicalLock>developerLock && scopeLock>canonicalLock && sequenceLock>scopeLock,
   "Resume must follow the campaign trigger lock order.");
