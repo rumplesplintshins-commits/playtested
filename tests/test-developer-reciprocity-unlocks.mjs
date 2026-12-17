@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import {
   calculateCampaignUnlockLocalPrice,
-  roundUpToEnding99,
+  roundToNearestEnding99,
 } from "../lib/developer-reciprocity/pricing.mjs";
 
 const db = new PGlite();
@@ -165,7 +165,7 @@ try {
   assert.ok(exemptionMigration.includes("playtested_studios.first_launch"));
   assert.ok(exemptionMigration.includes("public.get_playtest_eligibility"));
   assert.ok(exemptionMigration.includes("public.create_developer_reciprocity_unlock_payment"));
-  assert.ok(ui.includes("rounded up to a .99 price point"));
+  assert.ok(ui.includes("rounded to a .99 price point"));
   assert.ok(ui.includes("Playtested covers Stripe processing costs."));
   assert.ok(!ui.toLowerCase().includes("unlock is coming soon"));
   assert.ok(paidMigration.includes("amount_pence integer not null default 699"));
@@ -190,6 +190,8 @@ try {
   assert.ok(priceQuoteRoute.includes("cardCountry"));
   assert.ok(unlockPrice.includes("getMinimumRetainedMarginQuote"));
   assert.ok(unlockPrice.includes("calculateCampaignUnlockLocalPrice"));
+  assert.ok(unlockPrice.includes("getUnbufferedGbpToCurrencyRate"));
+  assert.ok(unlockPrice.includes("unbuffered current ECB"));
   assert.ok(localPrice.includes("roundUpToEnding99"));
   assert.ok(localCurrencyMigration.includes("developer_reciprocity_unlock_payments_card_country_check"));
   assert.ok(localCurrencyMigration.includes("p_card_country_estimate"));
@@ -201,16 +203,16 @@ try {
   assert.ok(localCurrencyMigration.includes("p_currency text"));
   assert.ok(localCurrencyMigration.includes("stripe_checkout_session_id is null or stripe_checkout_session_id=p_session_id"));
   assert.ok(localCurrencyMigration.includes("set status='paid',stripe_checkout_session_id=p_session_id"));
-  assert.equal(roundUpToEnding99(699),699);
-  assert.equal(roundUpToEnding99(700),799);
-  assert.equal(roundUpToEnding99(875),899);
-  assert.equal(roundUpToEnding99(936),999);
-  assert.equal(roundUpToEnding99(1299),1299);
-  assert.equal(roundUpToEnding99(1300),1399);
-  assert.equal(calculateCampaignUnlockLocalPrice(699,1.252),899);
-  assert.equal(calculateCampaignUnlockLocalPrice(699,1.3405),999);
-  assert.equal(calculateCampaignUnlockLocalPrice(699,1.936),1399);
-  assert.throws(() => roundUpToEnding99(0));
+  assert.equal(roundToNearestEnding99(699),699);
+  assert.equal(roundToNearestEnding99(700),699);
+  assert.equal(roundToNearestEnding99(875),899);
+  assert.equal(roundToNearestEnding99(936),899);
+  assert.equal(roundToNearestEnding99(1299),1299);
+  assert.equal(roundToNearestEnding99(1300),1299);
+  assert.equal(calculateCampaignUnlockLocalPrice(699,1.192),799);
+  assert.equal(calculateCampaignUnlockLocalPrice(699,1.28),899);
+  assert.equal(calculateCampaignUnlockLocalPrice(699,1.84),1299);
+  assert.throws(() => roundToNearestEnding99(0));
   assert.ok(verify.includes('session.payment_status !== "paid"'));
   assert.ok(verify.includes("!Number.isSafeInteger(amountMinor)"));
   assert.ok(verify.includes("p_amount_pence: amountMinor"));
