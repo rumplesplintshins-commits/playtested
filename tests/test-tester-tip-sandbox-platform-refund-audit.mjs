@@ -312,7 +312,7 @@ const request = (currency = "cad") => new Request(
 {
   const h = harness({ currency: "usd" });
   const response = await h.route.POST(request("usd"));
-  assert.equal(response.status, 200);
+  assert.equal(response.status, 200, JSON.stringify(await response.clone().json()));
   const body = await response.json();
   assert.equal(body.sandbox, true);
   assert.equal(body.currency, "USD");
