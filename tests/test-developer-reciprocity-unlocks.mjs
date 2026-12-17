@@ -118,6 +118,7 @@ try {
   const dashboard = fs.readFileSync("app/my-submissions/page.tsx","utf8");
   const launchMigration = fs.readFileSync("supabase/migrations/20261217235000_reciprocity_credit_free_plan_extra_campaign.sql","utf8");
   const eligibilityMigration = fs.readFileSync("supabase/migrations/20261217235600_reciprocity_credit_eligibility_override.sql","utf8");
+  const exemptionMigration = fs.readFileSync("supabase/migrations/20261217240000_developer_reciprocity_permanent_exemptions.sql","utf8");
   const startAnotherAt = ui.indexOf("Ready for another playtest?");
   const startAllowanceAt = ui.indexOf("<CampaignAllowancePanel", startAnotherAt);
   const startAnotherSection = ui.slice(startAnotherAt, startAllowanceAt);
@@ -145,6 +146,13 @@ try {
   assert.ok(eligibilityMigration.includes("private.sync_developer_reciprocity_credits(auth.uid())"));
   assert.ok(eligibilityMigration.includes("if reciprocity_credit_available then"));
   assert.ok(eligibilityMigration.includes("One additional campaign unlock is available through community reciprocity."));
+  assert.ok(exemptionMigration.includes("private.developer_reciprocity_exemptions"));
+  assert.ok(exemptionMigration.includes("Invent a Gadget: Lab"));
+  assert.ok(exemptionMigration.includes("public.get_my_developer_reciprocity_status()"));
+  assert.ok(exemptionMigration.includes("private.enforce_developer_reciprocity_publish()"));
+  assert.ok(exemptionMigration.includes("playtested_studios.first_launch"));
+  assert.ok(exemptionMigration.includes("public.get_playtest_eligibility"));
+  assert.ok(exemptionMigration.includes("public.create_developer_reciprocity_unlock_payment"));
   assert.ok(ui.includes("Pay £6.99 total. Playtested covers the Stripe processing cost."));
   assert.ok(!ui.toLowerCase().includes("unlock is coming soon"));
   assert.ok(paidMigration.includes("amount_pence integer not null default 699"));
