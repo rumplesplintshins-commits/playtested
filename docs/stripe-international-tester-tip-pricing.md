@@ -37,9 +37,9 @@ Card origin and currency conversion are separate variables. The tester's connect
 
 The final release branch now includes the local-currency Checkout, ledger, webhook, refund and platform-settlement reconciliation implementation for GBP, USD, CAD and supported EEA payout currencies. It verifies the connected Merchant account's country, default settlement currency and bank-account currencies before quoting or taking payment. Automatic reconciliation is allowed only where the charge and settlement currencies match and Stripe returns all required evidence. Mixed-currency, unsupported or incomplete configurations fail closed to manual review.
 
-Production is still on the pre-release `v11` deployment and has not received these migrations or application changes yet. Its processing-allowance table currently has no rules enabled. This is intentional: the new code will not start a payment until there is an enabled, dated, evidence-backed rule matching the exact payout country, charge currency, settlement currency and card-origin group. Public list prices and sandbox-mode fees are not treated as proof of the live account's negotiated rates.
+The 20 new Standard/local-currency release migrations were applied to production on 17 December 2026. The application is still on the pre-release `v11` deployment, and no new Standard account has been created yet. The processing-allowance table remains empty by design. Checkout will fail closed until an enabled, dated, evidence-backed rule matches the exact payout country, charge currency, settlement currency and card-origin group. Public list prices and sandbox-mode fees are not evidence of Playtested's live negotiated rates.
 
-For the first live onboarding verification, use the user's UK tester account and confirm GBP as the primary settlement currency. Card-origin estimates for UK, EEA, US and Canadian cards remain separate from the tester's payout country. Do not unpause tips until the production rules for the routes being opened have been populated from live account-specific pricing evidence.
+For the first live onboarding verification, use the user's UK tester account and confirm GBP as the primary settlement currency, Stripe-managed fee/loss responsibility and full dashboard access. Card-origin estimates for UK, EEA, US and Canadian cards remain separate from the tester's payout country. Do not unpause tips until pricing/settlement evidence is recorded for each route being opened.
 
 ## Multi-currency settlement update (16 December 2026)
 
@@ -75,33 +75,32 @@ The private sandbox can validate Stripe-hosted onboarding, account capability st
 
 Set production processing allowances from Stripe's account-specific written pricing confirmation and the applicable published country/card-origin schedule. Use sandbox records to validate the shape and currency handling of the fee data and to exercise the refund/reconciliation logic, not to infer live fee amounts. Once the rates are confirmed, configure the evidence-backed rules and run a second sandbox pass to validate the calculation and the three-leg reimbursement/unused-allowance workflow.
 
-## Release preparation status (16 December 2026)
+## Release preparation status (17 December 2026)
 
-### UK Standard-account release branch
+### Combined production release
 
-- PR #249 is still a draft and has not been merged. Its Stripe managed-pricing workflow, privacy workflow and wider Merge 26.1 release-readiness workflow all pass on head `27d4e584a8f3276e4270b3ac1cc13d64e7cb48fb`.
-- Production tipping remains paused. No PR #249 migrations have been applied to production and no live Stripe account has been changed.
-- Render's production service has the required Stripe environment-variable names present (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET`). The preview service uses separate sandbox Stripe variables. Secret values were not read or exposed.
-- Render production still deploys `v11` (latest live commit `2b2c393ba6baa3b111cf2148c144b3a71632250f`); the preview service remains on `feature/private-tip-sandbox` (latest live commit `fe549fa8e149b77ea0b9c297c30a397d3de262e5`). Neither PR #249 nor PR #271 has been deployed.
-- Production has one successful paid £5 tip (£6.70 total) and one failed attempt. The failed attempt has no Checkout Session, PaymentIntent or Charge reference.
-- Production has zero enabled processing-allowance rules, so new tips cannot proceed using unverified pricing.
-- The production account table contains 25 existing V2 merchant mappings (6 active, 5 pending, 14 restricted). The new Standard account mapping is separate; the old mappings are preserved and are not silently reused.
-- The historical successful payment is valid. Its Charge ID and actual Stripe fee snapshot were not saved in the ledger, so its fee evidence is still needed for final reconciliation. This is not a code-build blocker.
+- PR #272 combines Standard Stripe-managed tester accounts, settlement-aware pricing, local-currency checkout and platform-side fee/refund reconciliation, targeting `v11`.
+- All three full-release GitHub workflows passed on the current candidate head: Stripe managed pricing and currency regressions, Merge 26 privacy, and Merge 26.1 release readiness. The PR is still a draft and has not yet been merged.
+- The 20 new production migrations were applied in order through Supabase on 17 December 2026. Supabase recorded generated execution timestamps from the apply operation. The resulting schema, fee function and release ledger objects were verified.
+- The existing production migration history already had timestamp drift from the repository. A CLI dry-run still reports older local/remote migration-history discrepancies, so do not run a general `supabase db push` or blanket `migration repair` against production. The new release migrations are applied; the remaining task is to reconcile legacy migration history separately without replaying older schema changes.
+- Production still runs the previous `v11` application deployment. The production service must deploy the merged combined release before users can access Standard onboarding and the new local-currency flow.
+- Production retains the two historic tester-tip rows: one successful £5 payment and one failed attempt. There are no open checkout tips. Both historical records remain unchanged.
+- The new Standard account mapping schema is present, but no Standard account has been created. Existing Express mappings remain separate and are not converted in place.
+- The approved Playtested fee schedule is active in the production SQL fee function: £1.40 through £5, 2% of the portion from £5 to £10, and 4% above £10. Live calculation checks passed at £3, £4, £5, £10, £15, £20, £25 and £30.
+- Production tipping remains paused. The processing-allowance table has zero rows and zero enabled rules; this is an intentional fail-closed state, not a migration failure. No live account-specific pricing evidence has been entered yet.
 
-### International currency work
+### Required remaining release steps
 
-- Draft PR #271 is stacked on PR #249. It adds country-to-currency mapping for UK, US, Canada and the supported EEA payout countries, ECB reference-rate helpers, settlement-currency-aware fee rules, a dedicated UK-card band for EEA payout accounts, and settlement-currency evidence checks in checkout recovery and the webhook.
-- PR #271 deliberately keeps production quote and checkout GBP-only. It does not enable non-GBP payments.
-- Local-currency checkout and the platform-side application-fee/refund BalanceTransaction reconciliation are not yet production-ready. Non-GBP corridors must remain blocked until the actual platform FX costs, fee-refund legs and minimum retained GBP margin are proven.
+1. Mark PR #272 ready and merge the combined release to `v11` after the green full-release workflows.
+2. Verify Render deploys the merged `v11` commit and the production routes are running the new implementation.
+3. Have the user's tester account complete the new Stripe-hosted Standard onboarding. Verify the returned account country, `fees_collector=stripe`, `losses_collector=stripe`, `dashboard=full`, active card-payments and active Stripe Balance Payouts.
+4. Check the newly created Standard account's actual live pricing/billing setup. The account creation response verifies the requested collection settings; absence of any monthly active-account fee can only be confirmed from Stripe billing once it posts.
+5. Populate evidence-backed processing allowance rules only for routes whose live account-specific rates, card-origin pricing and settlement/FX costs have been verified. Keep all unverified routes blocked.
+6. Keep tips paused until the onboarding and rule checks are complete. No additional live payment is required merely to deploy the code; monitor the first normal payment after a route is deliberately enabled.
 
-### Remaining release sequence
+### Existing security advisory
 
-1. Merge and deploy PR #249 only after the user authorises it. Apply its migrations to production only as part of that approved release; keep the emergency pause active.
-2. Verify the new Standard onboarding flow with the user's tester account. Confirm Stripe returns the expected account country, `fees_collector=stripe`, `losses_collector=stripe`, full dashboard access, active card-payments capability and active Stripe Balance Payouts capability.
-3. Confirm the newly created connected account is on Stripe-managed pricing in the live Stripe Dashboard and does not incur the old £2 monthly active-account fee or per-payout charges.
-4. Verify one controlled GBP live payment, actual Stripe processing fee, tester reimbursement and unused-allowance refund. Keep tipping paused until all legs reconcile.
-5. Reconcile the historical successful £5 payment using its live PaymentIntent/Charge/BalanceTransaction evidence.
-6. Only then consider unpausing UK tipping. Treat international rollout as a separate release after local-currency checkout and platform-side FX/refund reconciliation pass.
+Supabase's security checks also report two existing `playtested_studios` tables with RLS disabled: `tester_tip_payout_setup_waitlist` and `tester_rank_overrides`. Read-only checks found that the `playtested_studios` schema and these tables currently have no `USAGE`/table access granted to `anon` or `authenticated`, so those roles cannot access them through the Data API as configured. Do not enable RLS blindly without designing the appropriate service-role policies. This is an existing schema-hardening follow-up, not part of the tester-tip migration set.
 
 ## Sources
 
