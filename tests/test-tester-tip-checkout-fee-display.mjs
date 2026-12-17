@@ -7,6 +7,14 @@ const quote = await readFile(new URL("../app/api/tester-tips/quote/route.ts", im
 
 assert.ok(quote.includes('if (!currencyOnly && (amount === null || !/^\\d+$/.test(amount)))'),
   "the quote endpoint must accept numeric tip amounts and allow the authenticated currency-only discovery request");
+assert.ok(quote.includes('presetTipAmountsPence: [500, 1000, 1500].map'),
+  "the currency-only response must convert the £5, £10 and £15 presets using the verified FX quote");
+assert.ok(component.includes('currencyOnly: "1"'),
+  "the tip form must obtain payout currency from the authenticated server endpoint");
+assert.ok(component.includes("tipPresetAmountsPence.map"),
+  "quick-tip buttons must use the converted local-currency presets");
+assert.ok(component.includes('formatMoney(tipQuote.tipAmountPence, tipQuote.currency ?? tipCurrency)'),
+  "the full quote must format the tester's amount in the currency confirmed by the server");
 assert.match(component, /Estimated Stripe processing and FX/,
   "the developer quote must show a separate estimated Stripe processing-fee line");
 assert.match(component, /Country where your payment card was issued/,
