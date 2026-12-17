@@ -1,0 +1,51 @@
+name: Production Supabase migration plan
+
+on:
+  push:
+    branches:
+      - feature/stripe-connect-standard-local-currency
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/config.toml"
+      - ".github/workflows/production-supabase-migrations.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playtested-production-supabase-migrations
+  cancel-in-progress: false
+
+jobs:
+  dry-run:
+    name: Verify production migration history and pending SQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_ID: qtcmzckdhgahuqqilmzj
+    steps:
+      - name: Check out release candidate
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Verify deployment credentials are configured
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_ACCESS_TOKEN}" || { echo "::error::Missing GitHub secret SUPABASE_ACCESS_TOKEN"; exit 1; }
+          test -n "${SUPABASE_DB_PASSWORD}" || { echo "::error::Missing GitHub secret SUPABASE_DB_PASSWORD"; exit 1; }
+
+      - name: Link production project
+        run: supabase link --project-ref "${SUPABASE_PROJECT_ID}"
+
+      - name: Compare local and production migration history
+        run: supabase migration list --remote
+
+      - name: Preview pending production migrations without applying them
+        run: supabase db push --dry-run --remote
