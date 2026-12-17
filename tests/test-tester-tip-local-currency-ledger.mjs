@@ -131,6 +131,7 @@ assert.deepEqual(gbpRecovery.rows[0],{
   application_fee_amount_pence:162,
   currency:"gbp",
   minimum_platform_retained_minor:100,
+  minimum_margin_fx_rate:"1.000000000000",
   minimum_margin_fx_source:"GBP_FIXED",
   minimum_margin_fx_reference_date:null,
 });
