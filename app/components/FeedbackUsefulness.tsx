@@ -68,8 +68,8 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;currency?:string;processingFeePolicy?:string;feeVerificationPending?:boolean;pricingPreviewOnly?:boolean;pricingBasis?:string;pricingSourceUrl?:string;processingRateBps?:number;processingFixedMinor?:number;estimatedStripeProcessingFeeMinor?:number|null;estimatedStripeFxFeeMinor?:number|null;settlementCurrency?:string;payoutCountry?:string}|null>(null);
   const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
   const privateSandboxAllowed = testId === "c34faacc-5877-4ec6-93b4-b0ff67b62e80" && authenticatedUserId === "1281af8d-0681-4f06-8cfa-9b045b39e883";
-  const adminRegionPreviewMode = privateSandboxMode || tipSelfTestQuoteOnly;
   const [privateSandboxMode, setPrivateSandboxMode] = useState(false);
+  const adminRegionPreviewMode = privateSandboxMode || tipSelfTestQuoteOnly;
   const [tipQuoteBusy, setTipQuoteBusy] = useState(false);
   const [tipCheckoutBusy, setTipCheckoutBusy] = useState(false);
   const [tipError, setTipError] = useState("");
@@ -483,7 +483,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                   {formatMoney(amountMinor, tipCurrency).replace(/\.00$/, "")}
                 </button>
               ))}
-              <button type="button" aria-pressed={customTipSelected} disabled={!privateSandboxMode && (!tipCurrencyReady || tipCurrencyLoading)}
+              <button type="button" aria-pressed={customTipSelected} disabled={!tipCurrencyReady || tipCurrencyLoading}
                 onClick={() => { setCustomTipSelected(true); setTipQuote(null); setTipError(""); }}
                 className={"rounded-lg border px-2 py-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 " + (customTipSelected ? "border-[#77f29b] bg-[#77f29b]/10 text-[#aef8c2]" : "border-white/15 text-zinc-300 hover:border-[#77f29b]/50")}>
                 Custom tip
@@ -546,7 +546,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button type="button" onClick={() => setTipOpen(false)} disabled={tipCheckoutBusy} className="rounded-lg border border-white/15 px-4 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-white/5 disabled:opacity-50">Cancel</button>
               {!adminRegionPreviewMode && (
-                <button type="button" onClick={() => void startTipCheckout()} disabled={!tipQuote || (!privateSandboxMode && !tipCurrencyReady) || (privateSandboxMode && Boolean(tipQuote.feeVerificationPending)) || tipCheckoutBusy}
+                <button type="button" onClick={() => void startTipCheckout()} disabled={!tipQuote || !tipCurrencyReady || tipCheckoutBusy}
                   className="rounded-lg bg-[#77f29b] px-4 py-2.5 text-sm font-bold text-[#071009] hover:bg-[#8af6a8] disabled:cursor-not-allowed disabled:opacity-40">
                   {tipCheckoutBusy ? "Opening checkout..." : "Continue to secure checkout"}
                 </button>
