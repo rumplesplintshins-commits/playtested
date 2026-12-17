@@ -561,6 +561,7 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   if (split.unusedAllowancePence === 0) {
     await recordLeg("developer", "not_required", null);
     await recordLeg("application_fee_offset", "not_required", null);
+    await reconcileTesterTipPlatformFeeSettlement(tipId, feeId, admin);
     return;
   }
   // Refresh after the tester reimbursement: its application-fee refund
@@ -609,6 +610,7 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
   }
   if (typeof offsetRefund.id !== "string") throw new Error("Stripe did not return the application-fee offset refund ID.");
   await recordLeg("application_fee_offset", statusOf(offsetRefund), offsetRefund.id);
+  await reconcileTesterTipPlatformFeeSettlement(tipId, feeId, admin);
 }
 
 export async function POST(request: Request) {
