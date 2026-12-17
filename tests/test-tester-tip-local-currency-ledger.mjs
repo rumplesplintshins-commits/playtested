@@ -5,10 +5,14 @@ import { PGlite } from "@electric-sql/pglite";
 const db = new PGlite();
 await db.exec(`
   CREATE SCHEMA playtested_studios;
+  CREATE SCHEMA auth;
+  CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE
+    AS $ SELECT nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $;
   CREATE ROLE anon;
   CREATE ROLE authenticated;
   CREATE ROLE service_role;
 
+  CREATE TABLE public.profiles(id uuid PRIMARY KEY, role text);
   CREATE TABLE public.community_game_tests (
     id uuid PRIMARY KEY,
     status text NOT NULL,
@@ -20,7 +24,8 @@ await db.exec(`
   );
   CREATE TABLE public.community_playtests (
     id uuid PRIMARY KEY,
-    developer_id uuid NOT NULL
+    developer_id uuid NOT NULL,
+    title text
   );
   CREATE TABLE playtested_studios.tester_tips (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -64,6 +69,7 @@ for (const path of [
   "../supabase/migrations/20261216100000_tester_tip_unreconciled_pause_guard.sql",
   "../supabase/migrations/20261216110000_tester_tip_settlement_currency_allowance_rules.sql",
   "../supabase/migrations/20261216120000_tester_tip_platform_settlement_audit.sql",
+  "../supabase/migrations/20261216130000_tester_tip_history_local_currency.sql",
 ]) {
   const sql = await readFile(new URL(path, import.meta.url), "utf8");
   await db.exec(sql);
@@ -79,7 +85,7 @@ await db.query(
   [testId,testerId,playtestId],
 );
 await db.query(
-  "INSERT INTO public.community_playtests (id,developer_id) VALUES ($1,$2)",
+  "INSERT INTO public.community_playtests (id,developer_id,title) VALUES ($1,$2,'Currency test game')",
   [playtestId,developerId],
 );
 await db.query(
@@ -146,6 +152,32 @@ const usdInserted = await db.query(
 );
 const usdTipId = usdInserted.rows[0].id;
 assert.ok(usdTipId);
+await db.query(
+  "UPDATE playtested_studios.tester_tips SET status='paid',paid_at=now() WHERE id=$1",
+  [usdTipId],
+);
+await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)", [developerId]);
+const developerTipHistory = await db.query(
+  "SELECT status,tip_amount_pence,currency FROM public.get_developer_tester_tip($1)",
+  [testId2],
+);
+assert.deepEqual(developerTipHistory.rows[0], {
+  status:"paid",tip_amount_pence:1000,currency:"usd",
+});
+await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)", [testerId]);
+const testerTipHistory = await db.query(
+  "SELECT tip_amount_pence,currency FROM public.get_my_tester_tip_history() WHERE test_id=$1",
+  [testId2],
+);
+assert.deepEqual(testerTipHistory.rows[0], {tip_amount_pence:1000,currency:"usd"});
+const adminId = "70000000-0000-4000-8000-000000000001";
+await db.query("INSERT INTO public.profiles(id,role) VALUES ($1,'admin')",[adminId]);
+await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)", [adminId]);
+const adminTipHistory = await db.query(
+  "SELECT tip_amount_pence,currency FROM public.get_admin_tester_tip_history(ARRAY[$1]::uuid[])",
+  [testId2],
+);
+assert.deepEqual(adminTipHistory.rows[0], {tip_amount_pence:1000,currency:"usd"});
 const usdLedger = await db.query(
   "SELECT currency,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,application_fee_amount_pence,total_amount_pence,minimum_platform_retained_minor FROM playtested_studios.tester_tips WHERE id=$1",
   [usdTipId],
