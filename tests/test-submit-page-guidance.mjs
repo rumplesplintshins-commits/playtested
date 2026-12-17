@@ -21,7 +21,7 @@ assert.doesNotMatch(page, /What happens next\?/,
   "The old bottom-of-form guidance panel has been removed");
 
 assert.match(steps, /Reviews can take up to 24 hours/);
-assert.match(steps, /We’ll email you once your game has been approved/);
+assert.match(steps, /We’ll email you once your game has\\s+been approved/);
 assert.match(steps, /From submission to playtest/);
 
 assert.doesNotMatch(
