@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV1Get, stripeV2Get, stripePostForm } from "@/lib/tester-tips/server";
-import { TesterTipFeeRule } from "@/lib/tester-tips/fees";
+import type { TesterTipFeeRule } from "@/lib/tester-tips/fees";
 import { hasTrustedOrigin } from "@/lib/request-origin";
 import { calculateLocalCurrencyTesterTipPricing } from "@/lib/tester-tips/pricing";
 import {
@@ -19,6 +19,7 @@ import {
 import { formatMinorAmount, getTesterTipChargeCurrency } from "@/lib/tester-tips/currency.mjs";
 import { getMinimumRetainedMarginQuote } from "@/lib/tester-tips/ecb-fx";
 import { getLocalTipAmountBounds } from "@/lib/tester-tips/local-currency-fees";
+import { calculateLocalCurrencyTesterTipPricing } from "@/lib/tester-tips/pricing";
 
 
 const reply = (status: number, body: Record<string, unknown>) =>
@@ -258,14 +259,15 @@ export async function POST(request: Request) {
     let applicationFeeAmountPence: number;
     let totalAmountPence: number;
     let feeSnapshot: Record<string, unknown>[];
-
+    const marginQuote = await getMinimumRetainedMarginQuote(chargeCurrency);
+    const { minimumTipMinor, maximumTipMinor } = getLocalTipAmountBounds(chargeCurrency, marginQuote.fxRate);
     if (recoveredTip) {
       const savedTipAmount = Number(recoveredTip.tip_amount_pence);
       platformFeePence = Number(recoveredTip.platform_fee_pence);
       processingFeeAllowancePence = Number(recoveredTip.processing_fee_allowance_pence);
       applicationFeeAmountPence = Number(recoveredTip.application_fee_amount_pence);
       totalAmountPence = Number(recoveredTip.total_amount_pence);
-      if (!Number.isSafeInteger(savedTipAmount) || savedTipAmount < 300 || savedTipAmount > 3000 ||
+      if (!Number.isSafeInteger(savedTipAmount) || savedTipAmount < minimumTipMinor || savedTipAmount > maximumTipMinor ||
           !Number.isSafeInteger(platformFeePence) || platformFeePence < 0 ||
           !Number.isSafeInteger(processingFeeAllowancePence) || processingFeeAllowancePence < 0 ||
           applicationFeeAmountPence !== platformFeePence + processingFeeAllowancePence ||
@@ -275,44 +277,38 @@ export async function POST(request: Request) {
       tipAmountPence = savedTipAmount;
       feeSnapshot = [];
     } else {
+      if (tipAmountPence < minimumTipMinor || tipAmountPence > maximumTipMinor) {
+        return reply(400, { error: `Choose a tip between ${formatMinorAmount(minimumTipMinor, chargeCurrency)} and ${formatMinorAmount(maximumTipMinor, chargeCurrency)}.` });
+      }
       const { data: rules, error: rulesError } = await admin.rpc("tester_tip_get_fee_rules");
       if (rulesError) throw rulesError;
-      const activeRules = (rules ?? []) as TesterTipFeeRule[];
-      const countrySurchargePence = testerTipCountrySurchargePence(payoutCountry);
       const cardOriginPricing = getTesterTipCardOriginPricingGroup(
         payoutCountry, cardCountryEstimate as TesterTipCardCountryEstimate,
       );
-      platformFeePence = calculateTesterTipFeePence(tipAmountPence, activeRules, countrySurchargePence);
       const { data: allowanceRows, error: allowanceError } = await admin.rpc("tester_tip_get_processing_allowance_rule", {
-        p_payout_country: payoutCountry, p_charge_currency: "gbp",
+        p_payout_country: payoutCountry, p_charge_currency: chargeCurrency,
         p_settlement_currency: settlementCurrency, p_card_origin: cardOriginPricing,
       });
       if (allowanceError) throw allowanceError;
       const allowanceRule = Array.isArray(allowanceRows) ? allowanceRows[0] : null;
       if (!allowanceRule) return reply(503, { error: "Stripe processing pricing has not been verified for this tester payout route. No payment has been started." });
-      processingFeeAllowancePence = calculateTesterTipProcessingAllowancePence(
-        tipAmountPence, platformFeePence, allowanceRule,
-      );
-      applicationFeeAmountPence = platformFeePence + processingFeeAllowancePence;
-      totalAmountPence = tipAmountPence + applicationFeeAmountPence;
-      feeSnapshot = activeRules.map((rule, index) => ({
-        rule_order: rule.rule_order, from_pence: rule.from_pence, to_pence: rule.to_pence,
-        fee_type: rule.fee_type, fee_value: rule.fee_value, description: rule.description,
-        ...(index === 0 ? {
-          country_surcharge_pence: countrySurchargePence, payout_country: payoutCountry,
-          charge_currency: "gbp", settlement_currency: settlementCurrency,
-          card_origin_rule: cardOriginPricing,
-          card_country_estimate: cardCountryEstimate,
-          processing_allowance_rule_id: allowanceRule.id ?? null,
-          processing_fee_allowance_pence: processingFeeAllowancePence,
-          processing_rate_bps: allowanceRule.processing_rate_bps,
-          processing_fixed_pence: allowanceRule.processing_fixed_pence,
-          fx_rate_bps: allowanceRule.fx_rate_bps, fx_fixed_pence: allowanceRule.fx_fixed_pence,
-          processing_verification_reference: allowanceRule.verification_reference,
-        } : {}),
-      }));
+      const pricing = calculateLocalCurrencyTesterTipPricing({
+        tipAmountMinor: tipAmountPence, payoutCountry, chargeCurrency, settlementCurrency,
+        cardOriginPricing, cardCountryEstimate,
+        feeRules: (rules ?? []) as TesterTipFeeRule[], allowanceRule,
+        marginQuote: {
+          minimumRetainedMinor: marginQuote.minimumRetainedMinor,
+          fxRate: marginQuote.fxRate,
+          fxSource: marginQuote.fxSource,
+          referenceDate: marginQuote.fxReferenceDate,
+        },
+      });
+      platformFeePence = pricing.platformFeeMinor;
+      processingFeeAllowancePence = pricing.processingFeeAllowanceMinor;
+      applicationFeeAmountPence = pricing.applicationFeeMinor;
+      totalAmountPence = pricing.totalMinor;
+      feeSnapshot = pricing.feeRulesSnapshot;
     }
-
     const origin = request.headers.get("origin")!;
     let successUrl = new URL("/account", origin);
     let cancelUrl = new URL("/account", origin);
@@ -459,17 +455,17 @@ export async function POST(request: Request) {
         const session = await stripePostForm("checkout/sessions", {
           mode: "payment",
           "allowed_payment_method_types[0]": "card",
-          "line_items[0][price_data][currency]": "gbp",
+          "line_items[0][price_data][currency]": chargeCurrency,
           "line_items[0][price_data][unit_amount]": String(tip.tip_amount_pence),
           "line_items[0][price_data][product_data][name]": "Tester reward",
           "line_items[0][price_data][product_data][description]": "The tester receives this full amount.",
           "line_items[0][quantity]": "1",
-          "line_items[1][price_data][currency]": "gbp",
+          "line_items[1][price_data][currency]": chargeCurrency,
           "line_items[1][price_data][unit_amount]": String(tip.platform_fee_pence),
           "line_items[1][price_data][product_data][name]": "Playtested fee",
           "line_items[1][quantity]": "1",
           ...(Number(tip.processing_fee_allowance_pence) > 0 ? {
-            "line_items[2][price_data][currency]": "gbp",
+            "line_items[2][price_data][currency]": chargeCurrency,
             "line_items[2][price_data][unit_amount]": String(tip.processing_fee_allowance_pence),
             "line_items[2][price_data][product_data][name]": "Estimated Stripe processing and FX",
             "line_items[2][price_data][product_data][description]": "Estimated Stripe processing and currency-conversion costs. The tester receives the full tip; unused allowance is returned to the developer.",
