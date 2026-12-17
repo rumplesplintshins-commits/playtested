@@ -17,9 +17,9 @@ assert.ok(component.includes('formatMoney(tipQuote.tipAmountPence, tipQuote.curr
   "the full quote must format the tester's amount in the currency confirmed by the server");
 assert.match(component, /Estimated Stripe processing and FX/,
   "the developer quote must show a separate estimated Stripe processing-fee line");
-assert.match(component, /Country where your payment card was issued/,
+assert.match(component, /Region where your payment card was issued/,
   "the developer must identify the card country used for the fee estimate");
-assert.match(component, /<option value="GB">United Kingdom<\/option>[\s\S]*<option value="FR">European Economic Area<\/option>[\s\S]*<option value="US">United States<\/option>[\s\S]*<option value="CA">Canada<\/option>/,
+assert.match(component, /<option value="GB">United Kingdom<\/option>[\s\S]*<option value="FR">EEA \/ Europe<\\/option>[\s\S]*<option value="US">United States<\/option>[\s\S]*<option value="CA">Canada<\/option>/,
   "the card-origin selector must offer only UK, EEA, USA and Canada");
 assert.doesNotMatch(component, /<option value="OTHER">/,
   "unsupported other-country estimates must not appear in the checkout selector");
