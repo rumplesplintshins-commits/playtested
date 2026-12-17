@@ -1,6 +1,8 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
+import { getTesterTipChargeCurrency } from "@/lib/tester-tips/currency.mjs";
+import { TESTER_TIP_PAYOUT_COUNTRY_GROUPS } from "@/lib/tester-tips/supported-countries";
 import DisclosureControl from "./DisclosureControl";
 
 type Summary = {
@@ -54,8 +56,32 @@ type Rule = {
   fxFixedPence: number;
   enabled: boolean;
   verified: boolean;
+  verificationReference: string | null;
+  verificationNotes: string | null;
   updatedAt: string;
 };
+type PricingForm = {
+  payoutCountry: string;
+  cardOrigin: string;
+  processingRateBps: string;
+  processingFixedMinor: string;
+  fxRateBps: string;
+  fxFixedMinor: string;
+  verificationReference: string;
+  verificationNotes: string;
+  enabled: boolean;
+};
+const emptyPricingForm = (): PricingForm => ({
+  payoutCountry: "GB",
+  cardOrigin: "domestic",
+  processingRateBps: "",
+  processingFixedMinor: "",
+  fxRateBps: "",
+  fxFixedMinor: "",
+  verificationReference: "",
+  verificationNotes: "",
+  enabled: false,
+});
 type StripeEvidence = {
   accountFlow: string;
   paymentIntent: { id: string; status: string | null; amount: number | null; currency: string | null };
