@@ -40,6 +40,9 @@ COMMENT ON COLUMN playtested_studios.tester_tips.platform_fee_refund_balance_tra
 COMMENT ON COLUMN playtested_studios.tester_tips.platform_fee_net_gbp_minor IS
   'Actual platform net after all ApplicationFee refund BalanceTransactions, expressed in GBP minor units. NULL unless every leg is verified in GBP.';
 
+-- Remove the old GBP-only service RPC so no caller can bypass the local-currency evidence contract.
+DROP FUNCTION IF EXISTS public.tester_tip_create_ledger(uuid,uuid,integer,integer,integer,integer,jsonb);
+
 -- New local-currency ledger contract. Amount columns named *_pence retain
 -- their historical names but contain minor units of the explicit currency.
 CREATE OR REPLACE FUNCTION public.tester_tip_create_ledger(
