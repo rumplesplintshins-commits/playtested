@@ -256,6 +256,14 @@ export async function POST(request: Request) {
         asString(feeRefund.currency)?.toLowerCase() !== requestedCurrency) {
       return reply(409, { error: "The ApplicationFee refund does not match the recorded tester reimbursement." }, origin);
     }
+    const refreshedApplicationFee = await stripeSandboxV1Get(
+      "application_fees/" + encodeURIComponent(applicationFeeId),
+    );
+    if (asNonNegative(refreshedApplicationFee.amount_refunded) !== refundAmount) {
+      return reply(409, {
+        error: "Stripe's parent ApplicationFee refund total does not match the exact tester reimbursement. Reconciliation remains manual.",
+      }, origin);
+    }
 
     const updatePending = async () => {
       const { error } = await admin.schema("playtested_studios").from("tester_tip_sandbox_ledger")
