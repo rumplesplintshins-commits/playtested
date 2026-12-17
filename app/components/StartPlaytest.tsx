@@ -2207,6 +2207,22 @@ function PlaytestManager({
       if (!response.ok || typeof result.url !== "string") {
         throw new Error(typeof result.error === "string" ? result.error : "Stripe Checkout could not be started.");
       }
+      if (
+        result.amountMinor !== unlockPriceQuote.amountMinor ||
+        result.currency !== unlockPriceQuote.currency ||
+        result.cardCountryEstimate !== unlockCardCountry
+      ) {
+        if (Number.isSafeInteger(result.amountMinor) && typeof result.currency === "string" &&
+            typeof result.formattedAmount === "string") {
+          setUnlockPriceQuote({
+            currency: result.currency,
+            amountMinor: result.amountMinor,
+            formattedAmount: result.formattedAmount,
+            fxReferenceDate: typeof result.fxReferenceDate === "string" ? result.fxReferenceDate : null,
+          });
+        }
+        throw new Error("The regional price has updated. Review the new total before continuing to Stripe.");
+      }
       window.location.assign(result.url);
     } catch (error) {
       setUnlockCheckoutError(error instanceof Error ? error.message : "Stripe Checkout could not be started.");
