@@ -35,7 +35,7 @@ assert.match(route, /const currencyGroups = new Map/,
   "settled financial amounts must be grouped by currency before aggregation");
 assert.match(route, /currencyTotals/,
   "the admin API must return separate totals for each currency");
-assert.doesNotMatch(route, /tipRewardsPence: sum\\(settled/,
+assert.doesNotMatch(route, /tipRewardsPence: sum\(settled/,
   "the admin API must not add together minor units from different currencies");
 assert.match(component, /Settled payment totals by currency/,
   "the admin page must label and display financial totals by currency");
