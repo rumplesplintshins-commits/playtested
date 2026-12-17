@@ -176,6 +176,8 @@ type StartPlaytestProps = {
   existingPlaytest: ExistingPlaytest | null;
   playtests: ExistingPlaytest[];
   accountHasActivePlaytest?: boolean;
+  gameLinkId?: string;
+  unlockReturnSessionId?: string;
 };
 
 type PlaytestEligibility = {
@@ -1884,6 +1886,8 @@ function PlaytestManager({
   existingPlaytest,
   playtests,
   accountHasActivePlaytest = false,
+  gameLinkId,
+  unlockReturnSessionId,
 }: StartPlaytestProps) {
   const router = useRouter();
   const capacityPolicy=useTestingCapacityPolicy();
@@ -1966,7 +1970,9 @@ function PlaytestManager({
   const [reciprocityError, setReciprocityError] = useState("");
   const [hasTesterRole, setHasTesterRole] = useState(false);
   const [testerRoleLoading, setTesterRoleLoading] = useState(true);
-  const [showUnlockPreview, setShowUnlockPreview] = useState(false);
+  const [unlockCheckoutLoading, setUnlockCheckoutLoading] = useState(false);
+  const [unlockCheckoutError, setUnlockCheckoutError] = useState("");
+  const [unlockReturnMessage, setUnlockReturnMessage] = useState("");
 
   const [evidenceLocked,setEvidenceLocked] = useState(false);
   const buildLocked = evidenceLocked || acceptedIndependentFeedback.length > 0;
@@ -2133,12 +2139,67 @@ function PlaytestManager({
     };
   }, []);
 
-  function startReciprocityUnlockCheckout() {
-    setShowUnlockPreview(true);
+  async function startReciprocityUnlockCheckout() {
+    if (!gameLinkId || studioId) {
+      setUnlockCheckoutError("This campaign unlock is available from your personal My Games workspace.");
+      return;
+    }
+    setUnlockCheckoutLoading(true);
+    setUnlockCheckoutError("");
+    try {
+      const response = await fetch("/api/developer-reciprocity/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gameLinkId }),
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || typeof result.url !== "string") {
+        throw new Error(typeof result.error === "string" ? result.error : "Stripe Checkout could not be started.");
+      }
+      window.location.assign(result.url);
+    } catch (error) {
+      setUnlockCheckoutError(error instanceof Error ? error.message : "Stripe Checkout could not be started.");
+      setUnlockCheckoutLoading(false);
+    }
   }
 
+  useEffect(() => {
+    if (!unlockReturnSessionId || !gameLinkId) return;
+    let active = true;
+    async function verifyPaidUnlock() {
+      try {
+        const query = new URLSearchParams({
+          session_id: unlockReturnSessionId!,
+          game_link_id: gameLinkId!,
+        });
+        const response = await fetch(`/api/developer-reciprocity/checkout/verify?${query.toString()}`, {
+          method: "GET",
+          cache: "no-store",
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.paid !== true) {
+          throw new Error(typeof result.error === "string" ? result.error : "Payment confirmation is still pending. Refresh this section shortly.");
+        }
+        if (!active) return;
+        setUnlockReturnMessage("Payment confirmed. Your £6.99 one-time campaign unlock is ready. Continue setting up this playtest below.");
+        resetNewPlaytestForm();
+        setOpen(true);
+        const { data, error } = await createClient().rpc("get_my_developer_reciprocity_status");
+        if (!error) {
+          const row = Array.isArray(data) ? data[0] : data;
+          if (row && typeof row.enabled === "boolean") setReciprocityStatus(row);
+        }
+      } catch (error) {
+        if (active) setUnlockCheckoutError(error instanceof Error ? error.message : "Payment confirmation could not be checked.");
+      }
+    }
+    void verifyPaidUnlock();
+    return () => { active = false; };
+  }, [unlockReturnSessionId, gameLinkId]);
+
   const reciprocityPanel = reciprocityStatus?.enabled && reciprocityStatus.available_unlock_count === 0 ? (
-    <div className="rounded-xl border border-violet-400/45 bg-violet-500/[0.09] p-4 shadow-[0_0_0_1px_rgba(167,139,250,0.12)]">
+    <div className="rounded-xl border border-violet-400/45 bg-violet-500/[0.09] p-4 shadow-[0_0_0_1px_rgba(167,139,253,0.12)]">
       <div className="flex items-center gap-2">
         <span aria-hidden="true" className="h-2 w-2 rounded-full bg-violet-300 shadow-[0_0_10px_rgba(196,181,253,0.8)]" />
         <p className="text-sm font-semibold text-violet-100">Community reciprocity</p>
@@ -2174,42 +2235,18 @@ function PlaytestManager({
       </p>}
       <div className="mt-3 rounded-lg border border-violet-300/25 bg-black/20 px-3 py-3">
         <p className="text-sm leading-6 text-violet-100">
-          <span className="font-semibold">Want to launch without completing an action?</span> Pay £6.99 for a one-time unlock of one campaign. Playtested covers the Stripe processing fee.
+          <span className="font-semibold">Want to launch without completing an action?</span> Pay £6.99 for a one-time unlock of one campaign. That is the full amount charged to you. Playtested covers Stripe processing costs.
         </p>
-        <button type="button" onClick={startReciprocityUnlockCheckout} className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-violet-300/40 bg-violet-300/15 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/20">
-          Continue to payment
-        </button>
-      </div>
-      {showUnlockPreview && (
-        <div className="fixed inset-0 z-[100] overflow-y-auto overscroll-contain bg-black/80 p-2 sm:flex sm:items-center sm:justify-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="reciprocity-checkout-title">
-          <div className="mx-auto my-2 max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-[#111412] p-4 shadow-2xl sm:my-0 sm:max-h-[calc(100dvh-2rem)] sm:p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-violet-300">Playtested checkout</p>
-                <h2 id="reciprocity-checkout-title" className="mt-2 text-xl font-semibold text-white">One campaign unlock</h2>
-              </div>
-
-            </div>
-            <div className="mt-5 rounded-xl border border-white/10 bg-black/25 p-4">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm text-zinc-300">Additional campaign unlock</span>
-                <span className="text-lg font-semibold text-white">£6.99</span>
-              </div>
-              <p className="mt-2 text-xs leading-5 text-zinc-500">A one-time payment that unlocks one additional campaign. No subscription or recurring charge.</p>
-              <div className="mt-4 border-t border-white/10 pt-3">
-                <div className="flex justify-between text-sm"><span className="text-zinc-400">Subtotal</span><span className="text-zinc-200">£6.99</span></div>
-                <div className="mt-2 flex justify-between text-sm"><span className="text-zinc-400">Stripe processing</span><span className="text-emerald-300">Covered by Playtested</span></div>
-                <div className="mt-3 flex justify-between border-t border-white/10 pt-3 text-base font-semibold"><span className="text-white">Total</span><span className="text-white">£6.99 GBP</span></div>
-              </div>
-            </div>
-            <div className="mt-4 rounded-lg border border-amber-300/25 bg-amber-300/[0.07] p-3">
-              <p className="text-sm font-semibold text-amber-100">This is a design preview</p>
-              <p className="mt-1 text-xs leading-5 text-zinc-300">Payment collection is not connected yet. No card details are requested, no charge can be made and no campaign unlock is issued.</p>
-            </div>
-            <button type="button" onClick={() => setShowUnlockPreview(false)} className="mt-5 min-h-11 w-full rounded-lg bg-violet-300 px-4 py-3 text-sm font-semibold text-[#171225] hover:bg-violet-200">Back to campaign</button>
-          </div>
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-sm">
+          <span className="text-zinc-400">Total due</span>
+          <span className="font-semibold text-white">£6.99 GBP</span>
         </div>
-      )}
+        <button type="button" disabled={unlockCheckoutLoading || !gameLinkId || Boolean(studioId)} onClick={() => void startReciprocityUnlockCheckout()} className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-violet-300/40 bg-violet-300/15 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/20 disabled:cursor-not-allowed disabled:opacity-50">
+          {unlockCheckoutLoading ? "Opening secure Stripe Checkout…" : "Continue to secure payment"}
+        </button>
+        {(!gameLinkId || studioId) && <p className="mt-2 text-xs text-amber-200">Paid campaign unlocks are currently available for personal game workspaces only.</p>}
+        {unlockCheckoutError && <p role="alert" className="mt-2 text-xs text-amber-200">{unlockCheckoutError}</p>}
+      </div>
       {reciprocityError && <p className="mt-2 text-xs text-amber-200">Status refresh issue: {reciprocityError}</p>}
     </div>
   ) : reciprocityLoading ? (
@@ -3674,6 +3711,7 @@ function PlaytestManager({
         className="mt-6 space-y-6"
         onSubmit={handlePublish}
       >
+        {unlockReturnMessage && <div role="status" className="rounded-xl border border-emerald-300/30 bg-emerald-300/[0.08] p-4 text-sm text-emerald-100">{unlockReturnMessage}</div>}
         <CampaignAllowancePanel
           eligibility={eligibility}
           loading={eligibilityLoading}
