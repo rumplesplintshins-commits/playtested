@@ -33,6 +33,31 @@ const cardOriginHelpers = await loadTs("../lib/tester-tips/card-origin.ts", {
 });
 const getCardOrigin = cardOriginHelpers.getTesterTipCardOriginPricingGroup;
 
+// Public-rate self-test previews must calculate with an explicitly disabled
+// rule and must never be usable as verified production pricing.
+const ukPreviewBase = {
+  payout_country: "GB", charge_currency: "gbp", settlement_currency: "gbp",
+  card_origin: "domestic", processing_fixed_pence: 20,
+  fx_rate_bps: 0, fx_fixed_pence: 0, enabled: false,
+  verification_reference: null,
+};
+assert.equal(calculateAllowance(1000, 150, {
+  ...ukPreviewBase, processing_rate_bps: 280,
+}, { allowUnverifiedPreview: true }), 54,
+  "UK domestic preview uses the published premium-card ceiling and gross-ups the full checkout");
+assert.equal(calculateAllowance(1000, 150, {
+  ...ukPreviewBase, card_origin: "eea", processing_rate_bps: 250,
+}, { allowUnverifiedPreview: true }), 50,
+  "EEA preview uses the published UK-account EEA card rate");
+assert.equal(calculateAllowance(1000, 150, {
+  ...ukPreviewBase, card_origin: "international", processing_rate_bps: 315,
+}, { allowUnverifiedPreview: true }), 59,
+  "US and Canadian card previews use the published UK-account international card rate");
+assert.throws(() => calculateAllowance(1000, 150, {
+  ...ukPreviewBase, processing_rate_bps: 315,
+}), /pricing has not been verified/,
+  "a disabled preview rule must still fail closed without the explicit preview-only option");
+
 const verifiedUkRule = {
   payout_country: "GB", charge_currency: "gbp", settlement_currency: "gbp", card_origin: "unknown",
   processing_rate_bps: 315, processing_fixed_pence: 20,
