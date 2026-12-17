@@ -92,7 +92,7 @@ begin
       raise exception 'The non-GBP campaign unlock FX quote is not current';
     end if;
     v_expected_converted := ceil(699::numeric * p_fx_rate)::integer;
-    v_expected_amount := (floor(v_expected_converted::numeric / 100) * 100 + 99)::integer;
+    v_expected_amount := (floor((v_expected_converted::numeric - 99) / 100) * 100 + 99)::integer;
     if v_expected_amount < v_expected_converted and
        (v_expected_converted - v_expected_amount) >=
        (v_expected_amount + 100 - v_expected_converted) then
