@@ -77,6 +77,7 @@ const checkoutRoute = await readFile(new URL("../app/api/tester-tips/checkout/ro
 const feedbackUi = await readFile(new URL("../app/components/FeedbackUsefulness.tsx", import.meta.url), "utf8");
 const ecbFx = await readFile(new URL("../lib/tester-tips/ecb-fx.ts", import.meta.url), "utf8");
 assert.match(quoteRoute, /adminPreviewRequested = params\.get\("adminPreview"\) === "1"/);
+assert.match(quoteRoute, /if \(!currencyOnly && !TESTER_TIP_CARD_COUNTRY_ESTIMATES\.includes\(cardCountry as TesterTipCardCountryEstimate\)\)/);
 assert.match(quoteRoute, /if \(previewPayoutCountry && \(selfTestQuoteOnly \|\| adminPreviewRequested\)\)/);
 assert.match(quoteRoute, /adminPreviewRequested && !previewPayoutCountry/);
 assert.match(feedbackUi, /params\.set\("adminPreview", "1"\)/);
