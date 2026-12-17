@@ -1,63 +1,96 @@
--- Keep Playtested's retained fee simple and predictable: £1 per successful tip.
--- Stripe processing and FX are quoted separately to the developer, then
--- reconciled from Stripe's actual fees. The existing EEA 20p country adjustment
--- remains as a small settlement-cost buffer.
+-- Carry the approved sandbox Playtested margin schedule into production.
+-- Stripe processing and FX are disclosed separately through the developer-funded
+-- allowance. The fee retained by Playtested scales with the tip amount.
+-- Preserve all previous fee rules as inactive history.
 BEGIN;
 
 DO $$
 DECLARE
   v_active_count integer;
+  v_order_offset integer;
 BEGIN
   SELECT count(*) INTO v_active_count
   FROM playtested_studios.tester_tip_fee_rules
   WHERE active;
 
-  IF v_active_count = 2 AND EXISTS (
-    SELECT 1 FROM playtested_studios.tester_tip_fee_rules
-    WHERE active AND rule_order = 1 AND from_pence = 0
-      AND to_pence = 3000 AND fee_type = 'fixed' AND fee_value = 100
-  ) THEN
-    RETURN;
-  END IF;
+  -- Idempotent re-run: the approved target schedule is already active.
+  IF v_active_count = 3
+     AND EXISTS (
+       SELECT 1 FROM playtested_studios.tester_tip_fee_rules
+       WHERE active AND rule_order = 1 AND from_pence = 0
+         AND to_pence = 500 AND fee_type = 'fixed' AND fee_value = 140
+     )
+     AND EXISTS (
+       SELECT 1 FROM playtested_studios.tester_tip_fee_rules
+       WHERE active AND rule_order = 2 AND from_pence = 500
+         AND to_pence = 1000 AND fee_type = 'percentage' AND fee_value = 200
+     )
+     AND EXISTS (
+       SELECT 1 FROM playtested_studios.tester_tip_fee_rules
+       WHERE active AND rule_order = 3 AND from_pence = 1000
+         AND to_pence IS NULL AND fee_type = 'percentage' AND fee_value = 400
+     ) THEN
+    NULL;
+  ELSE
+    -- This is the exact six-band result of the preceding production migration
+    -- 20261214095600. Refuse to replace any other active schedule.
+    IF v_active_count <> 6
+       OR NOT EXISTS (
+         SELECT 1 FROM playtested_studios.tester_tip_fee_rules
+         WHERE active AND rule_order = 1 AND from_pence = 0
+           AND to_pence = 300 AND fee_type = 'fixed' AND fee_value = 100
+       )
+       OR NOT EXISTS (
+         SELECT 1 FROM playtested_studios.tester_tip_fee_rules
+         WHERE active AND rule_order = 2 AND from_pence = 300
+           AND to_pence = 500 AND fee_type = 'percentage' AND fee_value = 2500
+       )
+       OR NOT EXISTS (
+         SELECT 1 FROM playtested_studios.tester_tip_fee_rules
+         WHERE active AND rule_order = 3 AND from_pence = 500
+           AND to_pence = 1000 AND fee_type = 'percentage' AND fee_value = 0
+       )
+       OR NOT EXISTS (
+         SELECT 1 FROM playtested_studios.tester_tip_fee_rules
+         WHERE active AND rule_order = 4 AND from_pence = 1000
+           AND to_pence = 1500 AND fee_type = 'percentage' AND fee_value = 2000
+       )
+       OR NOT EXISTS (
+         SELECT 1 FROM playtested_studios.tester_tip_fee_rules
+         WHERE active AND rule_order = 5 AND from_pence = 1500
+           AND to_pence = 2500 AND fee_type = 'percentage' AND fee_value = 500
+       )
+       OR NOT EXISTS (
+         SELECT 1 FROM playtested_studios.tester_tip_fee_rules
+         WHERE active AND rule_order = 6 AND from_pence = 2500
+           AND to_pence IS NULL AND fee_type = 'percentage' AND fee_value = 1000
+       ) THEN
+      RAISE EXCEPTION 'Unexpected active tester-tip fee schedule; refusing to overwrite it.';
+    END IF;
 
-  IF v_active_count <> 6 OR NOT EXISTS (
-    SELECT 1 FROM playtested_studios.tester_tip_fee_rules
-    WHERE active AND rule_order = 1 AND from_pence = 0
-      AND to_pence = 300 AND fee_type = 'fixed' AND fee_value = 100
-  ) THEN
-    RAISE EXCEPTION 'Unexpected active tester-tip fee schedule; refusing to overwrite it.';
+    -- Move active rows above every existing rule_order and retain them inactive.
+    -- This avoids collisions with both active and historic rows.
+    SELECT COALESCE(MAX(rule_order), 0) + 1000
+    INTO v_order_offset
+    FROM playtested_studios.tester_tip_fee_rules;
+
+    UPDATE playtested_studios.tester_tip_fee_rules
+    SET rule_order = rule_order + v_order_offset,
+        active = false
+    WHERE active;
+
+    INSERT INTO playtested_studios.tester_tip_fee_rules
+      (rule_order, from_pence, to_pence, fee_type, fee_value, description, active)
+    VALUES
+      (1, 0, 500, 'fixed', 140,
+       '£1.40 Playtested fee through £5.00', true),
+      (2, 500, 1000, 'percentage', 200,
+       '2% of the portion between £5.00 and £10.00', true),
+      (3, 1000, NULL, 'percentage', 400,
+       '4% of the portion above £10.00', true);
   END IF;
 END;
 $$;
-
--- Move current rules out of the way, preserving inactive history.
-UPDATE playtested_studios.tester_tip_fee_rules
-SET rule_order = rule_order + 100,
-    active = false
-WHERE active;
-
--- A single £1 retained Playtested fee applies at every supported tip amount.
-UPDATE playtested_studios.tester_tip_fee_rules
-SET rule_order = 1,
-    from_pence = 0,
-    to_pence = 3000,
-    fee_type = 'fixed',
-    fee_value = 100,
-    description = '£1.00 fixed Playtested fee per successful tip',
-    active = true
-WHERE rule_order = 101;
-
--- Keep a zero-value terminal band because the fee calculator expects its
--- final rule to have an open upper bound.
-UPDATE playtested_studios.tester_tip_fee_rules
-SET rule_order = 2,
-    from_pence = 3000,
-    to_pence = NULL,
-    fee_type = 'percentage',
-    fee_value = 0,
-    description = 'No additional Playtested fee above £30.00',
-    active = true
-WHERE rule_order = 102;
 
 CREATE OR REPLACE FUNCTION playtested_studios.calculate_tester_tip_fee_pence(p_tip_amount_pence integer)
 RETURNS integer
