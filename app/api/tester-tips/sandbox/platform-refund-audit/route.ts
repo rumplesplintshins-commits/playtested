@@ -77,13 +77,13 @@ function verifiedBalanceTransaction(value: unknown, expectedType: string) {
   };
 }
 
-async function getRefundFxTransactions(refundId: string) {
+async function getRefundFxTransactions(refundId: string, connectedAccountId?: string) {
   const rows: RecordValue[] = [];
   let startingAfter = "";
   for (let page = 0; page < 5; page += 1) {
     const query = new URLSearchParams({ type: "stripe_fx_fee", source: refundId, limit: "100" });
     if (startingAfter) query.set("starting_after", startingAfter);
-    const response = await stripeSandboxV1Get("balance_transactions?" + query.toString());
+    const response = await stripeSandboxV1Get("balance_transactions?" + query.toString(), connectedAccountId);
     const data = Array.isArray(response.data) ? response.data.filter(isRecord) : [];
     rows.push(...data);
     if (response.has_more !== true) return rows;
@@ -217,7 +217,7 @@ export async function POST(request: Request) {
           connectedChargeBalance.fee !== stripeFeeDetails + applicationFeeDetails) {
         return reply(409, { error: "The connected Charge BalanceTransaction does not itemise the actual Stripe fee and ApplicationFee exactly." }, origin);
       }
-      const chargeFxFees = await getRefundFxTransactions(chargeId);
+      const chargeFxFees = await getRefundFxTransactions(chargeId, accountId);
       if (chargeFxFees.length !== 0) {
         return reply(409, { error: "A separate connected Charge FX fee exists and is not part of the saved zero-FX USD reconciliation." }, origin);
       }
