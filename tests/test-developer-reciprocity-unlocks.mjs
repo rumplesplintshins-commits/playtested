@@ -145,7 +145,7 @@ try {
   assert.ok(eligibilityMigration.includes("private.sync_developer_reciprocity_credits(auth.uid())"));
   assert.ok(eligibilityMigration.includes("if reciprocity_credit_available then"));
   assert.ok(eligibilityMigration.includes("One additional campaign unlock is available through community reciprocity."));
-  assert.ok(ui.includes("Playtested covers Stripe processing costs."));
+  assert.ok(ui.includes("Pay £6.99 total. Playtested covers the Stripe processing cost."));
   assert.ok(!ui.toLowerCase().includes("unlock is coming soon"));
   assert.ok(paidMigration.includes("amount_pence integer not null default 699"));
   assert.ok(paidMigration.includes("create_developer_reciprocity_unlock_payment"));
