@@ -204,6 +204,7 @@ try {
   assert.ok(localCurrencyMigration.includes("developer_reciprocity_unlock_payments_card_country_check"));
   assert.ok(localCurrencyMigration.includes("p_card_country_estimate"));
   assert.ok(localCurrencyMigration.includes("fx_reference_date"));
+  assert.ok(localCurrencyMigration.includes("round(p_fx_rate, 10)"));
   assert.ok(localCurrencyMigration.includes("Keep the original three-argument GBP-only completion RPC"));
   assert.ok(localCurrencyMigration.includes("create function public.complete_developer_reciprocity_unlock_payment("));
   assert.ok(localCurrencyMigration.includes("Keep the original one-argument GBP-only RPC"));
