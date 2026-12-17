@@ -284,7 +284,8 @@ AS $fn$
         THEN 'Actual platform net margin below £1.00 or not recorded' END
     )
   FROM playtested_studios.tester_tips t
-  WHERE t.status IN ('paid','partially_refunded','refunded','disputed')
+  WHERE t.standard_managed_tip IS TRUE
+    AND t.status IN ('paid','partially_refunded','refunded','disputed')
     AND (
       t.stripe_charge_id IS NULL
       OR t.actual_processing_fee_pence IS NULL
