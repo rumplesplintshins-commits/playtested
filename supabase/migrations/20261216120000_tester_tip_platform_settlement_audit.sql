@@ -104,12 +104,12 @@ BEGIN
     RAISE EXCEPTION 'Invalid tester tip currency, margin quote or amounts.';
   END IF;
 
-  v_min_tip_minor := ceil(300 * p_minimum_margin_fx_rate /
+  v_min_tip_minor := ceil(500 * p_minimum_margin_fx_rate /
     CASE WHEN p_currency = 'gbp' THEN 1 ELSE 1.05 END)::integer;
   v_max_tip_minor := floor(3000 * p_minimum_margin_fx_rate /
     CASE WHEN p_currency = 'gbp' THEN 1 ELSE 1.05 END)::integer;
   IF p_tip_amount_pence NOT BETWEEN v_min_tip_minor AND v_max_tip_minor THEN
-    RAISE EXCEPTION 'Tester tip must be between the supported local-currency equivalent of £3 and £30.';
+    RAISE EXCEPTION 'Tester tip must be between the supported local-currency equivalent of £5 and £30.';
   END IF;
 
   IF jsonb_typeof(p_fee_rules_snapshot) IS DISTINCT FROM 'array'
