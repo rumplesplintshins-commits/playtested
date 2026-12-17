@@ -19,7 +19,6 @@ import {
 import { formatMinorAmount, getTesterTipChargeCurrency } from "@/lib/tester-tips/currency.mjs";
 import { getMinimumRetainedMarginQuote } from "@/lib/tester-tips/ecb-fx";
 import { getLocalTipAmountBounds } from "@/lib/tester-tips/local-currency-fees";
-import { calculateLocalCurrencyTesterTipPricing } from "@/lib/tester-tips/pricing";
 
 
 const reply = (status: number, body: Record<string, unknown>) =>
