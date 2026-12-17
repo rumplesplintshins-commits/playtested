@@ -125,7 +125,7 @@ try {
   assert.ok(ui.includes("reciprocityStatus?.enabled && !reciprocityStatus.eligible_to_publish"));
   assert.ok(ui.includes("Pay £6.99"));
   assert.ok(ui.includes("flex flex-wrap items-start gap-2"));
-  assert.ok(ui.includes("w-fit max-w-full self-start"));
+  assert.ok(ui.includes("w-fit max-w-full flex-none self-start"));
   assert.ok(ui.includes("w-fit max-w-full"));
   assert.ok(ui.includes("reciprocityStatus.available_unlock_count > 0"));
   assert.ok(ui.includes("disabled={accountHasActivePlaytest}"));
