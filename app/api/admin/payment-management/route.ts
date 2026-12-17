@@ -11,6 +11,11 @@ const pence = (value: unknown) => {
   return Number.isSafeInteger(amount) && amount >= 0 ? amount : 0;
 };
 
+const signedMinor = (value: unknown) => {
+  const amount = Number(value ?? 0);
+  return Number.isSafeInteger(amount) ? amount : 0;
+};
+
 export async function GET() {
   const { status } = await requireAdmin();
   if (status !== 200) return reply(status, { error: "Administrator access required." });
@@ -74,7 +79,7 @@ export async function GET() {
       row.platform_fee_net_gbp_minor !== null,
     );
     const verifiedPlatformMarginGbpMinor = verifiedPlatformMarginTips.reduce(
-      (total, row) => total + pence(row.platform_fee_net_gbp_minor), 0,
+      (total, row) => total + signedMinor(row.platform_fee_net_gbp_minor), 0,
     );
     const pendingReconciliation = settled.filter(row =>
       row.standard_managed_tip === true && (
