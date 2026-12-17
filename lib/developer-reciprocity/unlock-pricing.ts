@@ -25,14 +25,6 @@ export type DeveloperReciprocityUnlockPrice = {
   fxReferenceDate: string | null;
 };
 
-function roundUpToEnding99(amountMinor: number): number {
-  if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
-    throw new Error("The converted campaign unlock price is invalid.");
-  }
-  const lowerEnding = Math.floor(amountMinor / 100) * 100 + 99;
-  return lowerEnding >= amountMinor ? lowerEnding : lowerEnding + 100;
-}
-
 /**
  * Base unlock is £6.99. Non-GBP prices use the current ECB quote with the
  * existing 5% Playtested FX safety buffer, then round UP to a .99 price point.
