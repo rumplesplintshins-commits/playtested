@@ -123,7 +123,9 @@ try {
   assert.ok(ui.includes("justify-items-start"));
   assert.ok(ui.includes("w-fit max-w-full"));
   assert.ok(ui.includes("reciprocityStatus.available_unlock_count > 0"));
-  assert.ok(ui.includes("developerPlan.data.rounds_used >= developerPlan.data.launch_limit && !(reciprocityStatus?.enabled && reciprocityStatus.available_unlock_count > 0)"));
+  assert.ok(ui.includes("disabled={accountHasActivePlaytest}"));
+  assert.ok(!ui.includes("disabled={accountHasActivePlaytest || developerPlan.loading"));
+
   assert.ok(ui.includes("Payment confirmed. Your £6.99 one-time campaign unlock is ready"));
   assert.ok(launchMigration.includes("if usage.next_at is not null and not reciprocity_credit_available then"));
   assert.ok(launchMigration.includes("if game_ready>launched and not reciprocity_credit_available then"));
