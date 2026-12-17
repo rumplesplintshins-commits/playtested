@@ -70,6 +70,6 @@ export async function getDeveloperReciprocityUnlockPrice(
   };
 }
 
-export function roundUpCampaignUnlockTo99ForTest(amountMinor: number): number {
+export function roundCampaignUnlockToNearest99ForTest(amountMinor: number): number {
   return roundToNearestEnding99(amountMinor);
 }
