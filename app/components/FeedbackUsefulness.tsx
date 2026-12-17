@@ -68,6 +68,14 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [sandboxCardCountry, setSandboxCardCountry] = useState<"GB" | "FR" | "US" | "CA">("GB");
   const [tipQuoteBusy, setTipQuoteBusy] = useState(false);
   const [tipCheckoutBusy, setTipCheckoutBusy] = useState(false);
+  const [sandboxRefundAuditBusy, setSandboxRefundAuditBusy] = useState(false);
+  const [sandboxRefundAuditResult, setSandboxRefundAuditResult] = useState<{
+    retainedAfterTesterRefundGbpMinor?: number;
+    minimumMarginVerified?: boolean;
+    refundAmountMinor?: number;
+    refundCurrency?: string;
+    error?: string;
+  } | null>(null);
   const [tipError, setTipError] = useState("");
   const [tipStatus,setTipStatus]=useState<TipStatus|null>(null);
   const [tipStatusLoading,setTipStatusLoading]=useState(true);
@@ -201,6 +209,40 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
       setTipError(message);
       if (recovering) setTipStatusError(message);
       setTipCheckoutBusy(false);
+    }
+  }
+
+  async function runSandboxRefundAudit() {
+    if (!privateSandboxMode || sandboxPayoutCountry !== "CA" || sandboxRefundAuditBusy) return;
+    setSandboxRefundAuditBusy(true);
+    setSandboxRefundAuditResult(null);
+    setTipError("");
+    try {
+      const { data: authData, error: authError } = await createClient().auth.getSession();
+      const token = authData.session?.access_token;
+      if (authError || !token) throw new Error("Your Playtested session could not be verified. Please sign in again.");
+      const response = await fetch("https://playtested-preview.onrender.com/api/tester-tips/sandbox/platform-refund-audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ confirm: true }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.sandbox !== true) {
+        throw new Error(typeof data.error === "string" ? data.error : "The sandbox refund audit could not be completed.");
+      }
+      setSandboxRefundAuditResult({
+        retainedAfterTesterRefundGbpMinor: Number.isSafeInteger(data.retainedAfterTesterRefundGbpMinor)
+          ? data.retainedAfterTesterRefundGbpMinor : undefined,
+        minimumMarginVerified: data.minimumMarginVerified === true,
+        refundAmountMinor: Number.isSafeInteger(data.refundAmountMinor) ? data.refundAmountMinor : undefined,
+        refundCurrency: typeof data.refundCurrency === "string" ? data.refundCurrency : undefined,
+      });
+    } catch (cause) {
+      setSandboxRefundAuditResult({
+        error: cause instanceof Error ? cause.message : "The sandbox refund audit could not be completed.",
+      });
+    } finally {
+      setSandboxRefundAuditBusy(false);
     }
   }
 
@@ -520,6 +562,25 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
               </div>
             )}
             {tipError && <p role="alert" className="mt-3 text-xs text-red-300">{tipError}</p>}
+            {privateSandboxMode && sandboxPayoutCountry === "CA" && (
+              <div className="mt-5 space-y-2 rounded-lg border border-amber-400/20 bg-amber-400/[0.04] p-4">
+                <p className="text-sm font-semibold text-amber-100">Canadian sandbox refund verification</p>
+                <p className="text-xs leading-5 text-zinc-400">
+                  Runs a test-mode-only reimbursement for the recorded Canadian sandbox payment, then reads the actual GBP platform debit and any separate Stripe FX fees. It does not issue a developer refund or enable live payments.
+                </p>
+                <button type="button" onClick={() => void runSandboxRefundAudit()}
+                  disabled={sandboxRefundAuditBusy}
+                  className="w-full rounded-lg border border-amber-300/30 px-4 py-2.5 text-sm font-semibold text-amber-100 hover:bg-amber-300/10 disabled:opacity-50">
+                  {sandboxRefundAuditBusy ? "Verifying Stripe refund..." : "Verify Canadian sandbox refund"}
+                </button>
+                {sandboxRefundAuditResult?.error && <p role="alert" className="text-xs text-red-300">{sandboxRefundAuditResult.error}</p>}
+                {sandboxRefundAuditResult && !sandboxRefundAuditResult.error && (
+                  <p role="status" className="text-xs leading-5 text-zinc-300">
+                    Stripe refunded {formatMinorCurrency(sandboxRefundAuditResult.refundAmountMinor ?? 0, "CAD")} to the test connected account. Actual platform amount retained after the refund: {formatMinorCurrency(sandboxRefundAuditResult.retainedAfterTesterRefundGbpMinor ?? 0, "GBP")}. {sandboxRefundAuditResult.minimumMarginVerified ? "The £1.00 minimum is verified for this transaction." : "The £1.00 minimum was not met. CAD remains blocked."} The record stays in manual review.
+                  </p>
+                )}
+              </div>
+            )}
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button type="button" onClick={() => setTipOpen(false)} disabled={tipCheckoutBusy} className="rounded-lg border border-white/15 px-4 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-white/5 disabled:opacity-50">Cancel</button>
               <button type="button" onClick={() => void startTipCheckout()} disabled={!tipQuote || (privateSandboxMode && Boolean(tipQuote.feeVerificationPending) && tipQuote.feeDiscoveryMode !== true) || (privateSandboxMode && tipQuote.currencyConversionRequired === true) || tipCheckoutBusy}
