@@ -200,7 +200,12 @@ export async function GET(request: Request) {
       cardCountryEstimate: cardCountry,
       feeRules: (rules ?? []) as TesterTipFeeRule[],
       allowanceRule,
-      marginQuote,
+      marginQuote: {
+        minimumRetainedMinor: marginQuote.minimumRetainedMinor,
+        fxRate: marginQuote.fxRate,
+        fxSource: marginQuote.fxSource,
+        referenceDate: marginQuote.fxReferenceDate,
+      },
     });
     return NextResponse.json({
       tipAmountPence: pricing.tipAmountMinor,
