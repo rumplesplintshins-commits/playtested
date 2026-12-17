@@ -1,6 +1,6 @@
 # Standard tester-tip local-currency rollout plan
 
-This branch is stacked on PR #271. It is intended to implement local-currency checkout and complete Stripe platform-settlement reconciliation. It is not production-ready until every acceptance criterion below is implemented and tested.
+This branch completes the local-currency checkout and Stripe platform-settlement reconciliation implementation, stacked on PR #271 and PR #249. The final combined code and regression checks are being validated before production deployment. Production database changes, deployment, live pricing-rule activation and unpausing tips remain separate controlled release steps.
 
 ## Supported payout corridors
 
@@ -55,4 +55,4 @@ If any condition fails, keep the payment in manual review. Never guess an exchan
 
 ## Deployment boundary
 
-No production migrations, live Stripe account changes, deployments or unpausing of tips are authorised by this branch. It must remain a draft until the implementation and full CI are complete. PR #249 (Standard accounts) and PR #271 (settlement-aware rules and currency foundation) remain separate prerequisites.
+The final branch contains the integrated implementation from PR #249 (Standard accounts), PR #271 (settlement-aware rules) and this local-currency work. Production migrations and deployment have not yet been applied. Keep tipping paused until the schema and application deployment are verified, the user's Standard account onboarding has been checked, and live account-specific processing and settlement pricing rules are configured with dated evidence. Do not require an additional live test payment solely to release the code. Existing Express mappings and historical tip records must remain unchanged.
