@@ -452,7 +452,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
               <div className="mt-4 space-y-3">
                 <div>
                   <label htmlFor={"tip-card-country-" + testId} className="block text-xs font-semibold text-zinc-300">
-                    Developer payment card issued in
+                    {tipSelfTestQuoteOnly ? "Simulated developer payment card issued in" : "Region where your payment card was issued"}
                   </label>
                   <select
                     id={"tip-card-country-" + testId}
