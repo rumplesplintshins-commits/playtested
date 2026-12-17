@@ -40,18 +40,25 @@ export async function GET(request: Request) {
       : typeof asRecord(session.payment_intent).id === "string"
         ? asRecord(session.payment_intent).id as string : "";
 
+    const amountMinor = typeof session.amount_total === "number" ? session.amount_total : Number.NaN;
+    const currency = typeof session.currency === "string" ? session.currency.toLowerCase() : "";
+    const metadataAmount = Number(metadata.amount_minor);
+    const metadataCurrency = typeof metadata.currency === "string" ? metadata.currency.toLowerCase() : "";
     if (
       session.id !== sessionId ||
       session.status !== "complete" ||
       session.payment_status !== "paid" ||
-      session.amount_total !== 699 ||
-      String(session.currency ?? "").toLowerCase() !== "gbp" ||
+      !Number.isSafeInteger(amountMinor) ||
+      amountMinor <= 0 ||
+      !["gbp", "eur", "usd", "cad"].includes(currency) ||
+      metadataAmount !== amountMinor ||
+      metadataCurrency !== currency ||
       metadataUserId !== user.id ||
       metadataGameLinkId !== gameLinkId ||
       !unlockId ||
       session.client_reference_id !== unlockId
     ) {
-      return reply(409, { error: "Stripe has not confirmed a completed £6.99 payment for this account and game yet." });
+      return reply(409, { error: "Stripe has not confirmed the quoted payment for this account and game yet." });
     }
 
     const admin = createAdminClient();
@@ -70,13 +77,21 @@ export async function GET(request: Request) {
         p_unlock_id: unlockId,
         p_session_id: sessionId,
         p_payment_intent_id: paymentIntent || "",
+        p_amount_pence: amountMinor,
+        p_currency: currency,
       },
     );
     if (completeError || completed !== true) {
       return reply(409, { error: "Payment was received, but the campaign unlock could not yet be confirmed. Refresh this page shortly." });
     }
 
-    return reply(200, { paid: true, amount_pence: 699, currency: "gbp", game_link_id: gameLinkId });
+    return reply(200, {
+      paid: true,
+      amount_minor: amountMinor,
+      currency,
+      card_country_estimate: metadata.card_country_estimate ?? null,
+      game_link_id: gameLinkId,
+    });
   } catch {
     return reply(502, { error: "Stripe could not confirm the payment return. Your payment has not been marked as a campaign unlock yet." });
   }
