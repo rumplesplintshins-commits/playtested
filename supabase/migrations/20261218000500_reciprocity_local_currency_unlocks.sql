@@ -35,8 +35,8 @@ alter table private.developer_reciprocity_unlock_payments
       )
     );
 
-drop function if exists public.create_developer_reciprocity_unlock_payment(uuid);
-
+-- Keep the original one-argument GBP-only RPC in place during rollout.
+-- The new overload is selected by its explicit pricing arguments.
 create function public.create_developer_reciprocity_unlock_payment(
   p_user_id uuid,
   p_amount_pence integer,
@@ -149,8 +149,8 @@ $$;
 revoke all on function public.create_developer_reciprocity_unlock_payment(uuid,integer,text,text,numeric,text,date) from public, anon, authenticated;
 grant execute on function public.create_developer_reciprocity_unlock_payment(uuid,integer,text,text,numeric,text,date) to service_role;
 
-drop function if exists public.complete_developer_reciprocity_unlock_payment(uuid,text,text);
-
+-- Keep the original three-argument GBP-only completion RPC in place for
+-- any already-running app instances; the regional route uses this overload.
 create function public.complete_developer_reciprocity_unlock_payment(
   p_unlock_id uuid,
   p_session_id text,
