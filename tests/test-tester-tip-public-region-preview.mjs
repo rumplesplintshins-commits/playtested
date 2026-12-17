@@ -87,11 +87,11 @@ assert.match(quoteRoute, /!adminPreviewAuthorized && selfTestQuoteOnly && !curre
 assert.match(quoteRoute, /!adminPreviewAuthorized && !selfTestQuoteOnly && selfTestQuoteRequested/);
 assert.match(quoteRoute, /selfTestQuoteOnly: selfTestQuoteOnly && !adminPreviewAuthorized/);
 assert.match(quoteRoute, /!profile\?\.roles\?\.includes\("developer"\) && !adminPreviewAuthorized/);
-assert.match(quoteRoute, /if \(!currencyOnly && !TESTER_TIP_CARD_COUNTRY_ESTIMATES\.includes\(cardCountry as TesterTipCardCountryEstimate\)\)/);
+assert.match(quoteRoute, /if \(!TESTER_TIP_CARD_COUNTRY_ESTIMATES\.includes\(cardCountry as TesterTipCardCountryEstimate\)\)/);
 assert.match(quoteRoute, /if \(previewPayoutCountry && \(selfTestQuoteOnly \|\| adminPreviewRequested\)\)/);
 assert.match(quoteRoute, /adminPreviewAuthorized\s*\? await getAdminPreviewMinimumRetainedMarginQuote\(simulatedCurrency\)/);
-assert.match(quoteRoute, /minimumMarginFxReferenceDate: marginQuote\.fxReferenceDate/);
-assert.match(quoteRoute, /minimumMarginFxBufferBps: marginQuote\.fxBufferBps/);
+assert.match(quoteRoute, /minimumMarginFxReferenceDate: developerMarginQuote\.fxReferenceDate/);
+assert.match(quoteRoute, /minimumMarginFxBufferBps: developerMarginQuote\.fxBufferBps/);
 assert.match(ecbFx, /getBundledEcbTesterTipMinimumMarginQuote/);
 assert.match(ecbFx, /BUNDLED_ECB_REFERENCE_DATE = "2026-12-16"/);
 assert.match(ecbFx, /getAdminPreviewMinimumRetainedMarginQuote/);
