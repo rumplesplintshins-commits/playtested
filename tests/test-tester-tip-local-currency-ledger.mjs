@@ -55,7 +55,12 @@ await db.exec(`
     updated_at timestamptz NOT NULL DEFAULT now(),
     paid_at timestamptz,
     CONSTRAINT tester_tips_total_amount_pence_check
-      CHECK (total_amount_pence = tip_amount_pence + platform_fee_pence)
+      CHECK (total_amount_pence = tip_amount_pence + platform_fee_pence),
+    CONSTRAINT tester_tips_check
+      CHECK (total_amount_pence = tip_amount_pence + platform_fee_pence),
+    CONSTRAINT tester_tips_currency_check CHECK (currency = 'gbp'),
+    CONSTRAINT tester_tips_tip_amount_pence_check
+      CHECK (tip_amount_pence BETWEEN 500 AND 3000)
   );
   CREATE FUNCTION playtested_studios.calculate_tester_tip_fee_pence(integer)
   RETURNS integer LANGUAGE sql IMMUTABLE AS 'SELECT 100';
@@ -147,7 +152,7 @@ const usdSnapshot = makeSnapshot({
   payoutCountry:"US",currency:"usd",ruleId:usdRuleId,allowance:67,minimum:160,fxRate:1.33,
 });
 const usdInserted = await db.query(
-  "SELECT public.tester_tip_create_ledger($1,$2,1000,180,67,1247,'usd',160,1.33,'ECB_EXR_DAILY_REFERENCE_PLUS_500BPS','2026-12-16',$3::jsonb) AS id",
+  "SELECT public.tester_tip_create_ledger($1,$2,3800,180,67,4047,'usd',160,1.33,'ECB_EXR_DAILY_REFERENCE_PLUS_500BPS','2026-12-16',$3::jsonb) AS id",
   [testId2,developerId,JSON.stringify(usdSnapshot)],
 );
 const usdTipId = usdInserted.rows[0].id;
@@ -162,14 +167,14 @@ const developerTipHistory = await db.query(
   [testId2],
 );
 assert.deepEqual(developerTipHistory.rows[0], {
-  status:"paid",tip_amount_pence:1000,currency:"usd",
+  status:"paid",tip_amount_pence:3800,currency:"usd",
 });
 await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)", [testerId]);
 const testerTipHistory = await db.query(
   "SELECT tip_amount_pence,currency FROM public.get_my_tester_tip_history() WHERE test_id=$1",
   [testId2],
 );
-assert.deepEqual(testerTipHistory.rows[0], {tip_amount_pence:1000,currency:"usd"});
+assert.deepEqual(testerTipHistory.rows[0], {tip_amount_pence:3800,currency:"usd"});
 const adminId = "70000000-0000-4000-8000-000000000001";
 await db.query("INSERT INTO public.profiles(id,role) VALUES ($1,'admin')",[adminId]);
 await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)", [adminId]);
@@ -184,11 +189,11 @@ const usdLedger = await db.query(
 );
 assert.deepEqual(usdLedger.rows[0],{
   currency:"usd",
-  tip_amount_pence:1000,
+  tip_amount_pence:3800,
   platform_fee_pence:180,
   processing_fee_allowance_pence:67,
   application_fee_amount_pence:247,
-  total_amount_pence:1247,
+  total_amount_pence:4047,
   minimum_platform_retained_minor:160,
 });
 
@@ -215,7 +220,7 @@ assert.deepEqual(currencyTotals.rows.map(row => ({
   count:Number(row.tip_count),
 })),[
   {currency:"gbp",total:1000,count:1},
-  {currency:"usd",total:1000,count:1},
+  {currency:"usd",total:3800,count:1},
 ],"tester tip totals must keep each currency separate instead of adding unlike currencies");
 const held = await db.query("SELECT * FROM public.admin_list_unreconciled_tester_tips()");
 assert.ok(held.rows.some(row=>row.tip_id===gbpTipId && row.reason.includes("Platform application-fee settlement/refund reconciliation not complete")));
