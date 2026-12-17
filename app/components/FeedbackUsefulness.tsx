@@ -542,14 +542,16 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 )}
                 <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatMoney(tipQuote.totalAmountPence, tipQuote.currency ?? tipCurrency)}</span></div>
                 {tipQuote.pricingPreviewOnly && (
-                  <p className="border-t border-white/10 pt-2 text-xs leading-5 text-amber-200">
-                    Admin preview only. {tipQuote.pricingBasis} No live pricing rule has been enabled and no payment can be made from this self-test.
-                  </p>
-                  {tipQuote.pricingSourceUrl && (
-                    <a href={tipQuote.pricingSourceUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-xs font-semibold text-[#aef8c2] underline underline-offset-2">
-                      View Stripe's published pricing for this region
-                    </a>
-                  )}
+                  <div className="border-t border-white/10 pt-2">
+                    <p className="text-xs leading-5 text-amber-200">
+                      Admin preview only. {tipQuote.pricingBasis} No live pricing rule has been enabled and no payment can be made from this self-test.
+                    </p>
+                    {tipQuote.pricingSourceUrl && (
+                      <a href={tipQuote.pricingSourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-semibold text-[#aef8c2] underline underline-offset-2">
+                        View Stripe's published pricing for this region
+                      </a>
+                    )}
+                  </div>
                 )}
                 {privateSandboxMode && <p className="border-t border-white/10 pt-2 text-xs leading-5 text-amber-200">{tipQuote.feeVerificationPending ? "Stripe processing rates are still awaiting verification. This is a quote preview only. Payment is disabled until the fee allowance is confirmed." : "Sandbox estimate only. Stripe's final processing charge may differ."}</p>}
               </div>
