@@ -21,13 +21,14 @@ export async function GET(request: Request) {
   if (error || !user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
 
   const params = new URL(request.url).searchParams;
-  const amount = params.get("tipAmountPence") ?? "";
+  const amount = params.get("tipAmountPence");
+  const currencyOnly = params.get("currencyOnly") === "1";
   const testId = params.get("testId") ?? "";
   const cardCountry = params.get("cardCountry")?.trim().toUpperCase() ?? "";
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(testId)) return NextResponse.json({ error: "Invalid feedback reference." }, { status: 400 });
-  if (!/^\d+$/.test(amount)) return NextResponse.json({ error: "Enter a valid tip amount." }, { status: 400 });
-  const tipAmountPence = Number(amount);
-  if (!Number.isSafeInteger(tipAmountPence) || tipAmountPence <= 0) {
+  if (!currencyOnly && (amount === null || !/^\d+$/.test(amount))) return NextResponse.json({ error: "Enter a valid tip amount." }, { status: 400 });
+  const tipAmountPence = amount === null ? null : Number(amount);
+  if (tipAmountPence !== null && (!Number.isSafeInteger(tipAmountPence) || tipAmountPence <= 0)) {
     return NextResponse.json({ error: "Enter a valid tip amount." }, { status: 400 });
   }
   if (!TESTER_TIP_CARD_COUNTRY_ESTIMATES.includes(cardCountry as TesterTipCardCountryEstimate)) {
@@ -64,7 +65,7 @@ export async function GET(request: Request) {
       });
       if (legacyError) throw legacyError;
       const hasLegacyExpressAccount = legacyRows === true || legacyRows?.[0]?.has_legacy_express_account === true;
-      if (testerTipNotificationsEnabled()) {
+      if (testerTipNotificationsEnabled() && !currencyOnly) {
         const notificationRpc = hasLegacyExpressAccount
           ? "notify_tester_tip_standard_account_required"
           : "notify_tester_tip_payout_setup_required";
@@ -102,7 +103,7 @@ export async function GET(request: Request) {
     // Merchant accounts use direct charges. Stripe's v2 readiness check is
     // configuration.merchant.capabilities.card_payments.status.
     if (cardPaymentsStatus !== "active") {
-      if (testerTipNotificationsEnabled()) {
+      if (testerTipNotificationsEnabled() && !currencyOnly) {
         const { error: notificationError } = await admin.rpc("notify_tester_tip_standard_account_required", {
           p_test_id: test.id, p_developer_id: user.id, p_tip_amount_pence: tipAmountPence,
         });
@@ -119,7 +120,7 @@ export async function GET(request: Request) {
     }
     const payoutsStatus = stripeAccount.configuration?.merchant?.capabilities?.stripe_balance?.payouts?.status;
     if (payoutsStatus !== "active") {
-      if (testerTipNotificationsEnabled()) {
+      if (testerTipNotificationsEnabled() && !currencyOnly) {
         const { error: notificationError } = await admin.rpc("notify_tester_tip_standard_account_required", {
           p_test_id: test.id, p_developer_id: user.id, p_tip_amount_pence: tipAmountPence,
         });
@@ -147,7 +148,7 @@ export async function GET(request: Request) {
     const { minimumTipMinor, maximumTipMinor } = getLocalTipAmountBounds(
       chargeCurrency, marginQuote.fxRate,
     );
-    if (tipAmountPence < minimumTipMinor || tipAmountPence > maximumTipMinor) {
+    if (tipAmountPence !== null && (tipAmountPence < minimumTipMinor || tipAmountPence > maximumTipMinor)) {
       return NextResponse.json({
         error: `Choose a tip between ${formatMinorAmount(minimumTipMinor, chargeCurrency)} and ${formatMinorAmount(maximumTipMinor, chargeCurrency)}.`,
         code: "TIP_AMOUNT_OUT_OF_RANGE",
@@ -172,6 +173,19 @@ export async function GET(request: Request) {
         error: `This tester's Stripe payout account settles in ${settlementCurrency.toUpperCase()}, not ${chargeCurrency.toUpperCase()}. Local-currency tips require matching charge and payout currencies. No payment has been started.`,
         code: "TESTER_SETTLEMENT_CURRENCY_MISMATCH",
       }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
+    }
+    if (currencyOnly) {
+      return NextResponse.json({
+        currency: chargeCurrency,
+        chargeCurrency,
+        settlementCurrency,
+        payoutCountry: country,
+        minimumTipAmountPence: minimumTipMinor,
+        maximumTipAmountPence: maximumTipMinor,
+      }, { headers: { "Cache-Control": "private, no-store" } });
+    }
+    if (tipAmountPence === null) {
+      return NextResponse.json({ error: "Enter a valid tip amount." }, { status: 400 });
     }
 
     const cardOriginPricing = getTesterTipCardOriginPricingGroup(
