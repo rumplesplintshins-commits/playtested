@@ -47,6 +47,14 @@ export function calculateLocalCurrencyTesterTipPricing(args: {
   if (currency !== "gbp" && !args.marginQuote.referenceDate) {
     throw new Error("The ECB FX reference date is required for local-currency pricing.");
   }
+  const allowanceRule = args.allowanceRule;
+  if (!allowanceRule || allowanceRule.enabled !== true ||
+      allowanceRule.payout_country?.trim().toUpperCase() !== payoutCountry ||
+      allowanceRule.charge_currency?.trim().toLowerCase() !== currency ||
+      allowanceRule.settlement_currency?.trim().toLowerCase() !== currency ||
+      allowanceRule.card_origin?.trim().toLowerCase() !== args.cardOriginPricing.trim().toLowerCase()) {
+    throw new Error("The verified Stripe processing rule does not match the tester's exact payout country, charge currency, settlement currency and card-origin group.");
+  }
 
   const fxQuote = currency === "gbp" ? null : {
     rate: args.marginQuote.fxRate,
