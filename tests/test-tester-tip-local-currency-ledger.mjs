@@ -194,5 +194,21 @@ assert.deepEqual(privileges.rows[0],{
   service_create:true,anon_create:false,service_recovery:true,anon_recovery:false,
 });
 
+const webhookSource = await readFile(new URL(
+  "../app/api/stripe/webhook/route.ts", import.meta.url,
+), "utf8");
+assert.match(webhookSource, /chargeCurrency !== ledgerCurrency/,
+  "webhook reconciliation must compare Stripe charge currency with the explicit ledger currency");
+assert.match(webhookSource, /minimum_platform_retained_minor/,
+  "webhook fee-overrun protection must use the currency-specific minimum retained margin");
+assert.match(webhookSource, /reconcileTesterTipPlatformFeeSettlement/,
+  "webhook must audit the platform-side ApplicationFee and refund BalanceTransactions");
+assert.match(webhookSource, /platform_fee_net_gbp_minor: platformNetGbpMinor/,
+  "webhook must record actual GBP net after platform fee and refund transactions");
+assert.match(webhookSource, /platform_fee_refund_balance_transactions: \[\.\.\.refundEntries, \.\.\.fxEntries\]/,
+  "webhook must retain the refund and platform FX transaction evidence");
+assert.doesNotMatch(webhookSource, /chargeCurrency !== "gbp"/,
+  "the connected-account fee reconciliation must not hard-code GBP for local-currency ledgers");
+
 console.log("Tester-tip local-currency ledger and platform settlement migration tests passed.");
 await db.close();
