@@ -39,6 +39,10 @@ assert.match(route, /row\.standard_managed_tip === true/,
   "legacy Express payments must not be counted as unreconciled Standard tips");
 assert.match(route, /row\.platform_fee_settlement_status !== "reconciled"/,
   "the admin release count must include platform ApplicationFee settlement status");
+assert.match(route, /row\.processing_fee_reconciliation_status !== "reconciled"/,
+  "the admin release count must require the exact reconciled state, including shortfall records");
+assert.doesNotMatch(route, /processing_fee_reconciliation_status !== "shortfall"/,
+  "shortfall records must not be treated as clear for unpausing");
 assert.match(route, /platform_fee_net_gbp_minor/,
   "the admin release count must check actual GBP platform net margin");
 assert.match(route, /const currencyGroups = new Map/,
