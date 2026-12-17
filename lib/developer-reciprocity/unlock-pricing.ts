@@ -1,11 +1,16 @@
 import { getMinimumRetainedMarginQuote } from "@/lib/tester-tips/ecb-fx";
 import { formatMinorAmount } from "@/lib/tester-tips/currency.mjs";
+import {
+  DEVELOPER_RECIPROCITY_CARD_CURRENCY,
+  calculateCampaignUnlockLocalPrice,
+  roundUpToEnding99,
+} from "./pricing.mjs";
 
 export const DEVELOPER_RECIPROCITY_CARD_REGIONS = [
-  { code: "GB", label: "United Kingdom", currency: "gbp" },
-  { code: "FR", label: "EEA / Europe", currency: "eur" },
-  { code: "US", label: "United States", currency: "usd" },
-  { code: "CA", label: "Canada", currency: "cad" },
+  { code: "GB", label: "United Kingdom", currency: DEVELOPER_RECIPROCITY_CARD_CURRENCY.GB },
+  { code: "FR", label: "EEA / Europe", currency: DEVELOPER_RECIPROCITY_CARD_CURRENCY.FR },
+  { code: "US", label: "United States", currency: DEVELOPER_RECIPROCITY_CARD_CURRENCY.US },
+  { code: "CA", label: "Canada", currency: DEVELOPER_RECIPROCITY_CARD_CURRENCY.CA },
 ] as const;
 
 export type DeveloperReciprocityCardCountry = typeof DEVELOPER_RECIPROCITY_CARD_REGIONS[number]["code"];
@@ -54,8 +59,7 @@ export async function getDeveloperReciprocityUnlockPrice(
   }
 
   const quote = await getMinimumRetainedMarginQuote(region.currency);
-  const convertedBaseMinor = Math.ceil(699 * quote.fxRate);
-  const amountMinor = roundUpToEnding99(convertedBaseMinor);
+  const amountMinor = calculateCampaignUnlockLocalPrice(699, quote.fxRate);
   return {
     cardCountryEstimate: region.code,
     currency: region.currency,
