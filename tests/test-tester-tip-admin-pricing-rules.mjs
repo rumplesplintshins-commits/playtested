@@ -44,6 +44,8 @@ assert.match(component, /function updatePricingNumber[\s\S]*verificationReferenc
 assert.match(component, /TESTER_TIP_PAYOUT_COUNTRY_GROUPS\.map/,
   "the editor must offer only the supported payout countries");
 
+assert.match(api, /const isRecord = \(value: unknown\): value is Record<string, unknown>/,
+  "the parsed JSON body must be narrowed before reading pricing fields");
 assert.match(api, /MAX_DATABASE_INTEGER/,
   "fixed fee minor units must fit the database integer column");
 assert.ok(component.includes("!/^\\d+$/.test(value)"),
