@@ -28,7 +28,10 @@ async function listApplicationFeeRefunds(feeId: string) {
     const result = await stripeV1Get(`application_fees/${encodeURIComponent(feeId)}/refunds?${query.toString()}`);
     const rows = Array.isArray(result.data) ? result.data.filter(isRecord) : [];
     refunds.push(...rows);
-    if (result.has_more !== true || rows.length === 0) return refunds;
+    if (result.has_more !== true) return refunds;
+    if (rows.length === 0) {
+      throw new Error("Stripe application-fee refund pagination returned an empty page while more refunds remain.");
+    }
     const lastId = rows[rows.length - 1].id;
     if (typeof lastId !== "string" || lastId === startingAfter) {
       throw new Error("Stripe application-fee refund pagination could not advance.");
