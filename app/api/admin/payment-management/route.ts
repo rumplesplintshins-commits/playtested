@@ -68,6 +68,14 @@ export async function GET() {
           feeDataComplete: actualKnown.length === rows.length,
         };
       });
+    const verifiedPlatformMarginTips = settled.filter(row =>
+      row.standard_managed_tip === true &&
+      row.platform_fee_settlement_status === "reconciled" &&
+      row.platform_fee_net_gbp_minor !== null,
+    );
+    const verifiedPlatformMarginGbpMinor = verifiedPlatformMarginTips.reduce(
+      (total, row) => total + pence(row.platform_fee_net_gbp_minor), 0,
+    );
     const pendingReconciliation = settled.filter(row =>
       row.standard_managed_tip === true && (
         row.stripe_charge_id === null ||
@@ -92,6 +100,8 @@ export async function GET() {
         settledTips: settled.length,
         pendingTips: tips.filter(row => row.status === "pending" || row.status === "checkout_created").length,
         unreconciledTips: pendingReconciliation.length,
+        verifiedPlatformMarginGbpMinor,
+        verifiedPlatformMarginTips: verifiedPlatformMarginTips.length,
         totalTesterAccounts: accounts.length,
         legacyAccounts: legacyAccounts.length,
         legacyAwaitingMigration: legacyAwaitingMigration.length,
