@@ -14,7 +14,8 @@ declare
   submission public.game_submissions%rowtype;
   new_campaign_id uuid:=gen_random_uuid();
   new_round_id uuid;
-  v_game_key text;
+  v_round_game_key text;
+  v_launch_game_key text;
   scope_key text;
   latest_sequence integer;
   grant_expiry timestamptz;
@@ -56,13 +57,14 @@ begin
     raise exception 'Only a completed Tester Hub campaign for a submitted game can receive a follow-up round.';
   end if;
 
-  v_game_key:=public._feedback_campaign_game_key(source_campaign.id);
-  if v_game_key is null then
+  v_round_game_key:=public._feedback_campaign_game_key(source_campaign.id);
+  v_launch_game_key:=playtested_studios.identity(source_campaign.imported_game_id,source_campaign.approved_game_id,source_campaign.submission_id);
+  if v_round_game_key is null or v_launch_game_key is null then
     raise exception 'The source campaign has no canonical game identity.';
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended(
-    'playtested:campaign-sequence:'||source_campaign.developer_id::text||':'||v_game_key,0
+    'playtested:campaign-sequence:'||source_campaign.developer_id::text||':'||v_round_game_key,0
   ));
 
   select * into source_round
@@ -72,13 +74,13 @@ begin
 
   if not found or source_round.state<>'completed'
      or source_round.developer_id is distinct from source_campaign.developer_id
-     or source_round.game_key is distinct from v_game_key then
+     or source_round.game_key is distinct from v_round_game_key then
     raise exception 'The source campaign round is not a completed matching round.';
   end if;
 
   select max(r.sequence_number) into latest_sequence
   from public.game_campaign_rounds r
-  where r.developer_id=source_campaign.developer_id and r.game_key=v_game_key;
+  where r.developer_id=source_campaign.developer_id and r.game_key=v_round_game_key;
 
   if latest_sequence is distinct from source_round.sequence_number then
     raise exception 'A newer campaign round already exists for this game.';
@@ -113,7 +115,7 @@ begin
     raise exception 'The original developer relationship is missing; resolve ownership before continuing.';
   end if;
 
-  if playtested_studios.workspace_for(v_game_key) is not null then
+  if playtested_studios.workspace_for(v_launch_game_key) is not null then
     raise exception 'This game belongs to a studio workspace; use the studio continuation process.';
   end if;
 
@@ -165,7 +167,7 @@ begin
     actor_id,reason,expires_at
   ) values (
     source_campaign.id,new_campaign_id,source_campaign.developer_id,
-    source_campaign.submission_id,v_game_key,auth.uid(),btrim(p_reason),grant_expiry
+    source_campaign.submission_id,v_launch_game_key,auth.uid(),btrim(p_reason),grant_expiry
   );
 
   insert into playtested_studios.campaign_place_grants(
