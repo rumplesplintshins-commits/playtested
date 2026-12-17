@@ -5,7 +5,7 @@ begin;
 do $patch$
 declare
   v_definition text;
-  v_old text := 'Pay £6.99 for a one-time unlock of one additional campaign.';
+  v_old text := 'A £6.99 one-time unlock will be available soon.';
   v_new text := 'Use the one-time campaign unlock option to publish one additional campaign.';
 begin
   v_definition := pg_get_functiondef('private.enforce_developer_reciprocity_publish()'::regprocedure);
