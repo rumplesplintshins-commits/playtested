@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { createAdminClient, stripeV1Get, stripeV2Get } from "@/lib/tester-tips/server";
 import { testerTipNotificationsEnabled } from "@/lib/tester-tips/notifications-enabled.mjs";
+import { getTesterTipChargeCurrency } from "@/lib/tester-tips/currency.mjs";
+import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-currency";
 
 export async function GET() {
   const supabase = await createClient();
@@ -50,10 +52,25 @@ export async function GET() {
       feesCollector === "stripe" && lossesCollector === "stripe" && dashboard === "full";
     const ready = cardPaymentsStatus === "active" &&
       stripeBalancePayoutsStatus === "active" && stripePricingModelReady;
-    const settlementAccount = await stripeV1Get(`accounts/${encodeURIComponent(saved.merchant_stripe_account_id)}`);
-    const settlementCurrency = typeof settlementAccount.default_currency === "string"
-      ? settlementAccount.default_currency.toLowerCase() : null;
-    const tipCurrencySupported = settlementCurrency === "gbp";
+    const payoutCountry = typeof account.identity?.country === "string"
+      ? account.identity.country.toUpperCase() : "";
+    const expectedChargeCurrency = getTesterTipChargeCurrency(payoutCountry);
+    let settlementCurrency: string | null = null;
+    let tipCurrencySupported = false;
+    if (expectedChargeCurrency) {
+      try {
+        const settlement = await loadTesterTipSettlementCurrency(
+          saved.merchant_stripe_account_id, stripeV1Get, expectedChargeCurrency,
+        );
+        settlementCurrency = settlement.settlementCurrency;
+        tipCurrencySupported = settlementCurrency === expectedChargeCurrency &&
+          settlement.currencyConversionRequired === false;
+      } catch {
+        // Incomplete or multi-currency bank-account evidence must keep the
+        // tester ineligible until Stripe's exact settlement route is verified.
+        tipCurrencySupported = false;
+      }
+    }
     const canReceiveTips = ready && tipCurrencySupported;
     const rawStatus = cardPaymentsStatus === "restricted" ? "restricted"
       : cardPaymentsStatus === "inactive" ? "disabled"
