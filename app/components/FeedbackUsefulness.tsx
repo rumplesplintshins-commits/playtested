@@ -443,7 +443,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             {!privateSandboxMode && (
               <div className="mt-4">
                 <label htmlFor={"tip-card-country-" + testId} className="block text-xs font-semibold text-zinc-300">
-                  Country where your payment card was issued
+                  Region where your payment card was issued
                 </label>
                 <select
                   id={"tip-card-country-" + testId}
@@ -453,7 +453,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                   className="mt-2 h-11 w-full rounded-lg border border-white/15 bg-[#090b0a] px-3 text-sm text-white outline-none focus:border-[#77f29b] disabled:opacity-50"
                 >
                   <option value="GB">United Kingdom</option>
-                  <option value="FR">European Economic Area</option>
+                  <option value="FR">EEA / Europe</option>
                   <option value="US">United States</option>
                   <option value="CA">Canada</option>
                 </select>
@@ -497,7 +497,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 <div className="flex justify-between gap-3 text-zinc-400"><span>Playtested fee</span><span className="shrink-0 tabular-nums">{formatMoney(tipQuote.platformFeePence, tipQuote.currency ?? tipCurrency)}</span></div>
                 <div className="flex justify-between gap-3 text-zinc-400"><span>Estimated Stripe processing and FX</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatMoney(tipQuote.processingFeeAllowancePence, tipQuote.currency ?? tipCurrency)}</span></div>
                 <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatMoney(tipQuote.totalAmountPence, tipQuote.currency ?? tipCurrency)}</span></div>
-                {privateSandboxMode ? <p className="border-t border-white/10 pt-2 text-xs leading-5 text-amber-200">{tipQuote.feeVerificationPending ? "Stripe processing rates are still awaiting verification. This is a quote preview only. Payment is disabled until the fee allowance is confirmed." : "Sandbox estimate only. Stripe's final processing charge may differ."}</p> : <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">This estimate uses the payout country and the card country selected above. Stripe confirms the actual processing and conversion charges after payment. The tester receives the full tip, unused allowance is returned to you, and Playtested targets a retained margin of at least £1 equivalent per successful tip.</p>}
+                {privateSandboxMode ? <p className="border-t border-white/10 pt-2 text-xs leading-5 text-amber-200">{tipQuote.feeVerificationPending ? "Stripe processing rates are still awaiting verification. This is a quote preview only. Payment is disabled until the fee allowance is confirmed." : "Sandbox estimate only. Stripe's final processing charge may differ."}</p> : <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">This estimate uses the tester payout country and your selected card region for the processing-fee estimate. Stripe confirms the actual card-issuing country, processing fee and conversion charges after payment. The tester receives the full tip, unused allowance is returned to you, and Playtested targets a retained margin of at least £1 equivalent per successful tip.</p>}
               </div>
             )}
             {tipError && <p role="alert" className="mt-3 text-xs text-red-300">{tipError}</p>}
