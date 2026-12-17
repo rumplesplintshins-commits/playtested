@@ -77,7 +77,7 @@ function harness({
   userId = developerId,
   refundNet,
   liveSecret = false,
-  chargeLedgerId,
+  chargeLedgerId = null,
   missingBalanceTransaction = false,
 } = {}) {
   const fixture = fixtures[currency];
