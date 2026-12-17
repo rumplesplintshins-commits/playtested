@@ -31,7 +31,6 @@ const formatMoney = (amountMinor: number, currency: string) => new Intl.NumberFo
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 }).format(amountMinor / 100);
-const formatGbp = (amountPence: number) => formatMoney(amountPence, "gbp");
 
 export default function FeedbackUsefulness({ testId, onRatingChange, initialRating = null, prefetched = false }: {
   testId: string;
@@ -500,7 +499,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 <div className="flex justify-between gap-3 text-zinc-400"><span>Playtested fee</span><span className="shrink-0 tabular-nums">{formatMoney(tipQuote.platformFeePence, tipQuote.currency ?? tipCurrency)}</span></div>
                 <div className="flex justify-between gap-3 text-zinc-400"><span>Estimated Stripe processing and FX</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatMoney(tipQuote.processingFeeAllowancePence, tipQuote.currency ?? tipCurrency)}</span></div>
                 <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatMoney(tipQuote.totalAmountPence, tipQuote.currency ?? tipCurrency)}</span></div>
-                {privateSandboxMode ? <p className="border-t border-white/10 pt-2 text-xs leading-5 text-amber-200">{tipQuote.feeVerificationPending ? "Stripe processing rates are still awaiting verification. This is a quote preview only. Payment is disabled until the fee allowance is confirmed." : "Sandbox estimate only. Stripe's final processing charge may differ."}</p> : <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">This estimate uses the payout country and the card country selected above. Stripe confirms the actual processing and conversion charges after payment. The tester receives the full tip, unused allowance is returned to you, and Playtested targets around £1 retained per successful tip.</p>}
+                {privateSandboxMode ? <p className="border-t border-white/10 pt-2 text-xs leading-5 text-amber-200">{tipQuote.feeVerificationPending ? "Stripe processing rates are still awaiting verification. This is a quote preview only. Payment is disabled until the fee allowance is confirmed." : "Sandbox estimate only. Stripe's final processing charge may differ."}</p> : <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">This estimate uses the payout country and the card country selected above. Stripe confirms the actual processing and conversion charges after payment. The tester receives the full tip, unused allowance is returned to you, and Playtested targets a retained margin of at least £1 equivalent per successful tip.</p>}
               </div>
             )}
             {tipError && <p role="alert" className="mt-3 text-xs text-red-300">{tipError}</p>}
