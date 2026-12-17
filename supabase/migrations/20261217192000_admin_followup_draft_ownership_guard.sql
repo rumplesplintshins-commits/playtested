@@ -60,7 +60,6 @@ begin
           and source_round.state='completed'
           and source_round.developer_id=new.developer_id
           and source_round.game_key=public._feedback_campaign_game_key(source_campaign.id)
-          and new.target_testers=2
           and new.audience in ('both','playtested_testers')
       ) into authorized_continuation;
 
