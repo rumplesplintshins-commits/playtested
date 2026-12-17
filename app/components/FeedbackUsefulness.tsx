@@ -391,7 +391,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         tipStatusError ? <p role="alert" className="mt-4 text-xs text-amber-200">{tipStatusError}</p> :
         tipStatus?.paid_at ? (
           <div className="mt-4 rounded-lg border border-[#77f29b]/25 bg-[#77f29b]/[0.045] p-4">
-            <p className="text-base font-bold text-[#aef8c2]">{formatGbp(tipStatus.tip_amount_pence)} Tip sent!</p>
+            <p className="text-base font-bold text-[#aef8c2]">{formatMoney(tipStatus.tip_amount_pence, tipStatus.currency ?? "gbp")} Tip sent!</p>
             <p className="mt-2 text-sm leading-6 text-zinc-200">Thank you for recognising this tester&apos;s contribution.</p>
             <p className="mt-1 text-sm leading-6 text-zinc-400">Your support rewards useful feedback, helps great testers stay engaged and makes the Playtested community stronger.</p>
             <p className="mt-2 text-xs text-zinc-500">Payment completed{tipStatus.paid_at ? " · " + new Date(tipStatus.paid_at).toLocaleString() : ""}.{tipStatus.status === "refunded" ? " This tip was later refunded." : tipStatus.status === "partially_refunded" ? " This tip was partially refunded." : tipStatus.status === "disputed" ? " This payment is under dispute." : ""}</p>
@@ -435,7 +435,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 {privateSandboxMode ? (
                   <p className="mt-2 text-xs leading-5 text-zinc-400">Private Stripe test-mode checkout. The processing amount is an estimate only. No live payment will be taken.</p>
                 ) : (
-                  <p className="mt-2 text-xs leading-5 text-zinc-400">Playtested retains a flat £1.00 fee per successful tip, plus a small EEA adjustment where needed. Your checkout also includes estimated Stripe processing and currency-conversion costs. The tester receives the full tip; any unused allowance is returned to you.</p>
+                  <p className="mt-2 text-xs leading-5 text-zinc-400">The Playtested fee is calculated in the tester's payout currency and is designed to retain at least £1.00 equivalent after processing costs. Your checkout also includes estimated Stripe processing and currency-conversion costs. The tester receives the full tip; any unused allowance is returned to you.</p>
                 )}
               </div>
               <button type="button" onClick={() => setTipOpen(false)} disabled={tipCheckoutBusy} aria-label="Close tip dialog" title="Close" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 text-zinc-400 transition hover:border-white/20 hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-50">
@@ -470,7 +470,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 <button key={amount} type="button" aria-pressed={!customTipSelected && Number(tipAmount) === amount}
                   onClick={() => { setTipAmount(amount.toFixed(2)); setCustomTipSelected(false); setTipQuote(null); setTipError(""); }}
                   className={"rounded-lg border px-2 py-3 text-sm font-semibold transition " + (!customTipSelected && Number(tipAmount) === amount ? "border-[#77f29b] bg-[#77f29b]/10 text-[#aef8c2]" : "border-white/15 text-zinc-300 hover:border-[#77f29b]/50")}>
-                  {formatGbp(amount * 100).replace(/\.00$/, "")}
+                  {formatMoney(amount * 100, tipCurrency).replace(/\.00$/, "")}
                 </button>
               ))}
               <button type="button" aria-pressed={customTipSelected}
@@ -481,32 +481,32 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             </div>
             {customTipSelected && (
               <>
-                <label className="mt-3 block text-xs font-semibold text-zinc-300" htmlFor={"tip-amount-" + testId}>Custom amount ({formatGbp(300)}–{formatGbp(3000)})</label>
+                <label className="mt-3 block text-xs font-semibold text-zinc-300" htmlFor={"tip-amount-" + testId}>Custom amount ({formatMoney(privateSandboxMode ? 300 : tipMinimumAmountPence, tipCurrency)}–{formatMoney(privateSandboxMode ? 3000 : tipMaximumAmountPence, tipCurrency)})</label>
                 <div className="mt-2 flex h-11 min-w-0 items-center gap-2 rounded-lg border border-white/15 bg-[#090b0a] px-3 transition focus-within:border-[#77f29b] focus-within:ring-1 focus-within:ring-[#77f29b]/30">
-                  <span aria-hidden="true" className="shrink-0 text-sm tabular-nums text-zinc-400">{"\u00A3"}</span>
-                  <input id={"tip-amount-" + testId} type="number" min="3" max="30" step="0.01" value={tipAmount}
+                  <span aria-hidden="true" className="shrink-0 text-sm tabular-nums text-zinc-400">{tipCurrency.toUpperCase()}</span>
+                  <input id={"tip-amount-" + testId} type="number" min={(privateSandboxMode ? 300 : tipMinimumAmountPence) / 100} max={(privateSandboxMode ? 3000 : tipMaximumAmountPence) / 100} step="0.01" value={tipAmount}
                     onChange={(event) => { setTipAmount(event.target.value); setTipQuote(null); setTipError(""); }}
                     className="h-full min-w-0 flex-1 bg-transparent text-right text-sm tabular-nums text-white outline-none" />
                 </div>
               </>
             )}
-            <button type="button" onClick={() => void loadTipQuote()} disabled={tipQuoteBusy || tipCheckoutBusy}
+            <button type="button" onClick={() => void loadTipQuote()} disabled={tipQuoteBusy || tipCheckoutBusy || tipCurrencyLoading || (!privateSandboxMode && !tipCurrencyReady)}
               className="mt-3 w-full rounded-lg border border-white/15 px-4 py-2.5 text-sm font-semibold text-zinc-200 hover:bg-white/5 disabled:opacity-50">
-              {tipQuoteBusy ? "Calculating..." : "Calculate total"}
+              {tipCurrencyLoading ? "Checking currency..." : tipQuoteBusy ? "Calculating..." : "Calculate total"}
             </button>
             {tipQuote && (
               <div className="mt-4 space-y-2 rounded-lg border border-white/10 bg-[#090b0a] p-4 text-sm">
-                <div className="flex justify-between gap-3 text-zinc-300"><span>Tester receives</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.tipAmountPence)}</span></div>
-                <div className="flex justify-between gap-3 text-zinc-400"><span>Playtested fee</span><span className="shrink-0 tabular-nums">{formatGbp(tipQuote.platformFeePence)}</span></div>
-                <div className="flex justify-between gap-3 text-zinc-400"><span>Estimated Stripe processing and FX</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatGbp(tipQuote.processingFeeAllowancePence)}</span></div>
-                <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatGbp(tipQuote.totalAmountPence)}</span></div>
+                <div className="flex justify-between gap-3 text-zinc-300"><span>Tester receives</span><span className="shrink-0 tabular-nums">{formatMoney(tipQuote.tipAmountPence, tipQuote.currency ?? tipCurrency)}</span></div>
+                <div className="flex justify-between gap-3 text-zinc-400"><span>Playtested fee</span><span className="shrink-0 tabular-nums">{formatMoney(tipQuote.platformFeePence, tipQuote.currency ?? tipCurrency)}</span></div>
+                <div className="flex justify-between gap-3 text-zinc-400"><span>Estimated Stripe processing and FX</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatMoney(tipQuote.processingFeeAllowancePence, tipQuote.currency ?? tipCurrency)}</span></div>
+                <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatMoney(tipQuote.totalAmountPence, tipQuote.currency ?? tipCurrency)}</span></div>
                 {privateSandboxMode ? <p className="border-t border-white/10 pt-2 text-xs leading-5 text-amber-200">{tipQuote.feeVerificationPending ? "Stripe processing rates are still awaiting verification. This is a quote preview only. Payment is disabled until the fee allowance is confirmed." : "Sandbox estimate only. Stripe's final processing charge may differ."}</p> : <p className="border-t border-white/10 pt-2 text-xs leading-5 text-zinc-400">This estimate uses the payout country and the card country selected above. Stripe confirms the actual processing and conversion charges after payment. The tester receives the full tip, unused allowance is returned to you, and Playtested targets around £1 retained per successful tip.</p>}
               </div>
             )}
             {tipError && <p role="alert" className="mt-3 text-xs text-red-300">{tipError}</p>}
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button type="button" onClick={() => setTipOpen(false)} disabled={tipCheckoutBusy} className="rounded-lg border border-white/15 px-4 py-2.5 text-sm font-semibold text-zinc-300 hover:bg-white/5 disabled:opacity-50">Cancel</button>
-              <button type="button" onClick={() => void startTipCheckout()} disabled={!tipQuote || (privateSandboxMode && Boolean(tipQuote.feeVerificationPending)) || tipCheckoutBusy}
+              <button type="button" onClick={() => void startTipCheckout()} disabled={!tipQuote || (!privateSandboxMode && !tipCurrencyReady) || (privateSandboxMode && Boolean(tipQuote.feeVerificationPending)) || tipCheckoutBusy}
                 className="rounded-lg bg-[#77f29b] px-4 py-2.5 text-sm font-bold text-[#071009] hover:bg-[#8af6a8] disabled:cursor-not-allowed disabled:opacity-40">
                 {tipCheckoutBusy ? "Opening checkout..." : "Continue to secure checkout"}
               </button>
