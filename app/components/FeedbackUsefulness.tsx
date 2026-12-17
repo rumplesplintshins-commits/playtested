@@ -58,6 +58,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [tipCurrency, setTipCurrency] = useState("gbp");
   const [tipCurrencyLoading, setTipCurrencyLoading] = useState(false);
   const [tipCurrencyReady, setTipCurrencyReady] = useState(false);
+  const [tipCurrencyFxNote, setTipCurrencyFxNote] = useState("");
   const [tipSelfTestQuoteOnly, setTipSelfTestQuoteOnly] = useState(false);
   const [tipMinimumAmountPence, setTipMinimumAmountPence] = useState(500);
   const [tipMaximumAmountPence, setTipMaximumAmountPence] = useState(3000);
@@ -116,6 +117,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   useEffect(() => {
     let active = true;
     if (!tipOpen) return () => { active = false; };
+    setTipCurrencyFxNote("");
     const params = new URLSearchParams({
       testId,
       currencyOnly: "1",
