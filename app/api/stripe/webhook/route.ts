@@ -212,41 +212,63 @@ async function reconcileTesterTipPlatformFeeSettlement(
     return;
   }
 
-  // Stripe can record a separate platform FX-fee BalanceTransaction. Include
-  // it in the actual net rather than treating the ApplicationFee credit alone
-  // as platform profit.
-  const fxQuery = new URLSearchParams({ source: feeId, type: "stripe_fx_fee", limit: "100" });
-  const fxResult = await stripeV1Get(`balance_transactions?${fxQuery.toString()}`);
-  const fxRows = Array.isArray(fxResult.data) ? fxResult.data.filter(isRecord) : [];
-  if (fxResult.has_more === true) {
-    await markPlatformFeeSettlementManualReview(
-      tipId, admin, "Stripe returned more platform FX-fee transactions than the audit can safely verify.",
-      { platform_fee_balance_transaction_id: base.id },
-    );
-    return;
-  }
+  // Stripe can record a separate FX-fee BalanceTransaction against the
+  // original ApplicationFee or an individual ApplicationFee refund. Query
+  // every source independently so refund conversion costs are not omitted.
   let fxNetTotal = 0;
   const fxEntries: JsonRecord[] = [];
-  for (const row of fxRows) {
-    const entry = readBalanceTransaction(row, "stripe_fx_fee", feeId, "negative");
-    if (!entry) {
+  const fxSources = [feeId, ...refundEntries.map(entry => String(entry.refund_id))];
+  const seenFxBalanceTransactions = new Set<string>();
+  for (const sourceId of fxSources) {
+    let startingAfter: string | null = null;
+    let sourceComplete = false;
+    for (let page = 0; page < 100; page += 1) {
+      const fxQuery = new URLSearchParams({
+        source: sourceId,
+        type: "stripe_fx_fee",
+        limit: "100",
+      });
+      if (startingAfter) fxQuery.set("starting_after", startingAfter);
+      const fxResult = await stripeV1Get(`balance_transactions?${fxQuery.toString()}`);
+      const fxRows = Array.isArray(fxResult.data) ? fxResult.data.filter(isRecord) : [];
+      for (const row of fxRows) {
+        const entry = readBalanceTransaction(row, "stripe_fx_fee", sourceId, "negative");
+        if (!entry || seenFxBalanceTransactions.has(entry.id)) {
+          await markPlatformFeeSettlementManualReview(
+            tipId, admin, "A platform or refund FX-fee BalanceTransaction has inconsistent or duplicate source, type, amount, fee or net evidence.",
+            { platform_fee_balance_transaction_id: base.id },
+          );
+          return;
+        }
+        seenFxBalanceTransactions.add(entry.id);
+        fxNetTotal += entry.net;
+        fxEntries.push({
+          transaction_kind: "platform_fx_fee",
+          source_id: sourceId,
+          balance_transaction_id: entry.id,
+          amount_minor: entry.amount,
+          fee_minor: entry.fee,
+          net_minor: entry.net,
+          currency: entry.currency,
+          exchange_rate: entry.exchangeRate,
+          fee_details: entry.feeDetails,
+        });
+      }
+      if (fxResult.has_more !== true) {
+        sourceComplete = true;
+        break;
+      }
+      const lastId = fxRows[fxRows.length - 1]?.id;
+      if (typeof lastId !== "string" || lastId === startingAfter || fxRows.length === 0) break;
+      startingAfter = lastId;
+    }
+    if (!sourceComplete) {
       await markPlatformFeeSettlementManualReview(
-        tipId, admin, "A platform FX-fee BalanceTransaction has inconsistent type, source, amount, fee or net evidence.",
+        tipId, admin, "Stripe platform FX-fee pagination did not complete for every ApplicationFee and refund source.",
         { platform_fee_balance_transaction_id: base.id },
       );
       return;
     }
-    fxNetTotal += entry.net;
-    fxEntries.push({
-      transaction_kind: "platform_fx_fee",
-      balance_transaction_id: entry.id,
-      amount_minor: entry.amount,
-      fee_minor: entry.fee,
-      net_minor: entry.net,
-      currency: entry.currency,
-      exchange_rate: entry.exchangeRate,
-      fee_details: entry.feeDetails,
-    });
   }
 
   const allEntries = [base, ...refundEntries.map(entry => ({
