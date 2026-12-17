@@ -8,6 +8,7 @@ import {
   getTesterTipCardOriginPricingGroup,
   TESTER_TIP_CARD_COUNTRY_ESTIMATES,
   type TesterTipCardCountryEstimate,
+  getTesterTipDeveloperCurrencyForCardOrigin,
 } from "@/lib/tester-tips/card-origin";
 import { sendTesterPayoutSetupEmail } from "@/lib/tester-tips/payout-setup-email.mjs";
 import { testerTipNotificationsEnabled } from "@/lib/tester-tips/notifications-enabled.mjs";
@@ -16,6 +17,66 @@ import { formatMinorAmount, getTesterTipChargeCurrency } from "@/lib/tester-tips
 import { getAdminPreviewMinimumRetainedMarginQuote, getMinimumRetainedMarginQuote } from "@/lib/tester-tips/ecb-fx";
 import { getLocalTipAmountBounds } from "@/lib/tester-tips/local-currency-fees";
 import { estimatePublicRegionStripeFees, getPublicRegionSelfTestProcessingPreviewRule, PUBLIC_REGION_PREVIEW_COUNTRIES } from "@/lib/tester-tips/public-region-preview.mjs";
+
+
+type TipMarginFxQuote = {
+  currency: string;
+  fxRate: number;
+  fxBufferBps?: number;
+};
+
+function getUnbufferedGbpToCurrencyRate(quote: TipMarginFxQuote) {
+  const bufferBps = Number.isSafeInteger(quote.fxBufferBps) ? Number(quote.fxBufferBps) : 0;
+  const rate = quote.currency === "gbp" ? 1 : quote.fxRate / (1 + bufferBps / 10_000);
+  if (!Number.isFinite(rate) || rate <= 0) throw new Error("A verified FX rate is required to display the developer's tip amount.");
+  return rate;
+}
+
+function getDeveloperTipAmountBounds(developerRate: number) {
+  if (!Number.isFinite(developerRate) || developerRate <= 0) {
+    throw new Error("The developer tip currency could not be verified.");
+  }
+  return {
+    minimumTipMinor: Math.ceil(500 * developerRate),
+    maximumTipMinor: Math.floor(3000 * developerRate),
+    presetTipAmountsMinor: [500, 1000, 1500].map((gbpMinor) => Math.max(
+      Math.ceil(500 * developerRate),
+      Math.min(Math.floor(3000 * developerRate), Math.round(gbpMinor * developerRate)),
+    )),
+  };
+}
+
+function convertDeveloperTipToPayoutCurrency(
+  developerAmountMinor: number,
+  developerRate: number,
+  payoutRate: number,
+) {
+  if (!Number.isSafeInteger(developerAmountMinor) || developerAmountMinor <= 0 ||
+      !Number.isFinite(developerRate) || developerRate <= 0 ||
+      !Number.isFinite(payoutRate) || payoutRate <= 0) {
+    throw new Error("The developer tip amount could not be converted safely.");
+  }
+  const converted = Math.ceil(developerAmountMinor * payoutRate / developerRate);
+  if (!Number.isSafeInteger(converted) || converted <= 0) {
+    throw new Error("The converted tester reward is outside the supported range.");
+  }
+  return converted;
+}
+
+function convertPayoutTotalToDeveloperCurrency(
+  payoutAmountMinor: number,
+  developerRate: number,
+  payoutRate: number,
+) {
+  if (!Number.isSafeInteger(payoutAmountMinor) || payoutAmountMinor < 0 ||
+      !Number.isFinite(developerRate) || developerRate <= 0 ||
+      !Number.isFinite(payoutRate) || payoutRate <= 0) {
+    throw new Error("The developer-currency total could not be estimated safely.");
+  }
+  const converted = Math.ceil(payoutAmountMinor * developerRate / payoutRate);
+  if (!Number.isSafeInteger(converted)) throw new Error("The developer-currency total is outside the supported range.");
+  return converted;
+}
 
 function getPublicUkSelfTestProcessingPreviewRule(
   payoutCountry: string,
@@ -75,7 +136,7 @@ export async function GET(request: Request) {
   if (tipAmountPence !== null && (!Number.isSafeInteger(tipAmountPence) || tipAmountPence <= 0)) {
     return NextResponse.json({ error: "Enter a valid tip amount." }, { status: 400 });
   }
-  if (!currencyOnly && !TESTER_TIP_CARD_COUNTRY_ESTIMATES.includes(cardCountry as TesterTipCardCountryEstimate)) {
+  if (!TESTER_TIP_CARD_COUNTRY_ESTIMATES.includes(cardCountry as TesterTipCardCountryEstimate)) {
     return NextResponse.json({ error: "Choose the country where your payment card was issued." }, { status: 400 });
   }
   try {
@@ -109,6 +170,7 @@ export async function GET(request: Request) {
     // quote-only, even when the campaign belongs to another developer. They
     // deliberately do not inspect the real tester's connected account.
     // Ordinary quotes retain the campaign-owner requirement.
+    const developerCurrency = getTesterTipDeveloperCurrencyForCardOrigin(cardCountry as TesterTipCardCountryEstimate);
     if (previewPayoutCountry && (selfTestQuoteOnly || adminPreviewRequested)) {
       if (!PUBLIC_REGION_PREVIEW_COUNTRIES.includes(previewPayoutCountry)) {
         return NextResponse.json({ error: "Choose UK, EEA / Europe, USA or Canada for the simulated tester payout location." }, { status: 400 });
@@ -120,35 +182,50 @@ export async function GET(request: Request) {
       const marginQuote = adminPreviewAuthorized
         ? await getAdminPreviewMinimumRetainedMarginQuote(simulatedCurrency)
         : await getMinimumRetainedMarginQuote(simulatedCurrency);
+      const developerMarginQuote = developerCurrency === simulatedCurrency
+        ? marginQuote
+        : adminPreviewAuthorized
+          ? await getAdminPreviewMinimumRetainedMarginQuote(developerCurrency)
+          : await getMinimumRetainedMarginQuote(developerCurrency);
       const { minimumTipMinor, maximumTipMinor } = getLocalTipAmountBounds(
         simulatedCurrency, marginQuote.fxRate,
       );
+      const payoutRate = getUnbufferedGbpToCurrencyRate(marginQuote);
+      const developerRate = getUnbufferedGbpToCurrencyRate(developerMarginQuote);
+      const displayBounds = getDeveloperTipAmountBounds(developerRate);
       if (currencyOnly) {
-        const unbufferedRate = simulatedCurrency === "gbp" ? 1 : marginQuote.fxRate / 1.05;
         return NextResponse.json({
-          currency: simulatedCurrency,
+          currency: developerCurrency,
+          developerCurrency,
           chargeCurrency: simulatedCurrency,
+          payoutCurrency: simulatedCurrency,
           settlementCurrency: simulatedCurrency,
           selfTestQuoteOnly: selfTestQuoteOnly && !adminPreviewAuthorized,
           payoutCountry: previewPayoutCountry,
           simulatedPayoutCountry: true,
-          minimumTipAmountPence: minimumTipMinor,
-          maximumTipAmountPence: maximumTipMinor,
-          minimumMarginFxSource: marginQuote.fxSource,
-          minimumMarginFxReferenceDate: marginQuote.fxReferenceDate,
-          minimumMarginFxBufferBps: marginQuote.fxBufferBps,
-          presetTipAmountsPence: [500, 1000, 1500].map((gbpMinor) =>
-            Math.max(minimumTipMinor, Math.min(maximumTipMinor, Math.round(gbpMinor * unbufferedRate))),
-          ),
+          minimumTipAmountPence: displayBounds.minimumTipMinor,
+          maximumTipAmountPence: displayBounds.maximumTipMinor,
+          minimumMarginFxSource: developerMarginQuote.fxSource,
+          minimumMarginFxReferenceDate: developerMarginQuote.fxReferenceDate,
+          minimumMarginFxBufferBps: developerMarginQuote.fxBufferBps,
+          presetTipAmountsPence: displayBounds.presetTipAmountsMinor,
         }, { headers: { "Cache-Control": "private, no-store" } });
       }
-      if (tipAmountPence === null || tipAmountPence < minimumTipMinor || tipAmountPence > maximumTipMinor) {
+      if (tipAmountPence === null || tipAmountPence < displayBounds.minimumTipMinor ||
+          tipAmountPence > displayBounds.maximumTipMinor) {
         return NextResponse.json({
-          error: `Choose a tip between ${formatMinorAmount(minimumTipMinor, simulatedCurrency)} and ${formatMinorAmount(maximumTipMinor, simulatedCurrency)}.`,
+          error: `Choose a tip between ${formatMinorAmount(displayBounds.minimumTipMinor, developerCurrency)} and ${formatMinorAmount(displayBounds.maximumTipMinor, developerCurrency)}.`,
           code: "TIP_AMOUNT_OUT_OF_RANGE",
-          currency: simulatedCurrency,
-          minimumTipAmountPence: minimumTipMinor,
-          maximumTipAmountPence: maximumTipMinor,
+          currency: developerCurrency,
+          minimumTipAmountPence: displayBounds.minimumTipMinor,
+          maximumTipAmountPence: displayBounds.maximumTipMinor,
+        }, { status: 400, headers: { "Cache-Control": "private, no-store" } });
+      }
+      const payoutTipAmountMinor = convertDeveloperTipToPayoutCurrency(tipAmountPence, developerRate, payoutRate);
+      if (payoutTipAmountMinor < minimumTipMinor || payoutTipAmountMinor > maximumTipMinor) {
+        return NextResponse.json({
+          error: "The converted tester reward falls outside the supported payout range. Adjust the tip amount and try again.",
+          code: "CONVERTED_TIP_AMOUNT_OUT_OF_RANGE",
         }, { status: 400, headers: { "Cache-Control": "private, no-store" } });
       }
 
@@ -167,7 +244,7 @@ export async function GET(request: Request) {
       const { data: previewFeeRules, error: previewFeeRulesError } = await admin.rpc("tester_tip_get_fee_rules");
       if (previewFeeRulesError) throw previewFeeRulesError;
       const pricing = calculateLocalCurrencyTesterTipPricing({
-        tipAmountMinor: tipAmountPence,
+        tipAmountMinor: payoutTipAmountMinor,
         payoutCountry: previewPayoutCountry,
         chargeCurrency: simulatedCurrency,
         settlementCurrency: simulatedCurrency,
@@ -186,6 +263,9 @@ export async function GET(request: Request) {
       const estimatedStripeFees = estimatePublicRegionStripeFees(pricing.totalMinor, allowanceRule);
       return NextResponse.json({
         tipAmountPence: pricing.tipAmountMinor,
+        developerAmountPence: tipAmountPence,
+        developerCurrency,
+        developerTotalEquivalentPence: convertPayoutTotalToDeveloperCurrency(pricing.totalMinor, developerRate, payoutRate),
         platformFeePence: pricing.platformFeeMinor,
         processingFeeAllowancePence: pricing.processingFeeAllowanceMinor,
         applicationFeeAmountPence: pricing.applicationFeeMinor,
@@ -307,18 +387,14 @@ export async function GET(request: Request) {
       }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
     }
     const marginQuote = await getMinimumRetainedMarginQuote(chargeCurrency);
+    const developerMarginQuote = developerCurrency === chargeCurrency
+      ? marginQuote : await getMinimumRetainedMarginQuote(developerCurrency);
     const { minimumTipMinor, maximumTipMinor } = getLocalTipAmountBounds(
       chargeCurrency, marginQuote.fxRate,
     );
-    if (tipAmountPence !== null && (tipAmountPence < minimumTipMinor || tipAmountPence > maximumTipMinor)) {
-      return NextResponse.json({
-        error: `Choose a tip between ${formatMinorAmount(minimumTipMinor, chargeCurrency)} and ${formatMinorAmount(maximumTipMinor, chargeCurrency)}.`,
-        code: "TIP_AMOUNT_OUT_OF_RANGE",
-        currency: chargeCurrency,
-        minimumTipAmountPence: minimumTipMinor,
-        maximumTipAmountPence: maximumTipMinor,
-      }, { status: 400, headers: { "Cache-Control": "private, no-store" } });
-    }
+    const payoutRate = getUnbufferedGbpToCurrencyRate(marginQuote);
+    const developerRate = getUnbufferedGbpToCurrencyRate(developerMarginQuote);
+    const displayBounds = getDeveloperTipAmountBounds(developerRate);
 
     let settlementCurrency = "";
     try {
@@ -338,21 +414,39 @@ export async function GET(request: Request) {
     }
     if (currencyOnly) {
       return NextResponse.json({
-        currency: chargeCurrency,
+        currency: developerCurrency,
+        developerCurrency,
         chargeCurrency,
+        payoutCurrency: chargeCurrency,
         selfTestQuoteOnly,
         settlementCurrency,
         payoutCountry: country,
-        minimumTipAmountPence: minimumTipMinor,
-        maximumTipAmountPence: maximumTipMinor,
-        presetTipAmountsPence: [500, 1000, 1500].map((gbpMinor) => {
-          const unbufferedRate = chargeCurrency === "gbp" ? 1 : marginQuote.fxRate / 1.05;
-          return Math.max(minimumTipMinor, Math.min(maximumTipMinor, Math.round(gbpMinor * unbufferedRate)));
-        }),
+        minimumTipAmountPence: displayBounds.minimumTipMinor,
+        maximumTipAmountPence: displayBounds.maximumTipMinor,
+        minimumMarginFxSource: developerMarginQuote.fxSource,
+        minimumMarginFxReferenceDate: developerMarginQuote.fxReferenceDate,
+        minimumMarginFxBufferBps: developerMarginQuote.fxBufferBps,
+        presetTipAmountsPence: displayBounds.presetTipAmountsMinor,
       }, { headers: { "Cache-Control": "private, no-store" } });
     }
     if (tipAmountPence === null) {
       return NextResponse.json({ error: "Enter a valid tip amount." }, { status: 400 });
+    }
+    if (tipAmountPence < displayBounds.minimumTipMinor || tipAmountPence > displayBounds.maximumTipMinor) {
+      return NextResponse.json({
+        error: `Choose a tip between ${formatMinorAmount(displayBounds.minimumTipMinor, developerCurrency)} and ${formatMinorAmount(displayBounds.maximumTipMinor, developerCurrency)}.`,
+        code: "TIP_AMOUNT_OUT_OF_RANGE",
+        currency: developerCurrency,
+        minimumTipAmountPence: displayBounds.minimumTipMinor,
+        maximumTipAmountPence: displayBounds.maximumTipMinor,
+      }, { status: 400, headers: { "Cache-Control": "private, no-store" } });
+    }
+    const payoutTipAmountMinor = convertDeveloperTipToPayoutCurrency(tipAmountPence, developerRate, payoutRate);
+    if (payoutTipAmountMinor < minimumTipMinor || payoutTipAmountMinor > maximumTipMinor) {
+      return NextResponse.json({
+        error: "The converted tester reward falls outside the supported payout range. Adjust the tip amount and try again.",
+        code: "CONVERTED_TIP_AMOUNT_OUT_OF_RANGE",
+      }, { status: 400, headers: { "Cache-Control": "private, no-store" } });
     }
 
     const cardOriginPricing = getTesterTipCardOriginPricingGroup(
@@ -384,7 +478,7 @@ export async function GET(request: Request) {
       );
     }
     const pricing = calculateLocalCurrencyTesterTipPricing({
-      tipAmountMinor: tipAmountPence,
+      tipAmountMinor: payoutTipAmountMinor,
       payoutCountry: country,
       chargeCurrency,
       settlementCurrency,
@@ -405,6 +499,9 @@ export async function GET(request: Request) {
       : null;
     return NextResponse.json({
       tipAmountPence: pricing.tipAmountMinor,
+      developerAmountPence: tipAmountPence,
+      developerCurrency,
+      developerTotalEquivalentPence: convertPayoutTotalToDeveloperCurrency(pricing.totalMinor, developerRate, payoutRate),
       platformFeePence: pricing.platformFeeMinor,
       processingFeeAllowancePence: pricing.processingFeeAllowanceMinor,
       applicationFeeAmountPence: pricing.applicationFeeMinor,
