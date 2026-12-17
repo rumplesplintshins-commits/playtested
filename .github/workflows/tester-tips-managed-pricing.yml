@@ -73,6 +73,8 @@ jobs:
         run: node tests/test-tester-tip-ecb-fx.mjs
       - name: Canada domestic CAD sandbox corridor regressions
         run: node tests/test-tester-tip-cad-domestic-sandbox.mjs
+      - name: CAD sandbox platform refund and actual GBP margin audit
+        run: node tests/test-tester-tip-sandbox-platform-refund-audit.mjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: Production build
