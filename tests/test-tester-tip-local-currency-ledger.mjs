@@ -230,6 +230,24 @@ await db.query(
   "UPDATE playtested_studios.tester_tips SET status='paid',stripe_charge_id='ch_test',actual_processing_fee_pence=20,processing_fee_reconciliation_status='reconciled',processing_tester_refund_status='not_required',processing_developer_refund_status='not_required',processing_application_fee_offset_status='not_required' WHERE id=$1",
   [gbpTipId],
 );
+const standardMarker = await db.query(
+  "SELECT standard_managed_tip FROM playtested_studios.tester_tips WHERE id=$1",
+  [gbpTipId],
+);
+assert.equal(standardMarker.rows[0].standard_managed_tip, true,
+  "new local-currency ledger rows must carry the Standard-managed reconciliation marker");
+
+const legacyTipId = "60000000-0000-4000-8000-000000000001";
+await db.query(
+  `INSERT INTO playtested_studios.tester_tips (
+    id,test_id,playtest_id,developer_id,tester_id,tip_amount_pence,
+    platform_fee_pence,processing_fee_allowance_pence,application_fee_amount_pence,
+    total_amount_pence,currency,minimum_platform_retained_minor,
+    minimum_margin_fx_rate,minimum_margin_fx_source,fee_rules_snapshot,status,paid_at
+  ) VALUES ($1,$2,$3,$4,$5,1000,100,0,100,1100,'gbp',100,1,'GBP_FIXED','[]'::jsonb,'paid',now())`,
+  [legacyTipId,testId,playtestId,developerId,testerId],
+);
+
 await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)", [testerId]);
 const currencyTotals = await db.query(
   "SELECT currency,total_tip_amount_pence,tip_count FROM public.get_my_tester_tip_totals() ORDER BY currency",
@@ -244,6 +262,10 @@ assert.deepEqual(currencyTotals.rows.map(row => ({
 ],"tester tip totals must keep each currency separate instead of adding unlike currencies");
 const held = await db.query("SELECT * FROM public.admin_list_unreconciled_tester_tips()");
 assert.ok(held.rows.some(row=>row.tip_id===gbpTipId && row.reason.includes("Platform application-fee settlement/refund reconciliation not complete")));
+assert.ok(held.rows.some(row=>row.tip_id===usdTipId),
+  "new Standard-managed local-currency tips must remain inside the release pause guard");
+assert.ok(!held.rows.some(row=>row.tip_id===legacyTipId),
+  "historical Express/legacy tips must not block the Standard-managed release pause guard");
 
 await db.query(
   "UPDATE playtested_studios.tester_tips SET platform_fee_balance_transaction_id='txn_platform_fee',platform_fee_settlement_currency='gbp',platform_fee_settlement_status='reconciled',platform_fee_net_gbp_minor=100 WHERE id=$1",
@@ -252,6 +274,10 @@ await db.query(
 const clear = await db.query("SELECT * FROM public.admin_list_unreconciled_tester_tips()");
 assert.ok(!clear.rows.some(row=>row.tip_id===gbpTipId),
   "a fully reconciled payment with at least £1.00 actual platform net must clear the release pause guard");
+assert.ok(clear.rows.some(row=>row.tip_id===usdTipId),
+  "an unreconciled Standard-managed payment in another currency must still hold the release pause");
+assert.ok(!clear.rows.some(row=>row.tip_id===legacyTipId),
+  "legacy historical payment remains excluded after reconciliation checks are rerun");
 
 const privileges = await db.query(`
   SELECT
