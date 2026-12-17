@@ -65,7 +65,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [cardCountryEstimate, setCardCountryEstimate] = useState("GB");
   const [previewPayoutCountry, setPreviewPayoutCountry] = useState("GB");
   const [customTipSelected, setCustomTipSelected] = useState(false);
-  const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;currency?:string;processingFeePolicy?:string;feeVerificationPending?:boolean;pricingPreviewOnly?:boolean;pricingBasis?:string;pricingSourceUrl?:string;processingRateBps?:number;processingFixedMinor?:number;settlementCurrency?:string;payoutCountry?:string}|null>(null);
+  const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;currency?:string;processingFeePolicy?:string;feeVerificationPending?:boolean;pricingPreviewOnly?:boolean;pricingBasis?:string;pricingSourceUrl?:string;processingRateBps?:number;processingFixedMinor?:number;estimatedStripeProcessingFeeMinor?:number|null;estimatedStripeFxFeeMinor?:number|null;settlementCurrency?:string;payoutCountry?:string}|null>(null);
   const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
   const privateSandboxAllowed = testId === "c34faacc-5877-4ec6-93b4-b0ff67b62e80" && authenticatedUserId === "1281af8d-0681-4f06-8cfa-9b045b39e883";
   const [privateSandboxMode, setPrivateSandboxMode] = useState(false);
@@ -532,7 +532,13 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
               <div className="mt-4 space-y-2 rounded-lg border border-white/10 bg-[#090b0a] p-4 text-sm">
                 <div className="flex justify-between gap-3 text-zinc-300"><span>Tester receives</span><span className="shrink-0 tabular-nums">{formatMoney(tipQuote.tipAmountPence, tipQuote.currency ?? tipCurrency)}</span></div>
                 <div className="flex justify-between gap-3 text-zinc-400"><span>Playtested fee</span><span className="shrink-0 tabular-nums">{formatMoney(tipQuote.platformFeePence, tipQuote.currency ?? tipCurrency)}</span></div>
-                <div className="flex justify-between gap-3 text-zinc-400"><span>Estimated Stripe processing and FX</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatMoney(tipQuote.processingFeeAllowancePence, tipQuote.currency ?? tipCurrency)}</span></div>
+                {tipQuote.pricingPreviewOnly && typeof tipQuote.estimatedStripeProcessingFeeMinor === "number" && (
+                  <div className="flex justify-between gap-3 text-zinc-400"><span>Estimated Stripe card processing fee</span><span className="shrink-0 tabular-nums">{formatMoney(tipQuote.estimatedStripeProcessingFeeMinor, tipQuote.currency ?? tipCurrency)}</span></div>
+                )}
+                {tipQuote.pricingPreviewOnly && typeof tipQuote.estimatedStripeFxFeeMinor === "number" && (
+                  <div className="flex justify-between gap-3 text-zinc-400"><span>Estimated Stripe currency conversion fee</span><span className="shrink-0 tabular-nums">{formatMoney(tipQuote.estimatedStripeFxFeeMinor, tipQuote.currency ?? tipCurrency)}</span></div>
+                )}
+                <div className="flex justify-between gap-3 text-zinc-400"><span>Processing and FX allowance added to total</span><span className="shrink-0 tabular-nums">{tipQuote.processingFeeAllowancePence == null ? "Awaiting verification" : formatMoney(tipQuote.processingFeeAllowancePence, tipQuote.currency ?? tipCurrency)}</span></div>
                 {tipQuote.pricingPreviewOnly && typeof tipQuote.processingRateBps === "number" && typeof tipQuote.processingFixedMinor === "number" && (
                   <div className="flex justify-between gap-3 text-zinc-500">
                     <span>Published processing benchmark</span>
