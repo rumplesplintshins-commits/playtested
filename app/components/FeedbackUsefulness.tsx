@@ -58,7 +58,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [tipCurrency, setTipCurrency] = useState("gbp");
   const [tipCurrencyLoading, setTipCurrencyLoading] = useState(false);
   const [tipCurrencyReady, setTipCurrencyReady] = useState(false);
-  const [tipMinimumAmountPence, setTipMinimumAmountPence] = useState(300);
+  const [tipMinimumAmountPence, setTipMinimumAmountPence] = useState(500);
   const [tipMaximumAmountPence, setTipMaximumAmountPence] = useState(3000);
   const [tipPresetAmountsPence, setTipPresetAmountsPence] = useState([500, 1000, 1500]);
   const [cardCountryEstimate, setCardCountryEstimate] = useState("GB");
@@ -157,7 +157,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   async function loadTipQuote() {
     const parsed = Number(tipAmount);
     const pence = Math.round(parsed * 100);
-    const minimum = privateSandboxMode ? 300 : tipMinimumAmountPence;
+    const minimum = privateSandboxMode ? 500 : tipMinimumAmountPence;
     const maximum = privateSandboxMode ? 3000 : tipMaximumAmountPence;
     if (!privateSandboxMode && !tipCurrencyReady) {
       setTipError("The tester's payout currency could not be verified. No payment has been started.");
@@ -411,7 +411,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 className="rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-3 py-2 text-xs font-semibold text-[#aef8c2] transition hover:bg-[#77f29b]/15">
                 Send a tip
               </button>
-              {privateSandboxAllowed && <button type="button" onClick={() => { setPrivateSandboxMode(true); setTipCurrency("gbp"); setTipCurrencyReady(true); setTipCurrencyLoading(false); setTipPresetAmountsPence([500, 1000, 1500]); setTipAmount("10.00"); setCustomTipSelected(false); setTipOpen(true); setTipQuote(null); setTipError(""); }}
+              {privateSandboxAllowed && <button type="button" onClick={() => { setPrivateSandboxMode(true); setTipCurrency("gbp"); setTipMinimumAmountPence(500); setTipCurrencyReady(true); setTipCurrencyLoading(false); setTipPresetAmountsPence([500, 1000, 1500]); setTipAmount("10.00"); setCustomTipSelected(false); setTipOpen(true); setTipQuote(null); setTipError(""); }}
                 className="rounded-lg border border-amber-300/35 bg-amber-300/10 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:bg-amber-300/15">
                 Private sandbox checkout
               </button>}
