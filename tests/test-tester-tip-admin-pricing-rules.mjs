@@ -46,7 +46,7 @@ assert.match(component, /TESTER_TIP_PAYOUT_COUNTRY_GROUPS\.map/,
 
 assert.match(api, /MAX_DATABASE_INTEGER/,
   "fixed fee minor units must fit the database integer column");
-assert.ok(component.includes("!/^\\\\d+$/.test(value)"),
+assert.ok(component.includes("!/^\\d+$/.test(value)"),
   "numeric fee fields must reject non-digits and allow whole-number minor units");
 
 console.log("Admin tester-tip pricing rule editor and security validation tests passed.");
