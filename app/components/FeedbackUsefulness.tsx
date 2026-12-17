@@ -74,6 +74,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
     minimumMarginVerified?: boolean;
     refundAmountMinor?: number;
     refundCurrency?: string;
+    developerRefundVerified?: boolean;
     error?: string;
   } | null>(null);
   const [tipError, setTipError] = useState("");
@@ -212,8 +213,9 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
     }
   }
 
-  async function runSandboxRefundAudit() {
-    if (!privateSandboxMode || sandboxPayoutCountry !== "CA" || sandboxRefundAuditBusy) return;
+  async function runSandboxRefundAudit(currency: "USD" | "CAD") {
+    if (!privateSandboxMode || !["US", "CA"].includes(sandboxPayoutCountry) ||
+        sandboxPayoutCountry !== currency || sandboxRefundAuditBusy) return;
     setSandboxRefundAuditBusy(true);
     setSandboxRefundAuditResult(null);
     setTipError("");
@@ -224,7 +226,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
       const response = await fetch("https://playtested-preview.onrender.com/api/tester-tips/sandbox/platform-refund-audit", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ confirm: true }),
+        body: JSON.stringify({ confirm: true, currency: currency.toLowerCase() }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data.sandbox !== true) {
@@ -236,6 +238,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         minimumMarginVerified: data.minimumMarginVerified === true,
         refundAmountMinor: Number.isSafeInteger(data.refundAmountMinor) ? data.refundAmountMinor : undefined,
         refundCurrency: typeof data.refundCurrency === "string" ? data.refundCurrency : undefined,
+        developerRefundVerified: data.developerRefundVerified === true,
       });
     } catch (cause) {
       setSandboxRefundAuditResult({
@@ -562,21 +565,27 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
               </div>
             )}
             {tipError && <p role="alert" className="mt-3 text-xs text-red-300">{tipError}</p>}
-            {privateSandboxMode && sandboxPayoutCountry === "CA" && (
+            {privateSandboxMode && (sandboxPayoutCountry === "CA" || sandboxPayoutCountry === "US") && (
               <div className="mt-5 space-y-2 rounded-lg border border-amber-400/20 bg-amber-400/[0.04] p-4">
-                <p className="text-sm font-semibold text-amber-100">Canadian sandbox refund verification</p>
-                <p className="text-xs leading-5 text-zinc-400">
-                  Runs a test-mode-only reimbursement for the recorded Canadian sandbox payment, then reads the actual GBP platform debit and any separate Stripe FX fees. It does not issue a developer refund or enable live payments.
+                <p className="text-sm font-semibold text-amber-100">
+                  {sandboxPayoutCountry === "CA" ? "Canadian sandbox refund verification" : "US sandbox settlement audit"}
                 </p>
-                <button type="button" onClick={() => void runSandboxRefundAudit()}
+                <p className="text-xs leading-5 text-zinc-400">
+                  {sandboxPayoutCountry === "CA"
+                    ? "Creates the recorded tester reimbursement in Stripe test mode, then reads the actual GBP platform debit and any separate Stripe FX fees. It does not issue a developer refund or affect live payments."
+                    : "Read-only audit of the already-completed US tester reimbursement and developer allowance return. It retrieves their actual platform GBP fee/refund BalanceTransactions and does not create any new refund."}
+                </p>
+                <button type="button" onClick={() => void runSandboxRefundAudit(sandboxPayoutCountry as "US" | "CA")}
                   disabled={sandboxRefundAuditBusy}
                   className="w-full rounded-lg border border-amber-300/30 px-4 py-2.5 text-sm font-semibold text-amber-100 hover:bg-amber-300/10 disabled:opacity-50">
-                  {sandboxRefundAuditBusy ? "Verifying Stripe refund..." : "Verify Canadian sandbox refund"}
+                  {sandboxRefundAuditBusy
+                    ? "Verifying Stripe records..."
+                    : sandboxPayoutCountry === "CA" ? "Verify Canadian sandbox refund" : "Audit existing US sandbox refunds"}
                 </button>
                 {sandboxRefundAuditResult?.error && <p role="alert" className="text-xs text-red-300">{sandboxRefundAuditResult.error}</p>}
                 {sandboxRefundAuditResult && !sandboxRefundAuditResult.error && (
                   <p role="status" className="text-xs leading-5 text-zinc-300">
-                    Stripe refunded {formatMinorCurrency(sandboxRefundAuditResult.refundAmountMinor ?? 0, "CAD")} to the test connected account. Actual platform amount retained after the refund: {formatMinorCurrency(sandboxRefundAuditResult.retainedAfterTesterRefundGbpMinor ?? 0, "GBP")}. {sandboxRefundAuditResult.minimumMarginVerified ? "The £1.00 minimum is verified for this transaction." : "The £1.00 minimum was not met. CAD remains blocked."} The record stays in manual review.
+                    Verified {formatMinorCurrency(sandboxRefundAuditResult.refundAmountMinor ?? 0, sandboxRefundAuditResult.refundCurrency ?? (sandboxPayoutCountry === "CA" ? "CAD" : "USD"))} tester reimbursement. Actual platform amount retained after the refund: {formatMinorCurrency(sandboxRefundAuditResult.retainedAfterTesterRefundGbpMinor ?? 0, "GBP")}. {sandboxRefundAuditResult.minimumMarginVerified ? "The £1.00 minimum is verified for this transaction." : "The £1.00 minimum was not met. Keep this corridor blocked."} {sandboxRefundAuditResult.developerRefundVerified ? "The developer unused-allowance refund was also verified." : "No developer refund was issued by this audit."}
                   </p>
                 )}
               </div>
