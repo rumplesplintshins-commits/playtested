@@ -56,4 +56,11 @@ assert.match(component, /Settled payment totals by currency/,
 assert.ok(component.includes("moneyInCurrency(tip.tipAmountPence,tip.currency)"),
   "each payment row must display amounts in its stored charge currency");
 
+assert.match(route, /verifiedPlatformMarginGbpMinor/,
+  "the admin report must expose audited net GBP margin after application-fee refunds and actual Stripe fees");
+assert.match(route, /verifiedPlatformMarginTips/,
+  "the admin report must show how many Standard-managed tips contribute to verified net margin");
+assert.match(component, /Verified net platform margin/,
+  "the admin screen must show actual retained GBP separately from gross local-currency fees");
+
 console.log("PASS admin payment report exposes historical Stripe PaymentIntent and Charge references for reconciliation.");
