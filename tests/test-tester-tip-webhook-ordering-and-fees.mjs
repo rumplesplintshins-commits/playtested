@@ -373,8 +373,16 @@ function createHarness() {
         if (cleanPath.startsWith("balance_transactions?")) {
           const query = new URLSearchParams(cleanPath.split("?")[1]);
           const isConnectedAccount = Boolean(connectedAccountId);
-          const expectedSource = isConnectedAccount ? "ch_fee_test" : "fee_test";
-          assert.equal(query.get("source"), expectedSource, "FX lookup must be scoped to the correct charge or platform ApplicationFee");
+          const sourceId = query.get("source");
+          if (isConnectedAccount) {
+            assert.equal(sourceId, "ch_fee_test", "connected-account FX lookup must be scoped to the charge");
+          } else {
+            const isApplicationFeeSource = sourceId === "fee_test";
+            const isApplicationFeeRefundSource = (applicationFee?.refunds?.data ?? [])
+              .some(refund => refund.id === sourceId);
+            assert.ok(isApplicationFeeSource || isApplicationFeeRefundSource,
+              "platform FX lookup must be scoped to the ApplicationFee or one of its actual refunds");
+          }
           assert.equal(query.get("type"), "stripe_fx_fee", "FX lookup must request Stripe's dedicated FX fee type");
           assert.equal(query.get("limit"), "100", "FX lookup must use bounded pagination");
           const rows = (isConnectedAccount ? fxFeeTransactions : platformFxFeeTransactions)
