@@ -157,7 +157,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
       });
 
     return () => { active = false; };
-  }, [tipOpen, privateSandboxMode, testId, cardCountryEstimate, customTipSelected, tipSelfTestQuoteOnly, previewPayoutCountry]);
+  }, [tipOpen, privateSandboxMode, testId, cardCountryEstimate, customTipSelected, previewPayoutCountry]);
 
   async function loadTipQuote() {
     const parsed = Number(tipAmount);
