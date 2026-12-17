@@ -57,7 +57,7 @@ begin
   end if;
 
   v_game_key:=public._feedback_campaign_game_key(source_campaign.id);
-  if game_key is null then
+  if v_game_key is null then
     raise exception 'The source campaign has no canonical game identity.';
   end if;
 
