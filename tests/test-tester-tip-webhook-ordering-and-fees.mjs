@@ -264,6 +264,7 @@ function createHarness() {
   const disputeRecords = [];
   const webhookSecrets = [];
   let applicationFee = null;
+  let applicationFeeRefundEmptyMore = false;
   let charge = null;
   let chargeRefunds = [];
   let disputeRows = null;
@@ -416,6 +417,7 @@ function createHarness() {
           const query = new URLSearchParams(cleanPath.split("?")[1]);
           const startingAfter = query.get("starting_after");
           const all = applicationFee.refunds.data;
+          if (applicationFeeRefundEmptyMore) return { data: [], has_more: true };
           const cursor = startingAfter ? all.findIndex(refund => refund.id === startingAfter) : -1;
           const start = cursor + 1;
           const data = all.slice(start, start + 100);
@@ -464,6 +466,7 @@ function createHarness() {
     webhookSecrets,
     get lastRpcError() { return lastRpcError; },
     get webhook() { return webhookExports; },
+    setApplicationFeeRefundEmptyMore(value) { applicationFeeRefundEmptyMore = value; },
     setApplicationFee(value) {
       applicationFee = value;
       platformBalanceTransactions.clear();
@@ -902,6 +905,30 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   assert.equal(h.stripeRequests.length, 2, "the existing tester reimbursement is not repeated, but the other two legs still run");
   assert.equal(h.stripeRequests[0].values["metadata[purpose]"], "tester_tip_unused_allowance_return");
   assert.ok(h.feeRecords.some(row => row.p_leg === "tester"), "tester reimbursement ledger leg is recorded");
+  await h.db.close();
+}
+
+// Stripe claiming that more ApplicationFee refunds exist while returning
+// an empty page is incomplete evidence. The webhook must not mark the platform
+// settlement reconciled or acknowledge the event as successful.
+{
+  const h = createHarness();
+  await h.init();
+  const f = feeFixture({ settlementCurrency: "gbp", fee: 87, exchangeRate: null });
+  const tipId = "00000000-0000-4000-8000-000000000097";
+  await addTip(h, tipId);
+  h.setCharge(f.charge);
+  h.setBalanceTransaction(f.balance);
+  h.setApplicationFee(f.applicationFee);
+  h.setApplicationFeeRefundEmptyMore(true);
+  h.paymentIntentTips.set("pi_fee_test", tipId);
+  const response = await deliver(h, "application_fee.created", {
+    object: "application_fee", id: "fee_test", account: accountId, charge: "ch_fee_test", amount: 150,
+  }, undefined);
+  assert.equal(response.status, 500,
+    "incomplete Stripe ApplicationFee refund pagination must fail the webhook so Stripe can retry");
+  assert.ok(!h.ledgerAudits.some(row => row.platform_fee_settlement_status === "reconciled"),
+    "the platform ApplicationFee must remain unreconciled while its refund listing is incomplete");
   await h.db.close();
 }
 
