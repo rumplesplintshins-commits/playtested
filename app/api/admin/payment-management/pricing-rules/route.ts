@@ -9,8 +9,7 @@ const headers = { "Cache-Control": "private, no-store" };
 const reply = (status: number, body: Record<string, unknown>) =>
   NextResponse.json(body, { status, headers });
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+const MAX_DATABASE_INTEGER = 2147483647;
 
 const integerField = (value: unknown) =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
@@ -85,7 +84,9 @@ export async function POST(request: Request) {
   }
   if (![processingRateBps, processingFixedMinor, fxRateBps, fxFixedMinor].every(integerField) ||
       Number(processingRateBps) > 10000 || Number(fxRateBps) > 10000 ||
-      Number(processingRateBps) + Number(fxRateBps) >= 10000) {
+      Number(processingRateBps) + Number(fxRateBps) >= 10000 ||
+      Number(processingFixedMinor) > MAX_DATABASE_INTEGER ||
+      Number(fxFixedMinor) > MAX_DATABASE_INTEGER) {
     return reply(400, { error: "Processing and FX rates or fixed amounts are outside the supported range." });
   }
   if (enabled && (!isDatedVerificationReference(verificationReference) || verificationNotes.length < 10)) {
