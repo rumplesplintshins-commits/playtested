@@ -150,9 +150,7 @@ export async function POST(request: Request) {
     const chargeId = asId(paymentIntent.latest_charge);
     if (!chargeId) return reply(409, { error: "The sandbox PaymentIntent has no Charge. No refund was created." }, origin);
     const charge = await stripeSandboxV1Get("charges/" + encodeURIComponent(chargeId), accountId);
-    const chargeMetadata = isRecord(charge.metadata) ? charge.metadata : {};
     if (charge.livemode !== false || asId(charge.payment_intent) !== String(ledger.stripe_payment_intent_id) ||
-        chargeMetadata.tester_tip_sandbox_id !== CAD_LEDGER_ID ||
         asId(charge.application_fee) !== applicationFeeId ||
         asString(charge.currency)?.toLowerCase() !== "cad" ||
         asNonNegative(charge.amount) !== asNonNegative(ledger.total_amount_pence)) {
