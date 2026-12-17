@@ -115,6 +115,13 @@ const makeSnapshot = ({
   card_origin_rule: "domestic",
   processing_allowance_rule_id: ruleId,
   processing_fee_allowance_pence: allowance,
+  processing_rate_bps: currency === "gbp" ? 150 : 300,
+  processing_fixed_pence: 20,
+  fx_rate_bps: 0,
+  fx_fixed_pence: 0,
+  processing_verification_reference: currency === "gbp"
+    ? "ACCOUNT_VERIFIED:2026-12-16:UK domestic verified"
+    : "ACCOUNT_VERIFIED:2026-12-16:US domestic verified",
   minimum_platform_retained_minor: minimum,
   minimum_margin_fx_rate: fxRate,
   minimum_margin_fx_source: fxSource,
