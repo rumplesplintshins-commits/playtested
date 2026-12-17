@@ -75,7 +75,7 @@ assert.match(resume, /s\.status='Approved'/);
 assert.match(resume, /independent_accepted/);
 assert.match(resume, /v_new_target:=v_independent_accepted\+2/);
 assert.match(resume, /v_new_target>3/);
-assert.match(resume, /additional_places, new_target_testers/);
+assert.match(resume, /additional_places\\s*,\\s*new_target_testers/);
 assert.match(resume, /INSERT INTO playtested_studios\.campaign_place_grants/);
 assert.match(resume, /UPDATE public\.community_playtests[\s\S]*SET status='open',[\s\S]*completed_at=NULL,[\s\S]*target_testers=v_new_target/);
 assert.match(resume, /UPDATE public\.game_campaign_rounds[\s\S]*SET state='campaign_created'/);
