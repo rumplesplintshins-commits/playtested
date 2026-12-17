@@ -8,7 +8,7 @@ export default function TesterPayoutSetup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState<"checking" | "not_connected" | "pending" | "active" | "currency_unsupported" | "unavailable">("checking");
-  const [tipTotals, setTipTotals] = useState<{ total: number; count: number } | null>(null);
+  const [tipTotals, setTipTotals] = useState<Array<{ currency: string; total: number; count: number }>>([]);
   const [payoutCountry, setPayoutCountry] = useState("");
   const [accountCountry, setAccountCountry] = useState<string | null>(null);
   const [hasLegacyExpressAccount, setHasLegacyExpressAccount] = useState(false);
@@ -22,13 +22,16 @@ export default function TesterPayoutSetup() {
     let mounted = true;
     void createClient().rpc("get_my_tester_tip_totals").then(({ data, error }) => {
       if (!mounted || error) return;
-      const row = Array.isArray(data) ? data[0] : null;
-      if (!row) return;
-      const total = Number(row.total_tip_amount_pence);
-      const count = Number(row.tip_count);
-      if (Number.isSafeInteger(total) && total >= 0 && Number.isSafeInteger(count) && count >= 0) {
-        setTipTotals({ total, count });
-      }
+      const rows = Array.isArray(data) ? data : [];
+      const totals = rows.flatMap((row: { currency?: unknown; total_tip_amount_pence?: unknown; tip_count?: unknown }) => {
+        const currency = typeof row.currency === "string" ? row.currency.toLowerCase() : "";
+        const total = Number(row.total_tip_amount_pence);
+        const count = Number(row.tip_count);
+        if (!/^[a-z]{3}$/.test(currency) || !Number.isSafeInteger(total) ||
+            total < 0 || !Number.isSafeInteger(count) || count < 0) return [];
+        return [{ currency, total, count }];
+      });
+      setTipTotals(totals);
     });
     return () => { mounted = false; };
   }, []);
@@ -140,7 +143,7 @@ export default function TesterPayoutSetup() {
     <section id="tester-payouts" className="mt-8 scroll-mt-8 rounded-2xl border border-[#77f29b]/20 bg-[#0d110f] p-5 sm:p-7">
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#77f29b]">Tester rewards</p>
       <h2 className="mt-2 text-lg font-semibold text-white">Set up tip payouts</h2>
-      {tipTotals && <div className="mt-4 rounded-lg border border-[#77f29b]/20 bg-[#77f29b]/[0.04] p-4"><p className="text-xs font-medium text-zinc-400">Playtested tips received</p><p className="mt-1 text-2xl font-bold text-[#aef8c2]">{new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(tipTotals.total / 100)}</p><p className="mt-1 text-xs text-zinc-500">{tipTotals.count} {tipTotals.count === 1 ? "paid tip" : "paid tips"} through Playtested. This is separate from your overall Stripe balance and payout schedule.</p></div>}
+      {tipTotals.length > 0 && <div className="mt-4 rounded-lg border border-[#77f29b]/20 bg-[#77f29b]/[0.04] p-4"><p className="text-xs font-medium text-zinc-400">Playtested tips received</p><div className="mt-2 space-y-2">{tipTotals.map(row => <div key={row.currency} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"><p className="text-xl font-bold text-[#aef8c2]">{new Intl.NumberFormat("en-GB", { style: "currency", currency: row.currency.toUpperCase() }).format(row.total / 100)}</p><p className="text-xs text-zinc-500">{row.count} {row.count === 1 ? "paid tip" : "paid tips"}</p></div>)}</div><p className="mt-2 text-xs text-zinc-500">Totals are shown separately by currency and are separate from your overall Stripe balance and payout schedule.</p></div>}
       <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">
         Connect a Stripe account to receive tips from developers when they find your accepted feedback particularly useful. Stripe securely collects your identity and bank details. Your personal details are not shown to the developer.
       </p>
