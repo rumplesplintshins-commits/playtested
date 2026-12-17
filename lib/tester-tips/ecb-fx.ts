@@ -141,9 +141,10 @@ export async function fetchEcbTesterTipMinimumMarginQuotes(options: {
   };
 
   if (!useSharedCache) return loadQuotes();
-  ecbQuotesFetchInFlight = loadQuotes();
+  const pendingFetch = loadQuotes();
+  ecbQuotesFetchInFlight = pendingFetch;
   try {
-    const quotes = await ecbQuotesFetchInFlight;
+    const quotes = await pendingFetch;
     cachedEcbQuotes = { quotes, cachedAt: Date.now() };
     return quotes;
   } catch (error) {
@@ -160,7 +161,7 @@ export async function fetchEcbTesterTipMinimumMarginQuotes(options: {
     }
     throw error;
   } finally {
-    ecbQuotesFetchInFlight = null;
+    if (ecbQuotesFetchInFlight === pendingFetch) ecbQuotesFetchInFlight = null;
   }
 }
 
