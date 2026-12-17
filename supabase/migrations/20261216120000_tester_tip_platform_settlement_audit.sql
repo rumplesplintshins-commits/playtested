@@ -4,6 +4,7 @@
 BEGIN;
 
 ALTER TABLE playtested_studios.tester_tips
+  ADD COLUMN IF NOT EXISTS standard_managed_tip boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS minimum_platform_retained_minor integer NOT NULL DEFAULT 100
     CHECK (minimum_platform_retained_minor >= 0),
   ADD COLUMN IF NOT EXISTS minimum_margin_fx_rate numeric(24,12),
@@ -37,6 +38,8 @@ ALTER TABLE playtested_studios.tester_tips
   ADD CONSTRAINT tester_tips_platform_fee_settlement_currency_check
     CHECK (platform_fee_settlement_currency IS NULL OR platform_fee_settlement_currency ~ '^[a-z]{3}$');
 
+COMMENT ON COLUMN playtested_studios.tester_tips.standard_managed_tip IS
+  'True only for tips created by the Standard managed-pricing local-currency ledger contract. Existing historical Express tips remain false and are excluded from the new release pause guard.';
 COMMENT ON COLUMN playtested_studios.tester_tips.minimum_platform_retained_minor IS
   'Minimum Playtested fee retained in the tip charge currency, calculated from the GBP minimum using a recorded FX reference and buffer.';
 COMMENT ON COLUMN playtested_studios.tester_tips.minimum_margin_fx_rate IS
@@ -194,14 +197,14 @@ BEGIN
     platform_fee_pence,processing_fee_allowance_pence,application_fee_amount_pence,
     total_amount_pence,currency,minimum_platform_retained_minor,
     minimum_margin_fx_rate,minimum_margin_fx_source,minimum_margin_fx_reference_date,
-    fee_rules_snapshot,status
+    standard_managed_tip,fee_rules_snapshot,status
   ) VALUES(
     v_test.id,v_test.playtest_id,p_developer_id,v_test.tester_id,p_tip_amount_pence,
     p_platform_fee_pence,p_processing_fee_allowance_pence,
     p_platform_fee_pence+p_processing_fee_allowance_pence,
     p_total_amount_pence,p_currency,p_minimum_platform_retained_minor,
     p_minimum_margin_fx_rate,p_minimum_margin_fx_source,p_minimum_margin_fx_reference_date,
-    coalesce(p_fee_rules_snapshot,'[]'::jsonb),'pending'
+    true,coalesce(p_fee_rules_snapshot,'[]'::jsonb),'pending'
   ) RETURNING id INTO v_id;
   RETURN v_id;
 END;
