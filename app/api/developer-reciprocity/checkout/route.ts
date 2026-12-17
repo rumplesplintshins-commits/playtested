@@ -7,6 +7,7 @@ import {
   getDeveloperReciprocityUnlockPrice,
   type DeveloperReciprocityUnlockPrice,
 } from "@/lib/developer-reciprocity/unlock-pricing";
+import { canPurchaseReciprocityUnlock } from "@/lib/developer-reciprocity/eligibility.mjs";
 
 const reply = (status: number, body: Record<string, unknown>) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
       return reply(503, { error: "We could not confirm that this game can publish. No payment has been started." });
     }
     const eligibility = Array.isArray(eligibilityData) ? eligibilityData[0] : eligibilityData;
-    if (!eligibility || eligibility.tester_hub_eligible !== true) {
+    if (!canPurchaseReciprocityUnlock(eligibility)) {
       const reason = typeof eligibility?.tester_hub_reason === "string"
         ? eligibility.tester_hub_reason
         : "This game is not currently eligible to publish a Tester Hub campaign.";
