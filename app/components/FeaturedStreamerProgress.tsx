@@ -10,8 +10,6 @@ export default function FeaturedStreamerProgress({slug}:{slug:string}){
   const [loading,setLoading]=useState(true);
   useEffect(()=>{
     let active=true;
-    setLoading(true);
-    setProgress(null);
     void createClient().rpc("get_featured_streamer_progress",{p_slug:slug}).then(({data,error})=>{
       if(!active)return;
       if(!error&&data)setProgress(data as Progress);
