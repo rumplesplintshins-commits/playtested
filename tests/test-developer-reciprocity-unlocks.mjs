@@ -5,11 +5,11 @@ import { PGlite } from "@electric-sql/pglite";
 const db = new PGlite();
 const user = "1281af8d-0681-4f06-8cfa-9b045b39e883";
 const other = "82000000-0000-4000-8000-000000000002";
-const id = n => \`82000000-0000-4000-8000-\${String(n).padStart(12,"0")}\`;
+const id = n => `82000000-0000-4000-8000-${String(n).padStart(12,"0")}`;
 const one = async (sql,args=[]) => (await db.query(sql,args)).rows[0];
 
 try {
-  await db.exec(\`
+  await db.exec(`
     create role anon;
     create role authenticated;
     create schema auth;
@@ -42,7 +42,7 @@ try {
       created_at timestamptz not null default now()
     );
     insert into auth.users values ('1281af8d-0681-4f06-8cfa-9b045b39e883'),('82000000-0000-4000-8000-000000000002');
-  \`);
+  `);
 
   const migration = fs.readFileSync("supabase/migrations/20261212090000_developer_reciprocity_unlocks.sql","utf8");
   await db.exec(migration);
