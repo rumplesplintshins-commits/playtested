@@ -1,9 +1,10 @@
 import { getMinimumRetainedMarginQuote } from "@/lib/tester-tips/ecb-fx";
 import { formatMinorAmount } from "@/lib/tester-tips/currency.mjs";
+import { getUnbufferedGbpToCurrencyRate } from "@/lib/tester-tips/developer-currency";
 import {
   DEVELOPER_RECIPROCITY_CARD_CURRENCY,
   calculateCampaignUnlockLocalPrice,
-  roundUpToEnding99,
+  roundToNearestEnding99,
 } from "./pricing.mjs";
 
 export const DEVELOPER_RECIPROCITY_CARD_REGIONS = [
@@ -26,8 +27,9 @@ export type DeveloperReciprocityUnlockPrice = {
 };
 
 /**
- * Base unlock is £6.99. Non-GBP prices use the current ECB quote with the
- * existing 5% Playtested FX safety buffer, then round UP to a .99 price point.
+ * Base unlock is £6.99. Non-GBP prices use the unbuffered current ECB
+ * reference rate, then round to the nearest .99 price point. This is a fixed
+ * customer price; the separate 5% tester-tip safety buffer is not applied.
  * We fail closed if the official reference quote is stale or unavailable.
  */
 export async function getDeveloperReciprocityUnlockPrice(
@@ -51,18 +53,23 @@ export async function getDeveloperReciprocityUnlockPrice(
   }
 
   const quote = await getMinimumRetainedMarginQuote(region.currency);
-  const amountMinor = calculateCampaignUnlockLocalPrice(699, quote.fxRate);
+  const fxRate = getUnbufferedGbpToCurrencyRate({
+    currency: quote.currency,
+    fxRate: quote.fxRate,
+    fxBufferBps: quote.fxBufferBps,
+  });
+  const amountMinor = calculateCampaignUnlockLocalPrice(699, fxRate);
   return {
     cardCountryEstimate: region.code,
     currency: region.currency,
     amountMinor,
     formattedAmount: formatMinorAmount(amountMinor, region.currency),
-    fxRate: quote.fxRate,
-    fxSource: quote.fxSource,
+    fxRate,
+    fxSource: "ECB_EXR_DAILY_REFERENCE",
     fxReferenceDate: quote.fxReferenceDate,
   };
 }
 
 export function roundUpCampaignUnlockTo99ForTest(amountMinor: number): number {
-  return roundUpToEnding99(amountMinor);
+  return roundToNearestEnding99(amountMinor);
 }
