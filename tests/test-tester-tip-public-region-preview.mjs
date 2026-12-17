@@ -56,11 +56,15 @@ const quoteRoute = await readFile(new URL("../app/api/tester-tips/quote/route.ts
 const checkoutRoute = await readFile(new URL("../app/api/tester-tips/checkout/route.ts", import.meta.url), "utf8");
 const feedbackUi = await readFile(new URL("../app/components/FeedbackUsefulness.tsx", import.meta.url), "utf8");
 assert.match(quoteRoute, /if \(previewPayoutCountry && selfTestQuoteOnly\)/);
-assert.match(quoteRoute, /if \(previewPayoutCountry && selfTestQuoteOnly\)/);
+assert.match(quoteRoute, /!selfTestQuoteOnly && selfTestQuoteRequested/);
+assert.match(quoteRoute, /estimatedStripeProcessingFeeMinor/);
+assert.match(quoteRoute, /estimatedStripeFxFeeMinor/);
 assert.match(quoteRoute, /simulatedPayoutCountry: true/);
 assert.match(quoteRoute, /pricingPreviewOnly: true/);
 assert.match(feedbackUi, /Simulated tester payout location/);
-assert.match(feedbackUi, /Admin-only, quote-only simulation/);\nassert.match(feedbackUi, /Estimated Stripe card processing fee/);\nassert.match(feedbackUi, /Processing and FX allowance added to total/);
+assert.match(feedbackUi, /Admin-only, quote-only simulation/);
+assert.match(feedbackUi, /Estimated Stripe card processing fee/);
+assert.match(feedbackUi, /Processing and FX allowance added to total/);
 assert.match(feedbackUi, /previewPayoutCountry/);
 assert.match(checkoutRoute, /admin_get_tester_tipping_pause_state/);
 assert.match(checkoutRoute, /is_paused/);
