@@ -410,11 +410,11 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
               <p className="mt-1 text-xs leading-5 text-zinc-500">Completely optional. Your tester stays anonymous and receives the full tip.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => { setPrivateSandboxMode(false); setTipAmount("10.00"); setCustomTipSelected(false); setTipOpen(true); setTipQuote(null); setTipError(""); }}
+              <button type="button" onClick={() => { setPrivateSandboxMode(false); setTipCurrencyReady(false); setTipCurrencyLoading(true); setTipAmount("10.00"); setCustomTipSelected(false); setTipOpen(true); setTipQuote(null); setTipError(""); }}
                 className="rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-3 py-2 text-xs font-semibold text-[#aef8c2] transition hover:bg-[#77f29b]/15">
                 Send a tip
               </button>
-              {privateSandboxAllowed && <button type="button" onClick={() => { setPrivateSandboxMode(true); setTipAmount("10.00"); setCustomTipSelected(false); setTipOpen(true); setTipQuote(null); setTipError(""); }}
+              {privateSandboxAllowed && <button type="button" onClick={() => { setPrivateSandboxMode(true); setTipCurrency("gbp"); setTipCurrencyReady(true); setTipCurrencyLoading(false); setTipAmount("10.00"); setCustomTipSelected(false); setTipOpen(true); setTipQuote(null); setTipError(""); }}
                 className="rounded-lg border border-amber-300/35 bg-amber-300/10 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:bg-amber-300/15">
                 Private sandbox checkout
               </button>}
@@ -451,7 +451,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 <select
                   id={"tip-card-country-" + testId}
                   value={cardCountryEstimate}
-                  onChange={(event) => { setCardCountryEstimate(event.target.value); setTipQuote(null); setTipError(""); }}
+                  onChange={(event) => { setCardCountryEstimate(event.target.value); setTipCurrencyReady(false); setTipCurrencyLoading(true); setTipQuote(null); setTipError(""); }}
                   disabled={tipCheckoutBusy}
                   className="mt-2 h-11 w-full rounded-lg border border-white/15 bg-[#090b0a] px-3 text-sm text-white outline-none focus:border-[#77f29b] disabled:opacity-50"
                 >
@@ -482,7 +482,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
               <>
                 <label className="mt-3 block text-xs font-semibold text-zinc-300" htmlFor={"tip-amount-" + testId}>Custom amount ({formatMoney(privateSandboxMode ? 300 : tipMinimumAmountPence, tipCurrency)}–{formatMoney(privateSandboxMode ? 3000 : tipMaximumAmountPence, tipCurrency)})</label>
                 <div className="mt-2 flex h-11 min-w-0 items-center gap-2 rounded-lg border border-white/15 bg-[#090b0a] px-3 transition focus-within:border-[#77f29b] focus-within:ring-1 focus-within:ring-[#77f29b]/30">
-                  <span aria-hidden="true" className="shrink-0 text-sm tabular-nums text-zinc-400">{tipCurrency.toUpperCase()}</span>
+                  <span className="shrink-0 text-sm tabular-nums text-zinc-400" aria-label={"Amount in " + tipCurrency.toUpperCase()}>{tipCurrency.toUpperCase()}</span>
                   <input id={"tip-amount-" + testId} type="number" min={(privateSandboxMode ? 300 : tipMinimumAmountPence) / 100} max={(privateSandboxMode ? 3000 : tipMaximumAmountPence) / 100} step="0.01" value={tipAmount}
                     onChange={(event) => { setTipAmount(event.target.value); setTipQuote(null); setTipError(""); }}
                     className="h-full min-w-0 flex-1 bg-transparent text-right text-sm tabular-nums text-white outline-none" />
