@@ -182,6 +182,10 @@ export async function GET(request: Request) {
         payoutCountry: country,
         minimumTipAmountPence: minimumTipMinor,
         maximumTipAmountPence: maximumTipMinor,
+        presetTipAmountsPence: [500, 1000, 1500].map((gbpMinor) => {
+          const unbufferedRate = chargeCurrency === "gbp" ? 1 : marginQuote.fxRate / 1.05;
+          return Math.max(minimumTipMinor, Math.min(maximumTipMinor, Math.round(gbpMinor * unbufferedRate)));
+        }),
       }, { headers: { "Cache-Control": "private, no-store" } });
     }
     if (tipAmountPence === null) {
