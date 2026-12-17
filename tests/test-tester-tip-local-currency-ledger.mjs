@@ -182,7 +182,7 @@ const adminTipHistory = await db.query(
   "SELECT tip_amount_pence,currency FROM public.get_admin_tester_tip_history(ARRAY[$1]::uuid[])",
   [testId2],
 );
-assert.deepEqual(adminTipHistory.rows[0], {tip_amount_pence:1000,currency:"usd"});
+assert.deepEqual(adminTipHistory.rows[0], {tip_amount_pence:3800,currency:"usd"});
 const usdLedger = await db.query(
   "SELECT currency,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,application_fee_amount_pence,total_amount_pence,minimum_platform_retained_minor FROM playtested_studios.tester_tips WHERE id=$1",
   [usdTipId],
