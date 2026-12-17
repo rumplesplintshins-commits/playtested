@@ -58,7 +58,10 @@ declare
   v_payment_id uuid;
   v_expected_converted integer;
   v_expected_amount integer;
-  v_existing record;
+  v_existing_id uuid;
+  v_existing_amount integer;
+  v_existing_currency text;
+  v_existing_card_country text;
   v_currency text := lower(trim(coalesce(p_currency,'')));
   v_card_country text := upper(trim(coalesce(p_card_country_estimate,'')));
 begin
@@ -120,15 +123,15 @@ begin
   if v_unlock_count > 0 then raise exception 'You already have an available campaign unlock'; end if;
 
   select id,amount_pence,currency,card_country_estimate
-    into v_existing
+    into v_existing_id,v_existing_amount,v_existing_currency,v_existing_card_country
   from private.developer_reciprocity_unlock_payments
   where user_id = p_user_id and status in ('pending','checkout_created')
     and created_at > now() - interval '35 minutes'
   order by created_at desc limit 1 for update;
-  if v_existing.id is not null then
-    if v_existing.amount_pence=p_amount_pence and v_existing.currency=v_currency and
-       v_existing.card_country_estimate=v_card_country then
-      return v_existing.id;
+  if v_existing_id is not null then
+    if v_existing_amount=p_amount_pence and v_existing_currency=v_currency and
+       v_existing_card_country=v_card_country then
+      return v_existing_id;
     end if;
     raise exception 'An earlier campaign unlock Checkout is still open. Complete it or let it expire before choosing another card region.';
   end if;
