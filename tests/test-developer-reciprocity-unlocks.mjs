@@ -192,7 +192,7 @@ try {
   assert.ok(unlockPrice.includes("calculateCampaignUnlockLocalPrice"));
   assert.ok(unlockPrice.includes("getUnbufferedGbpToCurrencyRate"));
   assert.ok(unlockPrice.includes("unbuffered current ECB"));
-  assert.ok(localPrice.includes("roundUpToEnding99"));
+  assert.ok(localPrice.includes("roundToNearestEnding99"));
   assert.ok(localCurrencyMigration.includes("developer_reciprocity_unlock_payments_card_country_check"));
   assert.ok(localCurrencyMigration.includes("p_card_country_estimate"));
   assert.ok(localCurrencyMigration.includes("fx_reference_date"));
