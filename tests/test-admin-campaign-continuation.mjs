@@ -61,6 +61,7 @@ const activeGuard = section(
 assert.match(activeGuard, /auth\.uid\(\)<>new\.developer_id/);
 assert.match(activeGuard, /g\.campaign_id=new\.id/);
 assert.match(activeGuard, /g\.actor_id=auth\.uid\(\)/);
+assert.match(activeGuard, /g\.consumed_at is not null or g\.expires_at>clock_timestamp\(\)/);
 assert.match(activeGuard, /actor\.role='admin'/);
 assert.match(activeGuard, /source_campaign\.status='closed'/);
 assert.match(activeGuard, /source_campaign\.completed_at is not null/);
