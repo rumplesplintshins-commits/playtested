@@ -112,7 +112,11 @@ assert.match(feedbackUi, /const adminRegionPreviewMode = privateSandboxMode \|\|
 assert.match(feedbackUi, /if \(privateSandboxMode \|\| tipSelfTestQuoteOnly\)/);
 assert.doesNotMatch(feedbackUi, /playtested-preview\.onrender\.com\/api\/tester-tips\/sandbox\/checkout/);
 assert.match(feedbackUi, /currencyOnly: "1"/);
-assert.doesNotMatch(feedbackUi, /cardCountry: cardCountryEstimate,\s*currencyOnly: "1"/);
+assert.match(feedbackUi, /cardCountry: cardCountryEstimate,\s*currencyOnly: "1"/);
+assert.match(feedbackUi, /quoteParams\.set\("developerCurrency", tipCurrency\)/);
+assert.match(quoteRoute, /getTesterTipDeveloperCurrencyForCardOrigin\(cardCountry as TesterTipCardCountryEstimate\)/);
+assert.match(quoteRoute, /convertDeveloperTipToPayoutCurrency\(tipAmountPence, developerRate, payoutRate\)/);
+assert.match(feedbackUi, /The tester receives the converted amount in/);
 assert.match(ecbFx, /AbortSignal\.timeout\(15000\)/);
 assert.match(ecbFx, /ECB_QUOTES_CACHE_TTL_MS = 6 \* 60 \* 60 \* 1000/);
 assert.match(ecbFx, /ecbQuotesFetchInFlight/);
