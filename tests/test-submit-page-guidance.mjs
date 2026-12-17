@@ -53,8 +53,13 @@ assert.doesNotMatch(
 
 assert.match(
   approvalMigration,
-  /after insert or update of status on public\.game_submissions[\s\S]*?new\.status is distinct from 'Approved'/i,
-  "Approval email queue is triggered when a submission becomes approved"
+  /if new\.status is distinct from 'Approved'/i,
+  "Approval email queue only enqueues submissions marked Approved"
+);
+assert.match(
+  approvalMigration,
+  /after insert or update of status on public\.game_submissions/i,
+  "Approval email queue is triggered when submission status changes"
 );
 assert.match(
   approvalWorker,
