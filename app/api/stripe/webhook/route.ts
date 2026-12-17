@@ -110,7 +110,8 @@ async function reconcileTesterTipPlatformFeeSettlement(
     const feeDetailsKnown = feeDetails.every(detail =>
       typeof detail.type === "string" && allowedFeeTypes.has(detail.type) &&
       Number.isSafeInteger(Number(detail.amount)) && Number(detail.amount) >= 0 &&
-      typeof detail.currency === "string" && /^[a-z]{3}$/.test(detail.currency.toLowerCase()),
+      typeof detail.currency === "string" && /^[a-z]{3}$/.test(detail.currency.toLowerCase()) &&
+      detail.currency.toLowerCase() === currency,
     );
     const feeDetailsTotal = feeDetails.reduce((total, detail) => total + Number(detail.amount), 0);
     const valid = Boolean(id) && type === expectedType && source === expectedSource &&
