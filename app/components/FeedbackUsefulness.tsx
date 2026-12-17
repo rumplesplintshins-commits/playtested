@@ -117,7 +117,6 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   useEffect(() => {
     let active = true;
     if (!tipOpen) return () => { active = false; };
-    setTipCurrencyFxNote("");
     const params = new URLSearchParams({
       testId,
       currencyOnly: "1",
@@ -399,11 +398,11 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
               <p className="mt-1 text-xs leading-5 text-zinc-500">Completely optional. Your tester stays anonymous and receives the full tip.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => { setPrivateSandboxMode(false); setTipCurrencyReady(false); setTipCurrencyLoading(true); setTipAmount("10.00"); setCustomTipSelected(false); setTipOpen(true); setTipQuote(null); setTipError(""); }}
+              <button type="button" onClick={() => { setTipCurrencyFxNote(""); setPrivateSandboxMode(false); setTipCurrencyReady(false); setTipCurrencyLoading(true); setTipAmount("10.00"); setCustomTipSelected(false); setTipOpen(true); setTipQuote(null); setTipError(""); }}
                 className="rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-3 py-2 text-xs font-semibold text-[#aef8c2] transition hover:bg-[#77f29b]/15">
                 Send a tip
               </button>
-              {privateSandboxAllowed && <button type="button" onClick={() => { setPrivateSandboxMode(true); setCardCountryEstimate("GB"); setPreviewPayoutCountry("GB"); setTipCurrencyReady(false); setTipCurrencyLoading(true); setTipPresetAmountsPence([500, 1000, 1500]); setTipAmount("10.00"); setCustomTipSelected(false); setTipOpen(true); setTipQuote(null); setTipError(""); }}
+              {privateSandboxAllowed && <button type="button" onClick={() => { setTipCurrencyFxNote(""); setPrivateSandboxMode(true); setCardCountryEstimate("GB"); setPreviewPayoutCountry("GB"); setTipCurrencyReady(false); setTipCurrencyLoading(true); setTipPresetAmountsPence([500, 1000, 1500]); setTipAmount("10.00"); setCustomTipSelected(false); setTipOpen(true); setTipQuote(null); setTipError(""); }}
                 className="rounded-lg border border-amber-300/35 bg-amber-300/10 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:bg-amber-300/15">
                 Private multi-region fee preview
               </button>}
