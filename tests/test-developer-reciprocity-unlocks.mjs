@@ -117,6 +117,7 @@ try {
   const webhook = fs.readFileSync("app/api/stripe/webhook/route.ts","utf8");
   const dashboard = fs.readFileSync("app/my-submissions/page.tsx","utf8");
   const launchMigration = fs.readFileSync("supabase/migrations/20261217235000_reciprocity_credit_free_plan_extra_campaign.sql","utf8");
+  const eligibilityMigration = fs.readFileSync("supabase/migrations/20261217235600_reciprocity_credit_eligibility_override.sql","utf8");
   const startAnotherAt = ui.indexOf("Ready for another playtest?");
   const startAllowanceAt = ui.indexOf("<CampaignAllowancePanel", startAnotherAt);
   const startAnotherSection = ui.slice(startAnotherAt, startAllowanceAt);
@@ -138,6 +139,12 @@ try {
   assert.ok(launchMigration.includes("if usage.next_at is not null and not reciprocity_credit_available then"));
   assert.ok(launchMigration.includes("if game_ready>launched and not reciprocity_credit_available then"));
   assert.ok(launchMigration.includes("private.sync_developer_reciprocity_credits(c.developer_id)"));
+  assert.ok(eligibilityMigration.includes("public.get_playtest_eligibility(uuid,uuid,uuid)"));
+  assert.ok(eligibilityMigration.includes("and allowed"));
+  assert.ok(eligibilityMigration.includes("not r.has_active_playtest or r.active_playtest_status='draft'"));
+  assert.ok(eligibilityMigration.includes("private.sync_developer_reciprocity_credits(auth.uid())"));
+  assert.ok(eligibilityMigration.includes("if reciprocity_credit_available then"));
+  assert.ok(eligibilityMigration.includes("One additional campaign unlock is available through community reciprocity."));
   assert.ok(ui.includes("Playtested covers Stripe processing costs."));
   assert.ok(!ui.toLowerCase().includes("unlock is coming soon"));
   assert.ok(paidMigration.includes("amount_pence integer not null default 699"));
