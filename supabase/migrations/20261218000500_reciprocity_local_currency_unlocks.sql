@@ -91,7 +91,9 @@ begin
        p_fx_reference_date < current_date - 4 or p_fx_reference_date > current_date + 1 then
       raise exception 'The non-GBP campaign unlock FX quote is not current';
     end if;
-    v_expected_converted := ceil(699::numeric * p_fx_rate)::integer;
+    -- Match the numeric(20,10) FX precision used by the stored row and
+    -- the client quote calculation before deriving the nearest .99 amount.
+    v_expected_converted := ceil(699::numeric * round(p_fx_rate, 10))::integer;
     v_expected_amount := (floor((v_expected_converted::numeric - 99) / 100) * 100 + 99)::integer;
     if v_expected_amount < v_expected_converted and
        (v_expected_converted - v_expected_amount) >=
