@@ -377,7 +377,8 @@ function createHarness() {
           assert.equal(query.get("source"), expectedSource, "FX lookup must be scoped to the correct charge or platform ApplicationFee");
           assert.equal(query.get("type"), "stripe_fx_fee", "FX lookup must request Stripe's dedicated FX fee type");
           assert.equal(query.get("limit"), "100", "FX lookup must use bounded pagination");
-          const rows = isConnectedAccount ? fxFeeTransactions : platformFxFeeTransactions;
+          const rows = (isConnectedAccount ? fxFeeTransactions : platformFxFeeTransactions)
+            .filter(row => row.source === query.get("source"));
           const startingAfter = query.get("starting_after");
           const cursor = startingAfter ? rows.findIndex(row => row.id === startingAfter) : -1;
           const start = cursor + 1;
@@ -724,6 +725,11 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   const f = feeFixture({
     settlementCurrency: "gbp", fee: 87, exchangeRate: null, cardCountry: "CA",
   });
+  h.setPlatformFxFeeTransactions([
+    { id: "txn_platform_fx_base", type: "stripe_fx_fee", source: "fee_test", amount: -1, fee: 0, net: -1, currency: "gbp", fee_details: [] },
+    { id: "txn_platform_fx_tester_refund", type: "stripe_fx_fee", source: "fr_ordering_1", amount: -2, fee: 0, net: -2, currency: "gbp", fee_details: [] },
+    { id: "txn_platform_fx_allowance_refund", type: "stripe_fx_fee", source: "fr_ordering_3", amount: -3, fee: 0, net: -3, currency: "gbp", fee_details: [] },
+  ]);
   const countryResponse = await runFeeEvent(h, f, tipId);
   assert.equal(countryResponse.status, 200, h.lastRpcError ?? "Stripe card-country reconciliation failed.");
   let stored = (await h.db.query(
@@ -739,8 +745,8 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
   );
   assert.ok(platformAudit,
     "the platform ApplicationFee and its successful refund BalanceTransactions are reconciled");
-  assert.equal(Number(platformAudit.platform_fee_net_gbp_minor), 150,
-    "actual GBP platform net remains £1.50 after the tester reimbursement and developer allowance refund");
+  assert.equal(Number(platformAudit.platform_fee_net_gbp_minor), 144,
+    "actual GBP platform net includes FX fees on the original ApplicationFee and both refund legs");
 
   // Delivery retries with the same Stripe country are idempotent.
   assert.equal((await runFeeEvent(h, f, tipId)).status, 200);
