@@ -67,3 +67,6 @@ console.log('PASS: actual page helpers — blank ratings, nine-answer progress, 
 
 assert.equal(context.getTesterGameGroups(games,[{id:'old-final',playtest_id:'campaign',status:'reviewed',review_outcome:'rejected',retry_available:true}]).availableGames.length,2,'Elapsed server-confirmed cooldown allows discovery despite preserved rejected history');
 assert.equal(context.getTesterGameGroups(games,[{id:'cooling',playtest_id:'campaign',status:'reviewed',review_outcome:'rejected',retry_available:false}]).availableGames.length,1,'Cooldown history remains blocking until server confirms eligibility');
+
+assert.ok(source.includes("Please complete every field marked Required. Missing fields are highlighted."), "Validation summary uses the exact requested wording");
+assert.ok(!source.includes("Missing fields are highlighted below."), "Validation summary does not say highlighted below");
