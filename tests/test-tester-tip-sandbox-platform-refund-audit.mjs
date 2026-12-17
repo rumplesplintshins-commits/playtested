@@ -331,7 +331,6 @@ const request = (currency = "cad") => new Request(
   assert.equal(body.reconciliationStatus, "reconciled");
   assert.equal(h.ledger.connected_tester_net_after_reconciliation_minor, 1000);
   assert.equal(h.stripePosts.length, 0, "the USD audit must not create any new Stripe refunds");
-  assert.equal(h.stripePosts.length, 0, "the USD audit must not create any new Stripe refunds");
   assert.equal(h.ledger.processing_reconciliation_status, "reconciled");
   assert.equal(h.ledger.platform_fee_refund_net_minor, -35);
 }
