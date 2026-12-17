@@ -19,8 +19,17 @@ assert.match(component, /Estimated Stripe processing and FX/,
   "the developer quote must show a separate estimated Stripe processing-fee line");
 assert.match(component, /Region where your payment card was issued/,
   "the developer must identify the card country used for the fee estimate");
-assert.match(component, /<option value="GB">United Kingdom<\/option>[\s\S]*<option value="FR">EEA \/ Europe<\\/option>[\s\S]*<option value="US">United States<\/option>[\s\S]*<option value="CA">Canada<\/option>/,
+const cardRegionOptions = [
+  '<option value="GB">United Kingdom</option>',
+  '<option value="FR">EEA / Europe</option>',
+  '<option value="US">United States</option>',
+  '<option value="CA">Canada</option>',
+];
+assert.ok(cardRegionOptions.every(option => component.includes(option)),
   "the card-origin selector must offer only UK, EEA, USA and Canada");
+assert.ok(cardRegionOptions.every((option, index) => index === 0 ||
+  component.indexOf(cardRegionOptions[index - 1]) < component.indexOf(option)),
+  "the card-origin regions must appear in a stable UK, EEA, USA, Canada order");
 assert.doesNotMatch(component, /<option value="OTHER">/,
   "unsupported other-country estimates must not appear in the checkout selector");
 assert.match(component, /cardCountryEstimate/,
