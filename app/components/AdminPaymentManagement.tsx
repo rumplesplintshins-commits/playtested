@@ -9,16 +9,7 @@ type Summary = {
   recordedTips: number;
   settledTips: number;
   pendingTips: number;
-  tipRewardsPence: number;
-  platformFeesPence: number;
-  processingContributionsPence: number;
-  actualProcessingFeesPence: number;
-  actualFxFeesPence: number;
-  actualTotalStripeFeesPence: number;
-  testerReimbursementsPence: number;
-  processingShortfallsPence: number;
   unreconciledTips: number;
-  feeDataComplete: boolean;
   limited: boolean;
   totalTesterAccounts: number;
   legacyAccounts: number;
@@ -26,10 +17,24 @@ type Summary = {
   standardActiveAccounts: number;
   standardPendingAccounts: number;
 };
+type CurrencyTotals = {
+  currency: string;
+  settledTips: number;
+  tipRewardsMinor: number;
+  platformFeesMinor: number;
+  processingContributionsMinor: number;
+  actualProcessingFeesMinor: number;
+  actualFxFeesMinor: number;
+  actualTotalStripeFeesMinor: number;
+  testerReimbursementsMinor: number;
+  processingShortfallsMinor: number;
+  feeDataComplete: boolean;
+};
 type RecentTip = {
   id: string;
   status: string;
   createdAt: string;
+  currency: string;
   cardIssuingCountry: string | null;
   cardIssuingCountryRecordedAt: string | null;
   stripePaymentIntentId: string | null;
@@ -91,13 +96,11 @@ type StripeEvidence = {
   applicationFee: { id: string | null; amount: number | null; amountRefunded: number | null; currency: string | null; balanceTransactionId: string | null } | null;
 };
 type EvidenceState = { loading: boolean; error?: string; data?: StripeEvidence };
-type Result = { summary: Summary; recent: RecentTip[]; rules: Rule[] };
+type Result = { summary: Summary; currencyTotals: CurrencyTotals[]; recent: RecentTip[]; rules: Rule[] };
 
-const money = (value: number | null) =>
-  value === null ? "Awaiting Stripe fee" : (value / 100).toLocaleString("en-GB", { style: "currency", currency: "GBP" });
 const moneyInCurrency = (value: number | null, currency: string | null) =>
   value === null ? "Not available" : currency
-    ? (value / 100).toLocaleString("en-GB", { style: "currency", currency: currency.toUpperCase() })
+    ? (value / 100).toLocaleString("en-GB", { style: "currency", currency: currency.toUpperCase(), minimumFractionDigits: 2, maximumFractionDigits: 2 })
     : String(value);
 
 function Metric({ label, value, detail }: { label: string; value: string; detail?: string }) {
@@ -243,19 +246,33 @@ function Results() {
     {data && <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Settled tips" value={data.summary.settledTips.toLocaleString("en-GB")} detail={`${data.summary.pendingTips} awaiting completion`}/>
-        <Metric label="Tester rewards" value={money(data.summary.tipRewardsPence)}/>
-        <Metric label="Playtested fees" value={money(data.summary.platformFeesPence)}/>
-        <Metric label="Processing contributions" value={money(data.summary.processingContributionsPence)}/>
-        <Metric label="Actual processing fees" value={money(data.summary.actualProcessingFeesPence)} detail={data.summary.feeDataComplete ? "Processing fee data recorded for all settled tips" : "Some settled tips are awaiting fee data"}/>
-        <Metric label="Actual FX fees" value={money(data.summary.actualFxFeesPence)} detail="Separately recorded currency-conversion costs"/>
-        <Metric label="Total Stripe fees recorded" value={money(data.summary.actualTotalStripeFeesPence)}/>
-        <Metric label="Tester reimbursements" value={money(data.summary.testerReimbursementsPence)}/>
-        <Metric label="Processing shortfalls" value={money(data.summary.processingShortfallsPence)}/>
         <Metric label="Awaiting reconciliation" value={data.summary.unreconciledTips.toLocaleString("en-GB")}/>
         <Metric label="Tester accounts" value={data.summary.totalTesterAccounts.toLocaleString("en-GB")}/>
         <Metric label="Legacy accounts to migrate" value={data.summary.legacyAwaitingMigration.toLocaleString("en-GB")} detail={`${data.summary.legacyAccounts} existing legacy accounts identified`}/>
         <Metric label="New Stripe accounts active" value={data.summary.standardActiveAccounts.toLocaleString("en-GB")} detail={`${data.summary.standardPendingAccounts} awaiting verification`}/>
       </div>
+      <section className="space-y-3">
+        <h3 className="font-semibold text-zinc-100">Settled payment totals by currency</h3>
+        <p className="text-xs text-zinc-500">Currency totals are kept separate. Values in GBP, USD, CAD and EEA currencies are never added together.</p>
+        {!data.currencyTotals.length ? <p className="text-sm text-zinc-400">No settled tip payments yet.</p> :
+          <div className="grid gap-3 xl:grid-cols-2">{data.currencyTotals.map(row=>
+            <section key={row.currency} className="space-y-3 rounded-lg border border-white/10 bg-[#090b0a] p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h4 className="font-semibold text-zinc-100">{row.currency.toUpperCase()}</h4>
+                <span className="text-xs text-zinc-500">{row.settledTips} settled {row.settledTips === 1 ? "tip" : "tips"}</span>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Metric label="Tester rewards" value={moneyInCurrency(row.tipRewardsMinor,row.currency)}/>
+                <Metric label="Playtested fees" value={moneyInCurrency(row.platformFeesMinor,row.currency)}/>
+                <Metric label="Processing contributions" value={moneyInCurrency(row.processingContributionsMinor,row.currency)}/>
+                <Metric label="Actual processing fees" value={moneyInCurrency(row.actualProcessingFeesMinor,row.currency)} detail={row.feeDataComplete ? "Recorded for all settled tips in this currency" : "Some tips are awaiting actual fee data"}/>
+                <Metric label="Actual FX fees" value={moneyInCurrency(row.actualFxFeesMinor,row.currency)}/>
+                <Metric label="Total Stripe fees recorded" value={moneyInCurrency(row.actualTotalStripeFeesMinor,row.currency)}/>
+                <Metric label="Tester reimbursements" value={moneyInCurrency(row.testerReimbursementsMinor,row.currency)}/>
+                <Metric label="Processing shortfalls" value={moneyInCurrency(row.processingShortfallsMinor,row.currency)}/>
+              </div>
+            </section>)}</div>}
+      </section>
       {data.summary.limited && <p className="text-xs text-amber-200">The report is limited to the latest 5,000 tip records.</p>}
       <section className="space-y-3">
         <h3 className="font-semibold text-zinc-100">Processing pricing rules</h3>
@@ -354,20 +371,21 @@ function Results() {
         {!data.recent.length ? <p className="text-sm text-zinc-400">No tip records yet.</p> :
           <div className="overflow-x-auto rounded-lg border border-white/10">
             <table className="w-full min-w-[1100px] text-left text-sm">
-              <thead className="bg-white/5 text-xs text-zinc-400"><tr>{["Date","Status","Card country","Stripe references","Tester reward","Platform fee","Contribution","Processing fee","FX fee","Total Stripe fee","Reimbursed","Shortfall","Reconciliation","Stripe evidence"].map(label=><th key={label} className="p-3">{label}</th>)}</tr></thead>
+              <thead className="bg-white/5 text-xs text-zinc-400"><tr>{["Date","Status","Currency","Card country","Stripe references","Tester reward","Platform fee","Contribution","Processing fee","FX fee","Total Stripe fee","Reimbursed","Shortfall","Reconciliation","Stripe evidence"].map(label=><th key={label} className="p-3">{label}</th>)}</tr></thead>
               <tbody>{data.recent.map(tip=>{ const evidence = stripeEvidence[tip.id]; return <Fragment key={tip.id}><tr key={tip.id} className="border-t border-white/10">
                 <td className="p-3 whitespace-nowrap">{new Date(tip.createdAt).toLocaleString("en-GB")}</td>
                 <td className="p-3 capitalize">{tip.status.replaceAll("_"," ")}</td>
+                <td className="p-3 font-semibold">{tip.currency.toUpperCase()}</td>
                 <td className="p-3">{tip.cardIssuingCountry ?? "Not reported"}</td>
                 <td className="p-3 text-xs"><div className="space-y-1">{tip.stripePaymentIntentId && <div><span className="text-zinc-500">PI </span><code>{tip.stripePaymentIntentId}</code></div>}{tip.stripeChargeId && <div><span className="text-zinc-500">Charge </span><code>{tip.stripeChargeId}</code></div>}{!tip.stripePaymentIntentId && !tip.stripeChargeId && <span className="text-zinc-500">Not recorded</span>}</div></td>
-                <td className="p-3">{money(tip.tipAmountPence)}</td>
-                <td className="p-3">{money(tip.platformFeePence)}</td>
-                <td className="p-3">{money(tip.processingContributionPence)}</td>
-                <td className="p-3">{money(tip.actualProcessingFeePence)}</td>
-                <td className="p-3">{money(tip.actualFxFeePence)}</td>
-                <td className="p-3">{money(tip.actualTotalStripeFeePence)}</td>
-                <td className="p-3">{money(tip.testerReimbursementPence)}</td>
-                <td className="p-3">{money(tip.shortfallPence)}</td>
+                <td className="p-3">{moneyInCurrency(tip.tipAmountPence,tip.currency)}</td>
+                <td className="p-3">{moneyInCurrency(tip.platformFeePence,tip.currency)}</td>
+                <td className="p-3">{moneyInCurrency(tip.processingContributionPence,tip.currency)}</td>
+                <td className="p-3">{moneyInCurrency(tip.actualProcessingFeePence,tip.currency)}</td>
+                <td className="p-3">{moneyInCurrency(tip.actualFxFeePence,tip.currency)}</td>
+                <td className="p-3">{moneyInCurrency(tip.actualTotalStripeFeePence,tip.currency)}</td>
+                <td className="p-3">{moneyInCurrency(tip.testerReimbursementPence,tip.currency)}</td>
+                <td className="p-3">{moneyInCurrency(tip.shortfallPence,tip.currency)}</td>
                 <td className="p-3 capitalize">{tip.reconciliationStatus.replaceAll("_"," ")}</td>
                 <td className="p-3">{tip.stripePaymentIntentId
                   ? <button type="button" onClick={() => void loadStripeEvidence(tip.id)} disabled={evidence?.loading}
@@ -376,9 +394,9 @@ function Results() {
                   </button>
                   : <span className="text-zinc-500">No PaymentIntent</span>}</td>
               </tr>
-              {evidence?.error && <tr className="border-t border-white/10"><td colSpan={14} className="p-3 text-sm text-amber-200">{evidence.error}</td></tr>}
+              {evidence?.error && <tr className="border-t border-white/10"><td colSpan={15} className="p-3 text-sm text-amber-200">{evidence.error}</td></tr>}
               {evidence?.data && <tr className="border-t border-white/10 bg-white/[0.02]">
-                <td colSpan={14} className="p-4">
+                <td colSpan={15} className="p-4">
                   <div className="grid gap-3 text-xs sm:grid-cols-2 xl:grid-cols-4">
                     <div><p className="text-zinc-500">Stripe flow</p><p className="mt-1 text-zinc-100">{evidence.data!.accountFlow.replaceAll("_"," ")}</p></div>
                     <div><p className="text-zinc-500">Charge</p><p className="mt-1 text-zinc-100">{evidence.data!.charge.id} · {moneyInCurrency(evidence.data!.charge.amount, evidence.data!.charge.currency)}</p></div>
