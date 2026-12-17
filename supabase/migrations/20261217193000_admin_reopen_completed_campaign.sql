@@ -189,17 +189,20 @@ CREATE OR REPLACE FUNCTION public.campaign_places(p_id uuid)
  SET search_path TO ''
 AS $function$
  with campaign as materialized (
-   select * from public.community_playtests where id=p_id
+   select c as row_data
+   from public.community_playtests c
+   where c.id=p_id
  ), occupied as materialized (
+   -- A developer's own conflicted test is not a genuine Tester Hub place.
    select t.*,
      public._feedback_report_holds_place(
        t.id,t.status,t.review_outcome,t.reservation_expires_at,t.replacement_at
      ) holds
    from public.community_game_tests t
-   join campaign c on c.id=t.playtest_id
+   cross join campaign c
    where t.playtest_id=p_id
      and not playtested_studios.has_test_conflict(
-       c,coalesce(t.submission_id,t.legacy_submission_id),t.tester_id
+       c.row_data,coalesce(t.submission_id,t.legacy_submission_id),t.tester_id
      )
  ), counts as (
    select count(*) filter(where holds and status in('submitted','reviewed'))::integer submitted,
@@ -209,12 +212,12 @@ AS $function$
  ), invites as (
    select count(*)::integer total
    from public.tester_campaign_invitations i
-   join campaign c on c.id=i.campaign_id
+   cross join campaign c
    where i.campaign_id=p_id and (
      (i.status='pending' and (i.expires_at is null or i.expires_at>clock_timestamp()))
      or (i.status='accepted' and i.participation_id is null)
    )
-     and not playtested_studios.has_test_conflict(c,c.submission_id,i.tester_id)
+     and not playtested_studios.has_test_conflict(c.row_data,(c.row_data).submission_id,i.tester_id)
      and not exists(
        select 1 from public.community_game_tests t
        where t.playtest_id=i.campaign_id and t.tester_id=i.tester_id
@@ -222,12 +225,10 @@ AS $function$
      )
  )
  select counts.submitted,counts.testing,
-   greatest(0,coalesce((select target_testers from campaign),0)-counts.total-invites.total)
+   greatest(0,coalesce((select (row_data).target_testers from campaign),0)-counts.total-invites.total)
  from counts cross join invites;
 $function$;
 
--- Use the administrator resume timestamp solely as the Tester Hub ordering
--- timestamp. The original database publication timestamp remains immutable.
 DO $patch$
 DECLARE
   v_def text;
