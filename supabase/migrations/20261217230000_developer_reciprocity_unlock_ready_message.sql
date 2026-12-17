@@ -1,12 +1,11 @@
 begin;
 
--- The server-side publication guard must describe the payment option now that
--- the £6.99 one-time Checkout flow is connected. The UI already offers the
--- payment option; this keeps the race-safe database error consistent.
+-- Remove the fixed GBP figure from the server-side publication guard.
+-- Regional Checkout now quotes the card's selected local currency.
 do $patch$
 declare
   v_definition text;
-  v_old text := 'A £6.99 one-time unlock will be available soon.';
+  v_old text := 'Pay £6.99 for a one-time unlock of one additional campaign.';
   v_new text := 'Use the one-time campaign unlock option to publish one additional campaign.';
 begin
   v_definition := pg_get_functiondef('private.enforce_developer_reciprocity_publish()'::regprocedure);
