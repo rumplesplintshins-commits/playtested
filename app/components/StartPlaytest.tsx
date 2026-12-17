@@ -2673,7 +2673,7 @@ function PlaytestManager({
     }
 
     if (publish && reciprocityStatus?.enabled && !reciprocityStatus.eligible_to_publish) {
-      setMessage("Your next campaign is locked. Tip a tester or complete another developer's playtest and have your feedback accepted. The £6.99 unlock is coming soon.");
+      setMessage("Your next campaign is locked. Tip a tester, complete another developer's playtest and have your feedback accepted, or pay £6.99 for a one-time campaign unlock.");
       setMessageType("error");
       return;
     }
@@ -2807,7 +2807,7 @@ function PlaytestManager({
 
   async function updatePlaytest(status: PlaytestStatus) {
     if (status === "open" && existingPlaytest?.status === "draft" && reciprocityStatus?.enabled && !reciprocityStatus.eligible_to_publish) {
-      setMessage("Your next campaign is locked. Tip a tester or complete another developer's playtest and have your feedback accepted. The £6.99 unlock is coming soon.");
+      setMessage("Your next campaign is locked. Tip a tester, complete another developer's playtest and have your feedback accepted, or pay £6.99 for a one-time campaign unlock.");
       setMessageType("error");
       return;
     }
