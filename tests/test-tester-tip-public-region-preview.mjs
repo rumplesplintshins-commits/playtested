@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { getPublicRegionSelfTestProcessingPreviewRule } from "../lib/tester-tips/public-region-preview.mjs";
+import { estimatePublicRegionStripeFees, getPublicRegionSelfTestProcessingPreviewRule } from "../lib/tester-tips/public-region-preview.mjs";
 
 const cases = [
   ["GB", "gbp", "gbp", "domestic", 280, 20],
@@ -34,6 +34,23 @@ assert.equal(getPublicRegionSelfTestProcessingPreviewRule("GB", "gbp", "eur", "d
 assert.equal(getPublicRegionSelfTestProcessingPreviewRule("US", "usd", "usd", "eea"), null);
 assert.equal(getPublicRegionSelfTestProcessingPreviewRule("CA", "cad", "cad", "uk"), null);
 assert.equal(getPublicRegionSelfTestProcessingPreviewRule("DE", "eur", "eur", "domestic"), null);
+const ukDomestic = getPublicRegionSelfTestProcessingPreviewRule("GB", "gbp", "gbp", "domestic");
+const usInternational = getPublicRegionSelfTestProcessingPreviewRule("US", "usd", "usd", "international");
+const caDomestic = getPublicRegionSelfTestProcessingPreviewRule("CA", "cad", "cad", "domestic");
+assert.deepEqual(estimatePublicRegionStripeFees(1204, ukDomestic), {
+  processingFeeMinor: 54,
+  fxFeeMinor: 0,
+});
+assert.deepEqual(estimatePublicRegionStripeFees(1200, usInternational), {
+  processingFeeMinor: 83,
+  fxFeeMinor: 0,
+});
+assert.deepEqual(estimatePublicRegionStripeFees(1293, caDomestic), {
+  processingFeeMinor: 68,
+  fxFeeMinor: 0,
+});
+assert.throws(() => estimatePublicRegionStripeFees(0, ukDomestic));
+assert.throws(() => estimatePublicRegionStripeFees(1200, { processing_rate_bps: -1 }));
 
 const quoteRoute = await readFile(new URL("../app/api/tester-tips/quote/route.ts", import.meta.url), "utf8");
 const checkoutRoute = await readFile(new URL("../app/api/tester-tips/checkout/route.ts", import.meta.url), "utf8");
@@ -43,7 +60,7 @@ assert.match(quoteRoute, /if \(previewPayoutCountry && selfTestQuoteOnly\)/);
 assert.match(quoteRoute, /simulatedPayoutCountry: true/);
 assert.match(quoteRoute, /pricingPreviewOnly: true/);
 assert.match(feedbackUi, /Simulated tester payout location/);
-assert.match(feedbackUi, /Admin-only, quote-only simulation/);
+assert.match(feedbackUi, /Admin-only, quote-only simulation/);\nassert.match(feedbackUi, /Estimated Stripe card processing fee/);\nassert.match(feedbackUi, /Processing and FX allowance added to total/);
 assert.match(feedbackUi, /previewPayoutCountry/);
 assert.match(checkoutRoute, /admin_get_tester_tipping_pause_state/);
 assert.match(checkoutRoute, /is_paused/);
