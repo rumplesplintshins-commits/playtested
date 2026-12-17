@@ -53,6 +53,7 @@ begin
           and g.developer_id=new.developer_id
           and g.submission_id=new.submission_id
           and g.game_key=k
+          and (g.consumed_at is not null or g.expires_at>clock_timestamp())
           and source_campaign.status='closed'
           and source_campaign.completed_at is not null
           and source_campaign.developer_id=new.developer_id
@@ -145,6 +146,9 @@ begin
   if v_round_game_key is null or v_launch_game_key is null then
     raise exception 'The source campaign has no canonical game identity.';
   end if;
+
+  -- Match normal launch lock order: developer -> scope -> canonical game -> sequence.
+  perform pg_advisory_xact_lock(hashtextextended('playtested:canonical:'||v_launch_game_key,0));
 
   perform pg_advisory_xact_lock(hashtextextended(
     'playtested:campaign-sequence:'||source_campaign.developer_id::text||':'||v_round_game_key,0
