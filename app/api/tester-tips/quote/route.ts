@@ -120,6 +120,7 @@ export async function GET(request: Request) {
   const cardCountry = params.get("cardCountry")?.trim().toUpperCase() ?? "";
   const previewPayoutCountry = params.get("previewPayoutCountry")?.trim().toUpperCase() ?? "";
   const adminPreviewRequested = params.get("adminPreview") === "1";
+  const requestedDeveloperCurrency = params.get("developerCurrency")?.trim().toLowerCase() ?? "";
   // The admin fee simulator may quote feedback owned by another developer,
   // but only after the same server-side administrator check used by admin APIs.
   const adminPreviewAuth = adminPreviewRequested ? await requireAdmin() : null;
@@ -171,6 +172,9 @@ export async function GET(request: Request) {
     // deliberately do not inspect the real tester's connected account.
     // Ordinary quotes retain the campaign-owner requirement.
     const developerCurrency = getTesterTipDeveloperCurrencyForCardOrigin(cardCountry as TesterTipCardCountryEstimate);
+    if (!currencyOnly && requestedDeveloperCurrency !== developerCurrency) {
+      return NextResponse.json({ error: "The selected card region and developer tip currency do not match. Refresh the tip amount and try again." }, { status: 400, headers: { "Cache-Control": "private, no-store" } });
+    }
     if (previewPayoutCountry && (selfTestQuoteOnly || adminPreviewRequested)) {
       if (!PUBLIC_REGION_PREVIEW_COUNTRIES.includes(previewPayoutCountry)) {
         return NextResponse.json({ error: "Choose UK, EEA / Europe, USA or Canada for the simulated tester payout location." }, { status: 400 });
