@@ -201,8 +201,14 @@ AS $function$
    from public.community_game_tests t
    cross join campaign c
    where t.playtest_id=p_id
-     and not playtested_studios.has_test_conflict(
-       c.row_data,coalesce(t.submission_id,t.legacy_submission_id),t.tester_id
+     and (
+       not exists (
+         select 1 from playtested_studios.admin_campaign_reopen_audits a
+         where a.campaign_id=p_id
+       )
+       or not playtested_studios.has_test_conflict(
+         c.row_data,coalesce(t.submission_id,t.legacy_submission_id),t.tester_id
+       )
      )
  ), counts as (
    select count(*) filter(where holds and status in('submitted','reviewed'))::integer submitted,
@@ -217,7 +223,13 @@ AS $function$
      (i.status='pending' and (i.expires_at is null or i.expires_at>clock_timestamp()))
      or (i.status='accepted' and i.participation_id is null)
    )
-     and not playtested_studios.has_test_conflict(c.row_data,(c.row_data).submission_id,i.tester_id)
+     and (
+       not exists (
+         select 1 from playtested_studios.admin_campaign_reopen_audits a
+         where a.campaign_id=p_id
+       )
+       or not playtested_studios.has_test_conflict(c.row_data,(c.row_data).submission_id,i.tester_id)
+     )
      and not exists(
        select 1 from public.community_game_tests t
        where t.playtest_id=i.campaign_id and t.tester_id=i.tester_id
@@ -360,10 +372,6 @@ BEGIN
     RAISE EXCEPTION 'This campaign has already used its one administrator resume.';
   END IF;
 
-  SELECT submitted,testing,available
-  INTO v_submitted,v_testing,v_available
-  FROM public.campaign_places(campaign.id);
-
   SELECT count(*)::integer INTO v_independent_accepted
   FROM playtested_studios.independent_game_tests t
   WHERE t.playtest_id=campaign.id
@@ -371,11 +379,8 @@ BEGIN
     AND t.status='reviewed'
     AND t.review_outcome='accepted';
 
-  IF v_testing<>0 THEN
-    RAISE EXCEPTION 'Wait for active tester reservations to finish or expire before resuming.';
-  END IF;
-  IF v_submitted<>v_independent_accepted OR v_independent_accepted<1 THEN
-    RAISE EXCEPTION 'Existing submitted places must match accepted independent reports before resuming.';
+  IF v_independent_accepted<1 THEN
+    RAISE EXCEPTION 'At least one accepted independent review is required before resuming.';
   END IF;
   IF EXISTS (
     SELECT 1 FROM public.tester_campaign_invitations i
@@ -393,6 +398,7 @@ BEGIN
   IF v_new_target>3 THEN
     RAISE EXCEPTION 'This Free-plan campaign cannot be resumed with two additional places at its current independent review count.';
   END IF;
+  v_submitted:=v_independent_accepted;
 
   INSERT INTO playtested_studios.admin_campaign_reopen_audits(
     campaign_id,campaign_round_id,developer_id,actor_id,
@@ -411,6 +417,15 @@ BEGIN
     campaign.id,v_new_target,clock_timestamp()+interval '30 days',
     'One-time admin resume of the same campaign: '||btrim(p_reason)
   );
+
+  -- The audit row scopes the place-counting correction to this resumed campaign.
+  SELECT submitted,testing,available
+  INTO v_submitted,v_testing,v_available
+  FROM public.campaign_places(campaign.id);
+
+  IF v_testing<>0 OR v_submitted<>v_independent_accepted OR v_available<>0 THEN
+    RAISE EXCEPTION 'Existing independent reports or reservations do not match the expected resume state.';
+  END IF;
 
   UPDATE public.community_playtests
   SET status='open',
