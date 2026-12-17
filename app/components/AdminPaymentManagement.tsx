@@ -114,6 +114,84 @@ function Results() {
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
   const [stripeEvidence, setStripeEvidence] = useState<Record<string, EvidenceState>>({});
+  const [pricingForm, setPricingForm] = useState<PricingForm>(emptyPricingForm);
+  const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
+  const [pricingSaving, setPricingSaving] = useState(false);
+  const [pricingError, setPricingError] = useState("");
+  const [pricingMessage, setPricingMessage] = useState("");
+  const expectedChargeCurrency = getTesterTipChargeCurrency(pricingForm.payoutCountry) ?? "";
+
+  function editPricingRule(rule: Rule) {
+    setEditingRuleId(rule.id);
+    setPricingForm({
+      payoutCountry: rule.payoutCountry,
+      cardOrigin: rule.cardOrigin,
+      processingRateBps: String(rule.processingRateBps),
+      processingFixedMinor: String(rule.processingFixedPence),
+      fxRateBps: String(rule.fxRateBps),
+      fxFixedMinor: String(rule.fxFixedPence),
+      verificationReference: rule.verificationReference ?? "",
+      verificationNotes: rule.verificationNotes ?? "",
+      enabled: rule.enabled,
+    });
+    setPricingError("");
+    setPricingMessage("");
+  }
+
+  function resetPricingForm() {
+    setEditingRuleId(null);
+    setPricingForm(emptyPricingForm());
+    setPricingError("");
+    setPricingMessage("");
+  }
+
+  async function savePricingRule(event: { preventDefault(): void }) {
+    event.preventDefault();
+    setPricingSaving(true);
+    setPricingError("");
+    setPricingMessage("");
+    try {
+      const numericFields = [
+        pricingForm.processingRateBps,
+        pricingForm.processingFixedMinor,
+        pricingForm.fxRateBps,
+        pricingForm.fxFixedMinor,
+      ];
+      if (numericFields.some(value => !/^\\d+$/.test(value))) {
+        throw new Error("Enter whole-number basis points and minor currency units for every fee field.");
+      }
+      const response = await fetch("/api/admin/payment-management/pricing-rules", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          payoutCountry: pricingForm.payoutCountry,
+          chargeCurrency: expectedChargeCurrency,
+          settlementCurrency: expectedChargeCurrency,
+          cardOrigin: pricingForm.cardOrigin,
+          processingRateBps: Number(pricingForm.processingRateBps),
+          processingFixedMinor: Number(pricingForm.processingFixedMinor),
+          fxRateBps: Number(pricingForm.fxRateBps),
+          fxFixedMinor: Number(pricingForm.fxFixedMinor),
+          verificationReference: pricingForm.verificationReference,
+          verificationNotes: pricingForm.verificationNotes,
+          enabled: pricingForm.enabled,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.rule) {
+        throw new Error(result.error || "The pricing rule could not be saved.");
+      }
+      setPricingMessage(pricingForm.enabled
+        ? "Verified pricing rule saved and enabled."
+        : "Pricing rule saved disabled. It will not be used by checkout.");
+      setEditingRuleId(result.rule.id);
+      setRetry(value => value + 1);
+    } catch (cause) {
+      setPricingError(cause instanceof Error ? cause.message : "The pricing rule could not be saved.");
+    } finally {
+      setPricingSaving(false);
+    }
+  }
 
   async function loadStripeEvidence(tipId: string) {
     setStripeEvidence(current => ({ ...current, [tipId]: { loading: true } }));
