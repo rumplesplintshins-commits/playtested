@@ -9,6 +9,9 @@ const headers = { "Cache-Control": "private, no-store" };
 const reply = (status: number, body: Record<string, unknown>) =>
   NextResponse.json(body, { status, headers });
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 const MAX_DATABASE_INTEGER = 2147483647;
 
 const integerField = (value: unknown) =>
