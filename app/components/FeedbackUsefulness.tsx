@@ -60,6 +60,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [tipCurrencyReady, setTipCurrencyReady] = useState(false);
   const [tipMinimumAmountPence, setTipMinimumAmountPence] = useState(300);
   const [tipMaximumAmountPence, setTipMaximumAmountPence] = useState(3000);
+  const [tipPresetAmountsPence, setTipPresetAmountsPence] = useState([500, 1000, 1500]);
   const [cardCountryEstimate, setCardCountryEstimate] = useState("GB");
   const [customTipSelected, setCustomTipSelected] = useState(false);
   const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;currency?:string;processingFeePolicy?:string;feeVerificationPending?:boolean}|null>(null);
@@ -126,6 +127,9 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         if (!response.ok || typeof data.currency !== "string" ||
             !Number.isSafeInteger(data.minimumTipAmountPence) ||
             !Number.isSafeInteger(data.maximumTipAmountPence) ||
+            !Array.isArray(data.presetTipAmountsPence) ||
+            data.presetTipAmountsPence.length !== 3 ||
+            data.presetTipAmountsPence.some((amount: unknown) => !Number.isSafeInteger(amount) || Number(amount) <= 0) ||
             data.minimumTipAmountPence <= 0 ||
             data.maximumTipAmountPence < data.minimumTipAmountPence) {
           throw new Error(data.error || "The tester's payout currency could not be verified.");
@@ -134,6 +138,8 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         setTipCurrency(data.currency.toLowerCase());
         setTipMinimumAmountPence(data.minimumTipAmountPence);
         setTipMaximumAmountPence(data.maximumTipAmountPence);
+        setTipPresetAmountsPence(data.presetTipAmountsPence);
+        if (!customTipSelected) setTipAmount((data.presetTipAmountsPence[1] / 100).toFixed(2));
         setTipCurrencyReady(true);
       })
       .catch(cause => {
@@ -456,16 +462,17 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
             )}
             <p className="mt-5 text-xs font-semibold text-zinc-300">Choose a tip amount</p>
             <div className="mt-2 grid grid-cols-4 gap-2">
-              {[5, 10, 15].map((amount) => (
-                <button key={amount} type="button" aria-pressed={!customTipSelected && Number(tipAmount) === amount}
-                  onClick={() => { setTipAmount(amount.toFixed(2)); setCustomTipSelected(false); setTipQuote(null); setTipError(""); }}
-                  className={"rounded-lg border px-2 py-3 text-sm font-semibold transition " + (!customTipSelected && Number(tipAmount) === amount ? "border-[#77f29b] bg-[#77f29b]/10 text-[#aef8c2]" : "border-white/15 text-zinc-300 hover:border-[#77f29b]/50")}>
-                  {formatMoney(amount * 100, tipCurrency).replace(/\.00$/, "")}
+              {tipPresetAmountsPence.map((amountMinor) => (
+                <button key={amountMinor} type="button" disabled={!privateSandboxMode && (!tipCurrencyReady || tipCurrencyLoading)}
+                  aria-pressed={!customTipSelected && Number(tipAmount) === amountMinor / 100}
+                  onClick={() => { setTipAmount((amountMinor / 100).toFixed(2)); setCustomTipSelected(false); setTipQuote(null); setTipError(""); }}
+                  className={"rounded-lg border px-2 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 " + (!customTipSelected && Number(tipAmount) === amountMinor / 100 ? "border-[#77f29b] bg-[#77f29b]/10 text-[#aef8c2]" : "border-white/15 text-zinc-300 hover:border-[#77f29b]/50")}>
+                  {formatMoney(amountMinor, tipCurrency).replace(/\.00$/, "")}
                 </button>
               ))}
-              <button type="button" aria-pressed={customTipSelected}
+              <button type="button" aria-pressed={customTipSelected} disabled={!privateSandboxMode && (!tipCurrencyReady || tipCurrencyLoading)}
                 onClick={() => { setCustomTipSelected(true); setTipQuote(null); setTipError(""); }}
-                className={"rounded-lg border px-2 py-3 text-xs font-semibold transition " + (customTipSelected ? "border-[#77f29b] bg-[#77f29b]/10 text-[#aef8c2]" : "border-white/15 text-zinc-300 hover:border-[#77f29b]/50")}>
+                className={"rounded-lg border px-2 py-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 " + (customTipSelected ? "border-[#77f29b] bg-[#77f29b]/10 text-[#aef8c2]" : "border-white/15 text-zinc-300 hover:border-[#77f29b]/50")}>
                 Custom tip
               </button>
             </div>
@@ -474,7 +481,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 <label className="mt-3 block text-xs font-semibold text-zinc-300" htmlFor={"tip-amount-" + testId}>Custom amount ({formatMoney(privateSandboxMode ? 300 : tipMinimumAmountPence, tipCurrency)}–{formatMoney(privateSandboxMode ? 3000 : tipMaximumAmountPence, tipCurrency)})</label>
                 <div className="mt-2 flex h-11 min-w-0 items-center gap-2 rounded-lg border border-white/15 bg-[#090b0a] px-3 transition focus-within:border-[#77f29b] focus-within:ring-1 focus-within:ring-[#77f29b]/30">
                   <span className="shrink-0 text-sm tabular-nums text-zinc-400" aria-label={"Amount in " + tipCurrency.toUpperCase()}>{tipCurrency.toUpperCase()}</span>
-                  <input id={"tip-amount-" + testId} type="number" min={(privateSandboxMode ? 300 : tipMinimumAmountPence) / 100} max={(privateSandboxMode ? 3000 : tipMaximumAmountPence) / 100} step="0.01" value={tipAmount}
+                  <input id={"tip-amount-" + testId} type="number" min={(privateSandboxMode ? 300 : tipMinimumAmountPence) / 100} max={(privateSandboxMode ? 3000 : tipMaximumAmountPence) / 100} step="0.01" value={tipAmount} disabled={!privateSandboxMode && !tipCurrencyReady}
                     onChange={(event) => { setTipAmount(event.target.value); setTipQuote(null); setTipError(""); }}
                     className="h-full min-w-0 flex-1 bg-transparent text-right text-sm tabular-nums text-white outline-none" />
                 </div>
