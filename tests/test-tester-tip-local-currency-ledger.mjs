@@ -217,6 +217,15 @@ await assert.rejects(
   "a local-currency checkout must not accept a settlement currency different from the charge currency",
 );
 
+await assert.rejects(
+  db.query(
+    "SELECT public.tester_tip_create_ledger($1,$2,1000,180,67,1247,'usd',160,1.33,'ECB_EXR_DAILY_REFERENCE_PLUS_500BPS','2026-12-16',$3::jsonb)",
+    [testId,developerId,JSON.stringify([{...usdSnapshot[0],processing_rate_bps:301}])],
+  ),
+  /exact processing allowance rule is not enabled/,
+  "the ledger RPC must reject a quote whose saved percentage differs from the current verified rule, even when the rule ID is unchanged",
+);
+
 await db.query(
   "UPDATE playtested_studios.tester_tips SET status='paid',stripe_charge_id='ch_test',actual_processing_fee_pence=20,processing_fee_reconciliation_status='reconciled',processing_tester_refund_status='not_required',processing_developer_refund_status='not_required',processing_application_fee_offset_status='not_required' WHERE id=$1",
   [gbpTipId],
