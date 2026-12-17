@@ -1973,6 +1973,15 @@ function PlaytestManager({
   const [unlockCheckoutLoading, setUnlockCheckoutLoading] = useState(false);
   const [unlockCheckoutError, setUnlockCheckoutError] = useState("");
   const [unlockReturnMessage, setUnlockReturnMessage] = useState("");
+  const [unlockCardCountry, setUnlockCardCountry] = useState("");
+  const [unlockPriceQuote, setUnlockPriceQuote] = useState<{
+    currency: string;
+    amountMinor: number;
+    formattedAmount: string;
+    fxReferenceDate: string | null;
+  } | null>(null);
+  const [unlockPriceLoading, setUnlockPriceLoading] = useState(false);
+  const [unlockPriceError, setUnlockPriceError] = useState("");
 
   const [evidenceLocked,setEvidenceLocked] = useState(false);
   const buildLocked = evidenceLocked || acceptedIndependentFeedback.length > 0;
@@ -2139,9 +2148,50 @@ function PlaytestManager({
     };
   }, []);
 
+  useEffect(() => {
+    if (!unlockCardCountry) return;
+    let active = true;
+    async function loadUnlockPrice() {
+      try {
+        const response = await fetch(
+          `/api/developer-reciprocity/checkout/quote?cardCountry=${encodeURIComponent(unlockCardCountry)}`,
+          { cache: "no-store" },
+        );
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || typeof result.currency !== "string" ||
+            !Number.isSafeInteger(result.amountMinor) ||
+            typeof result.formattedAmount !== "string") {
+          throw new Error(typeof result.error === "string" ? result.error : "The local-currency price could not be confirmed.");
+        }
+        if (active) {
+          setUnlockPriceQuote({
+            currency: result.currency,
+            amountMinor: result.amountMinor,
+            formattedAmount: result.formattedAmount,
+            fxReferenceDate: typeof result.fxReferenceDate === "string" ? result.fxReferenceDate : null,
+          });
+          setUnlockPriceError("");
+          setUnlockPriceLoading(false);
+        }
+      } catch (error) {
+        if (active) {
+          setUnlockPriceQuote(null);
+          setUnlockPriceError(error instanceof Error ? error.message : "The local-currency price could not be confirmed.");
+          setUnlockPriceLoading(false);
+        }
+      }
+    }
+    void loadUnlockPrice();
+    return () => { active = false; };
+  }, [unlockCardCountry]);
+
   async function startReciprocityUnlockCheckout() {
     if (!gameLinkId || studioId) {
       setUnlockCheckoutError("This campaign unlock is available from your personal My Games workspace.");
+      return;
+    }
+    if (!unlockCardCountry || !unlockPriceQuote || unlockPriceLoading) {
+      setUnlockCheckoutError("Choose your card's issuing country and wait for the local price to load.");
       return;
     }
     setUnlockCheckoutLoading(true);
@@ -2150,7 +2200,7 @@ function PlaytestManager({
       const response = await fetch("/api/developer-reciprocity/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ gameLinkId }),
+        body: JSON.stringify({ gameLinkId, cardCountryEstimate: unlockCardCountry }),
         cache: "no-store",
       });
       const result = await response.json().catch(() => ({}));
@@ -2188,7 +2238,12 @@ function PlaytestManager({
         }
         if (!active) return;
         setReciprocityStatus(row);
-        setUnlockReturnMessage("Payment confirmed. Your £6.99 one-time campaign unlock is ready. Continue setting up this playtest below.");
+        const paidAmount = typeof result.amount_minor === "number" ? result.amount_minor : 0;
+        const paidCurrency = typeof result.currency === "string" ? result.currency.toUpperCase() : "GBP";
+        const formattedPaidAmount = paidAmount > 0
+          ? new Intl.NumberFormat("en-GB", { style: "currency", currency: paidCurrency }).format(paidAmount / 100)
+          : "your payment";
+        setUnlockReturnMessage(`Payment confirmed. ${formattedPaidAmount} has unlocked one campaign. Continue setting up this playtest below.`);
         setOpen(true);
       } catch (error) {
         if (active) setUnlockCheckoutError(error instanceof Error ? error.message : "Payment confirmation could not be checked.");
@@ -2199,7 +2254,7 @@ function PlaytestManager({
   }, [unlockReturnSessionId, gameLinkId]);
 
   const reciprocityPanel = reciprocityStatus?.enabled && reciprocityStatus.available_unlock_count === 0 ? (
-    <div className="rounded-xl border border-violet-400/45 bg-violet-500/[0.09] p-4 shadow-[0_0_0_1px_rgba(167,139,253,0.12)]">
+    <div className="mx-auto w-full max-w-2xl rounded-xl border border-violet-400/45 bg-violet-500/[0.09] p-4 shadow-[0_0_0_1px_rgba(167,139,253,0.12)]">
       <div className="flex items-center gap-2">
         <span aria-hidden="true" className="h-2 w-2 rounded-full bg-violet-300 shadow-[0_0_10px_rgba(196,181,253,0.8)]" />
         <p className="text-sm font-semibold text-violet-100">Community reciprocity</p>
@@ -2233,16 +2288,53 @@ function PlaytestManager({
       {!testerRoleLoading && !hasTesterRole && <p className="mt-2 text-xs leading-5 text-zinc-400">
         To test another game, add the Tester role to your existing account. Your Developer role and games will remain unchanged.
       </p>}
-      <div className="mt-3 rounded-lg border border-violet-300/25 bg-black/20 p-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-3 max-w-xl rounded-lg border border-violet-300/25 bg-black/20 p-3">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-violet-100">One-time campaign unlock</p>
-            <p className="mt-1 text-sm leading-5 text-zinc-300">Pay £6.99 total. Playtested covers the Stripe processing cost.</p>
+            <label htmlFor={`unlock-card-country-${gameLinkId ?? "game"}`} className="mt-2 block text-xs font-medium text-zinc-300">
+              Where was your payment card issued?
+            </label>
+            <select
+              id={`unlock-card-country-${gameLinkId ?? "game"}`}
+              value={unlockCardCountry}
+              onChange={(event) => {
+                setUnlockCardCountry(event.target.value);
+                setUnlockPriceQuote(null);
+                setUnlockPriceLoading(Boolean(event.target.value));
+                setUnlockPriceError("");
+                setUnlockCheckoutError("");
+              }}
+              className="mt-1 w-full max-w-xs rounded-lg border border-violet-300/25 bg-[#101512] px-3 py-2 text-sm text-zinc-100 outline-none focus:border-violet-300/60"
+            >
+              <option value="">Select card-issuing country</option>
+              <option value="GB">United Kingdom (GBP)</option>
+              <option value="FR">EEA / Europe (EUR)</option>
+              <option value="US">United States (USD)</option>
+              <option value="CA">Canada (CAD)</option>
+            </select>
+            <p className="mt-1 max-w-md text-xs leading-5 text-zinc-400">
+              The price is converted from £6.99, includes a small FX allowance and is rounded up to a .99 price point. Playtested covers Stripe processing costs.
+            </p>
           </div>
-          <button type="button" disabled={unlockCheckoutLoading || !gameLinkId || Boolean(studioId)} onClick={() => void startReciprocityUnlockCheckout()} className="inline-flex min-h-11 w-fit max-w-full flex-none self-start items-center justify-center whitespace-nowrap rounded-lg border border-violet-300/40 bg-violet-300/15 px-4 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/20 disabled:cursor-not-allowed disabled:opacity-50">
-            {unlockCheckoutLoading ? "Opening Stripe Checkout…" : "Pay £6.99"}
-          </button>
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            <div className="text-left sm:text-right">
+              <p className="text-xs text-zinc-400">Total to pay</p>
+              <p className="text-lg font-semibold tabular-nums text-white">
+                {unlockPriceLoading ? "Calculating…" : unlockPriceQuote?.formattedAmount ?? "—"}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={unlockCheckoutLoading || unlockPriceLoading || !unlockPriceQuote || !gameLinkId || Boolean(studioId)}
+              onClick={() => void startReciprocityUnlockCheckout()}
+              className="inline-flex min-h-11 w-fit max-w-full flex-none self-start items-center justify-center whitespace-nowrap rounded-lg border border-violet-300/40 bg-violet-300/15 px-4 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/20 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {unlockCheckoutLoading ? "Opening Stripe Checkout…" : unlockPriceQuote ? `Pay ${unlockPriceQuote.formattedAmount}` : "Pay campaign unlock"}
+            </button>
+          </div>
         </div>
+        {unlockPriceError && <p role="alert" className="mt-2 text-xs text-amber-200">{unlockPriceError}</p>}
         {(!gameLinkId || studioId) && <p className="mt-2 text-xs text-amber-200">Paid campaign unlocks are currently available for personal game workspaces only.</p>}
         {unlockCheckoutError && <p role="alert" className="mt-2 text-xs text-amber-200">{unlockCheckoutError}</p>}
       </div>
