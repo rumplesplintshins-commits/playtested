@@ -23,7 +23,7 @@ export async function GET() {
         .order("created_at", { ascending: false })
         .limit(5000),
       admin.schema("playtested_studios").from("tester_tip_processing_allowance_rules")
-        .select("id,payout_country,charge_currency,settlement_currency,card_origin,processing_rate_bps,processing_fixed_pence,fx_rate_bps,fx_fixed_pence,enabled,verification_reference,updated_at")
+        .select("id,payout_country,charge_currency,settlement_currency,card_origin,processing_rate_bps,processing_fixed_pence,fx_rate_bps,fx_fixed_pence,enabled,verification_reference,verification_notes,updated_at")
         .order("payout_country", { ascending: true })
         .order("card_origin", { ascending: true }),
       admin.schema("playtested_studios").from("tester_stripe_accounts")
@@ -101,6 +101,8 @@ export async function GET() {
         fxFixedPence: rule.fx_fixed_pence,
         enabled: rule.enabled,
         verified: /^(ACCOUNT_VERIFIED|STRIPE_SUPPORT_CASE):\d{4}-\d{2}-\d{2}:.+$/.test(String(rule.verification_reference ?? "").trim()),
+        verificationReference: rule.verification_reference ?? null,
+        verificationNotes: rule.verification_notes ?? null,
         updatedAt: rule.updated_at,
       })),
     });
