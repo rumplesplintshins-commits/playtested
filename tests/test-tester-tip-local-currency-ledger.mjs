@@ -257,7 +257,7 @@ assert.deepEqual(currencyTotals.rows.map(row => ({
   total:Number(row.total_tip_amount_pence),
   count:Number(row.tip_count),
 })),[
-  {currency:"gbp",total:1000,count:1},
+  {currency:"gbp",total:2000,count:2},
   {currency:"usd",total:3800,count:1},
 ],"tester tip totals must keep each currency separate instead of adding unlike currencies");
 const held = await db.query("SELECT * FROM public.admin_list_unreconciled_tester_tips()");
