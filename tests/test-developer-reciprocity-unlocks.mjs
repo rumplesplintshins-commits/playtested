@@ -111,11 +111,30 @@ try {
   );
 
   const ui = fs.readFileSync("app/components/StartPlaytest.tsx","utf8");
+  const paidMigration = fs.readFileSync("supabase/migrations/20261212160000_developer_reciprocity_paid_unlocks.sql","utf8");
+  const checkout = fs.readFileSync("app/api/developer-reciprocity/checkout/route.ts","utf8");
+  const verify = fs.readFileSync("app/api/developer-reciprocity/checkout/verify/route.ts","utf8");
+  const dashboard = fs.readFileSync("app/my-submissions/page.tsx","utf8");
   assert.match(ui,/get_my_developer_reciprocity_status/);
   assert.match(ui,/reciprocityStatus\\?\\.enabled && !reciprocityStatus\\.eligible_to_publish/);
-  assert.match(ui,/The £6\\.99 one-time unlock is coming soon/);
+  assert.match(ui,/Continue to secure payment/);
+  assert.match(ui,/Payment confirmed\\. Your £6\\.99 one-time campaign unlock is ready/);
+  assert.doesNotMatch(ui,/unlock is coming soon/i);
+  assert.match(paidMigration,/amount_pence integer not null default 699/);
+  assert.match(paidMigration,/create_developer_reciprocity_unlock_payment/);
+  assert.match(paidMigration,/complete_developer_reciprocity_unlock_payment/);
+  assert.match(checkout,/process\\.env\\.STRIPE_SECRET_KEY/);
+  assert.doesNotMatch(checkout,/STRIPE_RECIPROCITY_TEST_SECRET_KEY/);
+  assert.match(checkout,/unit_amount\\]\\": \\"699/);
+  assert.match(checkout,/metadata\\[game_link_id\\]/);
+  assert.match(checkout,/game_developer_links/);
+  assert.match(checkout,/reciprocity_unlock=success/);
+  assert.match(verify,/payment_status !== "paid"/);
+  assert.match(verify,/amount_total !== 699/);
+  assert.match(dashboard,/id=\\{\`start-playtest-\\$\\{game.linkId\\}\`\\}/);
+  assert.match(dashboard,/unlockReturnSessionId/);
 
-  console.log("Developer reciprocity: first free launch, paid tip unlock, accepted-test unlock, single-use credits, refund/replacement exclusions, drafts, draft publication, paused resume and non-allowlisted accounts PASS");
+  console.log("Developer reciprocity: first free launch, qualifying action credits, £6.99 Stripe Checkout, owner/game validation, payment verification and return-to-game flow PASS");
 } finally {
   await db.close();
 }
