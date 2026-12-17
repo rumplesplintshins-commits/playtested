@@ -772,7 +772,14 @@ export async function POST(request: Request) {
     }
 
 
-    if (event.type === "checkout.session.completed" && object.payment_status === "paid" && metadataUnlockId && objectId) {
+    if (event.type === "checkout.session.completed" && metadataUnlockId && objectId) {
+      if (
+        object.payment_status !== "paid" ||
+        object.amount_total !== 699 ||
+        String(object.currency ?? "").toLowerCase() !== "gbp"
+      ) {
+        throw new Error("Campaign unlock Checkout completed without the expected paid £6.99 GBP total.");
+      }
       const { error } = await admin.rpc("complete_developer_reciprocity_unlock_payment", {
         p_unlock_id: metadataUnlockId, p_session_id: objectId, p_payment_intent_id: paymentIntentId,
       });
