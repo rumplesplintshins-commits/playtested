@@ -117,6 +117,7 @@ try {
 
   const ui = fs.readFileSync("app/components/StartPlaytest.tsx","utf8");
   const paidMigration = fs.readFileSync("supabase/migrations/20261212160000_developer_reciprocity_paid_unlocks.sql","utf8");
+  const readyMessageMigration = fs.readFileSync("supabase/migrations/20261217230000_developer_reciprocity_unlock_ready_message.sql","utf8");
   const checkout = fs.readFileSync("app/api/developer-reciprocity/checkout/route.ts","utf8");
   const verify = fs.readFileSync("app/api/developer-reciprocity/checkout/verify/route.ts","utf8");
   const webhook = fs.readFileSync("app/api/stripe/webhook/route.ts","utf8");
@@ -170,6 +171,8 @@ try {
   assert.ok(exemptionMigration.includes("playtested_studios.first_launch"));
   assert.ok(exemptionMigration.includes("public.get_playtest_eligibility"));
   assert.ok(exemptionMigration.includes("public.create_developer_reciprocity_unlock_payment"));
+  assert.ok(readyMessageMigration.includes("Pay £6.99 for a one-time unlock of one additional campaign."));
+  assert.ok(readyMessageMigration.includes("Use the one-time campaign unlock option to publish one additional campaign."));
   assert.ok(ui.includes("rounded to the nearest .99"));
   assert.ok(ui.includes("Playtested covers Stripe processing costs."));
   assert.ok(!ui.toLowerCase().includes("unlock is coming soon"));
