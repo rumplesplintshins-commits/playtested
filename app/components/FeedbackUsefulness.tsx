@@ -532,7 +532,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                     <span className="shrink-0 tabular-nums">{(tipQuote.processingRateBps / 100).toFixed(2)}% + {formatMoney(tipQuote.processingFixedMinor, tipQuote.currency ?? tipCurrency)}</span>
                   </div>
                 )}
-                <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total you pay</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatMoney(tipQuote.totalAmountPence, tipQuote.currency ?? tipCurrency)}</span></div>
+                <div className="flex justify-between gap-3 border-t border-white/10 pt-2 font-bold text-white"><span>Total charged by Stripe</span><span className="shrink-0 tabular-nums">{tipQuote.totalAmountPence == null ? "Awaiting verification" : formatMoney(tipQuote.totalAmountPence, tipQuote.currency ?? tipPayoutCurrency)}</span></div>
                 {tipQuote.pricingPreviewOnly && (
                   <div className="border-t border-white/10 pt-2">
                     <p className="text-xs leading-5 text-amber-200">
