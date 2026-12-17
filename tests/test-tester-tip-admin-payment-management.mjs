@@ -63,4 +63,9 @@ assert.match(route, /verifiedPlatformMarginTips/,
 assert.match(component, /Verified net platform margin/,
   "the admin screen must show actual retained GBP separately from gross local-currency fees");
 
+assert.match(route, /const signedMinor = \(value: unknown\)/,
+  "negative actual net platform margin values must remain signed rather than being clamped to zero");
+assert.match(route, /total \+ signedMinor\(row\.platform_fee_net_gbp_minor\)/,
+  "the verified net GBP margin total must retain negative values");
+
 console.log("PASS admin payment report exposes historical Stripe PaymentIntent and Charge references for reconciliation.");
