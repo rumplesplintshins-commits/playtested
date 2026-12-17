@@ -249,10 +249,83 @@ function Results() {
       {data.summary.limited && <p className="text-xs text-amber-200">The report is limited to the latest 5,000 tip records.</p>}
       <section className="space-y-3">
         <h3 className="font-semibold text-zinc-100">Processing pricing rules</h3>
+        <form onSubmit={savePricingRule} className="space-y-4 rounded-lg border border-white/10 bg-[#090b0a] p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h4 className="font-semibold text-zinc-100">{editingRuleId ? "Edit processing pricing rule" : "Add processing pricing rule"}</h4>
+              <p className="mt-1 max-w-3xl text-xs leading-5 text-zinc-500">
+                Only enter rates verified for this specific Stripe account and payout corridor. Enabling requires a dated account-verification or Stripe Support reference and supporting notes. Disabled rules never affect checkout.
+              </p>
+            </div>
+            {editingRuleId && <button type="button" onClick={resetPricingForm} className="rounded-md border border-white/20 px-3 py-2 text-xs hover:bg-white/5">New rule</button>}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <label className="space-y-1 text-xs text-zinc-400">
+              <span>Payout country</span>
+              <select value={pricingForm.payoutCountry} onChange={event => { setPricingForm(value => ({ ...value, payoutCountry: event.target.value })); setEditingRuleId(null); }} className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100">
+                {TESTER_TIP_PAYOUT_COUNTRY_GROUPS.map(group => <optgroup key={group.label} label={group.label}>
+                  {group.countries.map(([code, name]) => <option key={code} value={code}>{name} ({code})</option>)}
+                </optgroup>)}
+              </select>
+            </label>
+            <div className="space-y-1 text-xs text-zinc-400">
+              <span className="block">Charge / settlement currency</span>
+              <p className="rounded-md border border-white/10 bg-[#141714] px-3 py-2 text-sm font-semibold text-zinc-100">{expectedChargeCurrency ? expectedChargeCurrency.toUpperCase() : "Unsupported"}</p>
+              <p className="text-[11px] text-zinc-500">Automatically mapped from the payout country. Mismatched settlement is blocked.</p>
+            </div>
+            <label className="space-y-1 text-xs text-zinc-400">
+              <span>Card-origin pricing group</span>
+              <select value={pricingForm.cardOrigin} onChange={event => setPricingForm(value => ({ ...value, cardOrigin: event.target.value }))} className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100">
+                <option value="domestic">Domestic</option>
+                <option value="eea">EEA</option>
+                <option value="uk">UK-issued card</option>
+                <option value="international">International</option>
+                <option value="unknown">Unknown / conservative ceiling</option>
+              </select>
+            </label>
+            <label className="space-y-1 text-xs text-zinc-400">
+              <span>Processing rate (basis points)</span>
+              <input inputMode="numeric" pattern="[0-9]*" value={pricingForm.processingRateBps} onChange={event => setPricingForm(value => ({ ...value, processingRateBps: event.target.value }))} placeholder="e.g. 150" className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100"/>
+            </label>
+            <label className="space-y-1 text-xs text-zinc-400">
+              <span>Fixed processing amount ({expectedChargeCurrency.toUpperCase()} minor units)</span>
+              <input inputMode="numeric" pattern="[0-9]*" value={pricingForm.processingFixedMinor} onChange={event => setPricingForm(value => ({ ...value, processingFixedMinor: event.target.value }))} placeholder="e.g. 20" className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100"/>
+            </label>
+            <label className="space-y-1 text-xs text-zinc-400">
+              <span>FX rate (basis points)</span>
+              <input inputMode="numeric" pattern="[0-9]*" value={pricingForm.fxRateBps} onChange={event => setPricingForm(value => ({ ...value, fxRateBps: event.target.value }))} placeholder="0 when none" className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100"/>
+            </label>
+            <label className="space-y-1 text-xs text-zinc-400">
+              <span>Fixed FX amount ({expectedChargeCurrency.toUpperCase()} minor units)</span>
+              <input inputMode="numeric" pattern="[0-9]*" value={pricingForm.fxFixedMinor} onChange={event => setPricingForm(value => ({ ...value, fxFixedMinor: event.target.value }))} placeholder="0 when none" className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100"/>
+            </label>
+          </div>
+          <div className="grid gap-3 lg:grid-cols-2">
+            <label className="space-y-1 text-xs text-zinc-400">
+              <span>Dated verification reference</span>
+              <input value={pricingForm.verificationReference} onChange={event => setPricingForm(value => ({ ...value, verificationReference: event.target.value }))} placeholder="ACCOUNT_VERIFIED:YYYY-MM-DD:reference or STRIPE_SUPPORT_CASE:..." className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100"/>
+            </label>
+            <label className="space-y-1 text-xs text-zinc-400">
+              <span>Verification notes</span>
+              <textarea value={pricingForm.verificationNotes} onChange={event => setPricingForm(value => ({ ...value, verificationNotes: event.target.value }))} rows={2} placeholder="Record the Stripe account, pricing source, payout eligibility and corridor evidence." className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100"/>
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="flex items-center gap-2 text-sm text-zinc-200">
+              <input type="checkbox" checked={pricingForm.enabled} onChange={event => setPricingForm(value => ({ ...value, enabled: event.target.checked }))} className="h-4 w-4 accent-emerald-400"/>
+              Enable this rule for checkout
+            </label>
+            <button type="submit" disabled={pricingSaving || !expectedChargeCurrency} className="rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-4 py-2 text-sm font-semibold text-emerald-200 hover:bg-emerald-400/15 disabled:cursor-not-allowed disabled:opacity-50">
+              {pricingSaving ? "Saving…" : pricingForm.enabled ? "Save and enable verified rule" : "Save disabled rule"}
+            </button>
+          </div>
+          {pricingError && <p role="alert" className="text-sm text-amber-200">{pricingError}</p>}
+          {pricingMessage && <p role="status" className="text-sm text-emerald-300">{pricingMessage}</p>}
+        </form>
         {!data.rules.length ? <p className="text-sm text-amber-200">No pricing rules are configured. New tip checkouts remain blocked until verified rules are added.</p> :
           <div className="overflow-x-auto rounded-lg border border-white/10">
             <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="bg-white/5 text-xs text-zinc-400"><tr>{["Payout country / charge","Settlement currency","Card origin","Rate","Fixed fee","FX rate","Status"].map(label=><th key={label} className="p-3">{label}</th>)}</tr></thead>
+              <thead className="bg-white/5 text-xs text-zinc-400"><tr>{["Payout country / charge","Settlement currency","Card origin","Rate","Fixed fee","FX rate","Status",""].map((label,index)=><th key={index} className="p-3">{label}</th>)}</tr></thead>
               <tbody>{data.rules.map(rule=><tr key={rule.id} className="border-t border-white/10">
                 <td className="p-3">{rule.payoutCountry} · {rule.chargeCurrency.toUpperCase()}</td>
                 <td className="p-3">{rule.settlementCurrency.toUpperCase()}</td>
@@ -261,6 +334,7 @@ function Results() {
                 <td className="p-3 tabular-nums">{moneyInCurrency(rule.processingFixedPence, rule.chargeCurrency)}</td>
                 <td className="p-3 tabular-nums">{(rule.fxRateBps / 100).toFixed(2)}% + {moneyInCurrency(rule.fxFixedPence, rule.chargeCurrency)}</td>
                 <td className="p-3">{rule.enabled && rule.verified ? <span className="text-emerald-300">Enabled · verified</span> : <span className="text-amber-200">Disabled / unverified</span>}</td>
+                <td className="p-3"><button type="button" onClick={() => editPricingRule(rule)} className="rounded-md border border-white/20 px-2 py-1 text-xs hover:bg-white/5">Edit</button></td>
               </tr>)}</tbody>
             </table>
           </div>}
