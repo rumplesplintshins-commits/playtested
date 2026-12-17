@@ -145,6 +145,16 @@ function Results() {
     setPricingMessage("");
   }
 
+  function updatePricingNumber(key: "processingRateBps" | "processingFixedMinor" | "fxRateBps" | "fxFixedMinor", value: string) {
+    setPricingForm(current => ({
+      ...current,
+      [key]: value,
+      verificationReference: "",
+      verificationNotes: "",
+      enabled: false,
+    }));
+  }
+
   async function savePricingRule(event: { preventDefault(): void }) {
     event.preventDefault();
     setPricingSaving(true);
@@ -225,7 +235,7 @@ function Results() {
 
   return <div className="space-y-5 border-t border-white/10 p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-xs leading-5 text-zinc-500">Read-only payment reporting. Pricing changes and connected-account verification are not enabled here yet.</p>
+      <p className="text-xs leading-5 text-zinc-500">Payment reporting and evidence-backed pricing management. Connected-account eligibility and corridor pricing must still be verified before enabling a rule.</p>
       <button type="button" onClick={() => { setLoading(true); setRetry(value => value + 1); }} className="rounded-lg border border-white/20 px-3 py-2 text-sm hover:bg-white/5">Refresh payment data</button>
     </div>
     {loading && <p role="status" className="text-sm text-zinc-400">Loading payment records…</p>}
@@ -262,7 +272,7 @@ function Results() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <label className="space-y-1 text-xs text-zinc-400">
               <span>Payout country</span>
-              <select value={pricingForm.payoutCountry} onChange={event => { setPricingForm(value => ({ ...value, payoutCountry: event.target.value })); setEditingRuleId(null); }} className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100">
+              <select value={pricingForm.payoutCountry} onChange={event => { setPricingForm(value => ({ ...value, payoutCountry: event.target.value, processingRateBps: "", processingFixedMinor: "", fxRateBps: "", fxFixedMinor: "", verificationReference: "", verificationNotes: "", enabled: false })); setEditingRuleId(null); }} className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100">
                 {TESTER_TIP_PAYOUT_COUNTRY_GROUPS.map(group => <optgroup key={group.label} label={group.label}>
                   {group.countries.map(([code, name]) => <option key={code} value={code}>{name} ({code})</option>)}
                 </optgroup>)}
@@ -275,7 +285,7 @@ function Results() {
             </div>
             <label className="space-y-1 text-xs text-zinc-400">
               <span>Card-origin pricing group</span>
-              <select value={pricingForm.cardOrigin} onChange={event => setPricingForm(value => ({ ...value, cardOrigin: event.target.value }))} className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100">
+              <select value={pricingForm.cardOrigin} onChange={event => setPricingForm(value => ({ ...value, cardOrigin: event.target.value, verificationReference: "", verificationNotes: "", enabled: false }))} className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100">
                 <option value="domestic">Domestic</option>
                 <option value="eea">EEA</option>
                 <option value="uk">UK-issued card</option>
@@ -285,19 +295,19 @@ function Results() {
             </label>
             <label className="space-y-1 text-xs text-zinc-400">
               <span>Processing rate (basis points)</span>
-              <input inputMode="numeric" pattern="[0-9]*" value={pricingForm.processingRateBps} onChange={event => setPricingForm(value => ({ ...value, processingRateBps: event.target.value }))} placeholder="e.g. 150" className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100"/>
+              <input inputMode="numeric" pattern="[0-9]*" value={pricingForm.processingRateBps} onChange={event => updatePricingNumber("processingRateBps", event.target.value)} placeholder="e.g. 150" className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100"/>
             </label>
             <label className="space-y-1 text-xs text-zinc-400">
               <span>Fixed processing amount ({expectedChargeCurrency.toUpperCase()} minor units)</span>
-              <input inputMode="numeric" pattern="[0-9]*" value={pricingForm.processingFixedMinor} onChange={event => setPricingForm(value => ({ ...value, processingFixedMinor: event.target.value }))} placeholder="e.g. 20" className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100"/>
+              <input inputMode="numeric" pattern="[0-9]*" value={pricingForm.processingFixedMinor} onChange={event => updatePricingNumber("processingFixedMinor", event.target.value)} placeholder="e.g. 20" className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100"/>
             </label>
             <label className="space-y-1 text-xs text-zinc-400">
               <span>FX rate (basis points)</span>
-              <input inputMode="numeric" pattern="[0-9]*" value={pricingForm.fxRateBps} onChange={event => setPricingForm(value => ({ ...value, fxRateBps: event.target.value }))} placeholder="0 when none" className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100"/>
+              <input inputMode="numeric" pattern="[0-9]*" value={pricingForm.fxRateBps} onChange={event => updatePricingNumber("fxRateBps", event.target.value)} placeholder="0 when none" className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100"/>
             </label>
             <label className="space-y-1 text-xs text-zinc-400">
               <span>Fixed FX amount ({expectedChargeCurrency.toUpperCase()} minor units)</span>
-              <input inputMode="numeric" pattern="[0-9]*" value={pricingForm.fxFixedMinor} onChange={event => setPricingForm(value => ({ ...value, fxFixedMinor: event.target.value }))} placeholder="0 when none" className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100"/>
+              <input inputMode="numeric" pattern="[0-9]*" value={pricingForm.fxFixedMinor} onChange={event => updatePricingNumber("fxFixedMinor", event.target.value)} placeholder="0 when none" className="w-full rounded-md border border-white/15 bg-[#141714] px-3 py-2 text-sm text-zinc-100"/>
             </label>
           </div>
           <div className="grid gap-3 lg:grid-cols-2">
