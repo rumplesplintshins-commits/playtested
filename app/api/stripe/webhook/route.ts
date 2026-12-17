@@ -192,6 +192,7 @@ async function reconcileTesterTipPlatformFeeSettlement(
     refundedFeeAmount += refundAmount;
     refundNetTotal += refundEntry.net;
     refundEntries.push({
+      transaction_kind: "application_fee_refund",
       refund_id: refundId,
       balance_transaction_id: refundEntry.id,
       amount_minor: refundEntry.amount,
@@ -236,6 +237,7 @@ async function reconcileTesterTipPlatformFeeSettlement(
     }
     fxNetTotal += entry.net;
     fxEntries.push({
+      transaction_kind: "platform_fx_fee",
       balance_transaction_id: entry.id,
       amount_minor: entry.amount,
       fee_minor: entry.fee,
@@ -261,7 +263,7 @@ async function reconcileTesterTipPlatformFeeSettlement(
         platform_fee_settlement_net_minor: base.net,
         platform_fee_settlement_exchange_rate: base.exchangeRate,
         platform_fee_settlement_fee_details: base.feeDetails,
-        platform_fee_refund_balance_transactions: refundEntries,
+        platform_fee_refund_balance_transactions: [...refundEntries, ...fxEntries],
       },
     );
     return;
@@ -285,7 +287,7 @@ async function reconcileTesterTipPlatformFeeSettlement(
       platform_fee_settlement_net_minor: base.net,
       platform_fee_settlement_exchange_rate: base.exchangeRate,
       platform_fee_settlement_fee_details: base.feeDetails,
-      platform_fee_refund_balance_transactions: refundEntries,
+      platform_fee_refund_balance_transactions: [...refundEntries, ...fxEntries],
       platform_fee_net_gbp_minor: platformNetGbpMinor,
       platform_fee_settlement_status: isRetainedMinimumMet ? "reconciled" : "manual_review",
       platform_fee_settlement_reason: isRetainedMinimumMet
