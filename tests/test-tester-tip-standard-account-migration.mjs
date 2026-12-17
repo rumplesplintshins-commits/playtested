@@ -69,6 +69,12 @@ const migration = await readFile(new URL(
     "automatic reconciliation must stop if Stripe's actual settlement currency differs from the saved quote");
   assert.match(statusSource, /capabilities\?\.stripe_balance\?\.payouts\?\.status/,
     "Merchant readiness must verify the automatically provisioned Stripe Balance Payouts capability");
+  assert.match(statusSource, /getTesterTipChargeCurrency/,
+    "tester eligibility must use the local charge currency mapped from the verified Stripe account country");
+  assert.match(statusSource, /loadTesterTipSettlementCurrency/,
+    "tester eligibility must verify the primary settlement currency and external bank accounts");
+  assert.doesNotMatch(statusSource, /settlementCurrency === "gbp"/,
+    "tester eligibility must not remain GBP-only after local-currency rollout");
   assert.doesNotMatch(statusSource, /configuration\?\.recipient|stripe_transfers/,
     "Merchant readiness must not use Recipient-only transfer capabilities");
   assert.match(checkoutSource, /payoutsStatus !== "active"/,
