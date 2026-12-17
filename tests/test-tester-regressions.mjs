@@ -20,12 +20,12 @@ assert.equal(context.feedbackRequiredAnswers(blank).filter(Boolean).length,0);
 const valid={...blank,overallScore:'1',gameplayScore:'2',performanceScore:'3',continuePlaying:'definitely_not',recommendGame:'probably_not',hoursPlayed:'0',enjoyedMost:'Movement',frustrations:'None',bugsFound:'None',biggestImprovement:'Tutorial'};
 assert.equal(context.feedbackRequiredAnswers(valid).length,10);
 assert.equal(context.feedbackRequiredAnswers(valid).filter(Boolean).length,10);
-assert.equal(context.feedbackRequiredAnswers({...valid,overallScore:''}).filter(Boolean).length,8);
+assert.equal(context.feedbackRequiredAnswers({...valid,overallScore:''}).filter(Boolean).length,9);
 const allMissing = Array.from(context.feedbackMissingFields(blank)).sort();
 assert.deepEqual(allMissing, [
   'biggestImprovement','bugsFound','continuePlaying','enjoyedMost','frustrations','gameplayScore',
   'hoursPlayed','overallScore','performanceScore','recommendGame',
-].sort(), 'A blank review identifies all nine mandatory fields');
+].sort(), 'A blank review identifies all ten mandatory fields');
 const overallOnly = { ...blank, overallScore: '8' };
 const remainingMissing = Array.from(context.feedbackMissingFields(overallOnly)).sort();
 assert.equal(remainingMissing.length, 9, 'Completing only overall experience still identifies the other nine required answers');
