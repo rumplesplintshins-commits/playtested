@@ -116,10 +116,17 @@ try {
   const verify = fs.readFileSync("app/api/developer-reciprocity/checkout/verify/route.ts","utf8");
   const webhook = fs.readFileSync("app/api/stripe/webhook/route.ts","utf8");
   const dashboard = fs.readFileSync("app/my-submissions/page.tsx","utf8");
+  const launchMigration = fs.readFileSync("supabase/migrations/20261217235000_reciprocity_credit_free_plan_extra_campaign.sql","utf8");
   assert.ok(ui.includes("get_my_developer_reciprocity_status"));
   assert.ok(ui.includes("reciprocityStatus?.enabled && !reciprocityStatus.eligible_to_publish"));
   assert.ok(ui.includes("Continue to payment"));
+  assert.ok(ui.includes("justify-items-start"));
+  assert.ok(ui.includes("w-fit max-w-full"));
+  assert.ok(ui.includes("reciprocityStatus.available_unlock_count > 0"));
   assert.ok(ui.includes("Payment confirmed. Your £6.99 one-time campaign unlock is ready"));
+  assert.ok(launchMigration.includes("if usage.next_at is not null and not reciprocity_credit_available then"));
+  assert.ok(launchMigration.includes("if game_ready>launched and not reciprocity_credit_available then"));
+  assert.ok(launchMigration.includes("private.sync_developer_reciprocity_credits(c.developer_id)"));
   assert.ok(ui.includes("Playtested covers Stripe processing costs."));
   assert.ok(!ui.toLowerCase().includes("unlock is coming soon"));
   assert.ok(paidMigration.includes("amount_pence integer not null default 699"));
