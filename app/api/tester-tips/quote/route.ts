@@ -92,10 +92,10 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Tips are available only for accepted feedback marked Useful." }, { status: 409 });
     }
 
-    if (previewPayoutCountry) {
-      if (!selfTestQuoteOnly) {
-        return NextResponse.json({ error: "Regional simulation is available only on your own accepted feedback, as an admin preview." }, { status: 403 });
-      }
+    // Only activate the simulation for the developer's own feedback. A
+    // normal quote may carry the default selector value while the UI discovers
+    // whether this is an owner self-test, but it must keep using real account data.
+    if (previewPayoutCountry && selfTestQuoteOnly) {
       if (!PUBLIC_REGION_PREVIEW_COUNTRIES.includes(previewPayoutCountry)) {
         return NextResponse.json({ error: "Choose UK, EEA / Europe, USA or Canada for the simulated tester payout location." }, { status: 400 });
       }
