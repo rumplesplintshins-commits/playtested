@@ -118,7 +118,6 @@ function harness({ userId = developerId, refundNet = -42, liveSecret = false, ch
         if (path === "charges/ch_test_sandbox_cad") return {
           id: "ch_test_sandbox_cad", livemode: false, payment_intent: "pi_test_sandbox_cad",
           application_fee: feeId, amount: 1293, currency: "cad",
-          metadata: { tester_tip_sandbox_id: chargeLedgerId },
         };
         if (path === "application_fees/fee_1UnKUlPwNzsO3fyjGpgzeSw1") return {
           id: feeId, livemode: false, charge: "ch_test_sandbox_cad",
