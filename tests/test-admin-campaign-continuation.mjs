@@ -82,6 +82,10 @@ assert.match(create, /s\.status='Approved'/);
 assert.match(create, /playtested_studios\.workspace_for\(v_launch_game_key\) is not null/);
 assert.match(create, /values \([\s\S]*source_campaign\.audience,2,/);
 assert.match(create, /'Follow-up','draft'/);
+const canonicalLock = create.indexOf("playtested:canonical:'||v_launch_game_key");
+const sequenceLock = create.indexOf("playtested:campaign-sequence:'||source_campaign.developer_id::text||':'||v_round_game_key");
+assert.ok(canonicalLock >= 0 && sequenceLock > canonicalLock,
+  "Acquire the canonical game lock before the campaign sequence lock.");
 const grantInsert = create.indexOf("insert into playtested_studios.admin_campaign_continuation_grants");
 const campaignInsert = create.indexOf("insert into public.community_playtests");
 assert.ok(grantInsert >= 0 && campaignInsert >= 0 && grantInsert < campaignInsert,
