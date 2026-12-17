@@ -3556,7 +3556,8 @@ function PlaytestManager({
               <p className="text-sm font-semibold text-zinc-100">Ready for another playtest?</p>
               {accountHasActivePlaytest && <p className="mt-1 text-xs text-amber-200">Close your other active playtest before starting another. Only one game can have an active playtest at a time.</p>}
             </div>
-            <button type="button" disabled={accountHasActivePlaytest || developerPlan.loading || Boolean(developerPlan.data && developerPlan.data.rounds_used >= developerPlan.data.launch_limit)} onClick={() => { resetNewPlaytestForm(); setOpen(true); }} className="rounded-lg bg-[#77f29b] px-4 py-2.5 text-sm font-semibold text-[#09100b] transition hover:bg-[#9af8b4] disabled:cursor-not-allowed disabled:opacity-40">Start another playtest</button>
+            <button type="button" disabled={accountHasActivePlaytest || developerPlan.loading || Boolean(developerPlan.data && developerPlan.data.rounds_used >= developerPlan.data.launch_limit && !(reciprocityStatus?.enabled && reciprocityStatus.available_unlock_count > 0))} onClick={() => { resetNewPlaytestForm(); setOpen(true); }} className="rounded-lg bg-[#77f29b] px-4 py-2.5 text-sm font-semibold text-[#09100b] transition hover:bg-[#9af8b4] disabled:cursor-not-allowed disabled:opacity-40">Start another playtest</button>
+            {reciprocityStatus?.enabled && reciprocityStatus.available_unlock_count > 0 && <p className="basis-full text-xs text-violet-200">One additional campaign is unlocked by your community activity.</p>}
           </div>
         )}
         <CampaignAllowancePanel
