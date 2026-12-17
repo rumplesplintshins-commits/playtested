@@ -6,13 +6,16 @@ const checkout = await readFile(new URL("../app/api/tester-tips/checkout/route.t
 const quote = await readFile(new URL("../app/api/tester-tips/quote/route.ts", import.meta.url), "utf8");
 const previewPricing = await readFile(new URL("../lib/tester-tips/pricing.ts", import.meta.url), "utf8");
 const previewAllowance = await readFile(new URL("../lib/tester-tips/processing-allowance.ts", import.meta.url), "utf8");
+const developerCurrencyHelpers = await readFile(new URL("../lib/tester-tips/developer-currency.ts", import.meta.url), "utf8");
 
 assert.ok(quote.includes('if (!currencyOnly && (amount === null || !/^\\d+$/.test(amount)))'),
   "the quote endpoint must accept numeric tip amounts and allow the authenticated currency-only discovery request");
 assert.match(quote, /getTesterTipDeveloperCurrencyForCardOrigin\(cardCountry as TesterTipCardCountryEstimate\)/,
   "the developer-facing amount currency must follow the selected card-issuing region");
-assert.match(quote, /presetTipAmountsMinor: \[500, 1000, 1500\]/,
+assert.match(developerCurrencyHelpers, /presetTipAmountsMinor: \[500, 1000, 1500\]/,
   "developer-facing presets must be based on the GBP reference amounts and converted to the developer display currency");
+assert.match(quote, /getDeveloperTipAmountBounds\(developerRate\)/,
+  "the quote endpoint must apply the developer-currency amount limits");
 assert.match(quote, /convertDeveloperTipToPayoutCurrency\(tipAmountPence, developerRate, payoutRate\)/,
   "the developer-entered amount must be converted server-side into the tester payout currency before fee calculation");
 assert.match(quote, /tipAmountMinor: payoutTipAmountMinor/,
@@ -31,10 +34,13 @@ assert.doesNotMatch(component, /Processing and FX allowance added to total/,
   "the duplicate processing and FX allowance row must not appear in the quote breakdown");
 assert.match(component, /Estimated Stripe card processing fee/,
   "the estimated card processing fee must remain visible after removing the duplicate allowance row");
-assert.match(component, /Total you pay/,
-  "the final total must remain visible and include the processing allowance");
+assert.match(component, /Total charged by Stripe/,
+  "the final tester-local charge total must remain visible and include the processing allowance");
 assert.match(component, /Region where your payment card was issued/,
   "the developer must identify the card country used for the fee estimate");
+assert.match(component, /Amounts are shown in \{tipCurrency\.toUpperCase\(\)\} for the developer/);
+assert.match(component, /Stripe Checkout charges in \{tipPayoutCurrency\.toUpperCase\(\)\}/);
+assert.match(component, /Approximate total in \{tipQuote\.developerCurrency\.toUpperCase\(\)\} \(ECB\)/);
 const cardRegionOptions = [
   '<option value="GB">United Kingdom</option>',
   '<option value="FR">EEA / Europe</option>',
@@ -52,8 +58,8 @@ assert.match(component, /cardCountryEstimate/,
   "the selected card country must be sent to the quote and checkout endpoints");
 assert.match(quote, /cardCountry/,
   "the quote endpoint must use the payment card issuing country rather than developer country");
-assert.match(component, /Total you pay/,
-  "the quote must show the full developer checkout total");
+assert.match(component, /Total charged by Stripe/,
+  "the quote must show the full tester-local Stripe charge total");
 assert.match(component, /Tester receives/,
   "the quote must make clear that the tester receives the full tip");
 assert.doesNotMatch(component, /The Playtested fee is calculated in the tester/,
