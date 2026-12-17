@@ -476,8 +476,6 @@ async function reconcileTesterTipApplicationFee(eventObject: JsonRecord, admin: 
         expectedApplicationFee, expectedChargeAmount].every(Number.isSafeInteger) ||
       feeAmount !== expectedApplicationFee || chargeAmount !== expectedChargeAmount ||
       chargeCurrency !== ledgerCurrency || applicationFeeCurrency !== ledgerCurrency ||
-      expectedSettlementCurrency !== settlementCurrency ||
-      chargeCurrency !== settlementCurrency ||
       feeAmount < 0 || feeRefunded < 0 || feeRefunded > feeAmount ||
       chargeAmount < 0 || chargeRefunded < 0 || chargeRefunded > chargeAmount) {
     throw new Error("Stripe charge or application-fee amounts do not match the saved local-currency tester-tip ledger.");
