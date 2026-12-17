@@ -28,9 +28,9 @@ assert.match(launch, /g\.expires_at>clock_timestamp\(\)/);
 assert.match(launch, /if admin_continuation then[\s\S]*update playtested_studios\.admin_campaign_continuation_grants[\s\S]*set consumed_at=clock_timestamp\(\)/);
 assert.match(launch, /if usage\.next_at is not null then/);
 assert.match(launch, /if game_ready>launched then/);
-assert.match(launch, /if not admin_continuation then[\s\S]*select max\(l\.launched_at\)/);
+// The one-use admin branch returns before normal usage and same-game cooldown checks.
+assert.match(launch, /if admin_continuation then[\s\S]*The campaign publication timestamp[\s\S]*return;[\s\S]*select max\(l\.launched_at\)/);
 assert.match(launch, /insert into playtested_studios\.launches/);
-assert.match(launch, /-- The campaign publication timestamp is still assigned by the ordinary[\s\S]*return;/);
 assert.doesNotMatch(launch, /alter table public\.community_playtests disable trigger/i);
 
 const create = section(
