@@ -17,7 +17,7 @@ type UsefulnessRequest = {
   initialRating: FeedbackUsefulnessValue;
   onRatingChange?: (testId: string, value: FeedbackUsefulnessValue) => void;
 };
-type TipStatus = { status:string; tip_amount_pence:number; paid_at:string|null };
+type TipStatus = { status:string; tip_amount_pence:number; currency?:string; paid_at:string|null };
 type UsefulnessState = {
   request: UsefulnessRequest;
   value: Usefulness | null;
@@ -25,8 +25,13 @@ type UsefulnessState = {
   error: string;
 };
 
-const gbpFormatter = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
-const formatGbp = (amountPence: number) => gbpFormatter.format(amountPence / 100);
+const formatMoney = (amountMinor: number, currency: string) => new Intl.NumberFormat("en-GB", {
+  style: "currency",
+  currency: currency.toUpperCase(),
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+}).format(amountMinor / 100);
+const formatGbp = (amountPence: number) => formatMoney(amountPence, "gbp");
 
 export default function FeedbackUsefulness({ testId, onRatingChange, initialRating = null, prefetched = false }: {
   testId: string;
@@ -51,9 +56,14 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [notice, setNotice] = useState("");
   const [tipOpen, setTipOpen] = useState(false);
   const [tipAmount, setTipAmount] = useState("10.00");
+  const [tipCurrency, setTipCurrency] = useState("gbp");
+  const [tipCurrencyLoading, setTipCurrencyLoading] = useState(false);
+  const [tipCurrencyReady, setTipCurrencyReady] = useState(false);
+  const [tipMinimumAmountPence, setTipMinimumAmountPence] = useState(300);
+  const [tipMaximumAmountPence, setTipMaximumAmountPence] = useState(3000);
   const [cardCountryEstimate, setCardCountryEstimate] = useState("GB");
   const [customTipSelected, setCustomTipSelected] = useState(false);
-  const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;processingFeePolicy?:string;feeVerificationPending?:boolean}|null>(null);
+  const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;currency?:string;processingFeePolicy?:string;feeVerificationPending?:boolean}|null>(null);
   const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
   const privateSandboxAllowed = testId === "c34faacc-5877-4ec6-93b4-b0ff67b62e80" && authenticatedUserId === "1281af8d-0681-4f06-8cfa-9b045b39e883";
   const [privateSandboxMode, setPrivateSandboxMode] = useState(false);
@@ -103,8 +113,14 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   async function loadTipQuote() {
     const parsed = Number(tipAmount);
     const pence = Math.round(parsed * 100);
-    if (!Number.isFinite(parsed) || !Number.isSafeInteger(pence) || pence < 300 || pence > 3000 || Math.abs(parsed * 100 - pence) > 0.000001) {
-      setTipError("Enter a tip between £3.00 and £30.00.");
+    const minimum = privateSandboxMode ? 300 : tipMinimumAmountPence;
+    const maximum = privateSandboxMode ? 3000 : tipMaximumAmountPence;
+    if (!privateSandboxMode && !tipCurrencyReady) {
+      setTipError("The tester's payout currency could not be verified. No payment has been started.");
+      return;
+    }
+    if (!Number.isFinite(parsed) || !Number.isSafeInteger(pence) || pence < minimum || pence > maximum || Math.abs(parsed * 100 - pence) > 0.000001) {
+      setTipError("Enter a tip between " + formatMoney(minimum, tipCurrency) + " and " + formatMoney(maximum, tipCurrency) + ".");
       return;
     }
     setTipQuoteBusy(true); setTipError(""); setTipQuote(null);
@@ -128,6 +144,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
           throw new Error(data.error || "Unable to calculate the private sandbox quote.");
         }
         setTipQuote({
+          currency: "gbp",
           tipAmountPence: breakdown.tipAmountPence,
           platformFeePence: breakdown.platformFeePence,
           processingFeeAllowancePence: breakdown.processingFeeAllowancePence,
