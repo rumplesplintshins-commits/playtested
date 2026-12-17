@@ -56,6 +56,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [tipOpen, setTipOpen] = useState(false);
   const [tipAmount, setTipAmount] = useState("10.00");
   const [tipCurrency, setTipCurrency] = useState("gbp");
+  const [tipPayoutCurrency, setTipPayoutCurrency] = useState("gbp");
   const [tipCurrencyLoading, setTipCurrencyLoading] = useState(false);
   const [tipCurrencyReady, setTipCurrencyReady] = useState(false);
   const [tipCurrencyFxNote, setTipCurrencyFxNote] = useState("");
@@ -66,7 +67,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
   const [cardCountryEstimate, setCardCountryEstimate] = useState("GB");
   const [previewPayoutCountry, setPreviewPayoutCountry] = useState("GB");
   const [customTipSelected, setCustomTipSelected] = useState(false);
-  const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;currency?:string;processingFeePolicy?:string;feeVerificationPending?:boolean;pricingPreviewOnly?:boolean;pricingBasis?:string;pricingSourceUrl?:string;processingRateBps?:number;processingFixedMinor?:number;estimatedStripeProcessingFeeMinor?:number|null;estimatedStripeFxFeeMinor?:number|null;settlementCurrency?:string;payoutCountry?:string}|null>(null);
+  const [tipQuote, setTipQuote] = useState<{tipAmountPence:number;platformFeePence:number;processingFeeAllowancePence:number|null;applicationFeeAmountPence?:number;totalAmountPence:number|null;currency?:string;developerCurrency?:string;developerAmountPence?:number;developerTotalEquivalentPence?:number;processingFeePolicy?:string;feeVerificationPending?:boolean;pricingPreviewOnly?:boolean;pricingBasis?:string;pricingSourceUrl?:string;processingRateBps?:number;processingFixedMinor?:number;estimatedStripeProcessingFeeMinor?:number|null;estimatedStripeFxFeeMinor?:number|null;settlementCurrency?:string;payoutCountry?:string}|null>(null);
   const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
   const privateSandboxAllowed = testId === "c34faacc-5877-4ec6-93b4-b0ff67b62e80" && authenticatedUserId === "1281af8d-0681-4f06-8cfa-9b045b39e883";
   const [privateSandboxMode, setPrivateSandboxMode] = useState(false);
@@ -120,6 +121,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
     const params = new URLSearchParams({
       testId,
       currencyOnly: "1",
+      cardCountry: cardCountryEstimate,
     });
     params.set("previewPayoutCountry", previewPayoutCountry);
     if (privateSandboxMode) params.set("adminPreview", "1");
@@ -127,6 +129,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
       .then(async response => {
         const data = await response.json().catch(() => ({}));
         if (!response.ok || typeof data.currency !== "string" ||
+            typeof data.chargeCurrency !== "string" ||
             !Number.isSafeInteger(data.minimumTipAmountPence) ||
             !Number.isSafeInteger(data.maximumTipAmountPence) ||
             !Array.isArray(data.presetTipAmountsPence) ||
@@ -138,6 +141,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         }
         if (!active) return;
         setTipCurrency(data.currency.toLowerCase());
+        setTipPayoutCurrency(data.chargeCurrency.toLowerCase());
         const fxDate = typeof data.minimumMarginFxReferenceDate === "string" ? data.minimumMarginFxReferenceDate : null;
         const fxBufferBps = Number.isSafeInteger(data.minimumMarginFxBufferBps) ? Number(data.minimumMarginFxBufferBps) : 0;
         const fxSource = typeof data.minimumMarginFxSource === "string" ? data.minimumMarginFxSource : "";
@@ -161,7 +165,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
       });
 
     return () => { active = false; };
-  }, [tipOpen, privateSandboxMode, testId, customTipSelected, previewPayoutCountry]);
+  }, [tipOpen, privateSandboxMode, testId, customTipSelected, previewPayoutCountry, cardCountryEstimate]);
 
   async function loadTipQuote() {
     const parsed = Number(tipAmount);
@@ -182,6 +186,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         tipAmountPence: String(pence),
         testId,
         cardCountry: cardCountryEstimate,
+        developerCurrency: tipCurrency,
       });
       if (tipSelfTestQuoteOnly) quoteParams.set("selfTest", "1");
       if (tipSelfTestQuoteOnly || privateSandboxMode) quoteParams.set("previewPayoutCountry", previewPayoutCountry);
