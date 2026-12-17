@@ -23,6 +23,16 @@ ALTER TABLE playtested_studios.tester_tips
     CHECK (platform_fee_settlement_status IN ('not_started','pending','reconciled','manual_review','failed')),
   ADD COLUMN IF NOT EXISTS platform_fee_settlement_reason text;
 
+-- Replace the legacy GBP-only amount and currency checks. The new ledger RPC
+-- validates the currency-specific minimum/maximum and exact total including
+-- the processing allowance before inserting a row.
+ALTER TABLE playtested_studios.tester_tips
+  DROP CONSTRAINT IF EXISTS tester_tips_check,
+  DROP CONSTRAINT IF EXISTS tester_tips_currency_check,
+  DROP CONSTRAINT IF EXISTS tester_tips_tip_amount_pence_check,
+  ADD CONSTRAINT tester_tips_currency_check
+    CHECK (currency IN ('gbp','usd','cad','eur','czk','dkk','huf','chf','nok','pln','ron','sek'));
+
 ALTER TABLE playtested_studios.tester_tips
   ADD CONSTRAINT tester_tips_platform_fee_settlement_currency_check
     CHECK (platform_fee_settlement_currency IS NULL OR platform_fee_settlement_currency ~ '^[a-z]{3}$');
