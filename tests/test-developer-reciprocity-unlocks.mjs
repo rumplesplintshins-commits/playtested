@@ -1,6 +1,10 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
+import {
+  calculateCampaignUnlockLocalPrice,
+  roundUpToEnding99,
+} from "../lib/developer-reciprocity/pricing.mjs";
 
 const db = new PGlite();
 const user = "1281af8d-0681-4f06-8cfa-9b045b39e883";
@@ -119,12 +123,20 @@ try {
   const launchMigration = fs.readFileSync("supabase/migrations/20261217235000_reciprocity_credit_free_plan_extra_campaign.sql","utf8");
   const eligibilityMigration = fs.readFileSync("supabase/migrations/20261217235600_reciprocity_credit_eligibility_override.sql","utf8");
   const exemptionMigration = fs.readFileSync("supabase/migrations/20261217240000_developer_reciprocity_permanent_exemptions.sql","utf8");
+  const localCurrencyMigration = fs.readFileSync("supabase/migrations/20261218000500_reciprocity_local_currency_unlocks.sql","utf8");
+  const localPrice = fs.readFileSync("lib/developer-reciprocity/pricing.mjs","utf8");
+  const unlockPrice = fs.readFileSync("lib/developer-reciprocity/unlock-pricing.ts","utf8");
+  const priceQuoteRoute = fs.readFileSync("app/api/developer-reciprocity/checkout/quote/route.ts","utf8");
   const startAnotherAt = ui.indexOf("Ready for another playtest?");
   const startAllowanceAt = ui.indexOf("<CampaignAllowancePanel", startAnotherAt);
   const startAnotherSection = ui.slice(startAnotherAt, startAllowanceAt);
   assert.ok(ui.includes("get_my_developer_reciprocity_status"));
   assert.ok(ui.includes("reciprocityStatus?.enabled && !reciprocityStatus.eligible_to_publish"));
-  assert.ok(ui.includes("Pay £6.99"));
+  assert.ok(ui.includes("Where was your payment card issued?"));
+  assert.ok(ui.includes("option value=\"FR\">EEA / Europe (EUR)"));
+  assert.ok(ui.includes("unlockPriceQuote?.formattedAmount"));
+  assert.ok(ui.includes("max-w-2xl"));
+  assert.ok(ui.includes("max-w-xl"));
   assert.ok(ui.includes("flex flex-wrap items-start gap-2"));
   assert.ok(ui.includes("w-fit max-w-full flex-none self-start"));
   assert.ok(ui.includes("w-fit max-w-full"));
@@ -136,7 +148,7 @@ try {
   assert.ok(ui.includes("if (publish && accountHasActivePlaytest)"));
   assert.ok(!ui.includes("disabled={accountHasActivePlaytest || developerPlan.loading"));
 
-  assert.ok(ui.includes("Payment confirmed. Your £6.99 one-time campaign unlock is ready"));
+  assert.ok(ui.includes("Payment confirmed. ${formattedPaidAmount} has unlocked one campaign."));
   assert.ok(launchMigration.includes("if usage.next_at is not null and not reciprocity_credit_available then"));
   assert.ok(launchMigration.includes("if game_ready>launched and not reciprocity_credit_available then"));
   assert.ok(launchMigration.includes("private.sync_developer_reciprocity_credits(c.developer_id)"));
@@ -153,14 +165,18 @@ try {
   assert.ok(exemptionMigration.includes("playtested_studios.first_launch"));
   assert.ok(exemptionMigration.includes("public.get_playtest_eligibility"));
   assert.ok(exemptionMigration.includes("public.create_developer_reciprocity_unlock_payment"));
-  assert.ok(ui.includes("Pay £6.99 total. Playtested covers the Stripe processing cost."));
+  assert.ok(ui.includes("rounded up to a .99 price point"));
+  assert.ok(ui.includes("Playtested covers Stripe processing costs."));
   assert.ok(!ui.toLowerCase().includes("unlock is coming soon"));
   assert.ok(paidMigration.includes("amount_pence integer not null default 699"));
   assert.ok(paidMigration.includes("create_developer_reciprocity_unlock_payment"));
   assert.ok(paidMigration.includes("complete_developer_reciprocity_unlock_payment"));
   assert.ok(checkout.includes("process.env.STRIPE_SECRET_KEY"));
   assert.ok(!checkout.includes("STRIPE_RECIPROCITY_TEST_SECRET_KEY"));
-  assert.ok(checkout.includes('"line_items[0][price_data][unit_amount]": "699"'));
+  assert.ok(checkout.includes('"line_items[0][price_data][currency]": price.currency'));
+  assert.ok(checkout.includes('"line_items[0][price_data][unit_amount]": String(price.amountMinor)'));
+  assert.ok(checkout.includes("p_amount_pence: price.amountMinor"));
+  assert.ok(checkout.includes("p_currency: price.currency"));
   assert.ok(checkout.includes('"metadata[game_link_id]": gameLinkId'));
   assert.ok(checkout.includes("game_developer_links"));
   assert.ok(checkout.includes("get_playtest_eligibility"));
@@ -170,15 +186,43 @@ try {
   assert.ok(checkout.includes("Close your other active playtest before paying"));
   assert.ok(checkout.includes("No payment has been started."));
   assert.ok(checkout.includes("reciprocity_unlock=success"));
+  assert.ok(priceQuoteRoute.includes("getDeveloperReciprocityUnlockPrice"));
+  assert.ok(priceQuoteRoute.includes("cardCountry"));
+  assert.ok(unlockPrice.includes("getMinimumRetainedMarginQuote"));
+  assert.ok(unlockPrice.includes("calculateCampaignUnlockLocalPrice"));
+  assert.ok(localPrice.includes("roundUpToEnding99"));
+  assert.ok(localCurrencyMigration.includes("developer_reciprocity_unlock_payments_card_country_check"));
+  assert.ok(localCurrencyMigration.includes("p_card_country_estimate"));
+  assert.ok(localCurrencyMigration.includes("fx_reference_date"));
+  assert.ok(localCurrencyMigration.includes("drop function if exists public.complete_developer_reciprocity_unlock_payment(uuid,text,text)"));
+  assert.ok(localCurrencyMigration.includes("p_amount_pence integer"));
+  assert.ok(localCurrencyMigration.includes("p_currency text"));
+  assert.equal(roundUpToEnding99(699),699);
+  assert.equal(roundUpToEnding99(700),799);
+  assert.equal(roundUpToEnding99(875),899);
+  assert.equal(roundUpToEnding99(936),999);
+  assert.equal(roundUpToEnding99(1299),1299);
+  assert.equal(roundUpToEnding99(1300),1399);
+  assert.equal(calculateCampaignUnlockLocalPrice(699,1.252),899);
+  assert.equal(calculateCampaignUnlockLocalPrice(699,1.3405),999);
+  assert.equal(calculateCampaignUnlockLocalPrice(699,1.936),1399);
+  assert.throws(() => roundUpToEnding99(0));
   assert.ok(verify.includes('session.payment_status !== "paid"'));
-  assert.ok(verify.includes("session.amount_total !== 699"));
+  assert.ok(verify.includes("!Number.isSafeInteger(amountMinor)"));
+  assert.ok(verify.includes("p_amount_pence: amountMinor"));
+  assert.ok(verify.includes("p_currency: currency"));
   assert.ok(webhook.includes('object.payment_status !== "paid"'));
-  assert.ok(webhook.includes("object.amount_total !== 699"));
-  assert.ok(webhook.includes('String(object.currency ?? "").toLowerCase() !== "gbp"'));
+  assert.ok(webhook.includes("!Number.isSafeInteger(amountMinor)"));
+  assert.ok(webhook.includes("p_amount_pence: amountMinor"));
+  assert.ok(webhook.includes("p_currency: currency"));
+  assert.ok(webhook.includes("process.env.STRIPE_WEBHOOK_SECRET"));
+  assert.ok(!webhook.includes("STRIPE_RECIPROCITY_TEST_WEBHOOK_SECRET"));
+  assert.ok(webhook.includes("metadataAmount !== amountMinor"));
+  assert.ok(webhook.includes("metadataCurrency !== currency"));
   assert.ok(dashboard.includes('id={`start-playtest-${game.linkId}`}'));
   assert.ok(dashboard.includes("unlockReturnSessionId"));
 
-  console.log("Developer reciprocity: first free launch, qualifying action credits, £6.99 Stripe Checkout, owner/game validation, payment verification and return-to-game flow PASS");
+  console.log("Developer reciprocity: first free launch, qualifying action credits, GBP/EUR/USD/CAD card-origin pricing, .99 rounding, Stripe Checkout reconciliation, owner/game validation and return-to-game flow PASS");
 } finally {
   await db.close();
 }
