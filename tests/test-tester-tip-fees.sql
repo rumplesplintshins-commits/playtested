@@ -1,15 +1,15 @@
--- Run after the tester-tip foundation, progressive-minimum and flat-fee migrations.
+-- Run after the tester-tip foundation, progressive-minimum and scaled-margin migrations.
 DO $$
 DECLARE
   cases integer[][] := ARRAY[
-    ARRAY[300,100],
-    ARRAY[400,100],
-    ARRAY[500,100],
-    ARRAY[1000,100],
-    ARRAY[1500,100],
-    ARRAY[2000,100],
-    ARRAY[2500,100],
-    ARRAY[3000,100]
+    ARRAY[300,140],
+    ARRAY[400,140],
+    ARRAY[500,140],
+    ARRAY[1000,150],
+    ARRAY[1500,170],
+    ARRAY[2000,190],
+    ARRAY[2500,210],
+    ARRAY[3000,230]
   ];
   item integer[];
   rejected boolean := false;
