@@ -152,7 +152,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
       });
 
     return () => { active = false; };
-  }, [tipOpen, privateSandboxMode, testId, cardCountryEstimate]);
+  }, [tipOpen, privateSandboxMode, testId, cardCountryEstimate, customTipSelected]);
 
   async function loadTipQuote() {
     const parsed = Number(tipAmount);
@@ -411,7 +411,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 className="rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-3 py-2 text-xs font-semibold text-[#aef8c2] transition hover:bg-[#77f29b]/15">
                 Send a tip
               </button>
-              {privateSandboxAllowed && <button type="button" onClick={() => { setPrivateSandboxMode(true); setTipCurrency("gbp"); setTipCurrencyReady(true); setTipCurrencyLoading(false); setTipAmount("10.00"); setCustomTipSelected(false); setTipOpen(true); setTipQuote(null); setTipError(""); }}
+              {privateSandboxAllowed && <button type="button" onClick={() => { setPrivateSandboxMode(true); setTipCurrency("gbp"); setTipCurrencyReady(true); setTipCurrencyLoading(false); setTipPresetAmountsPence([500, 1000, 1500]); setTipAmount("10.00"); setCustomTipSelected(false); setTipOpen(true); setTipQuote(null); setTipError(""); }}
                 className="rounded-lg border border-amber-300/35 bg-amber-300/10 px-3 py-2 text-xs font-semibold text-amber-100 transition hover:bg-amber-300/15">
                 Private sandbox checkout
               </button>}
@@ -448,7 +448,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                 <select
                   id={"tip-card-country-" + testId}
                   value={cardCountryEstimate}
-                  onChange={(event) => { setCardCountryEstimate(event.target.value); setTipCurrencyReady(false); setTipCurrencyLoading(true); setTipQuote(null); setTipError(""); }}
+                  onChange={(event) => { setCardCountryEstimate(event.target.value); setTipCurrencyReady(false); setTipCurrencyLoading(true); setCustomTipSelected(false); setTipQuote(null); setTipError(""); }}
                   disabled={tipCheckoutBusy}
                   className="mt-2 h-11 w-full rounded-lg border border-white/15 bg-[#090b0a] px-3 text-sm text-white outline-none focus:border-[#77f29b] disabled:opacity-50"
                 >
