@@ -2214,8 +2214,8 @@ function PlaytestManager({
           ? "After your free campaign, unlock each new campaign by tipping a tester or completing another developer's playtest with approved feedback."
           : "Unlock your next campaign by tipping a tester or completing another developer's playtest with approved feedback."}
       </p>
-      <div className="mt-4 grid justify-items-start gap-2 sm:grid-cols-2">
-        <a href={(() => { const feedbackCampaignId = existingPlaytest?.id ?? playtests[0]?.id; return feedbackCampaignId ? `/my-submissions?campaign=${encodeURIComponent(feedbackCampaignId)}&responses=individual` : "/my-submissions"; })()} className="inline-flex min-h-11 w-fit max-w-full items-center justify-center justify-self-start rounded-lg border border-violet-300/35 bg-violet-300/10 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/15">
+      <div className="mt-4 flex flex-wrap items-start gap-2">
+        <a href={(() => { const feedbackCampaignId = existingPlaytest?.id ?? playtests[0]?.id; return feedbackCampaignId ? `/my-submissions?campaign=${encodeURIComponent(feedbackCampaignId)}&responses=individual` : "/my-submissions"; })()} className="inline-flex min-h-11 w-fit max-w-full self-start items-center justify-center rounded-lg border border-violet-300/35 bg-violet-300/10 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/15">
           View individual feedback and tip a tester
         </a>
         {testerRoleLoading ? (
@@ -2225,7 +2225,7 @@ function PlaytestManager({
             Open Tester Hub
           </a>
         ) : (
-          <a href="/account#roles" className="inline-flex min-h-11 w-fit max-w-full items-center justify-center justify-self-start rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-center text-sm font-semibold text-zinc-100 transition hover:border-violet-300/40 hover:bg-white/[0.05]">
+          <a href="/account#roles" className="inline-flex min-h-11 w-fit max-w-full self-start items-center justify-center rounded-lg border border-white/15 bg-black/20 px-3 py-2 text-center text-sm font-semibold text-zinc-100 transition hover:border-violet-300/40 hover:bg-white/[0.05]">
             Become a tester or manage roles
           </a>
         )}
@@ -2241,7 +2241,7 @@ function PlaytestManager({
           <span className="text-zinc-400">Total due</span>
           <span className="font-semibold text-white">£6.99 GBP</span>
         </div>
-        <button type="button" disabled={unlockCheckoutLoading || !gameLinkId || Boolean(studioId)} onClick={() => void startReciprocityUnlockCheckout()} className="mt-3 inline-flex min-h-11 w-fit max-w-full items-center justify-center rounded-lg border border-violet-300/40 bg-violet-300/15 px-4 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/20 disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="button" disabled={unlockCheckoutLoading || !gameLinkId || Boolean(studioId)} onClick={() => void startReciprocityUnlockCheckout()} className="mt-3 inline-flex min-h-11 w-fit max-w-full self-start items-center justify-center rounded-lg border border-violet-300/40 bg-violet-300/15 px-4 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/20 disabled:cursor-not-allowed disabled:opacity-50">
           {unlockCheckoutLoading ? "Opening secure Stripe Checkout…" : "Continue to payment"}
         </button>
         {(!gameLinkId || studioId) && <p className="mt-2 text-xs text-amber-200">Paid campaign unlocks are currently available for personal game workspaces only.</p>}
