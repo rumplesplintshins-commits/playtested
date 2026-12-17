@@ -155,6 +155,12 @@ try {
   assert.ok(checkout.includes('"line_items[0][price_data][unit_amount]": "699"'));
   assert.ok(checkout.includes('"metadata[game_link_id]": gameLinkId'));
   assert.ok(checkout.includes("game_developer_links"));
+  assert.ok(checkout.includes("get_playtest_eligibility"));
+  assert.ok(checkout.includes("eligibility.tester_hub_eligible !== true"));
+  assert.ok(checkout.includes("community_playtests"));
+  assert.ok(checkout.includes('in("status", ["open", "paused"])'));
+  assert.ok(checkout.includes("Close your other active playtest before paying"));
+  assert.ok(checkout.includes("No payment has been started."));
   assert.ok(checkout.includes("reciprocity_unlock=success"));
   assert.ok(verify.includes('session.payment_status !== "paid"'));
   assert.ok(verify.includes("session.amount_total !== 699"));
