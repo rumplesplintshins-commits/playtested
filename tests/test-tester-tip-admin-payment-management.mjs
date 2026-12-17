@@ -33,6 +33,14 @@ assert.match(component, /moneyInCurrency\(rule\.processingFixedPence, rule\.char
 
 assert.match(route, /select\("id,status,created_at,currency,/,
   "the admin API must fetch the currency stored on each tip before formatting or grouping values");
+assert.match(route, /standard_managed_tip,platform_fee_balance_transaction_id/,
+  "the admin release count must use the Standard marker and platform ApplicationFee evidence");
+assert.match(route, /row\.standard_managed_tip === true/,
+  "legacy Express payments must not be counted as unreconciled Standard tips");
+assert.match(route, /row\.platform_fee_settlement_status !== "reconciled"/,
+  "the admin release count must include platform ApplicationFee settlement status");
+assert.match(route, /platform_fee_net_gbp_minor/,
+  "the admin release count must check actual GBP platform net margin");
 assert.match(route, /const currencyGroups = new Map/,
   "settled financial amounts must be grouped by currency before aggregation");
 assert.match(route, /currencyTotals/,
