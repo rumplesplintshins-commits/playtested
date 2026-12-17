@@ -8,6 +8,14 @@ const routeSource = await readFile(new URL(
 const routeJs = ts.transpileModule(routeSource, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
+const componentSource = await readFile(new URL(
+  "../app/components/FeedbackUsefulness.tsx", import.meta.url,
+), "utf8");
+assert.match(componentSource, /Verify Canadian sandbox refund/);
+assert.match(componentSource, /platform-refund-audit/);
+assert.match(componentSource, /sandboxPayoutCountry === "CA"/,
+  "the one-off refund action must only be exposed for the dedicated Canadian sandbox account selection");
+assert.match(componentSource, /does not issue a developer refund or enable live payments/);
 
 const developerId = "64acc8c1-c78d-47b8-b1d7-4fd9ac6e89d9";
 const ledgerId = "dccd6bc2-3c01-42eb-b8b3-fc57e1b63fb2";
