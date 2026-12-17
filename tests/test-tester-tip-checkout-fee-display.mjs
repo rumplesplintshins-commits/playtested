@@ -7,7 +7,6 @@ const quote = await readFile(new URL("../app/api/tester-tips/quote/route.ts", im
 const previewPricing = await readFile(new URL("../lib/tester-tips/pricing.ts", import.meta.url), "utf8");
 const previewAllowance = await readFile(new URL("../lib/tester-tips/processing-allowance.ts", import.meta.url), "utf8");
 const developerCurrencyHelpers = await readFile(new URL("../lib/tester-tips/developer-currency.ts", import.meta.url), "utf8");
-const developerCurrencyHelpers = await readFile(new URL("../lib/tester-tips/developer-currency.ts", import.meta.url), "utf8");
 
 assert.ok(quote.includes('if (!currencyOnly && (amount === null || !/^\\d+$/.test(amount)))'),
   "the quote endpoint must accept numeric tip amounts and allow the authenticated currency-only discovery request");
