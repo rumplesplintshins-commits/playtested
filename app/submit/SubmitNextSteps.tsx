@@ -1,65 +1,6 @@
 "use client";
 
-import { createPortal } from "react-dom";
-import { useEffect, useState } from "react";
-
 export default function SubmitNextSteps() {
-  const [target, setTarget] = useState<HTMLElement | null>(null);
-
-  useEffect(() => {
-    let mountPoint: HTMLDivElement | null = null;
-    let oldPanel: HTMLElement | null = null;
-    let oldPanelDisplay = "";
-
-    const mount = () => {
-      const form = document.querySelector("form");
-      if (!form) return false;
-
-      const gameDetailsHeading = Array.from(form.querySelectorAll("h2")).find(
-        (heading) => heading.textContent?.trim() === "1. Game details"
-      );
-      const gameDetailsSection = gameDetailsHeading?.closest("section");
-      const oldHeading = Array.from(form.querySelectorAll("h3")).find(
-        (heading) => heading.textContent?.trim() === "What happens next?"
-      );
-
-      if (!gameDetailsSection?.parentElement || !oldHeading?.parentElement) {
-        return false;
-      }
-
-      if (!mountPoint) {
-        mountPoint = document.createElement("div");
-        mountPoint.dataset.submitNextStepsMount = "true";
-        gameDetailsSection.parentElement.insertBefore(
-          mountPoint,
-          gameDetailsSection
-        );
-      }
-
-      oldPanel = oldHeading.parentElement as HTMLElement;
-      oldPanelDisplay = oldPanel.style.display;
-      oldPanel.style.display = "none";
-      setTarget(mountPoint);
-      return true;
-    };
-
-    const observer = new MutationObserver(() => {
-      if (mount()) observer.disconnect();
-    });
-
-    if (!mount()) {
-      observer.observe(document.body, { childList: true, subtree: true });
-    }
-
-    return () => {
-      observer.disconnect();
-      mountPoint?.remove();
-      if (oldPanel) oldPanel.style.display = oldPanelDisplay;
-    };
-  }, []);
-
-  if (!target) return null;
-
   const steps = [
     [
       "01",
@@ -78,7 +19,7 @@ export default function SubmitNextSteps() {
     ],
   ] as const;
 
-  return createPortal(
+  return (
     <div className="mb-6 rounded-2xl border border-[#77f29b]/20 bg-[#0d120f] p-4 shadow-xl shadow-black/20 sm:p-5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -133,7 +74,6 @@ export default function SubmitNextSteps() {
           been approved.
         </p>
       </div>
-    </div>,
-    target
+    </div>
   );
 }
