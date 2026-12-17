@@ -32,6 +32,26 @@ const asSigned = (value: unknown) =>
 const reply = (status: number, body: Record<string, unknown>, origin: string | null) =>
   NextResponse.json(body, { status, headers: sandboxCorsHeaders(origin) });
 
+function verifiedConnectedBalanceTransaction(value: unknown, expectedType: string, expectedCurrency: string) {
+  const row = isRecord(value) ? value : null;
+  if (!row) throw new Error("Stripe did not return the connected-account BalanceTransaction.");
+  const amount = asSigned(row.amount);
+  const fee = asNonNegative(row.fee);
+  const net = asSigned(row.net);
+  const currency = asString(row.currency)?.toLowerCase() ?? "";
+  const type = asString(row.type) ?? "";
+  if (amount === null || fee === null || net === null || currency !== expectedCurrency ||
+      type !== expectedType || net !== amount - fee) {
+    throw new Error("The connected-account BalanceTransaction is incomplete or does not match the charge currency.");
+  }
+  return {
+    id: asString(row.id), amount, fee, net, currency,
+    feeDetails: Array.isArray(row.fee_details) ? row.fee_details.filter(isRecord) : [],
+    exchangeRate: typeof row.exchange_rate === "number" && Number.isFinite(row.exchange_rate)
+      ? row.exchange_rate : null,
+  };
+}
+
 function verifiedBalanceTransaction(value: unknown, expectedType: string) {
   const row = isRecord(value) ? value : null;
   if (!row) throw new Error("Stripe did not return the platform BalanceTransaction.");
@@ -172,6 +192,37 @@ export async function POST(request: Request) {
       return reply(409, { error: "The platform ApplicationFee does not match the recorded pricing." }, origin);
     }
 
+    let connectedChargeBalance: ReturnType<typeof verifiedConnectedBalanceTransaction> | null = null;
+    if (!isCadRefundAction) {
+      const connectedChargeBalanceId = asId(charge.balance_transaction);
+      if (!connectedChargeBalanceId) {
+        return reply(409, { error: "The existing USD connected Charge has no BalanceTransaction reference. This audit remains read-only." }, origin);
+      }
+      const rawConnectedChargeBalance = await stripeSandboxV1Get(
+        "balance_transactions/" + encodeURIComponent(connectedChargeBalanceId), accountId,
+      );
+      connectedChargeBalance = verifiedConnectedBalanceTransaction(rawConnectedChargeBalance, "charge", requestedCurrency);
+      if (connectedChargeBalance.id !== connectedChargeBalanceId ||
+          connectedChargeBalance.amount !== Number(ledger.total_amount_pence)) {
+        return reply(409, { error: "The USD connected Charge BalanceTransaction does not match the recorded amount." }, origin);
+      }
+      const stripeFeeDetails = connectedChargeBalance.feeDetails
+        .filter(detail => detail.type === "stripe_fee" && asString(detail.currency)?.toLowerCase() === requestedCurrency)
+        .reduce((total, detail) => total + (asNonNegative(detail.amount) ?? -1), 0);
+      const applicationFeeDetails = connectedChargeBalance.feeDetails
+        .filter(detail => detail.type === "application_fee" && asString(detail.currency)?.toLowerCase() === requestedCurrency)
+        .reduce((total, detail) => total + (asNonNegative(detail.amount) ?? -1), 0);
+      if (stripeFeeDetails !== processingFee + fxFee + unclassifiedFee ||
+          applicationFeeDetails !== expectedApplicationFee ||
+          connectedChargeBalance.fee !== stripeFeeDetails + applicationFeeDetails) {
+        return reply(409, { error: "The connected Charge BalanceTransaction does not itemise the actual Stripe fee and ApplicationFee exactly." }, origin);
+      }
+      const chargeFxFees = await getRefundFxTransactions(chargeId);
+      if (chargeFxFees.length !== 0) {
+        return reply(409, { error: "A separate connected Charge FX fee exists and is not part of the saved zero-FX USD reconciliation." }, origin);
+      }
+    }
+
     let refundAmount: number;
     let feeRefundId = asString(ledger.stripe_application_fee_refund_id);
     if (isCadRefundAction) {
@@ -184,11 +235,13 @@ export async function POST(request: Request) {
       // USD is read-only: both the tester reimbursement and the developer's
       // unused-allowance return already succeeded in the original sandbox test.
       refundAmount = asNonNegative(ledger.application_fee_refund_pence) ?? 0;
-      if (!feeRefundId || refundAmount <= 0 ||
-          ledger.tester_reimbursement_status !== "succeeded" ||
+      const expectedUnusedAllowance = Math.max(0, Number(ledger.processing_fee_allowance_pence) - processingFee - fxFee - unclassifiedFee);
+      if (!feeRefundId || refundAmount !== processingFee + fxFee ||
+          refundAmount <= 0 || ledger.tester_reimbursement_status !== "succeeded" ||
           ledger.developer_allowance_refund_status !== "succeeded" ||
           !asString(ledger.stripe_developer_refund_id) ||
-          (asNonNegative(ledger.developer_allowance_refund_pence) ?? 0) <= 0) {
+          (asNonNegative(ledger.developer_allowance_refund_pence) ?? 0) !== expectedUnusedAllowance ||
+          expectedUnusedAllowance <= 0) {
         return reply(409, { error: "The existing USD tester and developer refund records are not complete. This audit is read-only and will not create new refunds." }, origin);
       }
     }
@@ -303,6 +356,8 @@ export async function POST(request: Request) {
     }
 
     let developerRefundVerified = false;
+    let connectedDeveloperRefundBalance: ReturnType<typeof verifiedConnectedBalanceTransaction> | null = null;
+    let connectedTesterNetAfterReconciliation: number | null = null;
     if (!isCadRefundAction) {
       const developerRefundId = String(ledger.stripe_developer_refund_id);
       const developerRefund = await stripeSandboxV1Get("refunds/" + encodeURIComponent(developerRefundId), accountId);
@@ -314,6 +369,27 @@ export async function POST(request: Request) {
           asString(developerRefund.status) !== "succeeded" ||
           developerRefundMetadata.tester_tip_sandbox_id !== target.ledgerId) {
         return reply(409, { error: "The existing USD developer unused-allowance refund could not be verified. This audit will not create or replace it." }, origin);
+      }
+      const developerRefundBalanceId = asId(developerRefund.balance_transaction);
+      if (!developerRefundBalanceId) {
+        return reply(409, { error: "The existing USD developer refund has no connected BalanceTransaction reference." }, origin);
+      }
+      const rawDeveloperRefundBalance = await stripeSandboxV1Get(
+        "balance_transactions/" + encodeURIComponent(developerRefundBalanceId), accountId,
+      );
+      connectedDeveloperRefundBalance = verifiedConnectedBalanceTransaction(rawDeveloperRefundBalance, "refund", requestedCurrency);
+      if (connectedDeveloperRefundBalance.id !== developerRefundBalanceId ||
+          connectedDeveloperRefundBalance.amount !== -Number(ledger.developer_allowance_refund_pence) ||
+          connectedDeveloperRefundBalance.net >= 0) {
+        return reply(409, { error: "The existing USD developer refund BalanceTransaction does not match its saved refund record." }, origin);
+      }
+      if (!connectedChargeBalance) throw new Error("The connected USD charge BalanceTransaction was not verified.");
+      connectedTesterNetAfterReconciliation =
+        connectedChargeBalance.net + refundAmount + connectedDeveloperRefundBalance.net;
+      if (connectedTesterNetAfterReconciliation !== Number(ledger.tip_amount_pence)) {
+        return reply(409, {
+          error: "The existing USD charge, tester reimbursement and developer unused-allowance refund do not reconcile to the full tester tip.",
+        }, origin);
       }
       developerRefundVerified = true;
     }
@@ -354,6 +430,20 @@ export async function POST(request: Request) {
     if (isCadRefundAction) {
       patch.developer_allowance_refund_pence = 0;
       patch.developer_allowance_refund_status = "not_required";
+    } else if (connectedChargeBalance && connectedDeveloperRefundBalance &&
+        connectedTesterNetAfterReconciliation !== null) {
+      patch.connected_charge_balance_transaction_id = connectedChargeBalance.id;
+      patch.connected_charge_balance_currency = connectedChargeBalance.currency;
+      patch.connected_charge_balance_amount_minor = connectedChargeBalance.amount;
+      patch.connected_charge_balance_fee_minor = connectedChargeBalance.fee;
+      patch.connected_charge_balance_net_minor = connectedChargeBalance.net;
+      patch.connected_charge_balance_fee_details = connectedChargeBalance.feeDetails;
+      patch.connected_developer_refund_balance_transaction_id = connectedDeveloperRefundBalance.id;
+      patch.connected_developer_refund_balance_currency = connectedDeveloperRefundBalance.currency;
+      patch.connected_developer_refund_balance_amount_minor = connectedDeveloperRefundBalance.amount;
+      patch.connected_developer_refund_balance_fee_minor = connectedDeveloperRefundBalance.fee;
+      patch.connected_developer_refund_balance_net_minor = connectedDeveloperRefundBalance.net;
+      patch.connected_tester_net_after_reconciliation_minor = connectedTesterNetAfterReconciliation;
     }
     const { error: saveError } = await admin.schema("playtested_studios").from("tester_tip_sandbox_ledger")
       .update(patch).eq("id", target.ledgerId);
@@ -388,6 +478,9 @@ export async function POST(request: Request) {
       minimumRetainedGbpMinor: MINIMUM_RETAINED_GBP_MINOR,
       minimumMarginVerified: marginVerified,
       developerRefundVerified,
+      connectedChargeNetMinor: connectedChargeBalance?.net ?? null,
+      connectedDeveloperRefundNetMinor: connectedDeveloperRefundBalance?.net ?? null,
+      connectedTesterNetAfterReconciliationMinor: connectedTesterNetAfterReconciliation,
       developerAllowanceRefundMinor: asNonNegative(ledger.developer_allowance_refund_pence) ?? 0,
       reconciliationStatus: patch.processing_reconciliation_status,
       note: resultNote,
