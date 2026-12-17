@@ -139,6 +139,12 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
         }
         if (!active) return;
         setTipCurrency(data.currency.toLowerCase());
+        const fxDate = typeof data.minimumMarginFxReferenceDate === "string" ? data.minimumMarginFxReferenceDate : null;
+        const fxBufferBps = Number.isSafeInteger(data.minimumMarginFxBufferBps) ? Number(data.minimumMarginFxBufferBps) : 0;
+        const fxSource = typeof data.minimumMarginFxSource === "string" ? data.minimumMarginFxSource : "";
+        setTipCurrencyFxNote(fxDate && fxBufferBps > 0
+          ? `FX reference: ECB ${fxDate}, with a ${fxBufferBps / 100}% safety buffer${fxSource.includes("BUNDLED_FALLBACK") ? ". Live ECB feed did not respond; using the dated fallback." : "."}`
+          : "");
         setTipSelfTestQuoteOnly(data.selfTestQuoteOnly === true);
         setTipMinimumAmountPence(data.minimumTipAmountPence);
         setTipMaximumAmountPence(data.maximumTipAmountPence);
@@ -454,7 +460,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                     <select
                       id={"tip-preview-payout-country-" + testId}
                       value={previewPayoutCountry}
-                      onChange={(event) => { setPreviewPayoutCountry(event.target.value); setTipCurrencyReady(false); setTipCurrencyLoading(true); setCustomTipSelected(false); setTipQuote(null); setTipError(""); }}
+                      onChange={(event) => { setPreviewPayoutCountry(event.target.value); setTipCurrencyReady(false); setTipCurrencyLoading(true); setTipCurrencyFxNote(""); setCustomTipSelected(false); setTipQuote(null); setTipError(""); }}
                       disabled={tipCheckoutBusy}
                       className="mt-2 h-11 w-full rounded-lg border border-white/15 bg-[#090b0a] px-3 text-sm text-white outline-none focus:border-[#77f29b] disabled:opacity-50"
                     >
@@ -463,6 +469,7 @@ export default function FeedbackUsefulness({ testId, onRatingChange, initialRati
                       <option value="US">United States (USD)</option>
                       <option value="CA">Canada (CAD)</option>
                     </select>
+                    {tipCurrencyFxNote && <p className="mt-1 text-xs leading-5 text-zinc-500">{tipCurrencyFxNote}</p>}
                   </div>
                 )}
                 {adminRegionPreviewMode ? (
