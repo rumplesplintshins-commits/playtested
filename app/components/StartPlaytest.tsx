@@ -2221,7 +2221,7 @@ function PlaytestManager({
         {testerRoleLoading ? (
           <span className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-center text-sm text-zinc-500">Checking tester access…</span>
         ) : hasTesterRole ? (
-          <a href="/tester" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-violet-300/35 bg-violet-300/10 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/15">
+          <a href="/tester" className="inline-flex min-h-11 w-fit max-w-full items-center justify-center justify-self-start rounded-lg border border-violet-300/35 bg-violet-300/10 px-3 py-2 text-center text-sm font-semibold text-violet-100 transition hover:bg-violet-300/15">
             Open Tester Hub
           </a>
         ) : (
