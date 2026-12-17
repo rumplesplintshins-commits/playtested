@@ -66,7 +66,7 @@ assert.match(activeGuard, /source_campaign\.status='closed'/);
 assert.match(activeGuard, /source_campaign\.completed_at is not null/);
 assert.match(activeGuard, /source_round\.state='completed'/);
 assert.doesNotMatch(activeGuard, /new\.target_testers=2/);
-assert.match(activeGuard, /new\.audience in \\('both','playtested_testers'\\)/);
+assert.match(activeGuard, /new\.audience in \('both','playtested_testers'\)/);
 assert.match(activeGuard, /raise exception 'Personal campaign ownership required\.'/);
 
 const create = section(
