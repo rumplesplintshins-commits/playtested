@@ -7,43 +7,54 @@ export default function SubmitNextSteps() {
   const [target, setTarget] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
+    let mountPoint: HTMLDivElement | null = null;
     let oldPanel: HTMLElement | null = null;
+    let oldPanelDisplay = "";
 
     const mount = () => {
       const form = document.querySelector("form");
       if (!form) return false;
 
+      const gameDetailsHeading = Array.from(form.querySelectorAll("h2")).find(
+        (heading) => heading.textContent?.trim() === "1. Game details"
+      );
+      const gameDetailsSection = gameDetailsHeading?.closest("section");
       const oldHeading = Array.from(form.querySelectorAll("h3")).find(
         (heading) => heading.textContent?.trim() === "What happens next?"
       );
 
-      oldPanel = oldHeading?.parentElement as HTMLElement | null;
-      if (!oldPanel) return false;
+      if (!gameDetailsSection?.parentElement || !oldHeading?.parentElement) {
+        return false;
+      }
 
-      Array.from(oldPanel.children).forEach((child) => {
-        (child as HTMLElement).style.display = "none";
-      });
+      if (!mountPoint) {
+        mountPoint = document.createElement("div");
+        mountPoint.dataset.submitNextStepsMount = "true";
+        gameDetailsSection.parentElement.insertBefore(
+          mountPoint,
+          gameDetailsSection
+        );
+      }
 
-      oldPanel.className = "";
-      setTarget(oldPanel);
+      oldPanel = oldHeading.parentElement as HTMLElement;
+      oldPanelDisplay = oldPanel.style.display;
+      oldPanel.style.display = "none";
+      setTarget(mountPoint);
       return true;
     };
-
-    if (mount()) return;
 
     const observer = new MutationObserver(() => {
       if (mount()) observer.disconnect();
     });
 
-    observer.observe(document.body, { childList: true, subtree: true });
+    if (!mount()) {
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
 
     return () => {
       observer.disconnect();
-      if (oldPanel) {
-        Array.from(oldPanel.children).forEach((child) => {
-          (child as HTMLElement).style.display = "";
-        });
-      }
+      mountPoint?.remove();
+      if (oldPanel) oldPanel.style.display = oldPanelDisplay;
     };
   }, []);
 
@@ -112,6 +123,14 @@ export default function SubmitNextSteps() {
             Submitting your game doesn’t automatically start a playtest.
           </strong>{" "}
           You’ll create your playtest campaign after the game has been approved.
+        </p>
+      </div>
+
+      <div className="mt-3 flex gap-3 rounded-xl border border-[#77f29b]/15 bg-[#77f29b]/[0.035] px-4 py-3">
+        <span className="mt-0.5 text-[#77f29b]" aria-hidden="true">✉</span>
+        <p className="text-xs leading-5 text-zinc-300">
+          Reviews can take up to 24 hours. We’ll email you once your game has
+          been approved.
         </p>
       </div>
     </div>,
