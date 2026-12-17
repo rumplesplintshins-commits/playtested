@@ -31,4 +31,15 @@ assert.match(component, /Settlement currency/,
 assert.match(component, /moneyInCurrency\(rule\.processingFixedPence, rule\.chargeCurrency\)/,
   "fixed processing costs must be displayed in the rule's charge currency");
 
+assert.match(route, /const currencyGroups = new Map/,
+  "settled financial amounts must be grouped by currency before aggregation");
+assert.match(route, /currencyTotals/,
+  "the admin API must return separate totals for each currency");
+assert.doesNotMatch(route, /tipRewardsPence: sum\\(settled/,
+  "the admin API must not add together minor units from different currencies");
+assert.match(component, /Settled payment totals by currency/,
+  "the admin page must label and display financial totals by currency");
+assert.ok(component.includes("moneyInCurrency(tip.tipAmountPence,tip.currency)"),
+  "each payment row must display amounts in its stored charge currency");
+
 console.log("PASS admin payment report exposes historical Stripe PaymentIntent and Charge references for reconciliation.");
