@@ -33,11 +33,13 @@ Published conversion add-ons:
 
 Card origin and currency conversion are separate variables. The tester's connected-account country selects the local pricing schedule; the developer's card origin selects the card-origin band; the charge and settlement currencies determine whether conversion applies.
 
-## Live eligibility gate (16 December 2026)
+## Live eligibility gate (17 December 2026)
 
-The production tip ledger, Checkout line items, application-fee refunds and webhook reconciliation are still GBP-denominated. Therefore the quote and checkout endpoints now independently retrieve the connected Merchant account's actual Stripe `default_currency` and reject any account whose primary settlement currency is not GBP. This is a deliberate fail-closed release boundary: a US, Canadian or EUR-primary account may complete Stripe onboarding and have its Stripe-managed pricing configuration verified, but it cannot receive a Playtested tip until local-currency checkout and refund reconciliation are fully integrated and tested. A non-GBP account is not described as tip-ready in the tester account UI.
+The final release branch now includes the local-currency Checkout, ledger, webhook, refund and platform-settlement reconciliation implementation for GBP, USD, CAD and supported EEA payout currencies. It verifies the connected Merchant account's country, default settlement currency and bank-account currencies before quoting or taking payment. Automatic reconciliation is allowed only where the charge and settlement currencies match and Stripe returns all required evidence. Mixed-currency, unsupported or incomplete configurations fail closed to manual review.
 
-For the first live verification, use a UK Merchant account with GBP as its primary settlement currency. Card-origin estimates for UK, EEA, US and Canadian cards remain separate from the tester's payout country. The production processing-allowance rules table is intentionally empty until the exact connected-account rates have been verified; quotes remain blocked while no enabled rule exists.
+Production is still on the pre-release `v11` deployment and has not received these migrations or application changes yet. Its processing-allowance table currently has no rules enabled. This is intentional: the new code will not start a payment until there is an enabled, dated, evidence-backed rule matching the exact payout country, charge currency, settlement currency and card-origin group. Public list prices and sandbox-mode fees are not treated as proof of the live account's negotiated rates.
+
+For the first live onboarding verification, use the user's UK tester account and confirm GBP as the primary settlement currency. Card-origin estimates for UK, EEA, US and Canadian cards remain separate from the tester's payout country. Do not unpause tips until the production rules for the routes being opened have been populated from live account-specific pricing evidence.
 
 ## Multi-currency settlement update (16 December 2026)
 
