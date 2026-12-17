@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { testerTipNotificationsEnabled } from "../lib/tester-tips/notifications-enabled.mjs";
 
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
-const [route, selector, status, checkout, quote, migration, notificationGate, feedbackUsefulness, supportedCountries, stripeServer] = await Promise.all([
+const [route, selector, status, checkout, quote, migration, notificationGate, feedbackUsefulness, supportedCountries, stripeServer, settlementCurrency] = await Promise.all([
   read("../app/api/tester-tips/connect/route.ts"),
   read("../app/components/TesterPayoutSetup.tsx"),
   read("../app/api/tester-tips/connect/status/route.ts"),
@@ -14,6 +14,7 @@ const [route, selector, status, checkout, quote, migration, notificationGate, fe
   read("../app/components/FeedbackUsefulness.tsx"),
   read("../lib/tester-tips/supported-countries.ts"),
   read("../lib/tester-tips/server.ts"),
+  read("../lib/tester-tips/settlement-currency.ts"),
 ]);
 
 const serverCountries = [...supportedCountries.matchAll(/\["([A-Z]{2})",\s*"[^"]+"\]/g)].map(match => match[1]).sort();
@@ -95,9 +96,14 @@ assert.match(status, /dashboard === "full"/,
   "payout-ready status must confirm the full Stripe dashboard");
 assert.match(status, /stripePricingModelReady/,
   "the status endpoint must explicitly return the verified Stripe-managed pricing state");
-assert.match(status, /default_currency/);
-assert.match(status, /tipCurrencySupported = settlementCurrency === "gbp"/,
-  "the tester account must only be marked tip-ready when its primary settlement currency matches the GBP-only live ledger");
+assert.match(status, /loadTesterTipSettlementCurrency/,
+  "the status endpoint must use the shared settlement verification helper");
+assert.match(settlementCurrency, /defaultCurrency: account\.default_currency/,
+  "the shared helper must verify Stripe's actual primary account currency");
+assert.match(settlementCurrency, /external_accounts\?object=bank_account/,
+  "the shared helper must inspect external bank-account currencies for mixed settlement");
+assert.match(status, /tipCurrencySupported = settlementCurrency === expectedChargeCurrency/,
+  "the tester account must be tip-ready only when local charge and primary settlement currencies match");
 assert.match(status, /canReceiveTips = ready && tipCurrencySupported/,
   "Stripe onboarding readiness and actual Playtested tip eligibility must remain separate");
 assert.match(selector, /currency_unsupported/,
