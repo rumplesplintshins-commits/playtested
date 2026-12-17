@@ -130,6 +130,10 @@ const gbpInserted = await db.query(
 );
 const gbpTipId = gbpInserted.rows[0].id;
 assert.ok(gbpTipId);
+await db.query(
+  "UPDATE playtested_studios.tester_tips SET status='paid',paid_at=now() WHERE id=$1",
+  [gbpTipId],
+);
 
 const gbpRecovery = await db.query(
   "SELECT id,processing_fee_allowance_pence,application_fee_amount_pence,currency,minimum_platform_retained_minor,minimum_margin_fx_rate,minimum_margin_fx_source,minimum_margin_fx_reference_date FROM public.tester_tip_get_checkout_recovery_v2($1,$2)",
