@@ -19,7 +19,7 @@ export async function GET() {
     const admin = createAdminClient();
     const [tipsResult, rulesResult, accountsResult] = await Promise.all([
       admin.schema("playtested_studios").from("tester_tips")
-        .select("id,status,created_at,currency,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,application_fee_amount_pence,actual_processing_fee_pence,actual_fx_fee_pence,stripe_processing_fee_refund_pence,processing_fee_shortfall_pence,processing_fee_reconciliation_status,stripe_card_country,stripe_card_country_recorded_at,stripe_payment_intent_id,stripe_charge_id")
+        .select("id,status,created_at,currency,tip_amount_pence,platform_fee_pence,processing_fee_allowance_pence,application_fee_amount_pence,actual_processing_fee_pence,actual_fx_fee_pence,stripe_processing_fee_refund_pence,processing_fee_shortfall_pence,processing_fee_reconciliation_status,processing_tester_refund_status,processing_developer_refund_status,processing_application_fee_offset_status,standard_managed_tip,platform_fee_balance_transaction_id,platform_fee_settlement_status,platform_fee_net_gbp_minor,stripe_card_country,stripe_card_country_recorded_at,stripe_payment_intent_id,stripe_charge_id")
         .order("created_at", { ascending: false })
         .limit(5000),
       admin.schema("playtested_studios").from("tester_tip_processing_allowance_rules")
@@ -69,7 +69,22 @@ export async function GET() {
         };
       });
     const pendingReconciliation = settled.filter(row =>
-      !["reconciled", "shortfall"].includes(String(row.processing_fee_reconciliation_status ?? "not_started")),
+      row.standard_managed_tip === true && (
+        row.stripe_charge_id === null ||
+        row.actual_processing_fee_pence === null ||
+        row.processing_fee_reconciliation_status !== "reconciled" &&
+          row.processing_fee_reconciliation_status !== "shortfall" ||
+        row.processing_tester_refund_status !== "succeeded" &&
+          row.processing_tester_refund_status !== "not_required" ||
+        row.processing_developer_refund_status !== "succeeded" &&
+          row.processing_developer_refund_status !== "not_required" ||
+        row.processing_application_fee_offset_status !== "succeeded" &&
+          row.processing_application_fee_offset_status !== "not_required" ||
+        row.platform_fee_balance_transaction_id === null ||
+        row.platform_fee_settlement_status !== "reconciled" ||
+        row.platform_fee_net_gbp_minor === null ||
+        Number(row.platform_fee_net_gbp_minor) < 100
+      ),
     );
 
     return reply(200, {
