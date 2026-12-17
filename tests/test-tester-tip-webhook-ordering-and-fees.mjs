@@ -269,6 +269,8 @@ function createHarness() {
   let disputeRows = null;
   let balanceTransaction = null;
   let fxFeeTransactions = [];
+  let platformFxFeeTransactions = [];
+  const platformBalanceTransactions = new Map();
   const stripeGetRequests = [];
   let refundSequence = 1;
   let refundStatuses = [];
@@ -292,6 +294,8 @@ function createHarness() {
                         platform_fee_pence: 150,
                         application_fee_amount_pence: 300,
                         total_amount_pence: 1150,
+                        currency: "gbp",
+                        minimum_platform_retained_minor: 100,
                         fee_rules_snapshot: [{ settlement_currency: "gbp" }],
                       }, error: null };
                     },
@@ -368,14 +372,17 @@ function createHarness() {
         stripeGetRequests.push({ path: cleanPath, connectedAccountId });
         if (cleanPath.startsWith("balance_transactions?")) {
           const query = new URLSearchParams(cleanPath.split("?")[1]);
-          assert.equal(query.get("source"), "ch_fee_test", "FX lookup must be scoped to the charge");
+          const isConnectedAccount = Boolean(connectedAccountId);
+          const expectedSource = isConnectedAccount ? "ch_fee_test" : "fee_test";
+          assert.equal(query.get("source"), expectedSource, "FX lookup must be scoped to the correct charge or platform ApplicationFee");
           assert.equal(query.get("type"), "stripe_fx_fee", "FX lookup must request Stripe's dedicated FX fee type");
           assert.equal(query.get("limit"), "100", "FX lookup must use bounded pagination");
+          const rows = isConnectedAccount ? fxFeeTransactions : platformFxFeeTransactions;
           const startingAfter = query.get("starting_after");
-          const cursor = startingAfter ? fxFeeTransactions.findIndex(row => row.id === startingAfter) : -1;
+          const cursor = startingAfter ? rows.findIndex(row => row.id === startingAfter) : -1;
           const start = cursor + 1;
-          const data = fxFeeTransactions.slice(start, start + 100);
-          return { data, has_more: start + data.length < fxFeeTransactions.length };
+          const data = rows.slice(start, start + 100);
+          return { data, has_more: start + data.length < rows.length };
         }
         if (cleanPath.startsWith("disputes?")) return { data: disputeRows ?? [], has_more: false };
         if (cleanPath.startsWith("payment_intents/")) {
@@ -391,7 +398,10 @@ function createHarness() {
           return { data, has_more: start + data.length < chargeRefunds.length };
         }
         if (cleanPath.startsWith("charges/")) return charge;
-        if (cleanPath.startsWith("balance_transactions/")) return balanceTransaction;
+        if (cleanPath.startsWith("balance_transactions/")) {
+          const id = cleanPath.split("/")[1];
+          return platformBalanceTransactions.get(id) ?? balanceTransaction;
+        }
         if (/^application_fees\/[^/]+$/.test(cleanPath)) return applicationFee;
         if (cleanPath.startsWith("application_fees/") && cleanPath.includes("/refunds?")) {
           const query = new URLSearchParams(cleanPath.split("?")[1]);
@@ -421,6 +431,12 @@ function createHarness() {
           charge.amount_refunded = (charge.amount_refunded ?? 0) + amount;
           chargeRefunds.unshift(refund);
         } else {
+          refund.currency = applicationFee.currency;
+          refund.balance_transaction = `txn_platform_refund_${refund.id}`;
+          platformBalanceTransactions.set(refund.balance_transaction, {
+            id: refund.balance_transaction, type: "application_fee_refund", source: refund.id,
+            amount: -amount, fee: 0, net: -amount, currency: applicationFee.currency, fee_details: [],
+          });
           applicationFee.amount_refunded += amount;
           applicationFee.refunds.data.unshift(refund);
         }
@@ -439,7 +455,27 @@ function createHarness() {
     webhookSecrets,
     get lastRpcError() { return lastRpcError; },
     get webhook() { return webhookExports; },
-    setApplicationFee(value) { applicationFee = value; },
+    setApplicationFee(value) {
+      applicationFee = value;
+      platformBalanceTransactions.clear();
+      if (!applicationFee.balance_transaction) applicationFee.balance_transaction = "txn_platform_fee";
+      platformBalanceTransactions.set(applicationFee.balance_transaction, {
+        id: applicationFee.balance_transaction, type: "application_fee", source: applicationFee.id,
+        amount: Number(applicationFee.amount), fee: 0, net: Number(applicationFee.amount),
+        currency: applicationFee.currency, fee_details: [],
+      });
+      for (const refund of applicationFee.refunds?.data ?? []) {
+        if (refund.status === "succeeded" && !refund.balance_transaction) {
+          refund.currency = applicationFee.currency;
+          refund.balance_transaction = `txn_platform_refund_${refund.id}`;
+          platformBalanceTransactions.set(refund.balance_transaction, {
+            id: refund.balance_transaction, type: "application_fee_refund", source: refund.id,
+            amount: -Number(refund.amount), fee: 0, net: -Number(refund.amount),
+            currency: applicationFee.currency, fee_details: [],
+          });
+        }
+      }
+    },
     setCharge(value) { charge = value; },
     setRefundStatuses(value) { refundStatuses = [...value]; },
     setChargeRefunds(value) { chargeRefunds = value; },
@@ -448,6 +484,7 @@ function createHarness() {
     get disputeRowsUnset() { return disputeRows === null; },
     setBalanceTransaction(value) { balanceTransaction = value; },
     setFxFeeTransactions(value) { fxFeeTransactions = value; },
+    setPlatformFxFeeTransactions(value) { platformFxFeeTransactions = value; },
     stripeGetRequests,
     async init({ migrate = true } = {}) {
       await db.exec(baseSchema);
@@ -653,6 +690,7 @@ function feeFixture({ settlementCurrency, fee, exchangeRate, amountRefunded = 0,
     },
     applicationFee: {
       id: "fee_test", amount: 300, amount_refunded: amountRefunded, currency: "gbp",
+      balance_transaction: "txn_platform_fee",
       charge: "ch_fee_test", account: accountId,
       refunds: {
         object: "list",
@@ -696,6 +734,14 @@ async function runFeeEvent(h, fixture, tipId = "00000000-0000-4000-8000-00000000
     "the connected-account Charge's Stripe-reported card country is stored");
   assert.ok(stored.stripe_card_country_recorded_at,
     "the card-country evidence is timestamped");
+  const platformAudit = (await h.db.query(
+    "SELECT platform_fee_settlement_status,platform_fee_net_gbp_minor FROM playtested_studios.tester_tips WHERE id=$1",
+    [tipId],
+  )).rows[0];
+  assert.equal(platformAudit.platform_fee_settlement_status, "reconciled",
+    "the platform ApplicationFee and its successful refund BalanceTransactions are reconciled");
+  assert.equal(Number(platformAudit.platform_fee_net_gbp_minor), 150,
+    "actual GBP platform net remains £1.50 after the tester reimbursement and developer allowance refund");
 
   // Delivery retries with the same Stripe country are idempotent.
   assert.equal((await runFeeEvent(h, f, tipId)).status, 200);
