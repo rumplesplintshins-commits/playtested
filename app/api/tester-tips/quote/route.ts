@@ -16,67 +16,9 @@ import { loadTesterTipSettlementCurrency } from "@/lib/tester-tips/settlement-cu
 import { formatMinorAmount, getTesterTipChargeCurrency } from "@/lib/tester-tips/currency.mjs";
 import { getAdminPreviewMinimumRetainedMarginQuote, getMinimumRetainedMarginQuote } from "@/lib/tester-tips/ecb-fx";
 import { getLocalTipAmountBounds } from "@/lib/tester-tips/local-currency-fees";
+import { convertDeveloperTipToPayoutCurrency, convertPayoutTotalToDeveloperCurrency, getDeveloperTipAmountBounds, getUnbufferedGbpToCurrencyRate } from "@/lib/tester-tips/developer-currency";
 import { estimatePublicRegionStripeFees, getPublicRegionSelfTestProcessingPreviewRule, PUBLIC_REGION_PREVIEW_COUNTRIES } from "@/lib/tester-tips/public-region-preview.mjs";
 
-
-type TipMarginFxQuote = {
-  currency: string;
-  fxRate: number;
-  fxBufferBps?: number;
-};
-
-function getUnbufferedGbpToCurrencyRate(quote: TipMarginFxQuote) {
-  const bufferBps = Number.isSafeInteger(quote.fxBufferBps) ? Number(quote.fxBufferBps) : 0;
-  const rate = quote.currency === "gbp" ? 1 : quote.fxRate / (1 + bufferBps / 10_000);
-  if (!Number.isFinite(rate) || rate <= 0) throw new Error("A verified FX rate is required to display the developer's tip amount.");
-  return rate;
-}
-
-function getDeveloperTipAmountBounds(developerRate: number) {
-  if (!Number.isFinite(developerRate) || developerRate <= 0) {
-    throw new Error("The developer tip currency could not be verified.");
-  }
-  return {
-    minimumTipMinor: Math.ceil(500 * developerRate),
-    maximumTipMinor: Math.floor(3000 * developerRate),
-    presetTipAmountsMinor: [500, 1000, 1500].map((gbpMinor) => Math.max(
-      Math.ceil(500 * developerRate),
-      Math.min(Math.floor(3000 * developerRate), Math.round(gbpMinor * developerRate)),
-    )),
-  };
-}
-
-function convertDeveloperTipToPayoutCurrency(
-  developerAmountMinor: number,
-  developerRate: number,
-  payoutRate: number,
-) {
-  if (!Number.isSafeInteger(developerAmountMinor) || developerAmountMinor <= 0 ||
-      !Number.isFinite(developerRate) || developerRate <= 0 ||
-      !Number.isFinite(payoutRate) || payoutRate <= 0) {
-    throw new Error("The developer tip amount could not be converted safely.");
-  }
-  const converted = Math.ceil(developerAmountMinor * payoutRate / developerRate);
-  if (!Number.isSafeInteger(converted) || converted <= 0) {
-    throw new Error("The converted tester reward is outside the supported range.");
-  }
-  return converted;
-}
-
-function convertPayoutTotalToDeveloperCurrency(
-  payoutAmountMinor: number,
-  developerRate: number,
-  payoutRate: number,
-) {
-  if (!Number.isSafeInteger(payoutAmountMinor) || payoutAmountMinor < 0 ||
-      !Number.isFinite(developerRate) || developerRate <= 0 ||
-      !Number.isFinite(payoutRate) || payoutRate <= 0) {
-    throw new Error("The developer-currency total could not be estimated safely.");
-  }
-  const converted = Math.ceil(payoutAmountMinor * developerRate / payoutRate);
-  if (!Number.isSafeInteger(converted)) throw new Error("The developer-currency total is outside the supported range.");
-  return converted;
-}
 
 function getPublicUkSelfTestProcessingPreviewRule(
   payoutCountry: string,
