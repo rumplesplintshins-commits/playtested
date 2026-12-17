@@ -328,7 +328,13 @@ export async function POST(request: Request) {
       p_test_id: test.id, p_developer_id: user.id, p_tip_amount_pence: tipAmountPence,
       p_platform_fee_pence: platformFeePence,
       p_processing_fee_allowance_pence: processingFeeAllowancePence,
-      p_total_amount_pence: totalAmountPence, p_fee_rules_snapshot: feeSnapshot,
+      p_total_amount_pence: totalAmountPence,
+      p_currency: chargeCurrency,
+      p_minimum_platform_retained_minor: marginQuote.minimumRetainedMinor,
+      p_minimum_margin_fx_rate: marginQuote.fxRate,
+      p_minimum_margin_fx_source: marginQuote.fxSource,
+      p_minimum_margin_fx_reference_date: marginQuote.fxReferenceDate,
+      p_fee_rules_snapshot: feeSnapshot,
     });
     let insertedId: string | null = null;
     let insertedNewTip = false;
