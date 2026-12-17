@@ -7,6 +7,7 @@ const cases = [
   ["GB", "gbp", "gbp", "eea", 250, 20],
   ["GB", "gbp", "gbp", "international", 315, 20],
   ["FR", "eur", "eur", "domestic", 280, 25],
+  ["FR", "eur", "eur", "eea", 280, 25],
   ["FR", "eur", "eur", "uk", 250, 25],
   ["FR", "eur", "eur", "international", 315, 25],
   ["US", "usd", "usd", "domestic", 290, 30],
