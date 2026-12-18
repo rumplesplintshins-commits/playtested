@@ -143,7 +143,7 @@ try {
   assert.ok(ui.includes("After your first campaign has launched, you can also buy one one-time unlock for the next campaign"));
   assert.ok(recurringCheckoutGateMigration.includes("Reciprocity unlock required:"));
   assert.ok(recurringCheckoutGateMigration.includes("elsif reciprocity_credit_available then"));
-  assert.ok(route.includes("published_campaigns_since_activation") && route.includes("Launch it before purchasing an additional campaign unlock"));
+  assert.ok(checkout.includes("published_campaigns_since_activation") && checkout.includes("Launch it before purchasing an additional campaign unlock"));
   assert.ok(!ui.includes("adminTestCheckoutAllowed"));
   assert.ok(ui.includes("onClick={() => void startReciprocityUnlockCheckout()}"));
   assert.ok(ui.includes("one-time paid unlock below"));
