@@ -93,7 +93,6 @@ export default function CommunityDiscussion({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [editingPost, setEditingPost] = useState(false);
   const [editPostTitle, setEditPostTitle] = useState("");
   const [editPostBody, setEditPostBody] = useState("");
@@ -107,7 +106,6 @@ export default function CommunityDiscussion({
 
     const { data: { user } } = await supabase.auth.getUser();
     const viewerId = user?.id ?? null;
-    setCurrentUserId(viewerId);
 
     const numericPostId = Number(postId);
 
