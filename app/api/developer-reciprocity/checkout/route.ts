@@ -78,9 +78,9 @@ export async function POST(request: Request) {
     if (linkError) return reply(500, { error: "The selected game could not be verified." });
     if (!link) return reply(404, { error: "That game is not linked to your developer account." });
 
-    // Real purchases remain limited to campaigns the normal publish path accepts.
-    // The admin sandbox may exercise Checkout against a held listing, but it
-    // never bypasses the separate publication checks or uses a live Stripe key.
+    // Ordinary live purchases remain limited to campaigns the normal publish path accepts.
+    // The live admin preview below is restricted to enabled admin test accounts and
+    // skips only the listing/active-campaign checks needed to inspect Checkout.
     if (!testMode && !adminPreview) {
       const { data: eligibilityData, error: eligibilityError } = await supabase.rpc(
         "get_playtest_eligibility",
