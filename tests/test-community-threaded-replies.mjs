@@ -44,7 +44,7 @@ assert.match(discussion, /parent_comment_id/);
 assert.match(discussion, /function buildCommentTree/);
 assert.match(discussion, /function submitReply/);
 assert.match(discussion, /renderCommentTree/);
-assert.match(discussion, /comment\.isOp[\s\S]{0,160}>OP</);
+assert.match(discussion, /comment\.isOwner \? "text-orange-400" : "text-\[#77f29b\]"/);
 assert.match(discussion, /bg-\[var\(--pt-surface-card\)\]/);
 assert.match(discussion, /bg-\[var\(--pt-surface-panel\)\]/);
 assert.match(discussion, /bg-\[var\(--pt-surface-input\)\]/);
