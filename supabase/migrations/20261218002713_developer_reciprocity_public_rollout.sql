@@ -90,7 +90,7 @@ begin
   revised := replace(
     definition,
     'if tg_op = ''INSERT'' then',
-    'if new.studio_link_id is not null then return new; end if; if tg_op = ''INSERT'' then'
+    'if tg_op = ''INSERT'' then'
   );
   if revised = definition then
     raise exception 'Could not preserve Studio campaign allowance in the reciprocity publish trigger.';
