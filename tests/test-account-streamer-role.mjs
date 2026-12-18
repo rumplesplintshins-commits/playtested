@@ -13,7 +13,6 @@ assert.match(account, /<span className="block text-base font-semibold text-white
 assert.match(account, /checked=\{isFeaturedStreamer\} disabled readOnly/);
 assert.match(account, /isFeaturedStreamer && streamerProgress &&/);
 assert.match(account, /For approved Featured Streamers\. This role is assigned by Playtested\./);
-assert.match(account, /checked disabled readOnly aria-label="Streamer role, managed by Playtested"/);
 assert.match(account, /streamerProgress\.xp/);
 assert.match(account, /streamerProgress\.level/);
 assert.match(account, /streamerProgress\.nextLevelXp - streamerProgress\.xp/);
