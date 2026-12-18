@@ -143,6 +143,11 @@ try {
   assert.ok(ui.includes("After your first campaign has launched, you can also buy one one-time unlock for the next campaign"));
   assert.ok(recurringCheckoutGateMigration.includes("Reciprocity unlock required:"));
   assert.ok(recurringCheckoutGateMigration.includes("elsif reciprocity_credit_available then"));
+  assert.ok(recurringCheckoutGateMigration.includes("playtested_studios.first_launch(public.community_playtests,timestamptz)"));
+  assert.ok(recurringCheckoutGateMigration.includes("reciprocity_first_free:=true"));
+  assert.ok(recurringCheckoutGateMigration.includes("not reciprocity_credit_available and not reciprocity_first_free"));
+  assert.ok(recurringCheckoutGateMigration.includes("This canonical game's existing"));
+
   assert.ok(checkout.includes("published_campaigns_since_activation") && checkout.includes("Launch it before purchasing an additional campaign unlock"));
   assert.ok(!ui.includes("adminTestCheckoutAllowed"));
   assert.ok(ui.includes("onClick={() => void startReciprocityUnlockCheckout()}"));
