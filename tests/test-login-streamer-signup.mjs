@@ -6,7 +6,7 @@ const google = readFileSync("app/login/GoogleSignInButton.tsx", "utf8");
 const callback = readFileSync("app/auth/callback/route.ts", "utf8");
 const freshSignup = readFileSync("tests/test-fresh-signup.mjs", "utf8");
 const migration = readFileSync(
-  "supabase/migrations/20261218233000_allow_streamer_signup_role.sql",
+  "supabase/migrations/20261218232511_allow_streamer_signup_role.sql",
   "utf8",
 );
 
