@@ -2445,7 +2445,7 @@ function PlaytestManager({
           {unlockPriceError && <p role="alert" className="mt-2 break-words text-xs text-amber-200">{unlockPriceError}</p>}
           {accountHasActivePlaytest && !adminCheckoutPreviewOnly && <p className="mt-2 break-words text-xs text-amber-200">Close your other active playtest before paying for or publishing another campaign.</p>}
           {(!gameLinkId || studioId) && <p className="mt-2 break-words text-xs text-amber-200">Paid campaign unlocks are currently available for personal game workspaces only.</p>}
-          {unlockCheckoutError && <p role="alert" className="mt-2 break-words text-xs text-amber-200">{unlockCheckoutError}</p>}
+          {!unlockReviewOpen && unlockCheckoutError && <p role="alert" className="mt-2 break-words text-xs text-amber-200">{unlockCheckoutError}</p>}
           {unlockReviewOpen && unlockPriceQuote && (
             <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-4 sm:p-6">
               <section
@@ -2467,8 +2467,9 @@ function PlaytestManager({
                   <button
                     type="button"
                     aria-label="Close order review"
+                    disabled={unlockCheckoutLoading}
                     onClick={() => setUnlockReviewOpen(false)}
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 text-zinc-300 transition hover:bg-white/[0.06]"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 text-zinc-300 transition hover:bg-white/[0.06] disabled:opacity-50"
                   >
                     <span aria-hidden="true">×</span>
                   </button>
@@ -2537,7 +2538,6 @@ function PlaytestManager({
                     type="button"
                     disabled={unlockCheckoutLoading || !unlockPriceQuote || !gameLinkId || Boolean(studioId)}
                     onClick={() => {
-                      setUnlockReviewOpen(false);
                       void startReciprocityUnlockCheckout(adminCheckoutPreviewOnly);
                     }}
                     className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#77f29b]/35 bg-[#77f29b]/15 px-4 py-2.5 text-sm font-semibold text-[#a7f5bb] transition hover:bg-[#77f29b]/20 disabled:cursor-not-allowed disabled:opacity-50"
