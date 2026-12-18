@@ -141,7 +141,7 @@ try {
   assert.ok(ui.includes("reciprocityStatus.published_campaigns_since_activation > 0"));
   assert.ok(ui.includes("const showOneTimeCampaignCheckout ="));
   assert.ok(ui.includes("const adminCheckoutPreviewOnly ="));
-  assert.ok(ui.includes("Admin preview only. This opens the live Stripe Checkout page for inspection."));
+  assert.ok(ui.includes("Admin preview only. This opens the live Stripe Checkout page for inspection, bypassing this test game's listing and active-campaign restrictions only for this preview."));
   assert.ok(ui.includes("startReciprocityUnlockCheckout(adminCheckoutPreviewOnly)"));
   assert.ok(ui.includes("(!adminCheckoutPreviewOnly && accountHasActivePlaytest)"));
   assert.ok(ui.includes("After your first campaign has launched, you can also buy one one-time unlock for the next campaign"));
