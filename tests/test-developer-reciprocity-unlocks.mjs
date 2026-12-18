@@ -146,7 +146,7 @@ try {
   assert.ok(checkout.includes("published_campaigns_since_activation") && checkout.includes("Launch it before purchasing an additional campaign unlock"));
   assert.ok(!ui.includes("adminTestCheckoutAllowed"));
   assert.ok(ui.includes("onClick={() => void startReciprocityUnlockCheckout()}"));
-  assert.ok(ui.includes("one-time paid unlock below"));
+  assert.ok(ui.includes("One-time campaign unlock"));
   assert.ok(ui.includes("Your first campaign after activation is free. No payment is needed for this launch."));
   assert.ok(ui.includes("This game must be eligible for Tester Hub before a paid campaign unlock can be purchased."));
   assert.ok(ui.includes("The regional price has updated. Review the new total before continuing to Stripe."));
