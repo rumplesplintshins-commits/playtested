@@ -10,6 +10,8 @@ do $migration$
 declare
   definition text;
   revised text;
+  launch_definition text;
+  launch_revised text;
   old_block text := $old$
   if reciprocity_first_free
      and r.tester_hub_reason is distinct from 'This canonical game is in its 30-day Free launch cooldown.' then
@@ -52,6 +54,71 @@ begin
   end if;
 
   execute revised;
+
+  -- The first free campaign after activation must not be stopped by an
+  -- ordinary rolling Free-plan allowance exhausted before the rollout.
+  -- Keep the same-game cooldown below intact; only an earned/paid credit
+  -- can waive that cooldown for a subsequent campaign.
+  launch_definition := pg_get_functiondef(
+    'playtested_studios.first_launch(public.community_playtests,timestamptz)'::regprocedure
+  );
+
+  launch_revised := replace(
+    launch_definition,
+    'reciprocity_credit_available boolean := false;',
+    'reciprocity_credit_available boolean := false; reciprocity_first_free boolean := false;'
+  );
+  if launch_revised = launch_definition then
+    raise exception 'Could not add first-free reciprocity launch state.';
+  end if;
+
+  launch_definition := launch_revised;
+  launch_revised := replace(
+    launch_definition,
+    $old_count$
+      if reciprocity_campaign_count>0 then
+        perform private.sync_developer_reciprocity_credits(c.developer_id);
+        select cr.id into reciprocity_credit_id
+        from private.developer_reciprocity_credits cr
+        where cr.user_id=c.developer_id
+          and cr.consumed_campaign_id is null
+        order by cr.created_at,cr.id
+        limit 1
+        for update skip locked;
+        reciprocity_credit_available:=found;
+      end if;
+$old_count$,
+    $new_count$
+      if reciprocity_campaign_count>0 then
+        perform private.sync_developer_reciprocity_credits(c.developer_id);
+        select cr.id into reciprocity_credit_id
+        from private.developer_reciprocity_credits cr
+        where cr.user_id=c.developer_id
+          and cr.consumed_campaign_id is null
+        order by cr.created_at,cr.id
+        limit 1
+        for update skip locked;
+        reciprocity_credit_available:=found;
+      else
+        reciprocity_first_free:=true;
+      end if;
+$new_count$
+  );
+  if launch_revised = launch_definition then
+    raise exception 'Could not mark the first personal post-activation campaign as free.';
+  end if;
+
+  launch_definition := launch_revised;
+  launch_revised := replace(
+    launch_definition,
+    'if usage.next_at is not null and not reciprocity_credit_available then',
+    'if usage.next_at is not null and not reciprocity_credit_available and not reciprocity_first_free then'
+  );
+  if launch_revised = launch_definition then
+    raise exception 'Could not exempt the first free campaign from the pre-activation rolling allowance.';
+  end if;
+
+  execute launch_revised;
 end
 $migration$;
 
