@@ -198,7 +198,16 @@ try {
   assert.ok(!ui.toLowerCase().includes("rounded to the nearest .99"));
   assert.ok(!ui.toLowerCase().includes("current exchange rate"));
   assert.ok(!ui.includes("The price is converted from £6.99"));
-  assert.ok(ui.includes("Playtested covers Stripe processing costs."));
+  assert.ok(ui.includes("Playtested covers the processing fee"));
+  assert.ok(ui.includes("No processing fee is added to your total."));
+  assert.ok(ui.includes('aria-labelledby="reciprocity-order-review-title"'));
+  assert.ok(ui.includes("Review your order"));
+  assert.ok(ui.includes("Continue to Stripe"));
+  assert.ok(ui.includes("setUnlockReviewOpen(true)"));
+  assert.ok(!ui.includes("Admin preview only."));
+  assert.ok(!ui.includes("Open live checkout"));
+  assert.ok(route.includes("+ 32 * 60"));
+  assert.ok(route.includes("[developer-reciprocity-checkout] Checkout creation failed:"));
   assert.ok(!ui.toLowerCase().includes("unlock is coming soon"));
   assert.ok(paidMigration.includes("amount_pence integer not null default 699"));
   assert.ok(paidMigration.includes("create_developer_reciprocity_unlock_payment"));
