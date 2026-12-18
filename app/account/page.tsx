@@ -51,7 +51,7 @@ export default function AccountPage() {
   const [roles, setRoles] = useState<UserRole[]>(["player"]);
   const [testerXp, setTesterXp] = useState(0);
   const [developerXp, setDeveloperXp] = useState(0);
-  const [isFeaturedStreamer, setIsFeaturedStreamer] = useState(false);
+  const [streamerProgress, setStreamerProgress] = useState<{ xp: number; level: number; nextLevelXp: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -71,7 +71,10 @@ export default function AccountPage() {
         setRoles(savedRoles.length > 0 ? savedRoles : ["player"]);
         setTesterXp(profile?.tester_xp ?? 0);
         setDeveloperXp(profile?.developer_xp ?? 0);
-        setIsFeaturedStreamer(Array.isArray(profile?.roles) && profile.roles.includes("featured_streamer"));
+      }
+      const { data: streamerData } = await supabase.rpc("get_my_featured_streamer_progress");
+      if (streamerData && streamerData.is_preview !== true) {
+        setStreamerProgress({ xp: Number(streamerData.xp ?? 0), level: Number(streamerData.level ?? 1), nextLevelXp: Number(streamerData.next_level_xp ?? 25) });
       }
       setLoading(false);
     }
@@ -156,20 +159,25 @@ export default function AccountPage() {
                         );
                       })}
                     </div>
-                    {isFeaturedStreamer && (
-                      <div className="relative mt-3 flex min-h-[126px] items-center overflow-hidden rounded-xl border border-violet-400/35 bg-gradient-to-r from-[#111310] via-[#11121a] to-[#17101d] px-5 py-5 sm:px-6">
-                        <div className="absolute inset-0 bg-gradient-to-r from-[#090b0a]/15 via-transparent to-violet-500/[0.06]" />
-                        <div className="relative z-10 flex min-w-0 items-center gap-4">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-violet-300/30 bg-violet-400/10 text-violet-200"><StreamerIcon /></span>
-                          <span className="min-w-0">
-                            <span className="block text-base font-semibold text-white">Streamer</span>
-                            <span className="mt-1 block max-w-xl text-sm leading-5 text-zinc-400">Your channel is featured on Playtested. Connect with players, share your streams and discover indie games to play.</span>
-                            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-violet-300/35 bg-violet-400/10 px-2.5 py-1 text-xs font-semibold text-violet-200"><StreamerIcon /> Featured streamer</span>
-                          </span>
+                      {streamerProgress && (
+                        <div className="group relative flex min-h-[126px] items-center overflow-hidden rounded-xl border border-[#77f29b]/35 bg-gradient-to-r from-[#090b0a] via-[#090b0a]/95 to-[#0c2117] px-5 py-5 sm:px-6">
+                          <div className="absolute inset-0 bg-gradient-to-r from-[#77f29b]/[0.03] via-transparent to-[#77f29b]/[0.08]" />
+                          <div className="relative z-10 flex items-center gap-4">
+                            <input type="checkbox" checked disabled readOnly aria-label="Streamer role, managed by Playtested" className="sr-only" />
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-[#77f29b] bg-[#77f29b] text-[#071009]"><CheckIcon /></span>
+                            <span className="min-w-0">
+                              <span className="block text-base font-semibold text-white">Streamer</span>
+                              <span className="mt-1 block max-w-md text-sm leading-5 text-zinc-400">Featured on Playtested. Connect with players, share your streams and discover indie games to play.</span>
+                              <span className="mt-3 flex flex-wrap items-center gap-2">
+                                <span className="rounded-full border border-[#77f29b]/30 bg-[#77f29b]/10 px-2.5 py-1 text-xs font-semibold text-[#77f29b]">Level {streamerProgress.level}</span>
+                                <span className="text-xs font-medium text-zinc-300">{streamerProgress.xp} XP</span>
+                                <span className="text-xs text-zinc-500">{Math.max(0, streamerProgress.nextLevelXp - streamerProgress.xp)} XP to next level</span>
+                              </span>
+                            </span>
+                          </div>
                         </div>
-                        <Link href="/featured-streamers" className="relative z-10 ml-auto hidden shrink-0 rounded-lg border border-violet-300/35 px-3 py-2 text-xs font-semibold text-violet-100 transition hover:bg-violet-400/10 sm:inline-flex">View page</Link>
-                      </div>
-                    )}
+                      )}
+                    </div>
                     <div className="mt-6 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
                       <button type="button" onClick={saveRoles} disabled={saving} className="rounded-lg bg-[#77f29b] px-5 py-3 text-sm font-bold text-[#071009] transition hover:bg-[#8af6a8] disabled:cursor-not-allowed disabled:opacity-50">{saving ? "Saving..." : "Save roles"}</button>
                       {message && <p className="text-sm font-medium text-[#77f29b]">{message}</p>}
