@@ -24,7 +24,7 @@ assert.match(freshSignup, /Self-selected Streamer must not receive featured prog
 
 assert.match(migration, /role_name in \('player', 'tester', 'developer', 'streamer'\)/i);
 assert.doesNotMatch(migration, /role_name IN \([^)]*featured_streamer/);
-assert.match(migration, /INSERT INTO public\.profiles \(id, display_name, roles\)/);
-assert.match(migration, /INSERT INTO public\.wallets/);
+assert.match(migration, /insert into public\.profiles \(id, display_name, roles\)/i);
+assert.match(migration, /insert into public\.wallets/i);
 
 console.log("Streamer signup role is selectable through email and Google onboarding without granting Featured Streamer access.");
