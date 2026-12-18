@@ -2422,7 +2422,7 @@ function PlaytestManager({
               </p>
               {adminCheckoutPreviewOnly && (
                 <p className="mt-2 break-words text-xs leading-5 text-amber-200">
-                  Admin preview only. This opens the live Stripe Checkout page for inspection. Do not submit payment during this test: completing it would make a real charge and issue a campaign unlock.
+                  Admin preview only. This opens the live Stripe Checkout page for inspection, bypassing this test game's listing and active-campaign restrictions only for this preview. No listing or campaign status is changed. Do not submit payment: completing it would make a real charge and issue a campaign unlock.
                 </p>
               )}
             </div>
