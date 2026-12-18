@@ -160,7 +160,6 @@ export default function AccountPage() {
                           </label>
                         );
                       })}
-                    </div>
                       <div className={`group relative flex min-h-[126px] items-center overflow-hidden rounded-xl border px-5 py-5 sm:px-6 ${isFeaturedStreamer ? "border-[#77f29b]/35 bg-gradient-to-r from-[#090b0a] via-[#090b0a]/95 to-[#0c2117]" : "border-white/10 bg-[#090b0a]"}`}>
                         <div className="absolute inset-0 bg-gradient-to-r from-[#77f29b]/[0.03] via-transparent to-[#77f29b]/[0.05]" />
                         <div className="relative z-10 flex items-center gap-4">
