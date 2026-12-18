@@ -208,8 +208,8 @@ try {
   assert.ok(ui.includes("setUnlockReviewOpen(true)"));
   assert.ok(!ui.includes("Admin preview only."));
   assert.ok(!ui.includes("Open live checkout"));
-  assert.ok(route.includes("+ 32 * 60"));
-  assert.ok(route.includes("[developer-reciprocity-checkout] Checkout creation failed:"));
+  assert.ok(checkout.includes("+ 32 * 60"));
+  assert.ok(checkout.includes("[developer-reciprocity-checkout] Checkout creation failed:"));
   assert.ok(!ui.toLowerCase().includes("unlock is coming soon"));
   assert.ok(paidMigration.includes("amount_pence integer not null default 699"));
   assert.ok(paidMigration.includes("create_developer_reciprocity_unlock_payment"));
