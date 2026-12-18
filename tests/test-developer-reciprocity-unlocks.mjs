@@ -146,7 +146,7 @@ try {
   assert.ok(recurringCheckoutGateMigration.includes("playtested_studios.first_launch(public.community_playtests,timestamptz)"));
   assert.ok(recurringCheckoutGateMigration.includes("reciprocity_first_free:=true"));
   assert.ok(recurringCheckoutGateMigration.includes("not reciprocity_credit_available and not reciprocity_first_free"));
-  assert.ok(recurringCheckoutGateMigration.includes("This canonical game's existing"));
+  assert.ok(recurringCheckoutGateMigration.includes("this canonical game's existing"));
 
   assert.ok(checkout.includes("published_campaigns_since_activation") && checkout.includes("Launch it before purchasing an additional campaign unlock"));
   assert.ok(!ui.includes("adminTestCheckoutAllowed"));
