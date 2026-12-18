@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 export const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_ORIGIN || "https://playtested.co.uk";
 export const SITE_TITLE = "Playtested – Indie Game Playtesting & Feedback";
 export const SITE_DESCRIPTION = "Discover indie games, become a tester, or get structured playtest feedback for your own game. Free to join. Browse our indie game catalogue.";
-const image = {url:"/images/roles/player-role.jpg",width:2171,height:724,alt:"Playtested - indie game discovery and community playtesting"};
+const image = {url:"/images/playtested-social-preview.png",width:1200,height:630,alt:"Playtested - indie games, better feedback"};
 
 export function websiteStructuredData() {
   const organizationId = `${SITE_ORIGIN}/#organization`;
