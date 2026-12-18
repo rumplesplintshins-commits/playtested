@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 const account = readFileSync(new URL("../app/account/page.tsx", import.meta.url), "utf8");
 const migration = readFileSync(
-  new URL("../supabase/migrations/20261218232000_allow_streamer_account_role_preference.sql", import.meta.url),
+  new URL("../supabase/migrations/20261218230447_allow_streamer_account_role_preference.sql", import.meta.url),
   "utf8",
 );
 
