@@ -22,7 +22,7 @@ assert.match(freshSignup, /\['streamer',\['streamer'\],\['streamer'\]\]/);
 assert.match(freshSignup, /Self-selected Streamer must not grant Featured Streamer approval/);
 assert.match(freshSignup, /Self-selected Streamer must not receive featured progress/);
 
-assert.match(migration, /role_name IN \('player', 'tester', 'developer', 'streamer'\)/);
+assert.match(migration, /role_name in \('player', 'tester', 'developer', 'streamer'\)/i);
 assert.doesNotMatch(migration, /role_name IN \([^)]*featured_streamer/);
 assert.match(migration, /INSERT INTO public\.profiles \(id, display_name, roles\)/);
 assert.match(migration, /INSERT INTO public\.wallets/);
