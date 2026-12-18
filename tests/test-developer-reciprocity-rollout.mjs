@@ -56,6 +56,8 @@ try {
     language plpgsql
     as $function$
 begin
+  -- Existing Studio campaigns are recognised through the canonical
+  -- playtested_studios.games -> game_developer_links relationship.
   if new.studio_link_id is not null then return new; end if;
   if tg_op = 'INSERT' then
     if new.published_at is null then return new; end if;
