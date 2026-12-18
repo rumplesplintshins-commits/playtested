@@ -53,7 +53,7 @@ assert.match(discussion, /Post reply/);
 assert.match(startPlaytest, /hasAdminRole/);
 assert.doesNotMatch(startPlaytest, /adminTestCheckoutAllowed/);
 assert.match(startPlaytest, /const adminCheckoutPreviewOnly =[\s\S]{0,500}hasAdminRole[\s\S]{0,500}published_campaigns_since_activation > 0/);
-assert.match(startPlaytest, /const showOneTimeCampaignCheckout =[\s\S]{0,180}reciprocityStatus\.published_campaigns_since_activation > 0[\s\S]{0,140}reciprocityUnlockPurchaseAllowed \|\| adminCheckoutPreviewOnly;/);
+assert.match(startPlaytest, /const showOneTimeCampaignCheckout =[\s\S]{0,180}reciprocityStatus\.published_campaigns_since_activation > 0[\s\S]{0,140}\(reciprocityUnlockPurchaseAllowed \|\| adminCheckoutPreviewOnly\);/);
 assert.doesNotMatch(startPlaytest, /Admin sandbox only|Open test checkout/);
 assert.match(startPlaytest, /startReciprocityUnlockCheckout\(adminCheckoutPreviewOnly\)/);
 assert.doesNotMatch(startPlaytest, /startReciprocityUnlockCheckout\(adminTestCheckoutAllowed\)/);
