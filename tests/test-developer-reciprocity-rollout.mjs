@@ -41,7 +41,6 @@ try {
       id uuid primary key,
       developer_id uuid,
       published_at timestamptz,
-      studio_link_id uuid
     );
 
     create function private.enforce_developer_reciprocity_publish()
@@ -118,8 +117,10 @@ end;
   const publishGuard = (await db.query(
     "select pg_get_functiondef('private.enforce_developer_reciprocity_publish()'::regprocedure) as definition"
   )).rows[0].definition;
-  assert.ok(publishGuard.includes("new.studio_link_id is not null"),
-    "Studio launches remain governed by Studio allowances");
+  assert.ok(!publishGuard.includes("new.studio_link_id"),
+    "The publish guard must not reference a non-existent community_playtests column");
+  assert.ok(publishGuard.includes("playtested_studios.games"),
+    "Studio campaigns are identified through the canonical Studio game relationship");
   const eligibilityGuard = (await db.query(
     "select pg_get_functiondef('public.get_playtest_eligibility(uuid,uuid,uuid)'::regprocedure) as definition"
   )).rows[0].definition;
