@@ -2158,6 +2158,8 @@ function PlaytestManager({
     let active = true;
     const refreshOnReturn = () => {
       if (document.visibilityState !== "visible") return;
+      setReciprocityLoading(true);
+      setEligibilityLoading(true);
       void (async () => {
         const supabase = createClient();
         const [statusResult, eligibilityResult] = await Promise.all([
