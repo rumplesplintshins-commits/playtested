@@ -16,7 +16,8 @@ const selectableRolesBlock = account.match(/const availableRoles = \[([\s\S]*?)\
 assert.ok(!selectableRolesBlock.includes("featured_streamer"), "Featured Streamer must remain admin-managed, not self-selectable.");
 
 assert.match(migration, /role_name not in \('player', 'tester', 'developer'\)/);
-assert.match(migration, /roles @> array\['featured_streamer'\]::text\[\]/);
+assert.match(migration, /coalesce\(profiles\.roles/);
+assert.match(migration, /@> array\['featured_streamer'\]::text\[\]/);
 assert.match(migration, /select 'featured_streamer'::text\s+where preserve_featured_streamer/);
 assert.match(migration, /set roles = cleaned_roles/);
 
