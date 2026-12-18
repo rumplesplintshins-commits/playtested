@@ -2002,9 +2002,9 @@ function PlaytestManager({
       !eligibility.tester_hub_eligible
     );
   const reciprocityUnlockPurchaseAllowed = canPurchaseReciprocityUnlock(eligibility);
-  // The paid route is available only when reciprocity is the sole publication
-  // blocker. Admin accounts follow the same live eligibility checks as developers.
-  // The enabled admin test account may inspect the real regional Checkout even
+  // Normal paid checkout is available only when reciprocity is the sole publication
+  // blocker. The enabled admin test account has a separately gated preview path.
+  // It may inspect the real regional Checkout even
   // when its controlled legacy game is not admitted for public launch. This is
   // preview-only UI; the server keeps this path restricted to enabled admins.
   const adminCheckoutPreviewOnly =
