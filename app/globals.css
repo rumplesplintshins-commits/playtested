@@ -1,4 +1,3 @@
-
 @import "tailwindcss";
 
 :root {
@@ -6,6 +5,12 @@
   --background: #0b0e0c;
   --foreground: #f1f4f1;
   --accent: #77f29b;
+  --pt-surface-card: #111714;
+  --pt-surface-panel: #151d18;
+  --pt-surface-input: #101311;
+  --pt-border: #293b30;
+  --pt-radius-card: 12px;
+  --pt-radius-control: 8px;
 }
 
 @theme inline {
@@ -33,4 +38,185 @@ body {
 
 .font-display {
   font-family: var(--font-display), sans-serif;
+}
+
+/* Keep the three build-feedback tabs readable on narrow mobile screens. */
+@media (max-width: 639px) {
+  [role="tablist"][aria-label="Build feedback"] > [role="tab"] {
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+}
+
+.feedback-print {
+  display: none;
+}
+
+@page feedback-report {
+  size: A4;
+  margin: 15mm;
+}
+
+@media print {
+  body:has(> .feedback-print) {
+    background: white;
+    color: black;
+    color-scheme: light;
+  }
+
+  body:has(> .feedback-print) > :not(.feedback-print) {
+    display: none !important;
+  }
+
+  body > .feedback-print {
+    display: block;
+    page: feedback-report;
+    font: 11pt/1.4 Arial, sans-serif;
+    overflow-wrap: anywhere;
+  }
+
+  .feedback-print header {
+    border-bottom: 1pt solid #333;
+    padding-bottom: 3mm;
+  }
+
+  .feedback-print-opening {
+    break-inside: avoid;
+  }
+
+  .feedback-print-snapshot {
+    margin-top: 4mm;
+  }
+
+  .feedback-print-snapshot dl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2mm 4mm;
+  }
+
+  .feedback-print-snapshot dl > div {
+    break-inside: avoid;
+    border-bottom: 0.5pt solid #aaa;
+    padding-bottom: 1mm;
+  }
+
+  .feedback-print h1 { font-size: 22pt; font-weight: bold; }
+  .feedback-print h2 { font-size: 15pt; font-weight: bold; }
+  .feedback-print h3 { font-size: 13pt; font-weight: bold; break-after: avoid; }
+  .feedback-print article { border-top: 0.5pt solid #aaa; margin-top: 5mm; padding-top: 3mm; break-inside: avoid; }
+  .feedback-print dl > div { margin-top: 2mm; }
+  .feedback-print dt { font-weight: bold; break-after: avoid; }
+  .feedback-print dd { white-space: pre-wrap; }
+}
+
+
+/* Smooth, resolution-independent Playtested atmosphere.
+   CSS gradients replace the small raster backdrop to prevent visible blocks,
+   compression artefacts and pixelation on high-density/mobile displays. */
+body {
+  background-color: #050b08;
+  background-image:
+    radial-gradient(ellipse 88% 72% at 50% -8%, rgba(0, 116, 66, 0.48) 0%, rgba(0, 91, 53, 0.25) 38%, transparent 76%),
+    radial-gradient(ellipse 58% 48% at 16% 8%, rgba(0, 76, 48, 0.18) 0%, transparent 78%),
+    linear-gradient(180deg, #06140d 0%, #07110c 48%, #050907 100%);
+  background-position: center top, left top, center top;
+  background-size: 100% 100vh, 100% 100vh, 100% 100vh;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Public page shells reveal the shared body atmosphere; cards keep their own fills. */
+.site-atmosphere-page {
+  background-color: transparent !important;
+}
+
+@media (max-width: 640px) {
+  body {
+    background-image:
+      radial-gradient(ellipse 112% 66% at 50% -4%, rgba(0, 116, 66, 0.43) 0%, rgba(0, 91, 53, 0.22) 40%, transparent 78%),
+      linear-gradient(180deg, #06140d 0%, #07110c 48%, #050907 100%);
+    background-size: 100% 100vh, 100% 100vh;
+    background-position: center top, center top;
+  }
+}
+
+/* Consistent, opaque form surfaces across Playtested. Keep choice controls
+   (checkboxes/radios) and action buttons on their component-specific styling. */
+:where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="color"]),
+  select,
+  textarea
+) {
+  background-color: var(--pt-surface-input) !important;
+  border-color: var(--pt-border);
+  border-radius: var(--pt-radius-control);
+  color-scheme: dark;
+}
+
+:where(input, textarea)::placeholder {
+  color: #858e87;
+  opacity: 1;
+}
+
+select option {
+  background-color: #101311;
+  color: #f4f4f5;
+}
+
+/* Grouped controls should read as deliberate panels, not transparent cut-outs. */
+fieldset {
+  background-color: #0d110f;
+}
+
+
+/* Shared Playtested surface system. Prefer these classes for new UI panels. */
+.pt-card {
+  background: var(--pt-surface-card);
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-card);
+}
+
+.pt-panel {
+  background: var(--pt-surface-panel);
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-card);
+}
+
+.pt-input {
+  background: var(--pt-surface-input) !important;
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-control);
+}
+
+.pt-card-selected {
+  background: #14251c;
+  border: 1px solid rgba(119, 242, 155, 0.55);
+  border-radius: var(--pt-radius-card);
+}
+
+/* Older Tailwind dark-surface utilities were translucent. Keep their existing
+   layouts and borders, but make the actual content surfaces fully opaque. */
+:where(
+  [class~="bg-zinc-900/40"],
+  [class~="bg-zinc-900/50"],
+  [class~="bg-zinc-900/60"],
+  [class~="bg-zinc-900/70"],
+  [class~="bg-zinc-950/40"],
+  [class~="bg-zinc-950/50"],
+  [class~="bg-zinc-950/60"]
+) {
+  background-color: var(--pt-surface-card) !important;
+}
+
+/* Shared navigation treatment: a dark glass surface that remains readable
+   over the page atmosphere while content scrolls beneath it. */
+.pt-nav {
+  background: rgba(8, 13, 10, 0.88);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(16px) saturate(125%);
+  backdrop-filter: blur(16px) saturate(125%);
 }
