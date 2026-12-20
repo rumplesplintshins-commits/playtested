@@ -1251,7 +1251,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
               </article>
               );
             })(game)}))}
- submissions={games.map(game=>({id:game.id,title:game.title,status:game.status,missingCount:submissionIssues(game as unknown as Record<string,unknown>,game.title).length,correctionHref:submissionReviewPresentation(game.status).action?`/submit?edit=${encodeURIComponent(game.id)}`:undefined,context:formatDate(game.submitted_at),content:<><SubmissionContact id={game.id}/><GameplayEditor id={game.id}/>{((game) => (
+ submissions={games.map(game=>({id:game.id,title:game.title,status:game.status,submittedAt:game.submitted_at,missingCount:submissionIssues(game as unknown as Record<string,unknown>,game.title).length,correctionHref:submissionReviewPresentation(game.status).action?`/submit?edit=${encodeURIComponent(game.id)}`:undefined,context:formatDate(game.submitted_at),content:<><SubmissionContact id={game.id}/><GameplayEditor id={game.id}/>{((game) => (
               <article
                 key={game.id}
                 className="rounded-lg border border-white/[0.08] bg-[#101512] p-4 transition hover:border-white/15 hover:bg-[#141b17]"

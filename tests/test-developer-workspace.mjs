@@ -55,7 +55,7 @@ assert.equal(exports.sidebar({...sidebarGame,latestPlaytest:null},[],false).feed
 let result=await exports.dashboard();
 assert.equal(result.type,Workspace);
 assert.equal(result.props.games.length,1,'Same-ID and known Steam aliases counted once');
-assert.equal(result.props.submissions.length,1);assert.equal(result.props.claims.length,1);
+assert.equal(result.props.submissions.length,1);assert.equal(result.props.submissions[0].submittedAt,"2026-10-28","Submission timestamp is passed to workspace for true newest-first ordering");assert.equal(result.props.claims.length,1);
 assert.equal(result.props.games[0].status,'Playtest open');
 assert.equal(result.props.games[0].platformLabel,'Steam','Imported Steam label on mini card');
 const gameHtml=renderToStaticMarkup(result.props.games[0].content);
@@ -116,6 +116,7 @@ assert(queries.some(query=>query.table==='game_claims'&&query.key==='claimant_id
 failure='pulse_jobs';result=await exports.dashboard();assert.equal(result.type,Workspace);assert(result.props.warnings.some(message=>message.includes('PULSE')));
 failure='game_claims';result=await exports.dashboard();assert.equal(result.type,Retry);assert(result.props.message.includes('claims'));
 failure='profiles';result=await exports.dashboard();assert.equal(result.type,Retry);
+console.log('PASS: developer workspace passes the submission timestamp for deterministic newest-first pagination.');
 console.log('PASS: actual server dashboard owner-scoped queries, unique Steam/record counts, correct active source/build history and core/optional failures. Mocked database only.');
 if(process.argv.includes('--server-only'))process.exit(0);
 if(process.argv.includes('--plans-browser')){await planBrowser();process.exit(0);}
