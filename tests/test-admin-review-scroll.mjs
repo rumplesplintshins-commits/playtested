@@ -27,7 +27,7 @@ try {
    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
    let data=[];
    if(url.pathname==='/auth/v1/user')data=user;
-   else if(url.pathname.endsWith('/game_submissions'))data=Array.from({length:44},(_,i)=>({id:'scroll-submission-'+i,title:'Scroll fixture '+i,developer_name:'Fixture studio',genre:'Action',description:'A long game description. '.repeat(80),game_link:'https://example.test',ai_type:'No AI',ai_areas:[],submitted_at:'2026-10-28T10:00:00Z',status:'Pending Review'}));
+   else if(url.pathname.endsWith('/game_submissions'))data=Array.from({length:44},(_,i)=>({id:'scroll-submission-'+i,title:'Scroll fixture '+i,developer_name:'Fixture studio',genre:'Action',description:'A long game description. '.repeat(80),game_link:'https://example.test',ai_type:'No AI',ai_areas:[],submitted_at:new Date(Date.UTC(2026,9,28,10,i)).toISOString(),status:'Pending Review'}));
    else if(url.pathname.endsWith('/profiles'))data={id:uid,role:'admin',roles:['tester','developer'],tester_xp:0,developer_xp:0,completed_tests:0};
    else if(url.pathname.endsWith('/rpc/get_quality_review_queue'))data=[pending,reviewed];
    else if(url.pathname.endsWith('/rpc/review_test_quality')) {const body=request.postDataJSON();assert.equal(body.p_test_id,pending.report.id);assert.ok(Object.values(body.p_criteria).every(Boolean));assert.ok(body.p_reason.trim());approvals++;pending.report.review_outcome='accepted';pending.report.status='reviewed';pending.report.xp_awarded=true;pending.events.push({id:4,kind:'accepted',reason:body.p_reason,xp_delta:100});data=null;}
@@ -40,7 +40,16 @@ try {
  const page=await context.newPage();
  for(const width of [1280,390]){
   await page.setViewportSize({width,height:800});await page.goto(origin+'/admin/submissions');
-  await expect(page.getByRole('heading',{name:'Scroll fixture 0',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Scroll fixture 43',exact:true})).toBeVisible();
+  await expect(page.locator('[data-testid="admin-submission-card"]')).toHaveCount(10);
+  await expect(page.getByText('Showing 1–10 of 44', { exact: false })).toBeVisible();
+  if (width === 1280) {
+   await page.getByRole('button', { name: 'Next submissions page' }).click();
+   await expect(page.locator('[data-testid="admin-submission-card"]')).toHaveCount(10);
+   await expect(page.getByRole('heading',{name:'Scroll fixture 33',exact:true})).toBeVisible();
+   await page.getByRole('button', { name: 'Previous submissions page' }).click();
+   await expect(page.getByRole('heading',{name:'Scroll fixture 43',exact:true})).toBeVisible();
+  }
   const right=page.getByRole('heading',{name:'Listing review',exact:true}).locator('xpath=ancestor::section[1]');
   assert.equal(await right.evaluate(element=>getComputedStyle(element).position),'static');
   await page.getByRole('heading',{name:'Optional independent gameplay assessment',exact:true}).click();

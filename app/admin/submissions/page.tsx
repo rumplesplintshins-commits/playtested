@@ -7,7 +7,6 @@ import ListingControls from "../../components/ListingControls";
 import AdminTesterAnalytics from "../../components/AdminTesterAnalytics";
 import AdminPaymentManagement from "@/app/components/AdminPaymentManagement";
 import AdminAnalyticsSummary from "../../components/AdminAnalyticsSummary";
-import {compareAdminReview} from "@/lib/admin-review-order";
 import GameplayEditor from "../../components/GameplayEditor";
 
 import { useEffect, useState } from "react";
@@ -169,6 +168,8 @@ const panelClass =
 
 const inputClass =
   "w-full rounded-lg border border-zinc-700 bg-[#090b0a] px-3 py-3 text-sm text-zinc-100 outline-none focus:border-emerald-400";
+
+const SUBMISSIONS_PER_PAGE = 10;
 
 const checklistItems = [
   {
@@ -399,6 +400,7 @@ export default function AdminSubmissionsPage() {
     useState<string | null>(null);
 
   const [submissionSearch,setSubmissionSearch]=useState("");
+  const [submissionPage, setSubmissionPage] = useState(1);
   const [notesSaving,setNotesSaving]=useState(false);
   const [notesResult,setNotesResult]=useState("");
   const [filter, setFilter] =
@@ -557,23 +559,33 @@ export default function AdminSubmissionsPage() {
 
       setSubmissions(mapped);
       const requested=new URLSearchParams(window.location.search).get("submission");
-      if(requested&&mapped.some(s=>s.id===requested)){setSubmissionSearch("");setReviewTab("submissions");}
+      const requestedSubmission = mapped.find((submission) => submission.id === requested);
+      if (requestedSubmission) {
+        setSubmissionSearch("");
+        setFilter(requestedSubmission.status);
+        setReviewTab("submissions");
+        const matchingStatus = mapped
+          .filter((submission) => submission.status === requestedSubmission.status)
+          .sort((a, b) => (Date.parse(b.submittedAt) || 0) - (Date.parse(a.submittedAt) || 0) || a.id.localeCompare(b.id));
+        const requestedIndex = matchingStatus.findIndex((submission) => submission.id === requestedSubmission.id);
+        setSubmissionPage(Math.floor(Math.max(0, requestedIndex) / SUBMISSIONS_PER_PAGE) + 1);
+        setSelectedId(requestedSubmission.id);
+      } else {
+        setSelectedId((currentId) => {
+          if (
+            currentId &&
+            mapped.some((submission) => submission.id === currentId)
+          ) {
+            return currentId;
+          }
 
-      setSelectedId((currentId) => {
-        if(requested&&mapped.some(s=>s.id===requested))return requested;
-        if (
-          currentId &&
-          mapped.some((submission) => submission.id === currentId)
-        ) {
-          return currentId;
-        }
+          const firstPending = mapped.find(
+            (submission) => submission.status === "Pending Review"
+          );
 
-        const firstPending = mapped.find(
-          (submission) => submission.status === "Pending Review"
-        );
-
-        return firstPending?.id ?? null;
-      });
+          return firstPending?.id ?? null;
+        });
+      }
 
       setLoaded(true);
     }
@@ -1239,6 +1251,12 @@ export default function AdminSubmissionsPage() {
   ).length;
 
   const needsAttentionPriority=(submission:Submission)=>submission.status==="Pending Review"?0:1;
+  const allStatusPriority: Record<SubmissionStatus, number> = {
+    "Needs More Information": 0,
+    "Pending Review": 1,
+    Approved: 2,
+    Rejected: 3,
+  };
 
   const filteredSubmissions = (
     filter === "All"
@@ -1259,20 +1277,43 @@ export default function AdminSubmissionsPage() {
               (submission) => submission.status === filter
             )
   ).filter(submission=>[submission.title,submission.developer].some(value=>value.toLocaleLowerCase().includes(submissionSearch.trim().toLocaleLowerCase())))
-   .sort((a,b)=>filter==="Needs attention"?needsAttentionPriority(a)-needsAttentionPriority(b)||compareAdminReview(a,b,filter):compareAdminReview(a,b,filter));
+   .sort((a,b)=>{
+     const groupDifference = filter === "All"
+       ? allStatusPriority[a.status] - allStatusPriority[b.status]
+       : filter === "Needs attention"
+         ? needsAttentionPriority(a) - needsAttentionPriority(b)
+         : 0;
+     if (groupDifference !== 0) return groupDifference;
+     return (Date.parse(b.submittedAt) || 0) - (Date.parse(a.submittedAt) || 0) || a.id.localeCompare(b.id);
+   });
 
-  // Keep the detail panel aligned with the active queue/search. Never leave
-  // an out-of-filter submission selected when the admin changes tabs.
+  const submissionPageCount = Math.max(1, Math.ceil(filteredSubmissions.length / SUBMISSIONS_PER_PAGE));
+  const currentSubmissionPage = Math.min(submissionPage, submissionPageCount);
+  const submissionPageStart = (currentSubmissionPage - 1) * SUBMISSIONS_PER_PAGE;
+  const visibleSubmissions = filteredSubmissions.slice(submissionPageStart, submissionPageStart + SUBMISSIONS_PER_PAGE);
+
   useEffect(() => {
-    if (filteredSubmissions.length === 0) {
+    if (submissionPage !== currentSubmissionPage) setSubmissionPage(currentSubmissionPage);
+  }, [submissionPage, currentSubmissionPage]);
+
+  // Keep the detail panel aligned with the visible page and open its newest item.
+  useEffect(() => {
+    if (visibleSubmissions.length === 0) {
       if (selectedId !== null) setSelectedId(null);
       return;
     }
 
-    if (!filteredSubmissions.some((submission) => submission.id === selectedId)) {
-      setSelectedId(filteredSubmissions[0].id);
+    if (!visibleSubmissions.some((submission) => submission.id === selectedId)) {
+      setSelectedId(visibleSubmissions[0].id);
     }
-  }, [filter, submissionSearch, submissions, selectedId]);
+  }, [visibleSubmissions, selectedId]);
+
+  function goToSubmissionPage(nextPage: number) {
+    const boundedPage = Math.max(1, Math.min(submissionPageCount, nextPage));
+    const nextFirstSubmission = filteredSubmissions[(boundedPage - 1) * SUBMISSIONS_PER_PAGE];
+    setSubmissionPage(boundedPage);
+    setSelectedId(nextFirstSubmission?.id ?? null);
+  }
 
   const filteredClaims = (
     claimFilter === "All"
@@ -1790,7 +1831,7 @@ export default function AdminSubmissionsPage() {
                 <button
                   key={status}
                   type="button"
-                  onClick={() => setFilter(status)}
+                  onClick={() => { setFilter(status); setSubmissionPage(1); setSelectedId(null); }}
                   className={`rounded-lg px-3 py-2 text-xs transition sm:text-sm ${
                     filter === status
                       ? "bg-emerald-400 font-semibold text-black"
@@ -1814,9 +1855,9 @@ export default function AdminSubmissionsPage() {
 
             <div className="mb-4 flex flex-wrap items-end gap-3">
               <label className="min-w-0 basis-full grow text-sm text-zinc-300 sm:basis-0" htmlFor="submission-search">Search submissions
-                <input id="submission-search" type="search" value={submissionSearch} onChange={event=>setSubmissionSearch(event.target.value)} placeholder="Game title or developer/studio" className={inputClass}/>
+                <input id="submission-search" type="search" value={submissionSearch} onChange={event=>{setSubmissionSearch(event.target.value);setSubmissionPage(1);setSelectedId(null);}} placeholder="Game title or developer/studio" className={inputClass}/>
               </label>
-              <button type="button" className="rounded-lg border border-zinc-700 px-4 py-3 text-sm" onClick={()=>setSubmissionSearch("")} disabled={!submissionSearch}>Clear search</button>
+              <button type="button" className="rounded-lg border border-zinc-700 px-4 py-3 text-sm" onClick={()=>{setSubmissionSearch("");setSubmissionPage(1);setSelectedId(null);}} disabled={!submissionSearch}>Clear search</button>
               <p role="status" className="w-full text-xs text-zinc-400">{loaded?`${filteredSubmissions.length} of ${submissions.length} submissions match the search and status filter.`:"Loading all submissions..."} The completeness tool below keeps its own scope and selection.</p>
             </div>
             <SubmissionCompletenessBatch onCompleted={()=>setCompletenessRefresh(value=>value+1)}/>
@@ -1843,12 +1884,12 @@ export default function AdminSubmissionsPage() {
                     </h2>
 
                     <span className="text-xs text-zinc-500">
-                      {filteredSubmissions.length} shown
+                      {filteredSubmissions.length === 0 ? "0 shown" : `Showing ${submissionPageStart + 1}–${Math.min(submissionPageStart + SUBMISSIONS_PER_PAGE, filteredSubmissions.length)} of ${filteredSubmissions.length}`} · newest first
                     </span>
                   </div>
 
-                  <div className="space-y-2">
-                    {filteredSubmissions.map(
+                  <div className="space-y-2" data-testid="admin-submission-list">
+                    {visibleSubmissions.map(
                       (submission) => {
                         const missing =
                           getMissingInformation(
@@ -1858,6 +1899,7 @@ export default function AdminSubmissionsPage() {
                         return (
                           <button
                             key={submission.id}
+                            data-testid="admin-submission-card"
                             type="button"
                             onClick={() =>
                               setSelectedId(
@@ -1951,6 +1993,16 @@ export default function AdminSubmissionsPage() {
                       </div>
                     )}
                   </div>
+
+                  {filteredSubmissions.length > SUBMISSIONS_PER_PAGE && (
+                    <nav className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-[#0d110f] p-3" aria-label="Submission pages">
+                      <p className="text-xs text-zinc-400">Page {currentSubmissionPage} of {submissionPageCount}</p>
+                      <div className="flex items-center gap-2">
+                        <button type="button" onClick={() => goToSubmissionPage(currentSubmissionPage - 1)} disabled={currentSubmissionPage <= 1} aria-label="Previous submissions page" className="rounded-lg border border-zinc-700 px-3 py-2 text-xs text-zinc-200 transition hover:border-zinc-500 disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
+                        <button type="button" onClick={() => goToSubmissionPage(currentSubmissionPage + 1)} disabled={currentSubmissionPage >= submissionPageCount} aria-label="Next submissions page" className="rounded-lg border border-zinc-700 px-3 py-2 text-xs text-zinc-200 transition hover:border-zinc-500 disabled:cursor-not-allowed disabled:opacity-40">Next</button>
+                      </div>
+                    </nav>
+                  )}
                 </section>
 
                 <section className="min-w-0 [overflow-wrap:anywhere]">
