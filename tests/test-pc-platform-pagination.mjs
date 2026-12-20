@@ -61,3 +61,22 @@ assert.match(hub,/setAvailablePage\(1\)/,'search and filters return to the first
 assert.match(hub,/availableSearch\.trim\(\)/,'Tester Hub search is applied before pagination');
 assert.match(fs.readFileSync('app/components/PaginationControls.tsx','utf8'),/Page \{current\} of \{pages\}/,'pager identifies the current page and total pages');
 console.log('PASS PC platform visibility/submission gates for all six platforms, preserved edit requirements, Tester Hub PC requirement retrieval/rendering, and 0/1/9/10/12/18/19 game pagination boundaries.');
+
+const startPlaytest = fs.readFileSync("app/components/StartPlaytest.tsx", "utf8");
+const testerPage = fs.readFileSync("app/tester/page.tsx", "utf8");
+const mobileMigration = fs.readFileSync("supabase/migrations/20261220203429_enable_mobile_playtest_access_types.sql", "utf8");
+const mySubmissions = fs.readFileSync("app/my-submissions/page.tsx", "utf8");
+assert.match(startPlaytest, /"android_game"[\s\S]*"ios_game"/, "campaign access types include Android and iOS");
+assert.match(startPlaytest, /value="android_game">Android game \(Google Play\)/, "developer can select Android / Google Play access");
+assert.match(startPlaytest, /value="ios_game">iPhone \/ iPad \(App Store \/ TestFlight\)/, "developer can select iPhone / iPad App Store or TestFlight access");
+assert.match(startPlaytest, /defaultPlaytestAccessType\(gamePlatform\)/, "new campaign access type follows the listed game platform");
+assert.match(startPlaytest, /const steamKeysToSave = \(accessType === "steam_demo" \|\| accessType === "steam_game"\)/, "Steam keys are only sent with Steam access types");
+assert.match(testerPage, /case "android_game":[\s\S]*Google Play/, "tester-facing Android instructions and action are present");
+assert.match(testerPage, /case "ios_game":[\s\S]*TestFlight/, "tester-facing iPhone / iPad instructions and action are present");
+assert.match(mySubmissions, /gamePlatform=\{game\.platform\}/, "developer workspace passes the listed platform to campaign setup");
+const createAccessFunction = mobileMigration.match(/CREATE OR REPLACE FUNCTION public\.create_community_playtest[\s\S]*?\$function\$;/)?.[0] ?? "";
+const updateAccessFunction = mobileMigration.match(/CREATE OR REPLACE FUNCTION public\.update_community_playtest[\s\S]*?\$function\$;/)?.[0] ?? "";
+assert.match(createAccessFunction, /android_game[\s\S]*ios_game/, "create campaign RPC accepts mobile access types");
+assert.match(updateAccessFunction, /android_game[\s\S]*ios_game/, "update campaign RPC accepts mobile access types");
+console.log("PASS mobile campaign access types, platform-based defaults, tester launch instructions, and database allowlists.");
+
