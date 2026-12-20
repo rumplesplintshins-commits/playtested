@@ -34,6 +34,8 @@ type TestAccessType =
   | "steam_game"
   | "browser_game"
   | "download_build"
+  | "android_game"
+  | "ios_game"
   | "other";
 
 type TestGame = {
@@ -95,6 +97,10 @@ function getAccessLabel(accessType: TestAccessType) {
       return "Browser game";
     case "download_build":
       return "Downloadable build";
+    case "android_game":
+      return "Android / Google Play";
+    case "ios_game":
+      return "iPhone / iPad / TestFlight";
     default:
       return "External game access";
   }
@@ -110,6 +116,10 @@ function getAccessButtonLabel(accessType: TestAccessType) {
       return "Play in browser ↗";
     case "download_build":
       return "Download / access build ↗";
+    case "android_game":
+      return "Open Google Play testing link ↗";
+    case "ios_game":
+      return "Open App Store / TestFlight ↗";
     default:
       return "Open game access ↗";
   }
@@ -141,6 +151,12 @@ function getAccessInstructions(accessType: TestAccessType) {
       break;
     case "download_build":
       instructions = "Use the developer-provided link below to download or access the build for this playtest.";
+      break;
+    case "android_game":
+      instructions = "This playtest is for Android. Open the Google Play or developer-provided Android testing link below on an Android device. For a closed or internal test, follow the opt-in steps before installing.";
+      break;
+    case "ios_game":
+      instructions = "This playtest is for iPhone or iPad. Open the App Store or TestFlight invitation below on your iOS device. For a TestFlight beta, accept the invitation and install the build through TestFlight.";
       break;
     default:
       instructions = "Use the developer-provided link below to access the game or build for this playtest.";

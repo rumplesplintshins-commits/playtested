@@ -41,6 +41,8 @@ type PlaytestAccessType =
   | "steam_game"
   | "browser_game"
   | "download_build"
+  | "android_game"
+  | "ios_game"
   | "other";
 
 type SubmissionRow = {
@@ -1227,6 +1229,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
                     unlockReturnSessionId={unlockReturnGameLinkId === game.linkId ? unlockReturnSessionId : undefined}
                     gameTitle={game.gameTitle}
                     gameGenre={game.genre === "Genre not listed" ? "" : game.genre}
+                    gamePlatform={game.platform}
                     developerName={game.developerName}
                     gameSource={{
                       importedGameId: game.importedGameId,

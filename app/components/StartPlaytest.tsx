@@ -22,6 +22,7 @@ import AnonymousTesterLabel from "./AnonymousTesterLabel";
 import { summarizePlaytime, formatPlaytime } from "@/lib/playtime";
 import TesterInvitationAction, {type TesterInvitationStatus} from "./TesterInvitationAction";
 import { canPurchaseReciprocityUnlock } from "@/lib/developer-reciprocity/eligibility.mjs";
+import { platformOf } from "@/lib/platforms";
 
 type GameSource = {
   importedGameId: string | null;
@@ -59,6 +60,8 @@ type PlaytestAccessType =
   | "steam_game"
   | "browser_game"
   | "download_build"
+  | "android_game"
+  | "ios_game"
   | "other";
 type PlaytestAudience =
   | "playtested_testers"
@@ -173,6 +176,7 @@ type StartPlaytestProps = {
   developerName: string;
   gameTitle: string;
   gameGenre: string;
+  gamePlatform?: string | null;
   gameSource: GameSource;
   existingPlaytest: ExistingPlaytest | null;
   playtests: ExistingPlaytest[];
@@ -194,6 +198,23 @@ type PlaytestEligibility = {
 function CampaignAllowancePanel({eligibility,loading,error,currentPlaytest,onRetry}:{eligibility:PlaytestEligibility|null;loading:boolean;error:string;currentPlaytest:ExistingPlaytest|null;onRetry:()=>void}){
  const active=currentPlaytest?.status==="open"||currentPlaytest?.status==="paused"||(eligibility?.has_active_playtest&&["open","paused"].includes(eligibility.active_playtest_status||""));
  return <>{active&&<p className="my-3 text-sm text-amber-200">This game&apos;s current round must be closed before another round can launch.</p>}{error&&<p role="alert" className="my-3 text-sm text-amber-200">{error} <button type="button" onClick={onRetry} disabled={loading} className="rounded border border-amber-300/30 px-3 py-2">Retry eligibility</button></p>}</>;
+}
+
+function defaultPlaytestAccessType(platform: string | null | undefined): PlaytestAccessType {
+  switch (platformOf(platform)) {
+    case "steam":
+      return "steam_demo";
+    case "browser":
+      return "browser_game";
+    case "pc":
+      return "download_build";
+    case "android":
+      return "android_game";
+    case "ios":
+      return "ios_game";
+    default:
+      return "other";
+  }
 }
 
 const RELEASE_LABEL_MAX_LENGTH = 30;
@@ -1910,7 +1931,7 @@ function PlaytestManager({
   const [editing, setEditing] = useState(false);
   const [accessLink, setAccessLink] = useState("");
   const [testerTipBudgetAvailable, setTesterTipBudgetAvailable] = useState<boolean | null>(null);
-  const [accessType, setAccessType] = useState<PlaytestAccessType>("steam_demo");
+  const [accessType, setAccessType] = useState<PlaytestAccessType>(() => defaultPlaytestAccessType(gamePlatform));
   const [steamKeys, setSteamKeys] = useState<string[]>([]);
   const [steamKeySlots, setSteamKeySlots] = useState<SteamCampaignKeySlot[]>([]);
   const [steamKeyDrafts, setSteamKeyDrafts] = useState<Record<number, string>>({});
@@ -2802,7 +2823,7 @@ function PlaytestManager({
   function resetNewPlaytestForm() {
     setAccessLink("");
     setTesterTipBudgetAvailable(null);
-    setAccessType("steam_demo");
+    setAccessType(defaultPlaytestAccessType(gamePlatform));
     setSteamKeys([]);
     setInstructions("");
     setTestingGenre(gameGenre);
@@ -3056,7 +3077,7 @@ function PlaytestManager({
       p_publish: publish,
       p_tester_tip_budget_available: testerTipBudgetAvailable,
     };
-    const steamKeysToSave = enteredSteamKeys;
+    const steamKeysToSave = (accessType === "steam_demo" || accessType === "steam_game") ? enteredSteamKeys : [];
     const { data: createdId, error } = steamKeysToSave.length
       ? await supabase.rpc("create_community_playtest_with_steam_keys", { ...rpcArgs, p_steam_keys: steamKeysToSave })
       : await supabase.rpc("create_community_playtest", rpcArgs);
@@ -3378,7 +3399,7 @@ function PlaytestManager({
                       How will testers access this build?
                     </span>
                     <span className="mt-1 block text-xs leading-5 text-zinc-500">
-                      This controls the action testers see when they start testing.
+                      This controls the action testers see when they start testing. For mobile builds, choose Android or iPhone / iPad and add the Google Play or App Store / TestFlight link below.
                     </span>
                     <select
                       value={accessType}
@@ -3391,6 +3412,8 @@ function PlaytestManager({
                       <option value="steam_demo">Steam demo</option>
                       <option value="steam_game">Steam game</option>
                       <option value="browser_game">Browser game</option>
+                      <option value="android_game">Android game (Google Play)</option>
+                      <option value="ios_game">iPhone / iPad (App Store / TestFlight)</option>
                       <option value="download_build">Downloadable build</option>
                       <option value="other">Other external access</option>
                     </select>
