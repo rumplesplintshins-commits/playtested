@@ -59,7 +59,7 @@ try{
  await expect(page.getByText('Players can test this game')).toBeVisible();
  await expect(page.getByRole('button',{name:'Manage playtest'})).toBeVisible();
  // Finish the summary panel load before measuring manage-header requests.
- await expect(page.getByRole('button',{name:'Refresh results',exact:true})).toBeEnabled();
+ await expect(page.getByRole('button',{name:'Refresh results',exact:true})).toHaveCount(0);
  await expect.poll(()=>genreRequests.length).toBeGreaterThan(0);
  const summaryResultLoads=repeatedResults,summaryGenreLoads=genreRequests.length;
  // Manage mode renders the manage header with loaded progress pills.
@@ -68,7 +68,7 @@ try{
  await expect(page.getByText('1 of 3 accepted, target 3')).toBeVisible();
  await expect(page.getByText('Awaiting review or dispute')).toBeVisible();
  await expect(page.getByRole('button',{name:'Close',exact:true})).toBeEnabled();
- await expect(page.getByRole('button',{name:'Refresh results',exact:true})).toBeEnabled();
+ await expect(page.getByRole('button',{name:'Refresh results',exact:true})).toHaveCount(0);
  const initialManageProgressLoads=repeatedResults-summaryResultLoads-3*(genreRequests.length-summaryGenreLoads);
  console.log('Manage-header result requests after initial entry:',initialManageProgressLoads);
  // Setup disclosure stays collapsed in manage mode and toggles with the +/- control.
@@ -107,10 +107,14 @@ try{
  for(const genre of ['RPG','Adventure','Action'])await expect(report.getByText(genre,{exact:true})).toBeVisible();
  assert(genreRequests.length>0,'Authorised preference metadata was requested');
  preferredGenres=[];const genreLoadsBefore=genreRequests.length;
- await page.getByRole('button',{name:'Refresh results',exact:true}).click();
- await expect.poll(()=>genreRequests.length).toBe(genreLoadsBefore+1);
- for(const genre of ['RPG','Adventure','Action'])await expect(report.getByText(genre,{exact:true})).toHaveCount(0);
- await expect(report).toContainText('Tight movement.');
+ await page.reload();
+ await expect(page.getByRole('button',{name:'Refresh results',exact:true})).toHaveCount(0);
+ await expect.poll(()=>genreRequests.length).toBeGreaterThan(genreLoadsBefore);
+ await page.getByRole('tab',{name:'Individual responses',exact:true}).click();
+ const refreshedReport=page.locator('details').filter({hasText:'Tight movement.'});
+ await expect(refreshedReport).toBeVisible();
+ for(const genre of ['RPG','Adventure','Action'])await expect(refreshedReport.getByText(genre,{exact:true})).toHaveCount(0);
+ await expect(refreshedReport).toContainText('Tight movement.');
  console.log('PASS campaign genre RPC: developer-authenticated, build-scoped feedback metadata; populated badges and empty preferences after refresh; no tester identity fields.');
  // Preserve the single manage-header load bound, excluding the separate
  // BuildResultsPanel batches and the explicit refresh performed above.

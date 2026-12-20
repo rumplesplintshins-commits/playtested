@@ -1750,7 +1750,7 @@ function BuildResultsPanel({
     } catch {
       if(request!==resultRequest.current)return;
       setLoadedBuildId(playtestId);
-      setError("Results could not be loaded. Use Refresh results to try again.");
+      setError("Results could not be loaded. Refresh the page to try again.");
       const failedBuild = [currentPlaytest,...playtests].find(p=>p.id===playtestId) ?? currentPlaytest;
       emitBuildReception({...receptionFromReports(failedBuild,[]),state:"error"});
       setLoading(false);
@@ -1776,14 +1776,6 @@ function BuildResultsPanel({
           </div>
 
           <div className="flex w-full flex-wrap justify-end gap-2 sm:w-auto">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => void loadResults(selectedPlaytest.id)}
-              className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-zinc-300 transition hover:border-white/30 hover:text-white disabled:opacity-50"
-            >
-              {loading ? "Refreshing..." : "Refresh results"}
-            </button>
             <button
               type="button"
               aria-controls={individualResponsesId}
