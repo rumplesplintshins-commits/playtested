@@ -1904,6 +1904,7 @@ function PlaytestManager({
   developerName,
   gameTitle,
   gameGenre,
+  gamePlatform,
   gameSource,
   existingPlaytest,
   playtests,
