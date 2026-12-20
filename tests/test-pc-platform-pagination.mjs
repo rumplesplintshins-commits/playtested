@@ -80,3 +80,9 @@ assert.match(createAccessFunction, /android_game[\s\S]*ios_game/, "create campai
 assert.match(updateAccessFunction, /android_game[\s\S]*ios_game/, "update campaign RPC accepts mobile access types");
 console.log("PASS mobile campaign access types, platform-based defaults, tester launch instructions, and database allowlists.");
 
+assert.equal((startPlaytest.match(/<option value="android_game">/g) ?? []).length, 2, "both new and existing campaign forms expose Android");
+assert.equal((startPlaytest.match(/<option value="ios_game">/g) ?? []).length, 2, "both new and existing campaign forms expose iPhone / iPad");
+assert.match(startPlaytest, /Choose the access method[\\s\\S]*?Google Play testing link or App Store \\/ TestFlight invitation/, "the new campaign form explains mobile access links");
+console.log("PASS mobile access options appear in both the new-campaign and existing-campaign selectors.");
+
+

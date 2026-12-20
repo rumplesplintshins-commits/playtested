@@ -4097,7 +4097,7 @@ function PlaytestManager({
             How will testers access this build?
           </span>
           <span className="mt-1 block text-xs leading-5 text-zinc-500">
-            Choose the access method so Playtested can show testers the right action.
+            Choose the access method so Playtested can show testers the right action. For mobile builds, select Android or iPhone / iPad and paste the Google Play testing link or App Store / TestFlight invitation below.
           </span>
           <select
             value={accessType}
@@ -4111,6 +4111,8 @@ function PlaytestManager({
             <option value="steam_demo">Steam demo</option>
             <option value="steam_game">Steam game</option>
             <option value="browser_game">Browser game</option>
+            <option value="android_game">Android game (Google Play)</option>
+            <option value="ios_game">iPhone / iPad (App Store / TestFlight)</option>
             <option value="download_build">Downloadable build</option>
             <option value="other">Other external access</option>
           </select>
