@@ -472,6 +472,14 @@ function receptionForGame(
   };
 }
 
+function workspaceSummaryStats(game: LinkedGame, rows: DeveloperReceptionRow[]) {
+  const summary = overallReceptionAcrossBuilds(game.playtests.map(playtest => playtest.id), rows);
+  return [
+    { label: "Rating", value: summary.overallScore === null ? "—" : summary.overallScore.toFixed(1) + "/10" },
+    { label: "Reports", value: String(summary.acceptedTests) },
+    { label: "Rounds", value: String(summary.rounds) },
+  ];
+}
 function sidebarFeedback(game: LinkedGame, rows: DeveloperReceptionRow[], unavailable: boolean) {
   const feedback=receptionForGame(game,rows.filter(row=>requiredNumber(row.accepted_test_count)>0).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)||a.playtest_id.localeCompare(b.playtest_id)));
   return {
@@ -1161,7 +1169,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
 
   return <DeveloperWorkspace key={studioId} initialPlan={initialPlan} studioId={studioId} studios={studio?.studios??[]} studioRole={studioRole??undefined} diagnosticsNotice={<PulseAvailability submissions={submissions.map(game=>({id:game.id,title:game.title||"Submitted game"}))}/>} showPlan feedbackCountsReady={!receptionError}
  warnings={[...(pulseJobsError?["PULSE diagnostics could not be loaded. Your games and campaign actions remain available."]:[]),...(receptionError?["Feedback totals could not be loaded. Open a game to retry its build results."]:[]),...((importedResult.error||approvedResult.error||submissionResult.error)?["Some game details could not be loaded; titles or covers may be unavailable."]:[])]}
- games={linkedGames.map(game=>({campaignIds:game.playtests.map(p=>p.id),id:game.linkId,title:game.gameTitle,image:game.imageUrl,platformLabel:platformDisplayName(game.platform),status:game.latestPlaytest?`Playtest ${game.latestPlaytest.completedAt?"completed":game.latestPlaytest.status}`:"No playtest",...sidebarFeedback(game,rawReceptions,!!receptionError),hasPlaytest:game.playtests.length>0,active:game.playtests.some(p=>p.status==="open"||p.status==="paused"),hasFeedback:overallReceptionAcrossBuilds(game.playtests.map(p=>p.id),rawReceptions).acceptedTests>0,content:((game) => {
+ games={linkedGames.map(game=>({campaignIds:game.playtests.map(p=>p.id),id:game.linkId,title:game.gameTitle,image:game.imageUrl,platformLabel:platformDisplayName(game.platform),status:game.latestPlaytest?`Playtest ${game.latestPlaytest.completedAt?"completed":game.latestPlaytest.status}`:"No playtest",...sidebarFeedback(game,rawReceptions,!!receptionError),summaryStats:workspaceSummaryStats(game,rawReceptions),hasPlaytest:game.playtests.length>0,active:game.playtests.some(p=>p.status==="open"||p.status==="paused"),hasFeedback:overallReceptionAcrossBuilds(game.playtests.map(p=>p.id),rawReceptions).acceptedTests>0,content:((game) => {
               const overallReception=overallReceptionAcrossBuilds(game.playtests.map(p=>p.id),rawReceptions);
               const hasPulse = completedPulseRuns.some(
                 (run) => run.submission_id === game.submissionId
@@ -1172,20 +1180,43 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
                 key={game.linkId}
                 className="group overflow-hidden rounded-xl border border-white/10 bg-[#0d110f]"
               >
-                <div className="px-5 py-4 sm:px-6" aria-label="Game feedback summary">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-md border border-emerald-400/20 bg-emerald-400/[0.05] px-2.5 py-1 text-xs font-semibold text-emerald-200">Overall · All builds</span>
-                    <span className="rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs font-semibold text-zinc-200">
-                      {overallReception.overallScore===null ? "No score yet" : `${overallReception.overallScore.toFixed(1)}/10`}
-                    </span>
-                    <span className="text-xs text-zinc-400">
-                      {overallReception.acceptedTests} accepted report{overallReception.acceptedTests===1?"":"s"} · {overallReception.rounds} playtest round{overallReception.rounds===1?"":"s"}
-                    </span>
-                    <span className="ml-auto text-xs text-zinc-500">
-                      {hasPulse ? (game.latestPlaytest ? `Playtest: ${game.latestPlaytest.completedAt ? "completed" : game.latestPlaytest.status} · PULSE complete` : "PULSE complete") : "No PULSE run"}
+                <nav aria-label={"Quick navigation for " + game.gameTitle} className="sticky top-16 z-20 flex flex-wrap items-center gap-1 border-b border-white/10 bg-[#0d110f]/95 px-3 py-2 backdrop-blur sm:px-5">
+                  <a href={"#game-overview-" + game.linkId} className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-white/20 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300">Overview</a>
+                  <a href={"#start-playtest-" + game.linkId} className="rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-3 py-2 text-xs font-semibold text-[#b9f9ca] transition hover:bg-[#77f29b]/15 focus-visible:outline-2 focus-visible:outline-emerald-300">Playtest &amp; feedback</a>
+                  <a href={"#game-sharing-" + game.linkId} className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-white/20 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300">Sharing</a>
+                  {canPublish&&<a href={"#game-listing-" + game.linkId} className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-white/20 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300">Listing settings</a>}
+                </nav>
+
+                <section id={"game-overview-" + game.linkId} className="scroll-mt-28 border-b border-white/10 px-4 py-4 sm:px-5" aria-label="Game overview">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#77f29b]">Game overview</p>
+                    <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${!game.latestPlaytest?"border-white/10 bg-white/[0.04] text-zinc-400":game.latestPlaytest.completedAt||game.latestPlaytest.status==="closed"?"border-white/10 bg-white/[0.04] text-zinc-300":game.latestPlaytest.status==="paused"?"border-amber-300/20 bg-amber-300/[0.06] text-amber-200":"border-[#77f29b]/25 bg-[#77f29b]/[0.07] text-[#b9f9ca]"}`}>
+                      {!game.latestPlaytest?"No playtest yet":game.latestPlaytest.completedAt||game.latestPlaytest.status==="closed"?"Playtest closed":game.latestPlaytest.status==="paused"?"Playtest paused":"Playtest open"}
                     </span>
                   </div>
-                </div>
+                  <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+                    <div className="rounded-lg border border-white/10 bg-[#101512] p-3 sm:p-4">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Overall rating</p>
+                      <p className="mt-1.5 text-xl font-semibold text-zinc-100">{overallReception.overallScore===null?"—":overallReception.overallScore.toFixed(1)+"/10"}</p>
+                      <p className="mt-1 text-[11px] text-zinc-500">Across all builds</p>
+                    </div>
+                    <div className="rounded-lg border border-white/10 bg-[#101512] p-3 sm:p-4">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Accepted reports</p>
+                      <p className="mt-1.5 text-xl font-semibold text-zinc-100">{overallReception.acceptedTests}</p>
+                      <p className="mt-1 text-[11px] text-zinc-500">Quality-accepted feedback</p>
+                    </div>
+                    <div className="rounded-lg border border-white/10 bg-[#101512] p-3 sm:p-4">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Playtest rounds</p>
+                      <p className="mt-1.5 text-xl font-semibold text-zinc-100">{overallReception.rounds}</p>
+                      <p className="mt-1 text-[11px] text-zinc-500">Completed and current rounds</p>
+                    </div>
+                    <div className="min-w-0 rounded-lg border border-white/10 bg-[#101512] p-3 sm:p-4">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Current build</p>
+                      <p className="mt-1.5 break-words text-sm font-semibold text-zinc-100">{game.latestPlaytest?.releaseLabel||"No build recorded"}</p>
+                      <p className="mt-1 text-[11px] text-zinc-500">{game.latestPlaytest?game.latestPlaytest.targetTesters+" Tester Hub places":"Start a playtest to set tester capacity"}{hasPulse?" · PULSE complete":""}</p>
+                    </div>
+                  </div>
+                </section>
 
                 <div className="border-t border-white/10 p-5 sm:p-6">
                   <div className="grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
@@ -1245,8 +1276,8 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
                   />
                   </div>
                   {ownerView&&<LegacyPrivateEvidence submissionId={game.submissionId||game.approvedGameId}/>}
-                  <GameLinksEngagement readOnly={!ownerView} playtest={game.latestPlaytest||undefined} source={{kind:game.importedGameId?"imported":game.approvedGameId?"approved":"submission",id:(game.importedGameId||game.approvedGameId||game.submissionId)!}} />
-                  {canPublish&&<ListingControls id={(game.importedGameId||game.approvedGameId||game.submissionId)!} kind={game.importedGameId?"imported":"submission"} title={game.gameTitle} approved collapsed/>}
+                  <div id={"game-sharing-" + game.linkId} className="scroll-mt-28"><GameLinksEngagement readOnly={!ownerView} playtest={game.latestPlaytest||undefined} source={{kind:game.importedGameId?"imported":game.approvedGameId?"approved":"submission",id:(game.importedGameId||game.approvedGameId||game.submissionId)!}} /></div>
+                  <div id={"game-listing-" + game.linkId} className="scroll-mt-28">{canPublish&&<ListingControls id={(game.importedGameId||game.approvedGameId||game.submissionId)!} kind={game.importedGameId?"imported":"submission"} title={game.gameTitle} approved collapsed/>}</div>
                 </div>
               </article>
               );

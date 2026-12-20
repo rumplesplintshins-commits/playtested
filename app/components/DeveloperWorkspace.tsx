@@ -6,7 +6,7 @@ import DisclosureControl from "./DisclosureControl";
 import {useRouter} from "next/navigation";
 import {paginateItems,sortWorkspaceSubmissions} from "@/lib/workspace-pagination";
 
-export type WorkspaceItem={campaignIds?:string[];missingCount?:number;correctionHref?:string;id:string;title:string;status:string;image?:string|null;platformLabel?:string|null;context?:string;submittedAt?:string|null;feedback?:string;active?:boolean;hasPlaytest?:boolean;hasFeedback?:boolean;content:ReactNode};
+export type WorkspaceItem={campaignIds?:string[];missingCount?:number;correctionHref?:string;id:string;title:string;status:string;image?:string|null;platformLabel?:string|null;context?:string;submittedAt?:string|null;feedback?:string;summaryStats?:{label:string;value:string}[];active?:boolean;hasPlaytest?:boolean;hasFeedback?:boolean;content:ReactNode};
 type Tab="games"|"submissions"|"claims"|"diagnostics";
 type Selection={tab:Tab;filter:string;search:string;item:string;page:number;campaign?:string;launch?:boolean};
 const labels={games:"My games",submissions:"Game submissions",claims:"Developer claims",diagnostics:"Diagnostics"};
@@ -111,6 +111,7 @@ export default function DeveloperWorkspace({games,submissions,claims,diagnostics
        {item.context&&<span className="text-xs text-zinc-400">{item.context}</span>}
       </div>
       {item.feedback&&<p className="mt-2 line-clamp-1 text-xs text-zinc-400">{item.feedback}</p>}
+      {item.summaryStats&&item.summaryStats.length>0&&<div className="mt-3 flex flex-wrap gap-2">{item.summaryStats.map(stat=><span key={stat.label} className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-black/20 px-2 py-1 text-[11px] text-zinc-400"><span>{stat.label}</span><strong className="font-semibold text-zinc-200">{stat.value}</strong></span>)}</div>}
      </div>
      <div className="flex shrink-0 items-center"><DisclosureControl expanded={selected?.id===item.id}/></div>
     </button>

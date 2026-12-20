@@ -2,6 +2,17 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
 import {createRequire} from 'node:module';
+const workspaceUiSource=fs.readFileSync("app/components/DeveloperWorkspace.tsx","utf8");
+const myGamesUiSource=fs.readFileSync("app/my-submissions/page.tsx","utf8");
+assert.match(workspaceUiSource,/summaryStats\?:\{label:string;value:string\}\[\]/,"Game cards accept compact performance statistics");
+assert.match(workspaceUiSource,/item\.summaryStats\.map/,"Collapsed game cards show compact statistics");
+assert.match(myGamesUiSource,/function workspaceSummaryStats\(/,"Game overview metrics use existing reception data");
+assert.match(myGamesUiSource,/aria-label=\{"Quick navigation for " \+ game\.gameTitle\}/,"Expanded games provide contextual quick navigation");
+assert(myGamesUiSource.includes('href={"#start-playtest-" + game.linkId}'),"Quick navigation reaches playtest and feedback controls");
+assert(myGamesUiSource.includes('id={"game-overview-" + game.linkId}'),"Game overview has a scroll target");
+assert(myGamesUiSource.includes('id={"game-sharing-" + game.linkId}'),"Sharing section has a scroll target");
+assert(myGamesUiSource.includes('id={"game-listing-" + game.linkId}'),"Listing section has a scroll target");
+
 import {renderToStaticMarkup} from 'react-dom/server';
 import {chromium,expect} from 'playwright/test';
 const require=createRequire(import.meta.url);
