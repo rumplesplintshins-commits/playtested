@@ -476,7 +476,7 @@ function workspaceSummaryStats(game: LinkedGame, rows: DeveloperReceptionRow[]) 
   const summary = overallReceptionAcrossBuilds(game.playtests.map(playtest => playtest.id), rows);
   return [
     { label: "Rating", value: summary.overallScore === null ? "—" : summary.overallScore.toFixed(1) + "/10" },
-    { label: "Reports", value: String(summary.acceptedTests) },
+    { label: "All-build reports", value: String(summary.acceptedTests) },
     { label: "Rounds", value: String(summary.rounds) },
   ];
 }
@@ -486,7 +486,7 @@ function sidebarFeedback(game: LinkedGame, rows: DeveloperReceptionRow[], unavai
     context: game.latestPlaytest ? `Current build: ${game.latestPlaytest.releaseLabel || "Unlabelled build"}` : undefined,
     feedback: unavailable ? "Feedback unavailable" : feedback ? [
       ...(feedback.playtestId!==game.latestPlaytest?.id ? [`Latest feedback: ${feedback.releaseLabel}`] : []),
-      `${feedback.acceptedTests} accepted Tester Hub report${feedback.acceptedTests===1?"":"s"}`,
+      `${feedback.acceptedTests} accepted Tester Hub report${feedback.acceptedTests===1?"":"s"} on ${feedback.playtestId===game.latestPlaytest?.id?"this build":"that build"}`,
     ].join("\n") : game.latestPlaytest ? "No Tester Hub feedback yet for this build" : "No feedback yet",
   };
 }
@@ -1201,9 +1201,9 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
                       <p className="mt-1 text-[11px] text-zinc-500">Across all builds</p>
                     </div>
                     <div className="rounded-lg border border-white/10 bg-[#101512] p-3 sm:p-4">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Accepted reports</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Accepted reports · all builds</p>
                       <p className="mt-1.5 text-xl font-semibold text-zinc-100">{overallReception.acceptedTests}</p>
-                      <p className="mt-1 text-[11px] text-zinc-500">Quality-accepted feedback</p>
+                      <p className="mt-1 text-[11px] text-zinc-500">Across all playtest builds</p>
                     </div>
                     <div className="rounded-lg border border-white/10 bg-[#101512] p-3 sm:p-4">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Playtest rounds</p>

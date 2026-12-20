@@ -12,6 +12,12 @@ assert(myGamesUiSource.includes('href={"#start-playtest-" + game.linkId}'),"Quic
 assert(myGamesUiSource.includes('id={"game-overview-" + game.linkId}'),"Game overview has a scroll target");
 assert(myGamesUiSource.includes('id={"game-sharing-" + game.linkId}'),"Sharing section has a scroll target");
 assert(myGamesUiSource.includes('id={"game-listing-" + game.linkId}'),"Listing section has a scroll target");
+assert(myGamesUiSource.includes('{ label: "All-build reports", value: String(summary.acceptedTests) }'),"Collapsed game cards label their all-build report total");
+assert(myGamesUiSource.includes('accepted Tester Hub report${feedback.acceptedTests===1?"":"s"} on ${feedback.playtestId===game.latestPlaytest?.id?"this build":"that build"}'),"Recent game-card feedback identifies its build scope");
+assert(myGamesUiSource.includes("Accepted reports · all builds"),"Expanded overview labels its all-build total");
+assert(myGamesUiSource.includes("Across all playtest builds"),"Expanded overview explains all-build scope");
+const startPlaytestUiSource=fs.readFileSync("app/components/StartPlaytest.tsx","utf8");
+assert(startPlaytestUiSource.includes("For this build: {independentCount} accepted independent"),"Build snapshot explicitly scopes the report count to the selected build");
 
 import {renderToStaticMarkup} from 'react-dom/server';
 import {chromium,expect} from 'playwright/test';

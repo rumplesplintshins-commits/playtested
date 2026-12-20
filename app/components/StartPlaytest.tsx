@@ -1122,7 +1122,7 @@ function ResultsDashboard({
       <section aria-label="Results snapshot" className="overflow-hidden rounded-xl border border-[#77f29b]/20 bg-[#0c100e]">
         <div className="border-b border-white/10 p-4">
           <DisclosureHeading title="Results snapshot" expanded={snapshotExpanded} controls={feedbackId+'-snapshot'} onToggle={()=>setSnapshotExpanded(value=>!value)}/>
-          <p className="mt-1 break-words text-sm text-zinc-400">{playtest.releaseLabel?`Build: ${playtest.releaseLabel}`:"Current playtest round"}</p><p className="mt-1 text-sm text-zinc-400">{independentCount} accepted independent | {communityCount} community{isFeedbackStressTest?" | Includes labelled preview responses":""}</p>
+          <p className="mt-1 break-words text-sm text-zinc-400">{playtest.releaseLabel?`Build: ${playtest.releaseLabel}`:"Current playtest round"}</p><p className="mt-1 text-sm text-zinc-400">For this build: {independentCount} accepted independent | {communityCount} community{isFeedbackStressTest?" | Includes labelled preview responses":""}</p>
         </div>
         <div id={feedbackId+'-snapshot'} hidden={!snapshotExpanded} className="p-3 sm:p-4">
 
