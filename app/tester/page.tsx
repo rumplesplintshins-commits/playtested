@@ -54,6 +54,7 @@ type TestGame = {
   platform?: string | null;
   published_at?: string | null;
   tester_tip_budget_available?: boolean | null;
+  estimated_minutes?: 15 | 30 | null;
 };
 
 type TestClaim = FeedbackQualityRecord & {
@@ -1890,6 +1891,11 @@ function TesterPage() {
                                 <p title={game.developer_name} className="mt-1 text-sm text-zinc-400">
                                   By {game.developer_name}
                                 </p>
+                                {(game.estimated_minutes === 15 || game.estimated_minutes === 30) && (
+                            <span className="mt-2 inline-flex w-fit items-center rounded-full border border-sky-300/25 bg-sky-300/[0.07] px-2.5 py-1 text-[11px] font-medium text-sky-200">
+                              {game.estimated_minutes} min session
+                            </span>
+                          )}
                                 {game.tester_tip_budget_available === true ? (
                                   <span className="mt-2 inline-flex w-fit rounded-full border border-emerald-400/35 bg-emerald-400/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">May tip testers</span>
                                 ) : game.tester_tip_budget_available === false ? (
@@ -1935,6 +1941,11 @@ function TesterPage() {
                           <p title={game.developer_name} className="mt-1 truncate text-sm text-zinc-400">
                             By {game.developer_name}
                           </p>
+                          {(game.estimated_minutes === 15 || game.estimated_minutes === 30) && (
+                            <span className="mt-2 inline-flex w-fit items-center rounded-full border border-sky-300/25 bg-sky-300/[0.07] px-2.5 py-1 text-[11px] font-medium text-sky-200">
+                              {game.estimated_minutes} min session
+                            </span>
+                          )}
                           {game.tester_tip_budget_available === true ? (
                             <span className="mt-2 inline-flex w-fit rounded-full border border-emerald-400/35 bg-emerald-400/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300">May tip testers</span>
                                 ) : game.tester_tip_budget_available === false ? (
