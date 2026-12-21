@@ -20,17 +20,18 @@ begin
   from (
    select
     to_jsonb(g)||jsonb_build_object(
-      'published_at',coalesce(c.published_at,c.created_at,s.submitted_at),
+      'published_at',coalesce(reopened.reopened_at,c.published_at,c.created_at,s.submitted_at),
       'platform',coalesce(ig.platform,ag.platform,s.platform,to_jsonb(g)->>'platform'),
       'can_claim',true,
       'restriction_reason',null,
       'tester_tip_budget_available',c.tester_tip_budget_available,
       'estimated_minutes',c.estimated_minutes
     ) item,
-    coalesce(c.published_at,c.created_at,s.submitted_at) published_at,
+    coalesce(reopened.reopened_at,c.published_at,c.created_at,s.submitted_at) published_at,
     g.submission_id
    from public.get_available_community_test_games() g
    left join public.community_playtests c on c.id=g.submission_id
+   left join playtested_studios.admin_campaign_reopen_audits reopened on reopened.campaign_id=c.id
    left join public.game_submissions s on s.id=g.submission_id
    left join public.imported_games ig on ig.id=c.imported_game_id
    left join public.approved_games ag on ag.id=c.approved_game_id
@@ -49,7 +50,7 @@ begin
     'ai_type',coalesce(s.ai_type,'AI use unknown'),
     'platform',coalesce(ig.platform,ag.platform,s.platform),
     'focus_areas',c.focus_areas,
-    'published_at',coalesce(c.published_at,c.created_at),
+    'published_at',coalesce(reopened.reopened_at,c.published_at,c.created_at),
     'can_claim',false,
     'restriction_reason',case when public.tester_rank(auth.uid())<c.minimum_rank
       then 'Requires '||(array['Bronze','Silver','Gold','Platinum'])[c.minimum_rank+1]||' tester rank'
@@ -57,12 +58,13 @@ begin
     'tester_tip_budget_available',c.tester_tip_budget_available,
     'estimated_minutes',c.estimated_minutes
    ) item,
-   coalesce(c.published_at,c.created_at) published_at,
+   coalesce(reopened.reopened_at,c.published_at,c.created_at) published_at,
    c.id submission_id
    from public.community_playtests c
    left join public.imported_games ig on ig.id=c.imported_game_id
    left join public.approved_games ag on ag.id=c.approved_game_id
    left join public.game_submissions s on s.id=c.submission_id
+   left join playtested_studios.admin_campaign_reopen_audits reopened on reopened.campaign_id=c.id
    where not public.m26_testing_hidden(c.id,auth.uid())
      and not public.m26_testing_hidden(c.submission_id,auth.uid())
      and not public.m26_testing_hidden(c.approved_game_id,auth.uid())
