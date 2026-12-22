@@ -174,7 +174,7 @@ export default function AccountPage() {
             </section>
 
             <div className="min-w-0">
-              {roles.includes("tester") && <><TesterRankPanel /><TesterPayoutSetup /><TesterRateSettings /><GenrePreferences /></>}
+              {roles.includes("tester") && <><TesterRankPanel /><TesterRateSettings /><TesterPayoutSetup /><GenrePreferences /></>}
               <AccountPcSpecifications />
             </div>
 
