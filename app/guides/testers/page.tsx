@@ -47,6 +47,13 @@ export default async function PrivateTesterGuidePage() {
       </section>
 
       <section>
+        <h2>Example of a full gameplay recording: Metaware</h2>
+        <p>Watch this example of a complete gameplay session to understand the kind of recording that should accompany paid work. It is provided as a recording example, not as a template for the written feedback itself.</p>
+        <p><a className="font-medium text-[#77f29b] underline underline-offset-4" href="https://drive.google.com/file/d/1MY2SCQ3riYyVKEQXowa4estdVSFgsUdL/view" target="_blank" rel="noopener noreferrer">Watch the Metaware full gameplay recording in Google Drive ↗</a></p>
+        <p>Your own recording must cover your entire allocated session continuously, with clear gameplay footage and enough context for the developer to understand what happened. Do not submit only highlights or a shortened clip.</p>
+      </section>
+
+      <section>
         <h2>An example of useful feedback: Sit back Saga</h2>
         <p>The Sit back Saga feedback is a good example of the level of care and detail we want testers to aim for. It is a useful written-feedback reference: explain what happened during the session, give specific examples, describe what worked or caused difficulty, and make practical suggestions the developer can act on.</p>
         <p>This example is being referenced for the quality of its feedback only. It does not include a gameplay recording. Paid work has an additional requirement: you must provide a full recording of the session.</p>
