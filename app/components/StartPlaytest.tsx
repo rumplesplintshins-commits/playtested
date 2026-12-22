@@ -123,6 +123,27 @@ export type AcceptedIndependentFeedback = {
 
 type PrivateEvidenceLink = {test_id: string; document_url: string | null; recording_url: string | null};
 
+function AdminEvidencePreview() {
+  const [isAdmin,setIsAdmin]=useState(false);
+  useEffect(()=>{
+    let active=true;
+    const client=createClient();
+    void client.auth.getUser().then(async ({data,error})=>{
+      if(error||!data.user)return;
+      const {data:profile}=await client.from("profiles").select("role").eq("id",data.user.id).maybeSingle();
+      if(active)setIsAdmin(profile?.role==="admin");
+    });
+    return()=>{active=false;};
+  },[]);
+  if(!isAdmin)return null;
+  return <section aria-label="Admin-only temporary evidence notice preview" className="my-4 rounded-xl border border-dashed border-emerald-300/35 bg-emerald-300/[0.035] p-3">
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200">Admin preview · example only</p><span className="rounded-full border border-white/15 px-2 py-0.5 text-[10px] text-zinc-400">Not a real file</span></div>
+    <p className="mb-1 text-xs font-semibold text-zinc-400">Gameplay recording</p>
+    <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2"><svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 fill-none stroke-current text-emerald-300" strokeWidth="1.7"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H14l6 6v9.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5z"/><path d="M14 3v6h6M9 13h6M9 16h6"/></svg><span className="min-w-0 break-all text-sm text-emerald-300">Example gameplay recording · Google Drive</span></div>
+    <p className="mt-3 rounded-md border border-amber-300/20 bg-amber-300/[0.05] px-3 py-2 text-xs leading-5 text-amber-100">Please download and save these files. Recordings and supporting documents are stored temporarily and may be removed periodically, so Playtested cannot guarantee permanent access.</p>
+  </section>;
+}
+
 export function DeveloperEvidenceLinks({evidence}:{evidence?:PrivateEvidenceLink}) {
   if(!evidence?.document_url && !evidence?.recording_url)return null;
   return <section aria-label="Private supporting evidence" className="mt-4 space-y-3 rounded-lg border border-emerald-300/20 bg-emerald-300/[0.035] p-3">
@@ -1765,6 +1786,7 @@ function BuildResultsPanel({
 
   return (
     <section data-build-feedback className="min-w-0 scroll-mt-6">
+      <AdminEvidencePreview />
       <div className="border-b border-white/10 py-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
