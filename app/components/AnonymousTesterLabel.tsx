@@ -5,7 +5,7 @@ import {testerRankPresentation} from "@/lib/tester-rank";
 const RANK_TEXT_COLORS:Record<string,string>={"Bronze Tester":"text-[#e7b181]","Silver Tester":"text-[#d4d9e2]","Gold Tester":"text-[#f1cf76]","Platinum Tester":"text-[#bce5f5]"};
 export default function AnonymousTesterLabel({testId,compact=false,genres,rankLabel,rankTone}:{testId:string;compact?:boolean;rankOnly?:boolean;genres?:string[];rankLabel?:string;rankTone?:string}){
   const [identity,setIdentity]=useState<FeedbackIdentity|null>(null);
-  useEffect(()=>{if(!rankLabel)return subscribeFeedbackIdentity(testId,setIdentity);},[testId,rankLabel]);
+  useEffect(()=>subscribeFeedbackIdentity(testId,setIdentity),[testId]);
   let rank;
   if(rankLabel){rank={known:true,label:rankLabel,text:RANK_TEXT_COLORS[rankLabel]??RANK_TEXT_COLORS[`${rankTone} Tester`]??"text-zinc-300"};}
   else rank=testerRankPresentation(identity?.current_rank);
