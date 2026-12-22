@@ -25,18 +25,14 @@ export default function TesterRateSettings() {
       const { data: auth } = await supabase.auth.getUser();
       const user = auth.user;
       if (!user || user.id !== INITIAL_TESTER_ID) { if (active) setLoading(false); return; }
-      const [{ data: profile }, { data: saved }] = await Promise.all([
-        supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
-        supabase.from("tester_rate_settings").select("rate_amount,currency").eq("user_id", user.id).maybeSingle(),
-      ]);
+      const { data: saved } = await supabase.from("tester_rate_settings").select("rate_amount,currency").eq("user_id", user.id).maybeSingle();
       if (!active) return;
-      // The verification row is enforced by the database write policies. Do not
-      // query tester_verifications here: its private RLS intentionally prevents
-      // direct client reads, which previously hid the panel from its owner.
-      if (profile?.role === "admin") {
-        setVisible(true);
-        if (saved) { setAmount(Number(saved.rate_amount).toFixed(2)); setCurrency(CURRENCIES.some((item) => item.code === saved.currency) ? saved.currency : "GBP"); }
-      }
+      // This preview is restricted to the exact initial tester account. The
+      // database RLS policies independently require its verified tester row
+      // for reading and saving rates, so a separate profile-role read is not
+      // needed to decide whether to display the panel.
+      setVisible(true);
+      if (saved) { setAmount(Number(saved.rate_amount).toFixed(2)); setCurrency(CURRENCIES.some((item) => item.code === saved.currency) ? saved.currency : "GBP"); }
       setLoading(false);
     }
     void load();
