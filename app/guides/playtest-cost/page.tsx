@@ -53,6 +53,19 @@ export default async function PrivatePlaytestCostGuidePage() {
       </section>
 
       <section>
+        <h2>How testers become verified</h2>
+        <p>Paid playtesting is reserved for testers who have first completed a free audition test. The audition gives Playtested a chance to review the tester’s gameplay recording, attention to the brief and the quality and usefulness of their feedback.</p>
+        <p>Once the audition has been reviewed and approved, the tester receives the <strong>Verified Tester</strong> badge on their account and Tester Hub. Verified testers can then set their own rates for paid playtests. Completing an audition does not guarantee approval; testers must meet Playtested’s quality expectations.</p>
+      </section>
+
+      <section>
+        <h2>Recording the full playtest is required</h2>
+        <p>For a paid test to count as complete, the tester must record and submit a full, uninterrupted playthrough for the entire time allocated to that session. The recording is required evidence that the agreed playtest was carried out.</p>
+        <p>The tester must also complete the requested feedback. A session is not complete, and payment is not due, until both the full-session recording and the required feedback have been submitted and the completion requirements have been met. A short clip, partial recording or feedback without the full recording will not qualify as a completed paid test.</p>
+        <p>Testers should make sure they can record their gameplay before accepting a paid session and follow the recording and submission instructions provided with the test.</p>
+      </section>
+
+      <section>
         <h2>Why keep the platform fee flat?</h2>
         <ul>
           <li><strong>Easy to understand.</strong> A $1 fee is simple to explain and calculate.</li>
@@ -64,8 +77,8 @@ export default async function PrivatePlaytestCostGuidePage() {
 
       <section>
         <h2>What makes a playtest worth paying for?</h2>
-        <p>A useful session should have a clear brief, an agreed time commitment and feedback that helps the developer make a decision. A tester should explain what they tried, where they became confused, what worked well and what they would improve.</p>
-        <p>Playtested reviews submitted feedback before it is shared with the developer. Payment should be tied to the agreed work and completion criteria, not a promise of positive feedback.</p>
+        <p>A useful session should have a clear brief, an agreed time commitment, a complete recording of the full allocated playthrough and feedback that helps the developer make a decision. A tester should explain what they tried, where they became confused, what worked well and what they would improve.</p>
+        <p>Playtested reviews submitted feedback and the required recording before the test is treated as complete. Payment is tied to completing the agreed work and providing the required evidence, not to giving positive feedback. Honest critical feedback is welcome.</p>
       </section>
 
       <section>
@@ -78,8 +91,12 @@ export default async function PrivatePlaytestCostGuidePage() {
         <h2>Questions developers ask</h2>
         <h3>Will I know the total before paying?</h3>
         <p>Yes. The intended checkout will show the tester’s reward and the $1 Playtested fee as separate line items before the developer confirms payment.</p>
+        <h3>How does a tester become verified?</h3>
+        <p>They complete one free audition test for review. If approved, they receive the Verified Tester badge and can set their own rates for paid playtests.</p>
         <h3>Can testers choose their own rates?</h3>
-        <p>That is the proposed approach for testers who have been reviewed and approved by Playtested. Rates and eligibility rules will be published before the feature launches.</p>
+        <p>Yes. Under the proposed model, only testers who have passed the free audition review and received Verified Tester status can set their own rates.</p>
+        <h3>Is a recording required for every paid test?</h3>
+        <p>Yes. The tester must submit a full recording covering the entire allocated playtime, as well as the requested feedback, for the session to count as complete and qualify for payment.</p>
         <h3>Does the $1 fee include payment processing?</h3>
         <p>No. The $1 is the proposed Playtested platform fee. Payment-provider fees are separate and the final payout mechanics need to be confirmed for each supported country.</p>
       </section>
