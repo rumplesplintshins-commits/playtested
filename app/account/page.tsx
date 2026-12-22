@@ -9,6 +9,7 @@ import SiteHeader from "../components/SiteHeader";
 import { createClient } from "../../lib/supabase";
 import PasswordSettings from "../components/PasswordSettings";
 import TesterPayoutSetup from "../components/TesterPayoutSetup";
+import TesterRateSettings from "../components/TesterRateSettings";
 
 const availableRoles = [
   { id: "player", title: "Player", description: "Discover games, read reviews and build your library.", image: "/images/roles/player-role.jpg" },
@@ -173,7 +174,7 @@ export default function AccountPage() {
             </section>
 
             <div className="min-w-0">
-              {roles.includes("tester") && <><TesterRankPanel /><TesterPayoutSetup /><GenrePreferences /></>}
+              {roles.includes("tester") && <><TesterRankPanel /><TesterPayoutSetup /><TesterRateSettings /><GenrePreferences /></>}
               <AccountPcSpecifications />
             </div>
 
