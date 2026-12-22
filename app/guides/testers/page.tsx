@@ -4,8 +4,8 @@ import Guide from "@/app/components/OrganicGuide";
 
 export const instant = false;
 export const metadata = {
-  title: "Tester guide to Playtested | Playtested",
-  description: "How to become a Verified Tester, complete a trial and prepare to set your own paid playtesting rate.",
+  title: "Testers: Before You Accept a Paid Playtest | Playtested",
+  description: "What Playtested expects before you accept paid testing work, including full-session video recording, useful feedback and Verified Tester requirements.",
   robots: { index: false, follow: false, noarchive: true },
 };
 
@@ -16,9 +16,9 @@ export default async function PrivateTesterGuidePage() {
   return (
     <Guide
       path="/guides/testers"
-      eyebrow="Tester guide · Private preview"
-      title="Become a Verified Tester"
-      intro="Playtested values testers who take their time, follow the brief and give developers honest, useful feedback. This guide explains the trial and the planned route to setting your own rate."
+      eyebrow="Tester guide · Before paid work"
+      title="Testers: Before You Accept a Paid Playtest"
+      intro="Before accepting paid work, understand what developers will expect, how your feedback will be assessed and why a complete gameplay recording is essential."
     >
       <section>
         <h2>Start with community playtesting</h2>
@@ -47,15 +47,21 @@ export default async function PrivateTesterGuidePage() {
       </section>
 
       <section>
+        <h2>An example of useful feedback: Sit back Saga</h2>
+        <p>The Sit back Saga feedback is a good example of the level of care and detail we want testers to aim for. It is a useful written-feedback reference: explain what happened during the session, give specific examples, describe what worked or caused difficulty, and make practical suggestions the developer can act on.</p>
+        <p>This example is being referenced for the quality of its feedback only. It does not include a gameplay recording. Paid work has an additional requirement: you must provide a full recording of the session.</p>
+      </section>
+
+      <section>
         <h2>What a paid playtest requires</h2>
         <ul>
           <li>Read and follow the test brief.</li>
-          <li>Record the full, uninterrupted allocated playtime.</li>
-          <li>Submit all requested feedback and supporting evidence.</li>
+          <li>Record the entire allocated session from beginning to end. The recording must be continuous and complete, not highlights, selected clips or a partial session.</li>
+          <li>Submit the complete video recording and all requested written feedback and supporting evidence.</li>
           <li>Be clear, specific and constructive.</li>
           <li>Do not submit a partial recording or claim work you did not complete.</li>
         </ul>
-        <p>A paid session will only count as complete when the agreed requirements have been met and the required recording and feedback have been submitted. Payment rules and review arrangements will be made clear before paid testing launches.</p>
+        <p>A paid session will only count as complete when the full-session recording and all agreed feedback have been submitted and meet the brief. If you cannot record the entire session, do not accept that paid booking. Payment and review arrangements will be shown before you commit.</p>
       </section>
 
       <section>
