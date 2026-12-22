@@ -40,9 +40,9 @@ export default async function PrivateDeveloperGuidePage() {
 
       <section>
         <h2>A real example: Metaware</h2>
-        <p>This is your own Metaware playtest, using the feedback you submitted after testing the game. It shows developers the sort of detailed, honest response they can expect from a real session.</p>
+        <p>Here is an example of feedback from a completed Metaware playtest. It demonstrates the level of detail and honesty developers can receive, including what worked, what frustrated the player and practical suggestions for improvement.</p>
         <div className="not-prose my-5 rounded-xl border border-[#77f29b]/20 bg-[#101713] p-4">
-          <p className="text-sm font-semibold text-[#77f29b]">Metaware · Your submitted playtest feedback</p>
+          <p className="text-sm font-semibold text-[#77f29b]">Metaware · Example playtest feedback</p>
           <p className="mt-3 text-sm text-zinc-400">Overall score</p>
           <p className="text-3xl font-bold text-white">4/10</p>
           <p className="mt-3 text-sm leading-6 text-zinc-200">“The dice rolling was pretty cool but did not happen often enough. I like the fact you can add your own responses to the dialogue and it would respond accordingly. The map is pretty well made.”</p>
@@ -57,7 +57,25 @@ export default async function PrivateDeveloperGuidePage() {
           </ul>
           <p className="mt-3 text-sm leading-6 text-zinc-200">“I do not think I could see myself playing this for much longer as it got quite repetitive. If you make some of these changes, I think it would add more playability.”</p>
         </div>
-        <p>The full gameplay recording will sit directly alongside your feedback so developers can watch the session and understand the context behind your observations. The existing evidence record contains a Google Drive recording, but the YouTube video you want featured is not yet identified, so its embed will be added once the correct YouTube URL is supplied.</p>
+        <p><div className="not-prose my-5 overflow-hidden rounded-xl border border-white/10 bg-black">
+          <div className="border-b border-white/10 px-4 py-3">
+            <p className="text-sm font-semibold text-white">Metaware · Full gameplay recording</p>
+            <p className="mt-1 text-xs text-zinc-400">Watch the session that provides context for the feedback above.</p>
+          </div>
+          <div className="aspect-video w-full">
+            <iframe
+              className="h-full w-full"
+              src="https://drive.google.com/file/d/1MY2SCQ3riYyVKEQXowa4estdVSFgsUdL/preview"
+              title="Metaware gameplay recording"
+              allow="autoplay"
+              allowFullScreen
+              loading="lazy"
+            />
+          </div>
+          <p className="px-4 py-3 text-xs text-zinc-400">
+            <a className="text-[#77f29b] underline underline-offset-4" href="https://drive.google.com/file/d/1MY2SCQ3riYyVKEQXowa4estdVSFgsUdL/view" target="_blank" rel="noreferrer">Open the recording in Google Drive</a>
+          </p>
+        </div></p>
       </section>
 
       <section>
