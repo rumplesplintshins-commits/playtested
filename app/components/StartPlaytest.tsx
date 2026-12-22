@@ -136,12 +136,33 @@ function AdminEvidencePreview() {
     return()=>{active=false;};
   },[]);
   if(!isAdmin)return null;
-  return <section aria-label="Admin-only temporary evidence notice preview" className="my-4 rounded-xl border border-dashed border-emerald-300/35 bg-emerald-300/[0.035] p-3">
-    <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200">Example file · admin view</p><span className="rounded-full border border-white/15 px-2 py-0.5 text-[10px] text-zinc-400">Not a real file</span></div>
-    <p className="mb-1 text-xs font-semibold text-zinc-400">Gameplay recording</p>
-    <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2"><svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 fill-none stroke-current text-emerald-300" strokeWidth="1.7"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H14l6 6v9.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5z"/><path d="M14 3v6h6M9 13h6M9 16h6"/></svg><span className="min-w-0 break-all text-sm text-emerald-300">Example gameplay recording · Google Drive</span></div>
-    <p className="mt-3 rounded-md border border-amber-300/20 bg-amber-300/[0.05] px-3 py-2 text-xs leading-5 text-amber-100">Please download and save these files. Recordings and supporting documents are stored temporarily and may be removed periodically, so Playtested cannot guarantee permanent access.</p>
-  </section>;
+  return (
+    <details open className="rounded-xl border border-dashed border-emerald-300/30 bg-[#0c100e]">
+      <summary className="cursor-pointer list-none p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-zinc-100">Me</p>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="rounded-full border border-amber-300/20 bg-amber-300/[0.06] px-2.5 py-1 text-xs font-semibold text-amber-200">Silver</span>
+              <span className="rounded-full border border-emerald-300/25 bg-emerald-300/[0.07] px-2.5 py-1 text-xs font-semibold text-emerald-200">Verified Tester</span>
+              <span className="rounded-full border border-white/15 px-2.5 py-1 text-xs font-semibold text-zinc-400">Example · admin view</span>
+            </div>
+            <p className="mt-2 text-xs text-zinc-500">Example feedback entry · not a real submission</p>
+          </div>
+          <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-zinc-300">Independent · Accepted</span>
+        </div>
+      </summary>
+      <div className="border-t border-white/10 p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-zinc-200">Supporting evidence</p><span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-200">Example file · not real</span></div>
+        <p className="mb-1 text-xs font-semibold text-zinc-400">Gameplay recording</p>
+        <div className="flex min-w-0 items-center gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-3">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 fill-none stroke-current text-emerald-300" strokeWidth="1.7"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H14l6 6v9.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5z"/><path d="M14 3v6h6M9 13h6M9 16h6"/></svg>
+          <span className="min-w-0 break-words text-sm text-emerald-300">Example gameplay recording · Google Drive</span>
+        </div>
+        <p className="mt-3 rounded-md border border-amber-300/20 bg-amber-300/[0.05] px-3 py-3 text-xs leading-5 text-amber-100">Please download and save these files. Recordings and supporting documents are stored temporarily and may be removed periodically, so Playtested cannot guarantee permanent access.</p>
+      </div>
+    </details>
+  );
 }
 
 export function DeveloperEvidenceLinks({evidence}:{evidence?:PrivateEvidenceLink}) {
@@ -1397,6 +1418,7 @@ function ResultsDashboard({
         ...communityResponses.map((response,index)=>({id:`community:${response.feedback_id}`,source:`Community tester ${index+1}`,date:response.submitted_at,enjoyed:response.enjoyed,frustration:response.struggled,improvement:response.improvements,bugs:response.bugs})),
       ]}/>}
        {activeTab==='individual'&&<><p className="text-xs leading-5 text-zinc-400">Open a report to read the complete response as submitted.</p><div className="mt-4 space-y-3">
+          <AdminEvidencePreview />
           {[...displayedAcceptedFeedback].sort((a,b)=>{
             const dateDifference=Date.parse(b.submitted_at||"")-Date.parse(a.submitted_at||"");
             return (Number.isFinite(dateDifference)?dateDifference:0)||a.test_id.localeCompare(b.test_id);
@@ -1786,7 +1808,6 @@ function BuildResultsPanel({
 
   return (
     <section data-build-feedback className="min-w-0 scroll-mt-6">
-      <AdminEvidencePreview />
       <div className="border-b border-white/10 py-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
