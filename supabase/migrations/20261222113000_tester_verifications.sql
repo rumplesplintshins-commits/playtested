@@ -21,3 +21,24 @@ values
   ('b70a3439-faf3-45dc-9f62-a4eb49d4f6bc', '1281af8d-0681-4f06-8cfa-9b045b39e883', 'Initial founder-approved tester')
 on conflict (user_id) do update
 set reason = excluded.reason, verified_by = excluded.verified_by;
+
+
+-- Extend the authorised feedback identity read model with the verified marker.
+drop function if exists public.get_feedback_tester_identities(uuid[]);
+create function public.get_feedback_tester_identities(p_test_ids uuid[])
+returns table(test_id uuid, current_rank integer, is_verified_tester boolean)
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  select f.test_id,
+    case when coalesce(r.restricted, false) then null else f.current_rank end,
+    case when coalesce(r.restricted, false) then false else v.user_id is not null end
+  from public._m26_unrestricted_feedback_identities(p_test_ids) f
+  left join public.community_game_tests t on t.id = f.test_id
+  left join public.tester_privacy_restrictions r on r.tester_id = t.tester_id
+  left join public.tester_verifications v on v.user_id = t.tester_id;
+$function$;
+revoke all on function public.get_feedback_tester_identities(uuid[]) from public, anon;
+grant execute on function public.get_feedback_tester_identities(uuid[]) to authenticated;
