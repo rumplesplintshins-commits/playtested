@@ -21,7 +21,7 @@ export default async function VerifiedTestersAdminPage() {
   const verifiedById = new Map((verificationRows ?? []).map(row => [row.user_id, row.reason ?? ""]));
   const testers = (profiles ?? []).map(profile => ({
     id: profile.id,
-    name: profile.display_name || "",
+    name: profile.display_name || emailById.get(profile.id)?.split("@")[0] || "",
     email: emailById.get(profile.id) ?? "",
     testerXp: Number(profile.tester_xp ?? 0),
     completedTests: Number(profile.completed_tests ?? 0),
