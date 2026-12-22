@@ -54,9 +54,28 @@ export default async function PrivateTesterGuidePage() {
       </section>
 
       <section>
-        <h2>An example of useful feedback: Sit back Saga</h2>
-        <p>The Sit back Saga feedback is a good example of the level of care and detail we want testers to aim for. It is a useful written-feedback reference: explain what happened during the session, give specific examples, describe what worked or caused difficulty, and make practical suggestions the developer can act on.</p>
-        <p>This example is being referenced for the quality of its feedback only. It does not include a gameplay recording. Paid work has an additional requirement: you must provide a full recording of the session.</p>
+        <h2>Example of useful feedback: Sitback Saga</h2>
+        <p>This is real feedback submitted for Sitback Saga on Playtested. It was accepted and received a 100/100 feedback quality score. It combines an overall impression with specific examples, honest frustrations and practical improvement ideas.</p>
+        <div className="mt-5 space-y-4 rounded-xl border border-white/10 bg-[#0d110f] p-4 sm:p-5">
+          <div className="flex flex-wrap gap-3 text-sm"><span className="rounded-full border border-[#77f29b]/25 bg-[#77f29b]/10 px-3 py-1 font-semibold text-[#b9f9ca]">Accepted feedback</span><span className="rounded-full border border-white/10 px-3 py-1 text-zinc-300">Feedback quality: 100/100</span></div>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-lg bg-white/[0.035] p-3"><p className="text-xs text-zinc-500">Overall</p><p className="mt-1 text-xl font-semibold text-white">8/10</p></div>
+            <div className="rounded-lg bg-white/[0.035] p-3"><p className="text-xs text-zinc-500">Gameplay</p><p className="mt-1 text-xl font-semibold text-white">8/10</p></div>
+            <div className="rounded-lg bg-white/[0.035] p-3"><p className="text-xs text-zinc-500">Performance</p><p className="mt-1 text-xl font-semibold text-white">9/10</p></div>
+          </div>
+          <div><h3 className="font-semibold text-white">Overall impression</h3><p className="mt-2 text-sm leading-6 text-zinc-300">“Overall, very nice game to play, very casual and you can focus on inventory management while the game plays. It had a nice learning curve and wasn't difficult which is great as a new player. Keep going, this game is great!”</p></div>
+          <div><h3 className="font-semibold text-white">What worked well</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-zinc-300">
+            <li>Animations were great; entering dungeons and climbing ladders were very nice touches. Smooth animations overall.</li><li>Music was fantastic.</li><li>The Deckard Cain reference was amazing.</li><li>Cooldown logos and the skill tree were complex enough while still being easy to start with.</li><li>Mining and smashing boxes was fun.</li><li>Shrines were great, and the hover-over text clearly explained the duration.</li><li>The mini-games were a really nice touch.</li>
+          </ul></div>
+          <div><h3 className="font-semibold text-white">Frustrations and difficulties</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-zinc-300">
+            <li>Skills were confusing; the tester was not sure whether abilities such as Cleave could be used.</li><li>A message could explain when the player does not have enough gold to level up a skill.</li><li>Some images were missing from the skill trees.</li>
+          </ul></div>
+          <div><h3 className="font-semibold text-white">Suggested improvements</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-zinc-300">
+            <li>Add difficulty modes such as Normal, Nightmare and Hell.</li><li>Add key bindings for usable spells, such as Lightning Bolt.</li><li>Show boss or next-target information above the Combat Log when hovering.</li><li>Add a unique sound or event when defeating a boss.</li><li>Consider different biomes, such as desert and snow, if these are not already included in other acts.</li><li>Add more classes and allow players to switch characters and level new characters during a playthrough.</li>
+          </ul></div>
+          <div><h3 className="font-semibold text-white">Bugs observed</h3><p className="mt-2 text-sm leading-6 text-zinc-300">“Overall it was pretty smooth actually, I didn't encounter any real bugs, only observed some images missing from skill trees.”</p></div>
+        </div>
+        <p className="mt-4 text-sm leading-6 text-zinc-400">Notice how the feedback is specific and balanced. It explains what the tester enjoyed, identifies actual points of confusion and gives the developer concrete ideas to consider. You do not need to invent bugs or criticise a game just to provide useful feedback.</p>
       </section>
 
       <section>
@@ -75,6 +94,11 @@ export default async function PrivateTesterGuidePage() {
         <h2>When will paid testing be available?</h2>
         <p>Paid testing, tester-set rates and payment processing are still being prepared. The trial and verification process is being designed ahead of launch, but setting a rate in this preview does not create a booking or guarantee earnings.</p>
         <p>Existing community playtesting and optional tips continue separately.</p>
+      </section>
+      <section className="not-prose my-8 rounded-2xl border border-[#77f29b]/25 bg-[#0d1711] p-5 text-center sm:p-7">
+        <h2 className="text-xl font-semibold text-white">Ready to start your trial?</h2>
+        <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-zinc-400">Head to Tester Hub to browse available community playtests. Choose a game you can access, follow its brief and submit thoughtful feedback. Your trial must include a complete gameplay recording.</p>
+        <a href="/tester" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#77f29b] px-6 py-3 text-sm font-bold text-[#071009] transition hover:bg-[#91f7ad] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#77f29b]">Go to Tester Hub</a>
       </section>
     </Guide>
   );
