@@ -8,11 +8,8 @@ export function TesterRankSummary({ data, ranks }: { data: TesterProgress; ranks
   const [verified,setVerified] = useState(false);
   useEffect(() => {
     let active = true;
-    const client = createClient();
-    void client.auth.getUser().then(async ({data:userData}) => {
-      if (!userData.user) return;
-      const {data:record} = await client.from("tester_verifications").select("user_id").eq("user_id",userData.user.id).maybeSingle();
-      if (active) setVerified(Boolean(record));
+    void createClient().rpc("get_my_verified_tester_status").then(({data,error}) => {
+      if (active && !error) setVerified(data === true);
     });
     return () => { active = false; };
   }, []);
