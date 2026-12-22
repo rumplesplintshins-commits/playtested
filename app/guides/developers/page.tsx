@@ -40,9 +40,9 @@ export default async function PrivateDeveloperGuidePage() {
 
       <section>
         <h2>A real example: Metaware</h2>
-        <p>This example uses feedback submitted by a Playtested tester after trying Metaware. It shows the kind of specific, constructive response a developer can receive.</p>
+        <p>This is your own Metaware playtest, using the feedback you submitted after testing the game. It shows developers the sort of detailed, honest response they can expect from a real session.</p>
         <div className="not-prose my-5 rounded-xl border border-[#77f29b]/20 bg-[#101713] p-4">
-          <p className="text-sm font-semibold text-[#77f29b]">Metaware · Example tester feedback</p>
+          <p className="text-sm font-semibold text-[#77f29b]">Metaware · Your submitted playtest feedback</p>
           <p className="mt-3 text-sm text-zinc-400">Overall score</p>
           <p className="text-3xl font-bold text-white">4/10</p>
           <p className="mt-3 text-sm leading-6 text-zinc-200">“The dice rolling was pretty cool but didn't happen often enough. I like the fact you can add your own responses to the dialogue and it would respond accordingly. The map is pretty well made.”</p>
@@ -57,7 +57,7 @@ export default async function PrivateDeveloperGuidePage() {
           </ul>
           <p className="mt-3 text-sm leading-6 text-zinc-200">“I don't think I could see myself playing this for much longer as it got quite repetitive. If you make some of these changes, I think it would add more playability.”</p>
         </div>
-        <p>The full gameplay recording belongs alongside this feedback so developers can see the context behind the tester's observations. The video embed will be added to this guide once the correct YouTube URL is attached.</p>
+        <p>The full gameplay recording will sit directly alongside your feedback so developers can watch the session and understand the context behind your observations. The existing evidence record contains a Google Drive recording, but the YouTube video you want featured is not yet identified, so its embed will be added once the correct YouTube URL is supplied.</p>
       </section>
 
       <section>
