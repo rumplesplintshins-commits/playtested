@@ -22,7 +22,7 @@ export default async function PrivateTesterGuidePage() {
     >
       <section>
         <h2>Start with community playtesting</h2>
-        <p>You can discover available games in Tester Hub, choose a game that interests you and follow the developer's instructions. Community playtesting remains available separately from the planned paid service.</p>
+        <p>You can discover available games in Tester Hub, choose a game that interests you and follow the instructions provided by the developer. Community playtesting remains available separately from the planned paid service.</p>
         <p>Developers may optionally send tips for particularly useful feedback. Tips are voluntary and are not guaranteed payment for taking part.</p>
       </section>
 
@@ -49,7 +49,7 @@ export default async function PrivateTesterGuidePage() {
       <section>
         <h2>What a paid playtest requires</h2>
         <ul>
-          <li>Read and follow the developer's test brief.</li>
+          <li>Read and follow the test brief.</li>
           <li>Record the full, uninterrupted allocated playtime.</li>
           <li>Submit all requested feedback and supporting evidence.</li>
           <li>Be clear, specific and constructive.</li>
