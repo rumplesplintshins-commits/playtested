@@ -98,7 +98,7 @@ export default async function PrivateTesterGuidePage() {
       <section className="not-prose my-8 rounded-2xl border border-[#77f29b]/25 bg-[#0d1711] p-5 text-center sm:p-7">
         <h2 className="text-xl font-semibold text-white">Ready to start your trial?</h2>
         <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-zinc-400">Head to Tester Hub to browse available community playtests. Choose a game you can access, follow its brief and submit thoughtful feedback. Your trial must include a complete gameplay recording.</p>
-        <a href="/tester" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#77f29b] px-6 py-3 text-sm font-bold text-[#071009] transition hover:bg-[#91f7ad] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#77f29b]">Go to Tester Hub</a>
+        <a href="/tester" aria-label="Go to Tester Hub" className="mt-5 inline-flex min-h-12 min-w-[190px] items-center justify-center rounded-lg bg-[#77f29b] px-6 py-3 transition hover:bg-[#91f7ad] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#77f29b]"><span className="!inline-block !text-sm !font-bold !leading-5 !text-[#071009]" style={{ color: "#071009", fontSize: "14px", lineHeight: "20px", opacity: 1 }}>Go to Tester Hub</span></a>
       </section>
     </Guide>
   );
