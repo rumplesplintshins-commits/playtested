@@ -143,7 +143,7 @@ function AdminEvidencePreview({testId}:{testId:string}) {
       <span className="min-w-0 break-words text-sm text-emerald-300">Example gameplay recording · Google Drive</span>
     </div>
     <p className="mt-3 rounded-md border border-amber-300/20 bg-amber-300/[0.05] px-3 py-3 text-xs leading-5 text-amber-100">Please download and save these files. Recordings and supporting documents are stored temporarily and may be removed periodically, so Playtested cannot guarantee permanent access.</p>
-    <p className="mt-2 text-[10px] text-zinc-500">Admin preview only · example file, not a real link</p>
+    <p className="mt-2 text-[10px] text-zinc-500">Private sample · example file, not a real link</p>
   </section>;
 }
 
