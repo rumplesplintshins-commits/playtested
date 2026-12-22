@@ -30,7 +30,7 @@ export default async function PrivatePlaytestCostGuidePage() {
 
       <section>
         <h2>Where your money goes on Playtested</h2>
-        <p>The proposed model is deliberately simple: the developer pays the tester's advertised reward, plus a flat $1 Playtested platform fee.</p>
+        <p>The proposed model is deliberately simple: the developer pays the tester’s advertised reward, plus a flat $1 Playtested platform fee.</p>
         <div className="not-prose my-6 overflow-hidden rounded-2xl border border-[#77f29b]/25 bg-[#101713]">
           <div className="border-b border-white/10 p-5">
             <p className="text-sm text-zinc-400">Example paid playtest</p>
@@ -40,7 +40,7 @@ export default async function PrivatePlaytestCostGuidePage() {
           <div className="space-y-3 p-5 text-sm">
             <div className="flex items-center justify-between gap-4"><span className="text-zinc-300">Tester reward</span><strong className="text-white">$3.00</strong></div>
             <div className="flex items-center justify-between gap-4"><span className="text-zinc-300">Playtested platform fee</span><strong className="text-[#77f29b]">$1.00</strong></div>
-            <div className="border-t border-white/10 pt-3 text-zinc-400">Any payment-provider processing charge would be deducted from the tester's reward, subject to the final payment method and country-specific fees.</div>
+            <div className="border-t border-white/10 pt-3 text-zinc-400">Any payment-provider processing charge would be deducted from the tester’s reward, subject to the final payment method and country-specific fees.</div>
           </div>
         </div>
         <p>The platform fee is shown before the developer pays. There are no percentage calculations for developers to work out and no hidden platform charge added afterwards.</p>
@@ -49,7 +49,7 @@ export default async function PrivatePlaytestCostGuidePage() {
       <section>
         <h2>What does the tester receive?</h2>
         <p>The tester chooses or agrees to a reward before accepting a paid session. Under this proposed arrangement, the payment-provider fee is deducted from that reward, so the final amount received may be slightly lower than the advertised rate.</p>
-        <p>We will show the tester the expected payout and any applicable deductions before they accept a paid test. Exact deductions depend on the payment provider, the tester's country and the currency used.</p>
+        <p>We will show the tester the expected payout and any applicable deductions before they accept a paid test. Exact deductions depend on the payment provider, the tester’s country and the currency used.</p>
       </section>
 
       <section>
@@ -57,7 +57,7 @@ export default async function PrivatePlaytestCostGuidePage() {
         <ul>
           <li><strong>Easy to understand.</strong> A $1 fee is simple to explain and calculate.</li>
           <li><strong>Fairer choice for testers.</strong> Approved testers can set their own advertised rates.</li>
-          <li><strong>Predictable for developers.</strong> The total is the tester's rate plus $1.</li>
+          <li><strong>Predictable for developers.</strong> The total is the tester’s rate plus $1.</li>
           <li><strong>Sustainable for Playtested.</strong> The platform earns a clear fee for arranging and supporting each completed paid test.</li>
         </ul>
       </section>
@@ -77,7 +77,7 @@ export default async function PrivatePlaytestCostGuidePage() {
       <section>
         <h2>Questions developers ask</h2>
         <h3>Will I know the total before paying?</h3>
-        <p>Yes. The intended checkout will show the tester's reward and the $1 Playtested fee as separate line items before the developer confirms payment.</p>
+        <p>Yes. The intended checkout will show the tester’s reward and the $1 Playtested fee as separate line items before the developer confirms payment.</p>
         <h3>Can testers choose their own rates?</h3>
         <p>That is the proposed approach for testers who have been reviewed and approved by Playtested. Rates and eligibility rules will be published before the feature launches.</p>
         <h3>Does the $1 fee include payment processing?</h3>

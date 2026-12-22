@@ -46,6 +46,7 @@ try{
      else if(url.pathname.endsWith('/start_community_game_test')){claim={...claim,status:'in_progress'};data=null;}
      else if(url.pathname.endsWith('/test_review_events'))data=reviewEvents;
      else if(url.pathname.endsWith('/get_my_testing_progress'))data={rank:evidenceRank,xp:0,accepted:0,reviewed:0,passed:0,genres:['Action']};
+      else if(url.pathname.endsWith('/get_my_verified_tester_status'))data=false;
      else if(url.pathname.endsWith('/get_discoverable_community_test_games'))data=discoveryGames.map(game=>game.can_claim===false?{...game,restriction_reason:restrictionReason}:game);
       else if(url.pathname.endsWith('/get_campaign_testing_details'))data={minimum_rank:0,testing_genre:'Action',genre_restricted:false,capacity:4,submitted:0,testing:1,available:3};
       else if(url.pathname.endsWith('/get_game_pc_requirements')){const request=req.postDataJSON()?.p_games||[];data=request.filter(game=>game.kind==='campaign'&&game.id===campaign).map(game=>({...game,minimum:{os:'Windows 11'},recommended:{ram_gb:16}}));}
