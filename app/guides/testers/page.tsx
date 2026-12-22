@@ -4,7 +4,7 @@ import Guide from "@/app/components/OrganicGuide";
 
 export const instant = false;
 export const metadata = {
-  title: "Testers: Before You Accept a Paid Playtest | Playtested",
+  title: "Testers: Before You Become Eligible for Paid Playtests | Playtested",
   description: "What Playtested expects before you accept paid testing work, including full-session video recording, useful feedback and Verified Tester requirements.",
   robots: { index: false, follow: false, noarchive: true },
 };
@@ -16,8 +16,8 @@ export default async function PrivateTesterGuidePage() {
   return (
     <Guide
       path="/guides/testers"
-      eyebrow="Tester guide · Before paid work"
-      title="Testers: Before You Accept a Paid Playtest"
+      eyebrow="Tester guide · Paid playtest eligibility"
+      title="Testers: Before You Become Eligible for Paid Playtests"
       intro="Before accepting paid work, understand what developers will expect, how your feedback will be assessed and why a complete gameplay recording is essential."
     >
       <section>
