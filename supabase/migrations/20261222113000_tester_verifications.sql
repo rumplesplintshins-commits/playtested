@@ -42,3 +42,5 @@ as $function$
 $function$;
 revoke all on function public.get_feedback_tester_identities(uuid[]) from public, anon;
 grant execute on function public.get_feedback_tester_identities(uuid[]) to authenticated;
+
+notify pgrst, 'reload schema';
