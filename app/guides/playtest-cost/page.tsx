@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin-server";
 import Guide from "@/app/components/OrganicGuide";
 
-export const dynamic = "force-dynamic";
 export const metadata = {
   title: "How much does indie game playtesting cost? | Playtested",
   description: "A practical breakdown of paid indie game playtesting costs and the proposed Playtested pricing model.",
