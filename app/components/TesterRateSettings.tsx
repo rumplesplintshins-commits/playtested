@@ -6,8 +6,7 @@ import { createClient } from "@/lib/supabase";
 const INITIAL_TESTER_ID = "1281af8d-0681-4f06-8cfa-9b045b39e883";
 const CURRENCIES = [
   { code: "GBP", label: "GBP (£)" }, { code: "USD", label: "USD ($)" },
-  { code: "EUR", label: "EUR (€)" }, { code: "MXN", label: "MXN ($)" },
-  { code: "PHP", label: "PHP (₱)" },
+  { code: "EUR", label: "EUR (€)" },
 ];
 
 export default function TesterRateSettings() {
@@ -34,7 +33,7 @@ export default function TesterRateSettings() {
       if (!active) return;
       if (verification && profile?.role === "admin") {
         setVisible(true);
-        if (saved) { setAmount(Number(saved.rate_amount).toFixed(2)); setCurrency(saved.currency); }
+        if (saved) { setAmount(Number(saved.rate_amount).toFixed(2)); setCurrency(CURRENCIES.some((item) => item.code === saved.currency) ? saved.currency : "GBP"); }
       }
       setLoading(false);
     }
@@ -78,7 +77,7 @@ export default function TesterRateSettings() {
           </select>
         </label>
       </div>
-      <p className="mt-3 text-xs leading-5 text-zinc-500">Initial currencies: GBP, USD, EUR, MXN and PHP. Currency availability at launch will be confirmed against the payment provider and payout country.</p>
+      <p className="mt-3 text-xs leading-5 text-zinc-500">Available rate currencies: GBP, USD and EUR.</p>
       <button type="button" onClick={saveRate} disabled={saving} className="mt-5 rounded-lg bg-[#77f29b] px-5 py-3 text-sm font-bold text-[#071009] transition hover:bg-[#8af6a8] disabled:opacity-50">{saving ? "Saving..." : "Save rate"}</button>
       {message && <p role="status" className="mt-3 text-sm text-[#77f29b]">{message}</p>}
       {error && <p role="alert" className="mt-3 text-sm text-red-400">{error}</p>}
