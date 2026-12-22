@@ -130,6 +130,7 @@ export function DeveloperEvidenceLinks({evidence}:{evidence?:PrivateEvidenceLink
     {evidence.document_url?.startsWith("https://") && <div><p className="mb-1 text-xs text-zinc-400">Additional Playtested feedback form</p><a className="break-all text-sm text-emerald-300 underline underline-offset-2" href={evidence.document_url} target="_blank" rel="noopener noreferrer">Open feedback document</a></div>}
     {evidence.recording_url?.startsWith("https://") && <div><p className="mb-1 text-xs text-zinc-400">Gameplay recording</p><a className="break-all text-sm text-emerald-300 underline underline-offset-2" href={evidence.recording_url} target="_blank" rel="noopener noreferrer">Watch gameplay recording</a></div>}
     <p className="text-xs text-zinc-500">External file permissions may reveal the sharer’s identity. Links are not embedded automatically.</p>
+    <p className="rounded-md border border-amber-300/20 bg-amber-300/[0.05] px-3 py-2 text-xs leading-5 text-amber-100">Please download and save these files. Recordings and supporting documents are stored temporarily and may be removed periodically, so Playtested cannot guarantee permanent access.</p>
   </section>;
 }
 
