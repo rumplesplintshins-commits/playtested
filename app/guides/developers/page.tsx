@@ -4,8 +4,8 @@ import Guide from "@/app/components/OrganicGuide";
 
 export const instant = false;
 export const metadata = {
-  title: "Developer guide to Playtested | Playtested",
-  description: "How to submit an indie game, receive useful community feedback and use paid playtesting when it becomes available.",
+  title: "Developers: Before You Book a Paid Playtest | Playtested",
+  description: "What indie game developers should know before booking a paid playtest on Playtested, including tester feedback, rates and the planned booking process.",
   robots: { index: false, follow: false, noarchive: true },
 };
 
@@ -17,8 +17,8 @@ export default async function PrivateDeveloperGuidePage() {
     <Guide
       path="/guides/developers"
       eyebrow="Developer guide · Private preview"
-      title="Get meaningful feedback on your game"
-      intro="Playtested helps independent developers put their games in front of players, understand their experience and improve their next build. Here is what to expect, from community testing to the planned paid option."
+      title="Developers: Before You Book a Paid Playtest"
+      intro="Understand how Playtested works, what feedback testers provide and how paid playtesting will work before you decide to book a Verified Tester."
     >
       <section>
         <h2>Start by submitting your game</h2>
@@ -57,28 +57,17 @@ export default async function PrivateDeveloperGuidePage() {
           </ul>
           <p className="mt-3 text-sm leading-6 text-zinc-200">“I do not think I could see myself playing this for much longer as it got quite repetitive. If you make some of these changes, I think it would add more playability.”</p>
         </div>
-        <div className="not-prose my-5 overflow-hidden rounded-2xl border border-[#77f29b]/20 bg-gradient-to-br from-[#12251a] via-[#0d1711] to-[#080d0a]">
-          <div className="flex flex-col items-center px-5 py-8 text-center sm:px-8 sm:py-10">
-            <span className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full border border-[#77f29b]/40 bg-[#77f29b]/10 text-[#77f29b]" aria-hidden="true">
-              <svg viewBox="0 0 24 24" className="ml-1 h-6 w-6 fill-current" focusable="false">
-                <path d="M8 5.5v13l10-6.5z" />
-              </svg>
-            </span>
-            <p className="text-base font-semibold text-white">Metaware · Full gameplay recording</p>
-            <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-400">Watch the complete session alongside the feedback above. The recording opens in Google Drive with its full-size video controls.</p>
+        <div className="not-prose my-5 rounded-xl border border-white/10 bg-[#101713] p-4 sm:p-5">
+          <p className="text-sm font-semibold text-white">Metaware · Full gameplay recording</p>
+          <p className="mt-2 text-sm leading-6 text-zinc-400">Watch the complete session that accompanies the example feedback above. The video opens directly on Google Drive.</p>
+          <p className="mt-4 text-sm">
             <a
-              className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#77f29b] px-5 py-3 text-sm font-semibold text-[#07110a] transition hover:bg-[#9af8b3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#77f29b]"
+              className="font-medium text-[#77f29b] underline underline-offset-4"
               href="https://drive.google.com/file/d/1MY2SCQ3riYyVKEQXowa4estdVSFgsUdL/view"
               target="_blank"
               rel="noopener noreferrer"
-            >
-              <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M7 17 17 7M7 7h10v10" />
-              </svg>
-              Watch full recording
-            </a>
-            <p className="mt-3 text-xs text-zinc-500">Opens in a new tab · No account needed if the link is publicly accessible</p>
-          </div>
+            >Open Metaware gameplay recording in Google Drive ↗</a>
+          </p>
         </div>
       </section>
 
