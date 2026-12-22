@@ -123,36 +123,13 @@ export type AcceptedIndependentFeedback = {
 
 type PrivateEvidenceLink = {test_id: string; document_url: string | null; recording_url: string | null};
 
-function AdminEvidencePreview({testId}:{testId:string}) {
-  const [isAdmin,setIsAdmin]=useState(false);
-  useEffect(()=>{
-    let active=true;
-    const client=createClient();
-    void client.auth.getUser().then(async ({data,error})=>{
-      if(error||!data.user)return;
-      const {data:profile}=await client.from("profiles").select("role").eq("id",data.user.id).maybeSingle();
-      if(active)setIsAdmin(profile?.role==="admin");
-    });
-    return()=>{active=false;};
-  },[]);
-  if(!isAdmin||testId!=="193a01b6-7781-4698-ae93-a8fb9742c6d8")return null;
-  return <section aria-label="Example gameplay recording preview" className="mt-4 rounded-lg border border-dashed border-emerald-300/25 bg-emerald-300/[0.025] p-3">
-    <p className="mb-2 text-xs font-semibold text-zinc-300">Gameplay recording</p>
-    <div className="flex min-w-0 items-center gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-3">
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 fill-none stroke-current text-emerald-300" strokeWidth="1.7"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H14l6 6v9.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5z"/><path d="M14 3v6h6M9 13h6M9 16h6"/></svg>
-      <span className="min-w-0 break-words text-sm text-emerald-300">Example gameplay recording · Google Drive</span>
-    </div>
-    <p className="mt-3 rounded-md border border-amber-300/20 bg-amber-300/[0.05] px-3 py-3 text-xs leading-5 text-amber-100">Please download and save these files. Recordings and supporting documents are stored temporarily and may be removed periodically, so Playtested cannot guarantee permanent access.</p>
-    <p className="mt-2 text-[10px] text-zinc-500">Private sample · example file, not a real link</p>
-  </section>;
-}
-
 export function DeveloperEvidenceLinks({evidence}:{evidence?:PrivateEvidenceLink}) {
   if(!evidence?.document_url && !evidence?.recording_url)return null;
   return <section aria-label="Private supporting evidence" className="mt-4 space-y-3 rounded-lg border border-emerald-300/20 bg-emerald-300/[0.035] p-3">
     <h5 className="font-semibold text-emerald-200">Additional evidence private to you</h5>
     {evidence.document_url?.startsWith("https://") && <div><p className="mb-1 text-xs text-zinc-400">Additional Playtested feedback form</p><a className="break-all text-sm text-emerald-300 underline underline-offset-2" href={evidence.document_url} target="_blank" rel="noopener noreferrer">Open feedback document</a></div>}
     {evidence.recording_url?.startsWith("https://") && <div><p className="mb-1 text-xs text-zinc-400">Gameplay recording</p><a className="break-all text-sm text-emerald-300 underline underline-offset-2" href={evidence.recording_url} target="_blank" rel="noopener noreferrer">Watch gameplay recording</a></div>}
+    {evidence.recording_url?.startsWith("https://") && <p className="rounded-md border border-amber-300/20 bg-amber-300/[0.05] px-3 py-2 text-xs leading-5 text-amber-100">Please download and save these files. Recordings and supporting documents are stored temporarily and may be removed periodically, so Playtested cannot guarantee permanent access.</p>}
     <p className="text-xs text-zinc-500">External file permissions may reveal the sharer’s identity. Links are not embedded automatically.</p>
     <p className="rounded-md border border-amber-300/20 bg-amber-300/[0.05] px-3 py-2 text-xs leading-5 text-amber-100">Please download and save these files. Recordings and supporting documents are stored temporarily and may be removed periodically, so Playtested cannot guarantee permanent access.</p>
   </section>;
@@ -1530,7 +1507,6 @@ function ResultsDashboard({
                   </div>
                 )}
                 <DeveloperEvidenceLinks evidence={privateEvidence?.[response.test_id]} />
-                <AdminEvidencePreview testId={response.test_id} />
                 {!sharedMember && !response.test_id.startsWith("preview-") && (
                   <FeedbackUsefulness
                     testId={response.test_id}
