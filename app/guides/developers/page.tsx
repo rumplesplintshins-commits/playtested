@@ -45,7 +45,7 @@ export default async function PrivateDeveloperGuidePage() {
           <p className="text-sm font-semibold text-[#77f29b]">Metaware · Your submitted playtest feedback</p>
           <p className="mt-3 text-sm text-zinc-400">Overall score</p>
           <p className="text-3xl font-bold text-white">4/10</p>
-          <p className="mt-3 text-sm leading-6 text-zinc-200">“The dice rolling was pretty cool but didn't happen often enough. I like the fact you can add your own responses to the dialogue and it would respond accordingly. The map is pretty well made.”</p>
+          <p className="mt-3 text-sm leading-6 text-zinc-200">“The dice rolling was pretty cool but did not happen often enough. I like the fact you can add your own responses to the dialogue and it would respond accordingly. The map is pretty well made.”</p>
           <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-amber-200">Frustrations</p>
           <p className="mt-1 text-sm leading-6 text-zinc-300">The tester wanted to find useful inventory items earlier, switch equipment and discover gear that could influence dice rolls.</p>
           <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-sky-200">Suggested improvements</p>
