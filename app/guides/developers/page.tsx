@@ -55,7 +55,7 @@ export default async function PrivateDeveloperGuidePage() {
             <li>Make navigation actions clearer and ensure that choosing “Go” has an understandable result.</li>
             <li>Review visual consistency where images appear pasted over the environment.</li>
           </ul>
-          <p className="mt-3 text-sm leading-6 text-zinc-200">“I don't think I could see myself playing this for much longer as it got quite repetitive. If you make some of these changes, I think it would add more playability.”</p>
+          <p className="mt-3 text-sm leading-6 text-zinc-200">“I do not think I could see myself playing this for much longer as it got quite repetitive. If you make some of these changes, I think it would add more playability.”</p>
         </div>
         <p>The full gameplay recording will sit directly alongside your feedback so developers can watch the session and understand the context behind your observations. The existing evidence record contains a Google Drive recording, but the YouTube video you want featured is not yet identified, so its embed will be added once the correct YouTube URL is supplied.</p>
       </section>
