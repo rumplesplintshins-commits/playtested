@@ -123,7 +123,7 @@ export type AcceptedIndependentFeedback = {
 
 type PrivateEvidenceLink = {test_id: string; document_url: string | null; recording_url: string | null};
 
-function AdminEvidencePreview() {
+function AdminEvidencePreview({testId}:{testId:string}) {
   const [isAdmin,setIsAdmin]=useState(false);
   useEffect(()=>{
     let active=true;
@@ -135,34 +135,16 @@ function AdminEvidencePreview() {
     });
     return()=>{active=false;};
   },[]);
-  if(!isAdmin)return null;
-  return (
-    <details open className="rounded-xl border border-dashed border-emerald-300/30 bg-[#0c100e]">
-      <summary className="cursor-pointer list-none p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-zinc-100">Me</p>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full border border-amber-300/20 bg-amber-300/[0.06] px-2.5 py-1 text-xs font-semibold text-amber-200">Silver</span>
-              <span className="rounded-full border border-emerald-300/25 bg-emerald-300/[0.07] px-2.5 py-1 text-xs font-semibold text-emerald-200">Verified Tester</span>
-              <span className="rounded-full border border-white/15 px-2.5 py-1 text-xs font-semibold text-zinc-400">Example · admin view</span>
-            </div>
-            <p className="mt-2 text-xs text-zinc-500">Example feedback entry · not a real submission</p>
-          </div>
-          <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-semibold text-zinc-300">Independent · Accepted</span>
-        </div>
-      </summary>
-      <div className="border-t border-white/10 p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-zinc-200">Supporting evidence</p><span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-200">Example file · not real</span></div>
-        <p className="mb-1 text-xs font-semibold text-zinc-400">Gameplay recording</p>
-        <div className="flex min-w-0 items-center gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-3">
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 fill-none stroke-current text-emerald-300" strokeWidth="1.7"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H14l6 6v9.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5z"/><path d="M14 3v6h6M9 13h6M9 16h6"/></svg>
-          <span className="min-w-0 break-words text-sm text-emerald-300">Example gameplay recording · Google Drive</span>
-        </div>
-        <p className="mt-3 rounded-md border border-amber-300/20 bg-amber-300/[0.05] px-3 py-3 text-xs leading-5 text-amber-100">Please download and save these files. Recordings and supporting documents are stored temporarily and may be removed periodically, so Playtested cannot guarantee permanent access.</p>
-      </div>
-    </details>
-  );
+  if(!isAdmin||testId!=="193a01b6-7781-4698-ae93-a8fb9742c6d8")return null;
+  return <section aria-label="Example gameplay recording preview" className="mt-4 rounded-lg border border-dashed border-emerald-300/25 bg-emerald-300/[0.025] p-3">
+    <p className="mb-2 text-xs font-semibold text-zinc-300">Gameplay recording</p>
+    <div className="flex min-w-0 items-center gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-3">
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0 fill-none stroke-current text-emerald-300" strokeWidth="1.7"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H14l6 6v9.5a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5z"/><path d="M14 3v6h6M9 13h6M9 16h6"/></svg>
+      <span className="min-w-0 break-words text-sm text-emerald-300">Example gameplay recording · Google Drive</span>
+    </div>
+    <p className="mt-3 rounded-md border border-amber-300/20 bg-amber-300/[0.05] px-3 py-3 text-xs leading-5 text-amber-100">Please download and save these files. Recordings and supporting documents are stored temporarily and may be removed periodically, so Playtested cannot guarantee permanent access.</p>
+    <p className="mt-2 text-[10px] text-zinc-500">Admin preview only · example file, not a real link</p>
+  </section>;
 }
 
 export function DeveloperEvidenceLinks({evidence}:{evidence?:PrivateEvidenceLink}) {
@@ -1418,7 +1400,6 @@ function ResultsDashboard({
         ...communityResponses.map((response,index)=>({id:`community:${response.feedback_id}`,source:`Community tester ${index+1}`,date:response.submitted_at,enjoyed:response.enjoyed,frustration:response.struggled,improvement:response.improvements,bugs:response.bugs})),
       ]}/>}
        {activeTab==='individual'&&<><p className="text-xs leading-5 text-zinc-400">Open a report to read the complete response as submitted.</p><div className="mt-4 space-y-3">
-          <AdminEvidencePreview />
           {[...displayedAcceptedFeedback].sort((a,b)=>{
             const dateDifference=Date.parse(b.submitted_at||"")-Date.parse(a.submitted_at||"");
             return (Number.isFinite(dateDifference)?dateDifference:0)||a.test_id.localeCompare(b.test_id);
@@ -1549,6 +1530,7 @@ function ResultsDashboard({
                   </div>
                 )}
                 <DeveloperEvidenceLinks evidence={privateEvidence?.[response.test_id]} />
+                <AdminEvidencePreview testId={response.test_id} />
                 {!sharedMember && !response.test_id.startsWith("preview-") && (
                   <FeedbackUsefulness
                     testId={response.test_id}
