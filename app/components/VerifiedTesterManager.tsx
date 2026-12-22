@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+// Admin-only controls for granting and revoking the Verified Tester marker.
 type Tester = {
   id: string;
   name: string;
