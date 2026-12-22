@@ -54,8 +54,8 @@ export default async function PrivatePlaytestCostGuidePage() {
 
       <section>
         <h2>How testers become verified</h2>
-        <p>Paid playtesting is reserved for testers who have first completed a free audition test. The audition gives Playtested a chance to review the tester’s gameplay recording, attention to the brief and the quality and usefulness of their feedback.</p>
-        <p>Once the audition has been reviewed and approved, the tester receives the <strong>Verified Tester</strong> badge on their account and Tester Hub. Verified testers can then set their own rates for paid playtests. Completing an audition does not guarantee approval; testers must meet Playtested’s quality expectations.</p>
+        <p>Paid playtesting is reserved for testers who have first completed a trial test. The trial gives Playtested a chance to review the tester’s gameplay recording, attention to the brief and the quality and usefulness of their feedback.</p>
+        <p>Once the trial has been reviewed and approved, the tester receives the <strong>Verified Tester</strong> badge on their account and Tester Hub. Verified testers can then set their own rates for paid playtests. Completing a trial does not guarantee approval; testers must meet Playtested’s quality expectations.</p>
       </section>
 
       <section>
@@ -92,9 +92,9 @@ export default async function PrivatePlaytestCostGuidePage() {
         <h3>Will I know the total before paying?</h3>
         <p>Yes. The intended checkout will show the tester’s reward and the $1 Playtested fee as separate line items before the developer confirms payment.</p>
         <h3>How does a tester become verified?</h3>
-        <p>They complete one free audition test for review. If approved, they receive the Verified Tester badge and can set their own rates for paid playtests.</p>
+        <p>They complete one trial test for review. If approved, they receive the Verified Tester badge and can set their own rates for paid playtests.</p>
         <h3>Can testers choose their own rates?</h3>
-        <p>Yes. Under the proposed model, only testers who have passed the free audition review and received Verified Tester status can set their own rates.</p>
+        <p>Yes. Under the proposed model, only testers who have passed the trial review and received Verified Tester status can set their own rates.</p>
         <h3>Is a recording required for every paid test?</h3>
         <p>Yes. The tester must submit a full recording covering the entire allocated playtime, as well as the requested feedback, for the session to count as complete and qualify for payment.</p>
         <h3>Does the $1 fee include payment processing?</h3>
