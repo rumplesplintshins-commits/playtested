@@ -25,13 +25,15 @@ export default function TesterRateSettings() {
       const { data: auth } = await supabase.auth.getUser();
       const user = auth.user;
       if (!user || user.id !== INITIAL_TESTER_ID) { if (active) setLoading(false); return; }
-      const [{ data: verification }, { data: profile }, { data: saved }] = await Promise.all([
-        supabase.from("tester_verifications").select("user_id").eq("user_id", user.id).maybeSingle(),
+      const [{ data: profile }, { data: saved }] = await Promise.all([
         supabase.from("profiles").select("role").eq("id", user.id).maybeSingle(),
         supabase.from("tester_rate_settings").select("rate_amount,currency").eq("user_id", user.id).maybeSingle(),
       ]);
       if (!active) return;
-      if (verification && profile?.role === "admin") {
+      // The verification row is enforced by the database write policies. Do not
+      // query tester_verifications here: its private RLS intentionally prevents
+      // direct client reads, which previously hid the panel from its owner.
+      if (profile?.role === "admin") {
         setVisible(true);
         if (saved) { setAmount(Number(saved.rate_amount).toFixed(2)); setCurrency(CURRENCIES.some((item) => item.code === saved.currency) ? saved.currency : "GBP"); }
       }
