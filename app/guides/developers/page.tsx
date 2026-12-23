@@ -79,8 +79,8 @@ export default async function PrivateDeveloperGuidePage() {
 
       <section>
         <h2>Book a tester</h2>
-        <p>Direct booking is planned for the paid playtesting launch. It is not available yet, so submitting a game through the existing process remains the way to invite community interest.</p>
-        <div className="not-prose mt-4 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-3 text-center text-sm font-semibold text-zinc-500">Book a tester · Coming with paid playtesting</div>
+        <p>Review the available Verified Tester profile, including their experience, player strengths and advertised rate. Booking and payment are not enabled during this private preview.</p>
+        <div className="not-prose mt-4"><a href="/book-a-tester" className="inline-flex rounded-lg bg-[#77f29b] px-5 py-3 text-sm font-bold text-[#071009]">Book a Tester</a></div>
       </section>
     </Guide>
   );
