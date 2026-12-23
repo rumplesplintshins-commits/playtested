@@ -16,8 +16,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase";
 import { GAME_GENRES, matchesGenrePreferences } from "../../lib/genres";
-import { platformDisplayName, platformOf } from "../../lib/platforms";
-import { preserveTesterGamePlatforms, testerGamePlatformKey } from "../../lib/tester-game-platforms";
+import { platformDisplayName } from "../../lib/platforms";
+import { preserveTesterGamePlatforms } from "../../lib/tester-game-platforms";
 import {feedbackQualityLabel,type FeedbackQualityRecord} from "@/lib/feedback-review";
 import SiteHeader from "../components/SiteHeader";
 import PaginationControls from "../components/PaginationControls";
