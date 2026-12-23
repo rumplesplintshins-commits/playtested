@@ -32,8 +32,9 @@ async function loadHomepageCatalogue(): Promise<Omit<HomepageCatalogueSeed, "err
 
 
 async function loadFullCatalogueFallback(): Promise<Omit<HomepageCatalogueSeed, "error" | "degraded">> {
-  "use cache";
-  cacheLife("seconds");
+  // This emergency path is deliberately uncached: it runs directly on the
+  // incoming request whenever the enriched catalogue times out. The SQL RPC
+  // is designed for a sub-second page read and preserves full pagination.
 
   // Safety net: this feed includes approved games and eligible Steam imports,
   // without the global feedback-enrichment and featured-score work.
@@ -70,7 +71,10 @@ export async function homepageCatalogueSeed(): Promise<HomepageCatalogueSeed> {
       const fallback = await loadFullCatalogueFallback();
       return { ...fallback, error: false, degraded: true };
     } catch (fallbackError) {
-      console.error("Approved-game catalogue fallback also failed:", fallbackError);
+      console.error("Full catalogue fallback failed:", {
+        message: fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
+        cause: fallbackError instanceof Error ? fallbackError.cause : undefined,
+      });
       return { rows: [], total: 0, error: true };
     }
   }
