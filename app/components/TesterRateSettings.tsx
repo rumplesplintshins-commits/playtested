@@ -181,10 +181,14 @@ export default function TesterRateSettings() {
                 {trait.label}
                 <span className="min-w-7 text-right font-mono text-[#79e9f5]">{traits[trait.key]}/10</span>
               </span>
-              <input type="range" min="1" max="10" step="1" value={traits[trait.key]}
+              <select value={traits[trait.key]}
                 onChange={(event) => setTraits((current) => ({ ...current, [trait.key]: Number(event.target.value) }))}
                 aria-label={trait.label + " self-rating"}
-                className="mt-3 w-full accent-cyan-400" />
+                className="mt-3 min-h-11 w-full rounded-lg border border-white/15 bg-[#080b09] px-3 py-2 text-base text-white outline-none focus:border-[#77f29b]">
+                {Array.from({ length: 10 }, (_, index) => index + 1).map((rating) => (
+                  <option key={rating} value={rating}>{rating} / 10</option>
+                ))}
+              </select>
               <span className="mt-1 block text-xs leading-5 text-zinc-500">{trait.help}</span>
             </label>
           ))}
@@ -210,7 +214,6 @@ export default function TesterRateSettings() {
         <p className="mt-1 text-xs leading-5 text-zinc-400">PayPal is the planned payout method for paid playtests. Paid bookings and PayPal payouts are not live yet. Existing optional tester tips continue to use Stripe.</p>
       </div>
 
-      <p className="mt-4 text-xs leading-5 text-zinc-500">Your rate and profile are saved for the future developer-facing tester listing. Your name, username, email address and social links will not be displayed to developers.</p>
       <button type="button" onClick={saveRate} disabled={saving}
         className="mt-5 rounded-lg bg-[#77f29b] px-5 py-3 text-sm font-bold text-[#071009] transition hover:bg-[#8af6a8] disabled:opacity-50">
         {saving ? "Saving..." : "Save tester profile"}
