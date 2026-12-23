@@ -79,9 +79,15 @@ export default function TesterRateSettings() {
   }, []);
 
   async function saveRate() {
+    if (!/^\d+(?:\.\d{1,2})?$/.test(amount)) {
+      setError("Enter a valid rate with no more than 2 decimal places."); setMessage(""); return;
+    }
     const parsed = Number(amount);
     if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 10000) {
       setError("Enter a rate greater than zero and no more than 10,000."); setMessage(""); return;
+    }
+    if (!CURRENCIES.some((item) => item.code === currency)) {
+      setError("Choose a valid currency."); setMessage(""); return;
     }
     if (profileDescription.length > 1000) {
       setError("Keep your tester profile to 1,000 characters or fewer."); setMessage(""); return;
@@ -146,9 +152,14 @@ export default function TesterRateSettings() {
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium text-zinc-300">Rate amount
-          <input type="number" min="0.01" max="10000" step="0.01" inputMode="decimal" value={amount}
-            onChange={(event) => setAmount(event.target.value)}
+          <input type="text" inputMode="decimal" pattern="\d+(\.\d{1,2})?" maxLength={8} value={amount}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (/^\d*(?:\.\d{0,2})?$/.test(next)) setAmount(next);
+            }}
+            aria-describedby="tester-rate-help"
             className="mt-2 w-full rounded-lg border border-white/15 bg-[#080b09] px-3 py-3 text-base text-white outline-none focus:border-[#77f29b]" />
+          <span id="tester-rate-help" className="mt-1 block text-xs font-normal text-zinc-500">Enter an amount up to 2 decimal places (for example, 7.55).</span>
         </label>
         <label className="block text-sm font-medium text-zinc-300">Currency
           <select value={currency} onChange={(event) => setCurrency(event.target.value)}
