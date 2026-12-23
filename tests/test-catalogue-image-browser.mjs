@@ -13,7 +13,7 @@ const row={source_type:'approved',game_id:'f4200000-0000-4000-8000-000000000002'
 fs.mkdirSync('.backup-tools',{recursive:true});
 const preload=path.resolve('.backup-tools/image-browser-preload.cjs');
 const backendHosts=[...new Set([...Object.keys(manifest).map(source=>new URL(source).hostname),'example.supabase.co','127.0.0.1'])];
-fs.writeFileSync(preload,`const upstream=globalThis.fetch;const row=${JSON.stringify(row)};const backendHosts=${JSON.stringify(backendHosts)};globalThis.fetch=(input,init)=>{const url=new URL(typeof input==='string'||input instanceof URL?input:input.url);if(backendHosts.includes(url.hostname))return Promise.resolve(new Response(JSON.stringify(url.pathname.endsWith('/get_public_catalogue')?[row]:[]),{headers:{'Content-Type':'application/json'}}));return upstream(input,init);};`);
+fs.writeFileSync(preload,`const upstream=globalThis.fetch;const row=${JSON.stringify(row)};const backendHosts=${JSON.stringify(backendHosts)};globalThis.fetch=(input,init)=>{const url=new URL(typeof input==='string'||input instanceof URL?input:input.url);if(backendHosts.includes(url.hostname))return Promise.resolve(new Response(JSON.stringify((url.pathname.endsWith('/get_public_catalogue')||url.pathname.endsWith('/get_public_catalogue_fallback'))?[row]:[]),{headers:{'Content-Type':'application/json'}}));return upstream(input,init);};`);
 const server=spawn(process.execPath,['--require',preload,'node_modules/next/dist/bin/next','start','--hostname','localhost','--port','32930'],{env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:32829',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'isolated-fixture'},stdio:['ignore','pipe','pipe']});
 let logs='';server.stdout.on('data',d=>logs+=d);server.stderr.on('data',d=>logs+=d);
 let browser;
@@ -35,7 +35,7 @@ try{
    }
    if(url===original){originalRequests++;return route.abort();}
    if(url.startsWith('http://localhost:32930'))return route.continue();
-   if(parsed.pathname.endsWith('/get_public_catalogue'))return route.fulfill({json:[row]});
+   if(parsed.pathname.endsWith('/get_public_catalogue')||parsed.pathname.endsWith('/get_public_catalogue_fallback'))return route.fulfill({json:[row]});
    return route.fulfill({json:[]});
   });
   const page=await context.newPage();let imageResponse;
@@ -59,7 +59,7 @@ try{
   await context.close();
  }
  const context=await browser.newContext();let attempts=0;
- await context.route('**/*',route=>{const url=route.request().url();if(url.includes('/storage/v1/object/public/game-thumbnails/catalogue-thumbnails/'))return route.abort();if(url===original){attempts++;return route.abort();}if(url.startsWith('http://localhost:32930'))return route.continue();const parsed=new URL(url);if(parsed.pathname.endsWith('/get_public_catalogue'))return route.fulfill({json:[row]});return route.fulfill({json:[]});});
+ await context.route('**/*',route=>{const url=route.request().url();if(url.includes('/storage/v1/object/public/game-thumbnails/catalogue-thumbnails/'))return route.abort();if(url===original){attempts++;return route.abort();}if(url.startsWith('http://localhost:32930'))return route.continue();const parsed=new URL(url);if(parsed.pathname.endsWith('/get_public_catalogue')||parsed.pathname.endsWith('/get_public_catalogue_fallback'))return route.fulfill({json:[row]});return route.fulfill({json:[]});});
  const page=await context.newPage();await page.goto('http://localhost:32930');await expect(page.locator('article').getByText('Game image',{exact:true})).toBeVisible();assert.equal(attempts,1,'Failed variant attempts original once, then placeholder');
  fs.mkdirSync('docs/performance',{recursive:true});fs.writeFileSync('docs/performance/issue-60-image-network.json',JSON.stringify({environment:'Local production Next server, mocked catalogue; actual static HTTP bytes, cold browser contexts; no production writes',original_bytes:originalBytes,measurements,fallback_original_attempts:attempts,security_headers_verified:true,conditional_https_apex_hsts_verified:true,private_page_no_store_verified:true},null,2)+'\n');
  console.log('PASS production image delivery, cache headers, responsive/mobile/150%-equivalent widths, byte sizes and one-shot fallback: '+JSON.stringify(measurements));
