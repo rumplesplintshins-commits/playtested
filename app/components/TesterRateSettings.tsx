@@ -181,14 +181,18 @@ export default function TesterRateSettings() {
                 {trait.label}
                 <span className="min-w-7 text-right font-mono text-[#79e9f5]">{traits[trait.key]}/10</span>
               </span>
-              <select value={traits[trait.key]}
+              <input
+                type="range"
+                min={1}
+                max={10}
+                step={1}
+                value={traits[trait.key]}
                 onChange={(event) => setTraits((current) => ({ ...current, [trait.key]: Number(event.target.value) }))}
                 aria-label={trait.label + " self-rating"}
-                className="mt-3 min-h-11 w-full rounded-lg border border-white/15 bg-[#080b09] px-3 py-2 text-base text-white outline-none focus:border-[#77f29b]">
-                {Array.from({ length: 10 }, (_, index) => index + 1).map((rating) => (
-                  <option key={rating} value={rating}>{rating} / 10</option>
-                ))}
-              </select>
+                aria-valuetext={traits[trait.key] + " out of 10"}
+                className="mt-3 h-6 w-full cursor-pointer accent-[#79e9f5] [touch-action:pan-y]"
+              />
+              <span className="mt-1 flex justify-between text-[11px] text-zinc-500"><span>1</span><span>10</span></span>
               <span className="mt-1 block text-xs leading-5 text-zinc-500">{trait.help}</span>
             </label>
           ))}
