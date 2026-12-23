@@ -17,7 +17,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase";
 import { GAME_GENRES, matchesGenrePreferences } from "../../lib/genres";
 import { platformDisplayName, platformOf } from "../../lib/platforms";
-import { preserveTesterGamePlatforms, testerGamePlatformKey } from "../../lib/tester-game-platforms";
+import { preserveTesterGamePlatforms } from "../../lib/tester-game-platforms";
 import {feedbackQualityLabel,type FeedbackQualityRecord} from "@/lib/feedback-review";
 import SiteHeader from "../components/SiteHeader";
 import PaginationControls from "../components/PaginationControls";
@@ -1143,7 +1143,6 @@ function TesterPage() {
         { data: gamesData, error: gamesError },
         { data: claimsData, error: claimsError },
         { data: progressData, error: progressError },
-        { data: approvedPlatformRows, error: approvedPlatformsError },
       ] = await Promise.all([
         (async () => {
           const discovery = await supabase.rpc("get_discoverable_community_test_games");
@@ -1157,11 +1156,6 @@ function TesterPage() {
           .select("tester_xp, completed_tests")
           .eq("id", user.id)
           .single(),
-        // The existing discovery RPC does not return platform. Approved listings
-        // are public and can be fetched in parallel; no new privileged RPC needed.
-        supabase.from("approved_games")
-          .select("title, developer_name, platform")
-          .not("platform", "is", null),
       ]);
 
       if (!active) return;
@@ -1186,37 +1180,41 @@ function TesterPage() {
         return;
       }
 
-      // Match the same title + developer pair used for public detail navigation.
-      // If different approved records disagree on platform, leave it unknown.
-      const knownPlatforms = new Map<string, string>();
-      const ambiguousPlatforms = new Set<string>();
-      if (!approvedPlatformsError) {
-        for (const row of approvedPlatformRows ?? []) {
-          const validPlatform = platformOf(row.platform);
-          if (!validPlatform || !row.title || !row.developer_name) continue;
-          const key = testerGamePlatformKey(row.title, row.developer_name);
-          if (knownPlatforms.has(key) && knownPlatforms.get(key) !== validPlatform) {
-            ambiguousPlatforms.add(key);
-          } else if (!ambiguousPlatforms.has(key)) {
-            knownPlatforms.set(key, validPlatform);
-          }
-        }
-      }
-      for (const key of ambiguousPlatforms) knownPlatforms.delete(key);
-      if (!approvedPlatformsError) platformCacheRef.current = knownPlatforms;
+      // The discovery RPC already returns each game's platform. Do not fetch
+      // the entire approved_games view just to reconstruct that same field.
+      // That unbounded request delayed every Tester Hub load on mobile.
       setGamesWithPlatforms((gamesData ?? []) as TestGame[]);
       if(new URLSearchParams(window.location.search).has("campaign")) setGenreFilter("all");
+
+      const claimRows = (claimsData ?? []) as TestClaim[];
+      setClaims(claimRows);
+      setDraftOwnerId(user.id);
+      if (progressError) {
+        showMessage("Could not load your tester XP: " + progressError.message, "error");
+      } else {
+        setTesterXp(progressData?.tester_xp ?? 0);
+        setCompletedTests(progressData?.completed_tests ?? 0);
+      }
+
+      // Show the hub as soon as its essential data is ready. Evidence, Steam
+      // keys and review history are secondary and must not hold the first render.
+      setLoading(false);
+      setProfileLoading(false);
+
       const mediaResult=await supabase.rpc("get_my_testing_activity_media");
       if(!active)return;
       const mediaByTest=new Map<string,ActivityMedia>((mediaResult.error?[]:mediaResult.data??[]).filter(Boolean).map((row:ActivityMedia)=>[row.test_id,row]));
-      const claimRows = (claimsData ?? []) as TestClaim[];
       const activeClaims = claimRows.filter(claim => claim.status === "in_progress");
       const steamKeyResults = await Promise.all(activeClaims.map(async claim => {
         const result = await supabase.rpc("get_my_steam_access_key", { p_test_id: claim.id });
         return { testId: claim.id, key: result.error ? null : (result.data as string | null) };
       }));
       const steamKeysByTest = new Map(steamKeyResults.map(result => [result.testId, result.key]));
-      setClaims(claimRows.map(claim => ({ ...claim, activity_media: mediaByTest.get(claim.id), steam_access_key: steamKeysByTest.get(claim.id) ?? null })));
+      setClaims(previous => previous.map(claim => ({
+        ...claim,
+        activity_media: mediaByTest.get(claim.id) ?? claim.activity_media,
+        steam_access_key: steamKeysByTest.get(claim.id) ?? claim.steam_access_key ?? null,
+      })));
       const usefulness=await supabase.rpc("get_my_feedback_usefulness");
       if(active&&!usefulness.error){
         const mapped:Record<string,"useful"|"not_useful">={};
@@ -1224,20 +1222,7 @@ function TesterPage() {
         setFeedbackUsefulness(mapped);
       }
       if(claimsData?.length){const history=await supabase.from("test_review_events").select("*").in("test_id",claimsData.map((claim:{id:string})=>claim.id)).order("created_at",{ascending:false}).order("id",{ascending:false});if(!active)return;setReviewHistory(history.data||[]);setReviewHistoryError(history.error?"Review history unavailable. Your recorded totals are unchanged.":"");}else setReviewHistory([]);
-      setDraftOwnerId(user.id);
 
-      if (progressError) {
-        showMessage(
-          "Could not load your tester XP: " + progressError.message,
-          "error"
-        );
-      } else {
-        setTesterXp(progressData?.tester_xp ?? 0);
-        setCompletedTests(progressData?.completed_tests ?? 0);
-      }
-
-      setLoading(false);
-      setProfileLoading(false);
     }
 
     void loadGames();
