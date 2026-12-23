@@ -57,3 +57,24 @@ select exists (
       or (l.steam_app_id is not null and l.steam_app_id in (select steam_app_id from target_steam)))
 );
 $function$;
+
+
+-- Avoid a full-table existence scan on every approved-game visibility check.
+-- m26_listing_hidden already handles the empty-controls case and uses the
+-- targeted visibility indexes, so the global NOT EXISTS guard was redundant.
+create or replace function public.beta_fixture_hidden(p_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select coalesce(
+    p_id is not null
+    and (
+      public._m26_legacy_fixture_hidden(p_id)
+      or public.m26_listing_hidden(p_id)
+    ),
+    false
+  );
+$function$;
