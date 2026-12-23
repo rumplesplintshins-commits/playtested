@@ -1151,9 +1151,17 @@ function TesterPage() {
       ] = await Promise.all([
         (async () => {
           const discovery = await supabase.rpc("get_discoverable_community_test_games");
-          if (!discovery.error) { setDiscoveryReady(true); return discovery; }
-          if (!["PGRST202", "42883"].includes(discovery.error.code)) return discovery;
-          return supabase.rpc("get_available_community_test_games");
+          if (!discovery.error && Array.isArray(discovery.data)) {
+            setDiscoveryReady(true);
+            return discovery;
+          }
+
+          // Keep the hub usable if the optimised discovery RPC times out or fails.
+          const fallback = await supabase.rpc("get_available_community_test_games");
+          if (!fallback.error && Array.isArray(fallback.data)) {
+            setDiscoveryReady(true);
+          }
+          return fallback;
         })(),
         (async()=>{const result=await supabase.rpc("get_my_test_reservations");if(!result.error&&result.data?.server_now){setClock(receivedReservationClock(result.data.server_now));return {data:result.data.claims,error:null};}if(result.error&&!["PGRST202","42883"].includes(result.error.code))return result;return supabase.from("community_game_tests").select("id, submission_id, playtest_id, status, review_outcome, review_reason, xp_awarded, submitted_at, overall_score, gameplay_score, performance_score, continue_playing, recommend_game, enjoyed_most, frustrations, bugs_found, biggest_improvement, feedback, hours_played").eq("tester_id",user.id);})(),
       ]);
