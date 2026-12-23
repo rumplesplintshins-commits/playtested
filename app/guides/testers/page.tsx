@@ -82,7 +82,8 @@ export default async function PrivateTesterGuidePage() {
       <section>
         <h2>What a paid playtest requires</h2>
         <ul>
-          <li>Read and follow the test brief.</li>
+          <li>Read the developer's test brief before starting and follow its instructions throughout the session.</li>
+          <li>Address the developer's specific questions directly in your written feedback. Answer every question clearly, using examples from your session where possible. Do not skip questions or replace the requested answers with general impressions.</li>
           <li>Record the entire allocated session from beginning to end. The recording must be continuous and complete, not highlights, selected clips or a partial session.</li>
           <li>Submit the complete video recording and all requested written feedback and supporting evidence.</li>
           <li>Be clear, specific and constructive.</li>
