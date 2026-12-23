@@ -81,7 +81,7 @@ export default function TesterRateSettings() {
   async function saveRate() {
     // Currency amounts must be entered to at most two decimal places.
     // Validate the original string so excess precision is rejected, never silently rounded.
-    if (!/^\\d+(?:\\.\\d{1,2})?$/.test(amount)) {
+    if (!/^\d+(?:\\.\d{1,2})?$/.test(amount)) {
       setError("Enter a valid rate with no more than 2 decimal places."); setMessage(""); return;
     }
     const parsed = Number(amount);
@@ -154,11 +154,11 @@ export default function TesterRateSettings() {
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium text-zinc-300">Rate amount
-          <input type="text" inputMode="decimal" pattern="\\d+(\\.\\d{1,2})?" maxLength={8} value={amount}
+          <input type="text" inputMode="decimal" pattern="\d+(\\.\d{1,2})?" maxLength={8} value={amount}
             onChange={(event) => {
               const next = event.target.value;
               // Permit normal editing (including an empty field), but block a third decimal digit.
-              if (/^\\d*(?:\\.\\d{0,2})?$/.test(next)) setAmount(next);
+              if (/^\d*(?:\\.\d{0,2})?$/.test(next)) setAmount(next);
             }}
             aria-describedby="tester-rate-help"
             className="mt-2 w-full rounded-lg border border-white/15 bg-[#080b09] px-3 py-3 text-base text-white outline-none focus:border-[#77f29b]" />
