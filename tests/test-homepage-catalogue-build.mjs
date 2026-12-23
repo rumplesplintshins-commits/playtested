@@ -29,8 +29,9 @@ assert(catalogue.includes('supabase.rpc("get_public_catalogue",argsFor(pageNumbe
 
 console.log("PASS homepage catalogue stays server-rendered, is cached at runtime, and is excluded from the production build.");
 
-assert(homepageSeed.includes("loadApprovedCatalogueFallback"), "A lightweight approved-games fallback must exist if the full catalogue RPC times out.");
-assert(homepageSeed.includes('.from("approved_games")'), "The fallback must not depend on the large imported-games catalogue RPC.");
+assert(homepageSeed.includes("loadFullCatalogueFallback"), "A full-catalogue fallback must exist if the featured catalogue RPC times out.");
+assert(homepageSeed.includes('rpc("get_public_catalogue_fallback"'), "The fallback must return approved and eligible Steam listings through the fast catalogue RPC.");
 assert(homepageSeed.includes("degraded: true"), "The homepage must identify a partial fallback rather than report a true empty catalogue.");
-assert(catalogue.includes("Approved game listings are still shown below"), "Visitors must be told that approved listings are being shown as a fallback.");
+assert(catalogue.includes("All approved and eligible Steam listings remain available"), "Visitors must be told that the complete catalogue remains available during fallback.");
+assert(catalogue.includes('supabase.rpc("get_public_catalogue_fallback",argsFor(pageNumber))'), "Every interactive catalogue page falls back to the full eligible catalogue.");
 assert(catalogue.includes('loadError && totalCount === 0 ? "Catalogue temporarily unavailable"'), "A database error must never be displayed as a zero-game catalogue.");

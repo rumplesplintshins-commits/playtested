@@ -416,16 +416,21 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
       const useInitialCatalogue=Boolean(initialCatalogue&&!initialCatalogue.error&&attempt===0&&pageNumber===1&&search.trim()===""&&genre==="All genres"&&platform==="all"&&verificationFilter==="All verification statuses"&&aiType==="All AI types"&&!includeNsfw&&sort==="Featured");
       const seedPage=useInitialCatalogue?initialCatalogue:null;
 
-      const [catalogueResult, receptionResult] = await Promise.all([
+      const [primaryCatalogueResult, receptionResult] = await Promise.all([
         seedPage
           ? Promise.resolve({data:seedPage.rows,error:null})
           : supabase.rpc("get_public_catalogue",argsFor(pageNumber)),
-        seedPage?.degraded
-          ? Promise.resolve({data:[] as CommunityReceptionRow[],error:null})
-          : receptionCache.get('public',async()=>{const r=await supabase.rpc("get_game_community_reception");if(r.error)throw r.error;return (r.data??[]) as CommunityReceptionRow[];}).then(data=>({data,error:null})).catch(error=>({data:[] as CommunityReceptionRow[],error})),
+        receptionCache.get('public',async()=>{const r=await supabase.rpc("get_game_community_reception");if(r.error)throw r.error;return (r.data??[]) as CommunityReceptionRow[];}).then(data=>({data,error:null})).catch(error=>({data:[] as CommunityReceptionRow[],error})),
       ]);
 
-      if(catalogueResult.error)throw new Error("Public catalogue unavailable");
+      let catalogueResult = primaryCatalogueResult;
+      let usedFallback = Boolean(seedPage?.degraded);
+      if (catalogueResult.error) {
+        const fallbackResult = await supabase.rpc("get_public_catalogue_fallback",argsFor(pageNumber));
+        if (fallbackResult.error) throw new Error("Public catalogue unavailable");
+        catalogueResult = fallbackResult;
+        usedFallback = true;
+      }
 
       if (receptionResult.error) {
         console.error("Could not load community reception:", receptionResult.error);
@@ -508,7 +513,7 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
         };
       });
 
-      return {games:mappedGames,total:rows.length?Number(rows[0].total_count??0):seedPage?.total??0,degraded:Boolean(seedPage?.degraded)};
+      return {games:mappedGames,total:rows.length?Number(rows[0].total_count??0):seedPage?.total??0,degraded:usedFallback};
       });
     }
     async function loadGames(){
@@ -763,7 +768,7 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
         {loadError && (
           <p role="status" className="rounded-lg border border-amber-400/30 bg-amber-400/5 p-4 text-sm text-amber-100">
             {degraded
-              ? "The full catalogue is temporarily unavailable. Approved game listings are still shown below; some imported Steam listings may be missing."
+              ? "Some catalogue enrichment is temporarily unavailable. All approved and eligible Steam listings remain available; feedback summaries and featured ranking may be limited."
               : "The latest catalogue request could not be completed. Previously loaded games are being kept visible rather than replaced with an empty catalogue."}
             {" "}<button type="button" className="font-semibold underline underline-offset-2" onClick={()=>setAttempt(n=>n+1)}>Retry catalogue</button>
           </p>

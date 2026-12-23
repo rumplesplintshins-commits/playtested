@@ -19,7 +19,7 @@ export default async function BookATesterPage() {
   if (!user) redirect("/login?next=/book-a-tester");
   if (user.email?.toLowerCase() !== OWNER_EMAIL) notFound();
   const { data: verified } = await supabase.rpc("get_my_verified_tester_status");
-  if (verified !== true) return <main className="min-h-screen bg-[#080b0a] text-white"><SiteHeader/><div className="mx-auto max-w-3xl px-5 py-16"><h1 className="text-2xl font-bold">Book a Tester</h1><p className="mt-3 text-zinc-400">Your account needs verified tester access before its profile can appear here.</p></div></main>;
+  if (verified !== true) return <main className="site-atmosphere-page min-h-screen text-white"><SiteHeader/><div className="mx-auto max-w-3xl px-5 py-16"><h1 className="text-2xl font-bold">Book a Tester</h1><p className="mt-3 text-zinc-400">Your account needs verified tester access before its profile can appear here.</p></div></main>;
   const admin = createAdminClient();
   const [{ data: profile }, { data: rankValue }, { data: stripeRows }] = await Promise.all([
     supabase.from("tester_rate_settings").select("rate_amount,currency,duration_minutes,profile_description,sample_video_url,trait_explorer,trait_systems,trait_reflexes,trait_story,trait_breaker,trait_patience").eq("user_id",user.id).maybeSingle(),
@@ -28,11 +28,11 @@ export default async function BookATesterPage() {
   ]);
   const rank = testerRankPresentation(typeof rankValue === "number" ? rankValue : null);
   const hasStripeTips = Boolean(stripeRows?.[0]?.merchant_stripe_account_id);
-  if (!profile) return <main className="min-h-screen bg-[#080b0a] text-white"><SiteHeader/><div className="mx-auto max-w-3xl px-5 py-16"><h1 className="text-2xl font-bold">Book a Tester</h1><p className="mt-3 text-zinc-400">Save your verified tester profile and rate in Account first. It will appear here once saved.</p><a className="mt-5 inline-flex rounded-lg bg-emerald-400 px-4 py-2 font-semibold text-black" href="/account">Set up tester profile</a></div></main>;
+  if (!profile) return <main className="site-atmosphere-page min-h-screen text-white"><SiteHeader/><div className="mx-auto max-w-3xl px-5 py-16"><h1 className="text-2xl font-bold">Book a Tester</h1><p className="mt-3 text-zinc-400">Save your verified tester profile and rate in Account first. It will appear here once saved.</p><a className="mt-5 inline-flex rounded-lg bg-emerald-400 px-4 py-2 font-semibold text-black" href="/account">Set up tester profile</a></div></main>;
   const currency = profile.currency === "GBP" ? "£" : profile.currency === "EUR" ? "€" : "$";
   const rate = Number(profile.rate_amount);
   const formattedRate = Number.isInteger(rate) ? String(rate) : rate.toFixed(2);
-  return <main className="min-h-screen bg-[#080b0a] text-white"><SiteHeader/><div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+  return <main className="site-atmosphere-page min-h-screen text-white"><SiteHeader/><div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
     <p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-300">Verified tester directory · Private preview</p>
     <h1 className="mt-2 text-3xl font-bold">Choose a playtester</h1>
     <p className="mt-2 text-sm text-zinc-400">Review the tester&apos;s experience, strengths and advertised rate. Booking and payment are not enabled yet.</p>
