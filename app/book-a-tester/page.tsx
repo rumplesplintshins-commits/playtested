@@ -10,7 +10,7 @@ export const metadata = { title: "Book a Tester | Playtested", robots: { index: 
 const OWNER_EMAIL = "rumplesplintshins@gmail.com";
 const TRAITS = [
   ["Exploration","trait_explorer"],["Strategy","trait_systems"],["Reflexes","trait_reflexes"],
-  ["Awareness","trait_story"],["Observation","trait_breaker"],
+  ["Awareness","trait_story"],["Systems","trait_breaker"],
 ] as const;
 
 export default async function BookATesterPage() {
