@@ -1,11 +1,11 @@
 import "server-only";
-import { cacheLife } from "next/cache";
 import { publicProfileClient } from "./public-profile-links";
 import type { HomepageCatalogueSeed, PublicCatalogueRow } from "./public-catalogue-types";
 
 async function loadHomepageCatalogue(): Promise<Omit<HomepageCatalogueSeed, "error" | "degraded">> {
-  "use cache";
-  cacheLife("minutes");
+  // Do not cache this seed independently of the page. The indexed query is
+  // fast enough to fetch on each homepage request, keeping the displayed total
+  // current and preventing an old truncated snapshot from resurfacing.
 
   // Use the indexed, full-catalogue query as the normal public feed. The
   // enriched legacy RPC can time out on large Steam imports, so it is no
