@@ -35,8 +35,9 @@ const component = fs.readFileSync("app/components/TesterRateSettings.tsx", "utf8
 assert.match(component, /isAllowedSampleVideo\(sampleVideoUrl\)/);
 assert.match(component, /YouTube or Google Drive video link/);
 assert.match(component, /anyone with the link can view it/i);
-assert.match(component, /aria-label="Developer rating status"/, "Account tester profile includes a separate developer rating status tile");
-assert.match(component, /<p className="text-2xl text-amber-300">—<\\/p>[\\s\\S]*?<p className="text-xs text-zinc-500">Not yet rated<\\/p>/, "Unrated developer score is explicit in Account tester profile");
+assert.ok(component.includes('aria-label="Developer rating status"'), "Account tester profile includes a separate developer rating status tile");
+assert.ok(component.includes('<p className="text-xl leading-6 text-amber-300">—</p>'), "Developer rating tile is compact");
+assert.ok(component.includes('<p className="text-[11px] text-zinc-500">Not yet rated</p>'), "Unrated developer score is explicit in Account tester profile");
 
 
 const bookPage = fs.readFileSync("app/book-a-tester/page.tsx", "utf8");
@@ -47,6 +48,5 @@ console.log("PASS sample-video validation accepts HTTPS YouTube and Google Drive
 
 const profileMigration = fs.readFileSync("supabase/migrations/20261223180312_allow_google_drive_tester_sample_videos.sql", "utf8");
 assert.ok(profileMigration.includes("drive[.]google[.]com/file/d/"), "The database constraint accepts Google Drive video share links");
-assert.match(component, /<p className="text-xl leading-6 text-amber-300">—<\\/p>[\\s\\S]*?<p className="text-\\[11px\\] text-zinc-500">Not yet rated<\\/p>/, "The Account editor shows the compact not-yet-rated developer score");
-assert.match(component, /min-w-\\[150px\\]/, "The developer-rating status tile has a compact fixed width");
+assert.ok(component.includes('min-w-[150px]'), "The developer-rating status tile has a compact fixed width");
 assert.doesNotMatch(component, /Based on developer feedback/, "The redundant explanatory copy is removed from the tile");
