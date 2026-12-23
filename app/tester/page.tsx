@@ -23,6 +23,7 @@ import SiteHeader from "../components/SiteHeader";
 import PaginationControls from "../components/PaginationControls";
 import {pageCount,pagedItems,safePage} from "@/lib/pagination";
 import {sortTesterGamesOldestFirst} from "@/lib/tester-game-order";
+import {loadTesterCatalogue} from "@/lib/tester-game-catalogue";
 import {ASHEN_HOLLOW_FEEDBACK_TEST_ID} from "@/lib/tester-feedback-edit";
 
 import { QualityGuidance, Reconsideration, CampaignPlaces, PlacesRules, ReservationNotice, ReservationReliabilityNotice, useTestingCapacityPolicy } from "../components/TestingPolicy";
@@ -1044,11 +1045,10 @@ function TesterPage() {
         const keyResult = await client.rpc("get_my_steam_access_key", { p_test_id: claim.id });
         return { testId: claim.id, key: keyResult.error ? null : keyResult.data as string | null };
       })),
-      (async () => {
-        const primary = await client.rpc("get_discoverable_community_test_games");
-        if (!primary.error && Array.isArray(primary.data)) return primary;
-        return client.rpc("get_available_community_test_games");
-      })(),
+      loadTesterCatalogue(
+        () => client.rpc("get_discoverable_community_test_games"),
+        () => client.rpc("get_discoverable_community_test_games_fallback")
+      ),
       historyQuery,
     ]);
     const mediaByTest=new Map<string,ActivityMedia>((mediaResult.error?[]:mediaResult.data??[]).filter(Boolean).map((row:ActivityMedia)=>[row.test_id,row]));
@@ -1154,18 +1154,14 @@ function TesterPage() {
         { data: claimsData, error: claimsError },
       ] = await Promise.all([
         (async () => {
-          const discovery = await supabase.rpc("get_discoverable_community_test_games");
+          const discovery = await loadTesterCatalogue(
+            () => supabase.rpc("get_discoverable_community_test_games"),
+            () => supabase.rpc("get_discoverable_community_test_games_fallback")
+          );
           if (!discovery.error && Array.isArray(discovery.data)) {
             setDiscoveryReady(true);
-            return discovery;
           }
-
-          // Keep the hub usable if the optimised discovery RPC times out or fails.
-          const fallback = await supabase.rpc("get_available_community_test_games");
-          if (!fallback.error && Array.isArray(fallback.data)) {
-            setDiscoveryReady(true);
-          }
-          return fallback;
+          return discovery;
         })(),
         (async()=>{const result=await supabase.rpc("get_my_test_reservations");if(!result.error&&result.data?.server_now){setClock(receivedReservationClock(result.data.server_now));return {data:result.data.claims,error:null};}if(result.error&&!["PGRST202","42883"].includes(result.error.code))return result;return supabase.from("community_game_tests").select("id, submission_id, playtest_id, status, review_outcome, review_reason, xp_awarded, submitted_at, overall_score, gameplay_score, performance_score, continue_playing, recommend_game, enjoyed_most, frustrations, bugs_found, biggest_improvement, feedback, hours_played").eq("tester_id",user.id);})(),
       ]);
@@ -1334,10 +1330,10 @@ function TesterPage() {
 
     const confirmed=await supabase.rpc("get_my_test_reservations");
     if(!confirmed.error&&confirmed.data?.server_now)setClock(receivedReservationClock(confirmed.data.server_now));
-    let catalogue=await supabase.rpc("get_discoverable_community_test_games");
-    if(catalogue.error || !Array.isArray(catalogue.data)) {
-      catalogue=await supabase.rpc("get_available_community_test_games");
-    }
+    const catalogue=await loadTesterCatalogue(
+      () => supabase.rpc("get_discoverable_community_test_games"),
+      () => supabase.rpc("get_discoverable_community_test_games_fallback")
+    );
     if(!catalogue.error&&Array.isArray(catalogue.data))setGamesWithPlatforms(catalogue.data as TestGame[]);
     setClaims((previous) => [
       ...previous.filter((item) => item.id !== createdClaim.id),
