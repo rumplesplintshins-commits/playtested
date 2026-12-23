@@ -65,8 +65,10 @@ export default function CommunityPage() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [hasMorePosts, setHasMorePosts] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
   const pageOffset = useRef(0);
   const PAGE_SIZE = 20;
+  const DISPLAY_PAGE_SIZE = 12;
   const [votes, setVotes] = useState<Record<number, number>>({});
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [search, setSearch] = useState("");
@@ -438,8 +440,15 @@ export default function CommunityPage() {
     return result;
   }, [posts, search, selectedCategory, sort]);
 
-  const visiblePosts = filteredPosts;
-  const visiblePostIds = useMemo(() => filteredPosts.filter(post => post.id > 0).map(post => post.id), [filteredPosts]);
+  const totalPages = Math.max(1, Math.ceil(filteredPosts.length / DISPLAY_PAGE_SIZE));
+  const visiblePosts = filteredPosts.slice((currentPage - 1) * DISPLAY_PAGE_SIZE, currentPage * DISPLAY_PAGE_SIZE);
+  const visiblePostIds = useMemo(() => visiblePosts.filter(post => post.id > 0).map(post => post.id), [visiblePosts]);
+  const goToNextPage = async () => {
+    if (currentPage < totalPages) { setCurrentPage((page) => page + 1); return; }
+    if (!hasMorePosts || loadingMore) return;
+    const loaded = await loadPosts(false);
+    if (loaded) setCurrentPage((page) => page + 1);
+  };
 
   return (
     <main className="site-atmosphere-page min-h-screen text-white">
@@ -474,7 +483,7 @@ export default function CommunityPage() {
               <input
                 type="search"
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => { setSearch(event.target.value); setCurrentPage(1); }}
                 placeholder="Search discussions..."
                 aria-label="Search discussions"
                 className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#11151c] px-4 py-3 text-sm outline-none transition placeholder:text-gray-500 focus:border-[#77f29b]/60"
@@ -574,7 +583,7 @@ export default function CommunityPage() {
               {categories.map((category) => (
                 <button
                   key={category}
-                  onClick={() => setSelectedCategory(category)}
+                  onClick={() => { setSelectedCategory(category); setCurrentPage(1); }}
                   className={`rounded-lg px-3 py-2 text-xs font-semibold capitalize transition ${
                     selectedCategory === category
                       ? "bg-[#77f29b] text-[#07110a]"
@@ -593,7 +602,7 @@ export default function CommunityPage() {
                 {["Hot", "New", "Top"].map((tab) => (
                   <button
                     key={tab}
-                    onClick={() => setSort(tab)}
+                    onClick={() => { setSort(tab); setCurrentPage(1); }}
                     className={`border-b-2 px-1 pb-3 text-sm font-semibold transition ${
                       sort === tab
                         ? "border-[#77f29b] text-white"
@@ -606,7 +615,7 @@ export default function CommunityPage() {
               </div>
 
               <span className="pb-3 text-xs text-gray-500">
-                {filteredPosts.length}{hasMorePosts ? "+" : ""} posts loaded
+                {filteredPosts.length}{hasMorePosts ? "+" : ""} matching posts
               </span>
             </div>
 
@@ -795,16 +804,14 @@ export default function CommunityPage() {
                 })}
               </div>
               </CommunityFeedReactionsProvider>
-                {hasMorePosts && (
-                  <div className="flex justify-center pt-5">
-                    <button type="button" disabled={loadingMore} onClick={() => void loadPosts(false)} className="rounded-xl border border-white/15 bg-[#11151c] px-6 py-3 text-sm font-semibold text-gray-200 transition hover:border-[#77f29b]/50 hover:text-[#77f29b] disabled:cursor-wait disabled:opacity-60">
-                      {loadingMore ? "Loading..." : "Load more posts"}
-                    </button>
-                  </div>
-                )}
-                {!hasMorePosts && filteredPosts.length > 0 && (
-                  <p className="pt-5 text-center text-xs text-gray-500">You are all caught up. You have reached the end of the community feed.</p>
-                )}
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-6">
+                  <button type="button" disabled={currentPage === 1} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} className="rounded-lg border border-white/15 px-4 py-2 text-sm text-gray-300 disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
+                  {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+                    <button key={page} type="button" aria-current={currentPage === page ? "page" : undefined} onClick={() => setCurrentPage(page)} className={`rounded-lg px-3 py-2 text-sm font-semibold ${currentPage === page ? "bg-[#77f29b] text-[#07110a]" : "border border-white/15 text-gray-300 hover:border-[#77f29b]/50"}`}>{page}</button>
+                  ))}
+                  <button type="button" disabled={(currentPage === totalPages && !hasMorePosts) || loadingMore} onClick={() => void goToNextPage()} className="rounded-lg border border-white/15 px-4 py-2 text-sm text-gray-300 disabled:cursor-not-allowed disabled:opacity-40">{loadingMore ? "Loading..." : "Next"}</button>
+                </div>
+                <p className="pt-3 text-center text-xs text-gray-500">Page {currentPage} of {totalPages}{hasMorePosts ? " · More posts available" : " · All posts loaded"}</p>
               </>
             )}
           </section>

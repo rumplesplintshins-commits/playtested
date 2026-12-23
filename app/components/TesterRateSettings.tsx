@@ -20,13 +20,13 @@ const TRAITS = [
   { key: "strategy", label: "Strategy", help: "Planning, tactics and problem-solving." },
   { key: "reflexes", label: "Reflexes", help: "Timing, reactions and precision." },
   { key: "awareness", label: "Awareness", help: "Reading situations and noticing what is happening around you." },
-  { key: "observation", label: "Observation", help: "Spotting bugs, details and inconsistencies." },
+  { key: "systems", label: "Systems", help: "Understanding game mechanics, progression and how systems work together." },
 ] as const;
 
 type TraitKey = (typeof TRAITS)[number]["key"];
 type TraitRatings = Record<TraitKey, number>;
 const DEFAULT_TRAITS: TraitRatings = {
-  explorer: 5, strategy: 5, reflexes: 5, awareness: 5, observation: 5,
+  explorer: 5, strategy: 5, reflexes: 5, awareness: 5, systems: 5,
 };
 
 export default function TesterRateSettings() {
@@ -68,7 +68,7 @@ export default function TesterRateSettings() {
             strategy: saved.trait_systems ?? 5,
             reflexes: saved.trait_reflexes ?? 5,
             awareness: saved.trait_story ?? 5,
-            observation: saved.trait_breaker ?? 5,
+            systems: saved.trait_breaker ?? 5,
           });
         }
       }
@@ -119,7 +119,7 @@ export default function TesterRateSettings() {
       trait_systems: traits.strategy,
       trait_reflexes: traits.reflexes,
       trait_story: traits.awareness,
-      trait_breaker: traits.observation,
+      trait_breaker: traits.systems,
       updated_at: new Date().toISOString(),
     }, { onConflict: "user_id" });
     if (saveError) setError(saveError.message || "Unable to save your tester profile.");
