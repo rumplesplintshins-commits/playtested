@@ -63,7 +63,7 @@ export default async function PrivateTesterGuidePage() {
             <div className="rounded-lg bg-white/[0.035] p-3"><p className="text-xs text-zinc-500">Gameplay</p><p className="mt-1 text-xl font-semibold text-white">8/10</p></div>
             <div className="rounded-lg bg-white/[0.035] p-3"><p className="text-xs text-zinc-500">Performance</p><p className="mt-1 text-xl font-semibold text-white">9/10</p></div>
           </div>
-          <div><h3 className="font-semibold text-white">Overall impression</h3><p className="mt-2 text-sm leading-6 text-zinc-300">“Overall, very nice game to play, very casual and you can focus on inventory management while the game plays. It had a nice learning curve and wasn't difficult which is great as a new player. Keep going, this game is great!”</p></div>
+          <div><h3 className="font-semibold text-white">Overall impression</h3><p className="mt-2 text-sm leading-6 text-zinc-300">“Overall, very nice game to play, very casual and you can focus on inventory management while the game plays. It had a nice learning curve and wasn’t difficult which is great as a new player. Keep going, this game is great!”</p></div>
           <div><h3 className="font-semibold text-white">What worked well</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-zinc-300">
             <li>Animations were great; entering dungeons and climbing ladders were very nice touches. Smooth animations overall.</li><li>Music was fantastic.</li><li>The Deckard Cain reference was amazing.</li><li>Cooldown logos and the skill tree were complex enough while still being easy to start with.</li><li>Mining and smashing boxes was fun.</li><li>Shrines were great, and the hover-over text clearly explained the duration.</li><li>The mini-games were a really nice touch.</li>
           </ul></div>
@@ -73,7 +73,7 @@ export default async function PrivateTesterGuidePage() {
           <div><h3 className="font-semibold text-white">Suggested improvements</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-zinc-300">
             <li>Add difficulty modes such as Normal, Nightmare and Hell.</li><li>Add key bindings for usable spells, such as Lightning Bolt.</li><li>Show boss or next-target information above the Combat Log when hovering.</li><li>Add a unique sound or event when defeating a boss.</li><li>Consider different biomes, such as desert and snow, if these are not already included in other acts.</li><li>Add more classes and allow players to switch characters and level new characters during a playthrough.</li>
           </ul></div>
-          <div><h3 className="font-semibold text-white">Bugs observed</h3><p className="mt-2 text-sm leading-6 text-zinc-300">“Overall it was pretty smooth actually, I didn't encounter any real bugs, only observed some images missing from skill trees.”</p></div>
+          <div><h3 className="font-semibold text-white">Bugs observed</h3><p className="mt-2 text-sm leading-6 text-zinc-300">“Overall it was pretty smooth actually, I didn’t encounter any real bugs, only observed some images missing from skill trees.”</p></div>
         </div>
         <p className="mt-4 text-sm leading-6 text-zinc-400">Notice how the feedback is specific and balanced. It explains what the tester enjoyed, identifies actual points of confusion and gives the developer concrete ideas to consider. You do not need to invent bugs or criticise a game just to provide useful feedback.</p>
       </section>
