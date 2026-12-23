@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase";
+import { isAllowedSampleVideo } from "@/lib/sample-video-url";
 
 const CURRENCIES = [
   { code: "GBP", label: "GBP (£)" },
@@ -28,17 +29,6 @@ type TraitRatings = Record<TraitKey, number>;
 const DEFAULT_TRAITS: TraitRatings = {
   explorer: 5, systems: 5, reflexes: 5, story: 5, breaker: 5, patience: 5,
 };
-
-function isAllowedSampleVideo(value: string) {
-  if (!value.trim()) return true;
-  try {
-    const url = new URL(value.trim());
-    return url.protocol === "https:" &&
-      ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"].includes(url.hostname);
-  } catch {
-    return false;
-  }
-}
 
 export default function TesterRateSettings() {
   const [visible, setVisible] = useState(false);
@@ -102,7 +92,7 @@ export default function TesterRateSettings() {
       setError("Choose a valid test duration."); setMessage(""); return;
     }
     if (!isAllowedSampleVideo(sampleVideoUrl)) {
-      setError("Use a valid HTTPS YouTube video link for your sample test."); setMessage(""); return;
+      setError("Use a valid HTTPS YouTube or Google Drive video link for your sample test."); setMessage(""); return;
     }
     if (Object.values(traits).some((rating) => !Number.isInteger(rating) || rating < 1 || rating > 10)) {
       setError("Each tester trait must be rated from 1 to 10."); setMessage(""); return;
@@ -208,9 +198,9 @@ export default function TesterRateSettings() {
 
       <label className="mt-6 block text-sm font-medium text-zinc-300">Sample test video
         <input type="url" value={sampleVideoUrl} onChange={(event) => setSampleVideoUrl(event.target.value)}
-          placeholder="https://www.youtube.com/watch?v=..."
+          placeholder="https://www.youtube.com/... or https://drive.google.com/file/d/.../view"
           className="mt-2 w-full rounded-lg border border-white/15 bg-[#080b09] px-3 py-3 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-[#77f29b]" />
-        <span className="mt-1 block text-xs font-normal leading-5 text-zinc-500">Add a YouTube link to a sample playtest. Choose a video that demonstrates how you play and explain your feedback. Do not include private game keys or personal contact details.</span>
+        <span className="mt-1 block text-xs font-normal leading-5 text-zinc-500">Add a YouTube link or a Google Drive video share link. Make sure the Drive video is shared so anyone with the link can view it. Choose a video that demonstrates how you play and explain your feedback. Do not include private game keys or personal contact details.</span>
       </label>
 
       <div className="mt-6 rounded-xl border border-[#77f29b]/20 bg-[#77f29b]/[0.05] p-4">

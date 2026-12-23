@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import ts from "typescript";
+
+const source = fs.readFileSync("lib/sample-video-url.ts", "utf8");
+const exports = {};
+new Function("exports", ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+}).outputText)(exports);
+
+const valid = [
+  "https://www.youtube.com/watch?v=abc123",
+  "https://youtu.be/abc123",
+  "https://m.youtube.com/watch?v=abc123",
+  "https://drive.google.com/file/d/1MY2SCQ3riYvVKEQXowa4es0z/view?usp=drive_link",
+  "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/view?usp=sharing",
+  "https://drive.google.com/open?id=1AbCdEfGhIjKlMnOpQrStUvWxYz012345"
+];
+for (const value of valid) assert.equal(exports.isAllowedSampleVideo(value), true, value);
+
+const invalid = [
+  "http://www.youtube.com/watch?v=abc123",
+  "http://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/view",
+  "https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUvWxYz012345",
+  "https://drive.google.com/file/d/not-a-valid-id/view",
+  "https://drive.google.com.evil.example/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/view",
+  "https://evil.example/https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/view",
+  "javascript:alert(1)",
+  "not a URL"
+];
+for (const value of invalid) assert.equal(exports.isAllowedSampleVideo(value), false, value);
+assert.equal(exports.isAllowedSampleVideo(""), true, "A sample video remains optional");
+
+const component = fs.readFileSync("app/components/TesterRateSettings.tsx", "utf8");
+assert.match(component, /isAllowedSampleVideo\(sampleVideoUrl\)/);
+assert.match(component, /YouTube or Google Drive video link/);
+assert.match(component, /anyone with the link can view it/i);
+
+const bookPage = fs.readFileSync("app/book-a-tester/page.tsx", "utf8");
+assert.match(bookPage, /Dev rating/);
+assert.match(bookPage, /Not yet rated/, "Book a Tester profile shows the unrated state when no developer ratings exist");
+
+console.log("PASS sample-video validation accepts HTTPS YouTube and Google Drive video share links, rejects unsafe/non-video URLs, and preserves the Book a Tester Not yet rated state.");
