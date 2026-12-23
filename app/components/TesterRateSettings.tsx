@@ -8,11 +8,18 @@ const CURRENCIES = [
   { code: "GBP", label: "GBP (£)" }, { code: "USD", label: "USD ($)" },
   { code: "EUR", label: "EUR (€)" },
 ];
+const DURATIONS = [
+  { minutes: 15, label: "15 minutes" },
+  { minutes: 30, label: "30 minutes" },
+  { minutes: 45, label: "45 minutes" },
+  { minutes: 60, label: "1 hour" },
+];
 
 export default function TesterRateSettings() {
   const [visible, setVisible] = useState(false);
   const [amount, setAmount] = useState("5.00");
   const [currency, setCurrency] = useState("GBP");
+  const [durationMinutes, setDurationMinutes] = useState(15);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -25,14 +32,16 @@ export default function TesterRateSettings() {
       const { data: auth } = await supabase.auth.getUser();
       const user = auth.user;
       if (!user || user.id !== INITIAL_TESTER_ID) { if (active) setLoading(false); return; }
-      const { data: saved } = await supabase.from("tester_rate_settings").select("rate_amount,currency").eq("user_id", user.id).maybeSingle();
+      const { data: saved } = await supabase.from("tester_rate_settings").select("rate_amount,currency,duration_minutes").eq("user_id", user.id).maybeSingle();
       if (!active) return;
       // This preview is restricted to the exact initial tester account. The
-      // database RLS policies independently require its verified tester row
-      // for reading and saving rates, so a separate profile-role read is not
-      // needed to decide whether to display the panel.
+      // database RLS policies independently require its verified tester row.
       setVisible(true);
-      if (saved) { setAmount(Number(saved.rate_amount).toFixed(2)); setCurrency(CURRENCIES.some((item) => item.code === saved.currency) ? saved.currency : "GBP"); }
+      if (saved) {
+        setAmount(Number(saved.rate_amount).toFixed(2));
+        setCurrency(CURRENCIES.some((item) => item.code === saved.currency) ? saved.currency : "GBP");
+        setDurationMinutes(DURATIONS.some((item) => item.minutes === saved.duration_minutes) ? saved.duration_minutes : 15);
+      }
       setLoading(false);
     }
     void load();
@@ -44,6 +53,9 @@ export default function TesterRateSettings() {
     if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 10000) {
       setError("Enter a rate greater than zero and no more than 10,000."); setMessage(""); return;
     }
+    if (!DURATIONS.some((item) => item.minutes === durationMinutes)) {
+      setError("Choose a valid test duration."); setMessage(""); return;
+    }
     setSaving(true); setError(""); setMessage("");
     const supabase = createClient();
     const { data: auth } = await supabase.auth.getUser();
@@ -52,10 +64,10 @@ export default function TesterRateSettings() {
     }
     const { error: saveError } = await supabase.from("tester_rate_settings").upsert({
       user_id: INITIAL_TESTER_ID, rate_amount: Math.round(parsed * 100) / 100,
-      currency, updated_at: new Date().toISOString(),
+      currency, duration_minutes: durationMinutes, updated_at: new Date().toISOString(),
     }, { onConflict: "user_id" });
     if (saveError) setError(saveError.message || "Unable to save your rate.");
-    else setMessage("Your rate has been saved for preview. Paid bookings are not enabled.");
+    else setMessage("Your rate and test duration have been saved for preview. Paid bookings are not enabled.");
     setSaving(false);
   }
 
@@ -64,7 +76,7 @@ export default function TesterRateSettings() {
     <section className="mt-6 rounded-2xl border border-[#77f29b]/25 bg-[#0d110f] p-5 sm:p-7">
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#77f29b]">Verified Tester</p>
       <h2 className="mt-2 text-xl font-semibold text-white">Set your testing rate</h2>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">Choose the amount and currency you would advertise for a paid playtest. This is a private setup preview for your account. It does not accept bookings or payments.</p>
+      <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">Choose the amount, currency and duration you would advertise for a paid playtest. This is a private setup preview for your account. It does not accept bookings or payments.</p>
       <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_1fr]">
         <label className="block text-sm font-medium text-zinc-300">Rate amount
           <input type="number" min="0.01" max="10000" step="0.01" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} className="mt-2 w-full rounded-lg border border-white/15 bg-[#080b09] px-3 py-3 text-base text-white outline-none focus:border-[#77f29b]" />
@@ -72,6 +84,11 @@ export default function TesterRateSettings() {
         <label className="block text-sm font-medium text-zinc-300">Currency
           <select value={currency} onChange={(event) => setCurrency(event.target.value)} className="mt-2 w-full rounded-lg border border-white/15 bg-[#080b09] px-3 py-3 text-base text-white outline-none focus:border-[#77f29b]">
             {CURRENCIES.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
+          </select>
+        </label>
+        <label className="block text-sm font-medium text-zinc-300 sm:col-span-2">Test duration
+          <select value={durationMinutes} onChange={(event) => setDurationMinutes(Number(event.target.value))} className="mt-2 w-full rounded-lg border border-white/15 bg-[#080b09] px-3 py-3 text-base text-white outline-none focus:border-[#77f29b]">
+            {DURATIONS.map((item) => <option key={item.minutes} value={item.minutes}>{item.label}</option>)}
           </select>
         </label>
       </div>
