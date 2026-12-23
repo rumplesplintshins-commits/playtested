@@ -80,7 +80,15 @@ export default async function PrivateDeveloperGuidePage() {
       <section>
         <h2>Book a tester</h2>
         <p>Review the available Verified Tester profile, including their experience, player strengths and advertised rate. Booking and payment are not enabled during this private preview.</p>
-        <div className="not-prose mt-4"><a href="/book-a-tester" className="inline-flex rounded-lg bg-[#77f29b] px-5 py-3 text-sm font-bold text-[#071009]">Book a Tester</a></div>
+        <div className="not-prose mt-5">
+          <a
+            href="/book-a-tester"
+            aria-label="Book a Tester"
+            className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[#77f29b] px-6 py-3 text-base font-bold leading-tight text-[#071009] no-underline shadow-sm transition hover:bg-[#9af8b4] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#77f29b]"
+          >
+            <span className="block text-[#071009]">Book a Tester</span>
+          </a>
+        </div>
       </section>
     </Guide>
   );
