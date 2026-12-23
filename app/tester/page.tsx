@@ -25,7 +25,7 @@ import {pageCount,pagedItems,safePage} from "@/lib/pagination";
 import {sortTesterGamesOldestFirst} from "@/lib/tester-game-order";
 import {ASHEN_HOLLOW_FEEDBACK_TEST_ID} from "@/lib/tester-feedback-edit";
 
-import { TesterRankPanel, QualityGuidance, Reconsideration, CampaignPlaces, PlacesRules, ReservationNotice, ReservationReliabilityNotice, useTestingCapacityPolicy } from "../components/TestingPolicy";
+import { QualityGuidance, Reconsideration, CampaignPlaces, PlacesRules, ReservationNotice, ReservationReliabilityNotice, useTestingCapacityPolicy } from "../components/TestingPolicy";
 
 function receivedReservationClock(serverNow:string){return {server:Date.parse(serverNow),local:Date.now()};}
 
@@ -921,9 +921,6 @@ function TesterPage() {
     "success"
   );
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
-  const [, setTesterXp] = useState(0);
-  const [, setCompletedTests] = useState(0);
-  const [, setProfileLoading] = useState(true);
 
   const alertRef = useRef<HTMLDivElement>(null);
 
@@ -1009,8 +1006,6 @@ function TesterPage() {
   }, [games, genreFilter, expandedAvailableGames]);
 
 
-  const [reviewRevision,setReviewRevision] = useState(0);
-  const onTestingProgress = useCallback((data: {genres: string[]}) => setPreferredGenres(data.genres || []), []);
   useEffect(() => {
     if (loading) return;
     let frame = 0;
@@ -1028,22 +1023,32 @@ function TesterPage() {
     window.addEventListener("hashchange", openReport);
     return () => {cancelAnimationFrame(frame);window.removeEventListener("hashchange", openReport);};
   }, [loading, claims]);
+  const lastFeedbackRefreshRef=useRef(0);
   const refreshFeedbackState=useCallback(async()=>{
     if(!loadedAccountRef.current)return;
+    const now=Date.now();
+    if(now-lastFeedbackRefreshRef.current<15000)return;
+    lastFeedbackRefreshRef.current=now;
     const client=createClient();
-    const [result,mediaResult]=await Promise.all([
-      client.rpc("get_my_test_reservations"),
-      client.rpc("get_my_testing_activity_media"),
-    ]);
+    const result=await client.rpc("get_my_test_reservations");
     if(result.error||!result.data?.claims)return;
     const refreshedClaims = result.data.claims as TestClaim[];
-    const mediaByTest=new Map<string,ActivityMedia>((mediaResult.error?[]:mediaResult.data??[]).filter(Boolean).map((row:ActivityMedia)=>[row.test_id,row]));
     const activeClaims = refreshedClaims.filter(claim => claim.status === "in_progress");
-    const steamKeyResults = await Promise.all(activeClaims.map(async claim => {
-      const keyResult = await client.rpc("get_my_steam_access_key", { p_test_id: claim.id });
-      return { testId: claim.id, key: keyResult.error ? null : keyResult.data as string | null };
-    }));
-    const steamKeysByTest = new Map(steamKeyResults.map(item => [item.testId, item.key]));
+    const ids=refreshedClaims.map(claim=>claim.id);
+    const historyQuery=ids.length
+      ? client.from("test_review_events").select("*").in("test_id",ids).order("created_at",{ascending:false}).order("id",{ascending:false})
+      : Promise.resolve({data:[],error:null});
+    const [mediaResult,steamKeyResults,catalogue,history]=await Promise.all([
+      client.rpc("get_my_testing_activity_media"),
+      Promise.all(activeClaims.map(async claim => {
+        const keyResult = await client.rpc("get_my_steam_access_key", { p_test_id: claim.id });
+        return { testId: claim.id, key: keyResult.error ? null : keyResult.data as string | null };
+      })),
+      client.rpc("get_discoverable_community_test_games"),
+      historyQuery,
+    ]);
+    const mediaByTest=new Map<string,ActivityMedia>((mediaResult.error?[]:mediaResult.data??[]).filter(Boolean).map((row:ActivityMedia)=>[row.test_id,row]));
+    const steamKeysByTest=new Map(steamKeyResults.map(item=>[item.testId,item.key]));
     setClaims(previous=>refreshedClaims.map(claim=>{
       const existingMedia=previous.find(item=>item.id===claim.id)?.activity_media;
       const refreshedMedia=mediaByTest.get(claim.id);
@@ -1052,13 +1057,12 @@ function TesterPage() {
         activity_media:refreshedMedia
           ? {...existingMedia,...refreshedMedia,image_url:refreshedMedia.image_url??existingMedia?.image_url}
           : existingMedia,
-        steam_access_key: steamKeysByTest.get(claim.id) ?? null,
+        steam_access_key:steamKeysByTest.get(claim.id) ?? null,
       };
     }));
     if(result.data.server_now)setClock(receivedReservationClock(result.data.server_now));
-    setReviewRevision(value=>value+1);
-    const catalogue=await client.rpc("get_discoverable_community_test_games");if(!catalogue.error)setGamesWithPlatforms((catalogue.data || []) as TestGame[]);
-    const ids=result.data.claims.map((claim:TestClaim)=>claim.id);if(ids.length){const history=await client.from("test_review_events").select("*").in("test_id",ids).order("created_at",{ascending:false}).order("id",{ascending:false});if(!history.error)setReviewHistory(history.data||[]);}
+    if(!catalogue.error)setGamesWithPlatforms((catalogue.data || []) as TestGame[]);
+    if(!history.error)setReviewHistory(history.data||[]);
   },[setGamesWithPlatforms]);
   useEffect(()=>{const refresh=()=>{void refreshFeedbackState();};window.addEventListener("playtested-notifications-changed",refresh);window.addEventListener("focus",refresh);return()=>{window.removeEventListener("playtested-notifications-changed",refresh);window.removeEventListener("focus",refresh);};},[refreshFeedbackState]);
   const router = useRouter();
@@ -1138,11 +1142,11 @@ function TesterPage() {
       }
 
       loadedAccountRef.current = user.id;
+      setPreferredGenres(Array.isArray(profile.preferred_genres) ? profile.preferred_genres : []);
 
       const [
         { data: gamesData, error: gamesError },
         { data: claimsData, error: claimsError },
-        { data: progressData, error: progressError },
         { data: approvedPlatformRows, error: approvedPlatformsError },
       ] = await Promise.all([
         (async () => {
@@ -1152,11 +1156,6 @@ function TesterPage() {
           return supabase.rpc("get_available_community_test_games");
         })(),
         (async()=>{const result=await supabase.rpc("get_my_test_reservations");if(!result.error&&result.data?.server_now){setClock(receivedReservationClock(result.data.server_now));return {data:result.data.claims,error:null};}if(result.error&&!["PGRST202","42883"].includes(result.error.code))return result;return supabase.from("community_game_tests").select("id, submission_id, playtest_id, status, review_outcome, review_reason, xp_awarded, submitted_at, overall_score, gameplay_score, performance_score, continue_playing, recommend_game, enjoyed_most, frustrations, bugs_found, biggest_improvement, feedback, hours_played").eq("tester_id",user.id);})(),
-        supabase
-          .from("profiles")
-          .select("tester_xp, completed_tests")
-          .eq("id", user.id)
-          .single(),
         // The existing discovery RPC does not return platform. Approved listings
         // are public and can be fetched in parallel; no new privileged RPC needed.
         supabase.from("approved_games")
@@ -1172,7 +1171,6 @@ function TesterPage() {
           "error"
         );
         setLoading(false);
-        setProfileLoading(false);
         return;
       }
 
@@ -1182,7 +1180,6 @@ function TesterPage() {
           "error"
         );
         setLoading(false);
-        setProfileLoading(false);
         return;
       }
 
@@ -1204,40 +1201,50 @@ function TesterPage() {
       }
       for (const key of ambiguousPlatforms) knownPlatforms.delete(key);
       if (!approvedPlatformsError) platformCacheRef.current = knownPlatforms;
-      setGamesWithPlatforms((gamesData ?? []) as TestGame[]);
-      if(new URLSearchParams(window.location.search).has("campaign")) setGenreFilter("all");
-      const mediaResult=await supabase.rpc("get_my_testing_activity_media");
-      if(!active)return;
-      const mediaByTest=new Map<string,ActivityMedia>((mediaResult.error?[]:mediaResult.data??[]).filter(Boolean).map((row:ActivityMedia)=>[row.test_id,row]));
       const claimRows = (claimsData ?? []) as TestClaim[];
-      const activeClaims = claimRows.filter(claim => claim.status === "in_progress");
-      const steamKeyResults = await Promise.all(activeClaims.map(async claim => {
-        const result = await supabase.rpc("get_my_steam_access_key", { p_test_id: claim.id });
-        return { testId: claim.id, key: result.error ? null : (result.data as string | null) };
-      }));
-      const steamKeysByTest = new Map(steamKeyResults.map(result => [result.testId, result.key]));
-      setClaims(claimRows.map(claim => ({ ...claim, activity_media: mediaByTest.get(claim.id), steam_access_key: steamKeysByTest.get(claim.id) ?? null })));
-      const usefulness=await supabase.rpc("get_my_feedback_usefulness");
-      if(active&&!usefulness.error){
-        const mapped:Record<string,"useful"|"not_useful">={};
-        for(const row of usefulness.data??[]){if(row?.test_id&&(row.usefulness==="useful"||row.usefulness==="not_useful"))mapped[row.test_id]=row.usefulness;}
-        setFeedbackUsefulness(mapped);
-      }
-      if(claimsData?.length){const history=await supabase.from("test_review_events").select("*").in("test_id",claimsData.map((claim:{id:string})=>claim.id)).order("created_at",{ascending:false}).order("id",{ascending:false});if(!active)return;setReviewHistory(history.data||[]);setReviewHistoryError(history.error?"Review history unavailable. Your recorded totals are unchanged.":"");}else setReviewHistory([]);
+      setGamesWithPlatforms((gamesData ?? []) as TestGame[]);
+      setClaims(claimRows);
+      if(new URLSearchParams(window.location.search).has("campaign")) setGenreFilter("all");
       setDraftOwnerId(user.id);
 
-      if (progressError) {
-        showMessage(
-          "Could not load your tester XP: " + progressError.message,
-          "error"
-        );
-      } else {
-        setTesterXp(progressData?.tester_xp ?? 0);
-        setCompletedTests(progressData?.completed_tests ?? 0);
-      }
-
+      // Render active tests and available games as soon as the essential queries
+      // finish. Media, usefulness and review-event details enrich cards after first
+      // paint and never hold the game list behind secondary requests.
       setLoading(false);
-      setProfileLoading(false);
+      void (async () => {
+        try {
+          const activeClaims = claimRows.filter(claim => claim.status === "in_progress");
+          const historyQuery = claimRows.length
+            ? supabase.from("test_review_events").select("*").in("test_id",claimRows.map(claim=>claim.id)).order("created_at",{ascending:false}).order("id",{ascending:false})
+            : Promise.resolve({data:[],error:null});
+          const [mediaResult,usefulness,history,steamKeyResults] = await Promise.all([
+            supabase.rpc("get_my_testing_activity_media"),
+            supabase.rpc("get_my_feedback_usefulness"),
+            historyQuery,
+            Promise.all(activeClaims.map(async claim => {
+              const result = await supabase.rpc("get_my_steam_access_key", { p_test_id: claim.id });
+              return { testId: claim.id, key: result.error ? null : result.data as string | null };
+            })),
+          ]);
+          if(!active)return;
+          const mediaByTest=new Map<string,ActivityMedia>((mediaResult.error?[]:mediaResult.data??[]).filter(Boolean).map((row:ActivityMedia)=>[row.test_id,row]));
+          const steamKeysByTest = new Map(steamKeyResults.map(result => [result.testId, result.key]));
+          setClaims(previous=>previous.map(claim=>({
+            ...claim,
+            activity_media: mediaByTest.get(claim.id) ?? claim.activity_media,
+            steam_access_key: steamKeysByTest.get(claim.id) ?? claim.steam_access_key ?? null,
+          })));
+          if(!usefulness.error){
+            const mapped:Record<string,"useful"|"not_useful">={};
+            for(const row of usefulness.data??[]){if(row?.test_id&&(row.usefulness==="useful"||row.usefulness==="not_useful"))mapped[row.test_id]=row.usefulness;}
+            setFeedbackUsefulness(mapped);
+          }
+          setReviewHistory(history.data||[]);
+          setReviewHistoryError(history.error?"Review history unavailable. Your recorded totals are unchanged.":"");
+        } catch {
+          if(active)setReviewHistoryError("Some optional activity details could not be loaded. Your active tests and available games remain available.");
+        }
+      })();
     }
 
     void loadGames();
@@ -1283,7 +1290,7 @@ function TesterPage() {
 
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("roles")
+      .select("roles, preferred_genres")
       .eq("id", user.id)
       .single();
 
@@ -2137,7 +2144,6 @@ function TesterPage() {
 
         <ReservationReliabilityNotice />
 
-        <TesterRankPanel onProgress={onTestingProgress} revision={reviewRevision} />
         <QualityGuidance collapsible title="Feedback, XP and Reservation guide">
           <div className="space-y-3 border-t border-white/[0.06] pt-4 text-sm leading-6 text-zinc-400">
             <section>

@@ -76,6 +76,12 @@ try {
     update public.community_game_tests set status='submitted' where id=${id(503)};
     update public.community_game_tests set status='reviewed',review_outcome='accepted' where id=${id(503)};`);
   assert.deepEqual((await db.query("select scope from playtested_studios.launches")).rows, [{ scope: "studio" }]);
+  const testerPage = await readFile(new URL("../app/tester/page.tsx", import.meta.url), "utf8");
+assert.doesNotMatch(testerPage, /<TesterRankPanel/, "Tester Hub no longer repeats the account rank and progression panel");
+assert.match(testerPage, /\.select\("roles, preferred_genres"\)/, "Preferred-genre filtering is hydrated from the existing profile query");
+assert.doesNotMatch(testerPage, /get_my_testing_progress/, "Tester Hub does not make the separate rank-progress request");
+assert.match(testerPage, /setLoading\(false\);\s*void \(async \(\) =>/, "Available games render before optional activity metadata is loaded");
+assert.match(testerPage, /lastFeedbackRefreshRef/, "Focus and notification refreshes are throttled to avoid duplicate requests");
   console.log("Independent participation guard passed");
 } finally {
   await db.close();
