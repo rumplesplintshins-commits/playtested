@@ -1,6 +1,6 @@
 export type TesterCatalogueRpcResult = {
   data: unknown;
-  error: unknown;
+  error: { message: string } | null;
 };
 
 type TesterCatalogueRequest = () => PromiseLike<TesterCatalogueRpcResult>;
