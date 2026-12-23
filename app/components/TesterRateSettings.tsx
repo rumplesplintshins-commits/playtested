@@ -141,6 +141,13 @@ export default function TesterRateSettings() {
         Your public tester card will use your tester rank rather than your name or username.
       </p>
 
+      <div className="mt-5 max-w-[250px] rounded-lg border border-amber-300/50 bg-[#080b09] p-3 text-center" aria-label="Developer rating status">
+        <p className="text-2xl text-amber-300">—</p>
+        <p className="text-[10px] uppercase tracking-wider text-zinc-400">Dev rating</p>
+        <p className="text-xs text-zinc-500">Not yet rated</p>
+        <p className="mt-1 text-[10px] leading-4 text-zinc-600">Based on developer feedback, separate from your self-rated player traits.</p>
+      </div>
+
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium text-zinc-300">Rate amount
           <input type="number" min="0.01" max="10000" step="0.01" inputMode="decimal" value={amount}

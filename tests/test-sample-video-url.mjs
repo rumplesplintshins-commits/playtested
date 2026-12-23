@@ -35,6 +35,9 @@ const component = fs.readFileSync("app/components/TesterRateSettings.tsx", "utf8
 assert.match(component, /isAllowedSampleVideo\(sampleVideoUrl\)/);
 assert.match(component, /YouTube or Google Drive video link/);
 assert.match(component, /anyone with the link can view it/i);
+assert.match(component, /aria-label="Developer rating status"/, "Account tester profile includes a separate developer rating status tile");
+assert.match(component, /<p className="text-2xl text-amber-300">—<\\/p>[\\s\\S]*?<p className="text-xs text-zinc-500">Not yet rated<\\/p>/, "Unrated developer score is explicit in Account tester profile");
+
 
 const bookPage = fs.readFileSync("app/book-a-tester/page.tsx", "utf8");
 assert.match(bookPage, /Dev rating/);
