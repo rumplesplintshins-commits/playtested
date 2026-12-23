@@ -28,3 +28,9 @@ assert(catalogue.includes("initialCatalogue&&!initialCatalogue.error"), "The ser
 assert(catalogue.includes('supabase.rpc("get_public_catalogue",argsFor(pageNumber))'), "Interactive filtering must retain the browser-side catalogue request.");
 
 console.log("PASS homepage catalogue stays server-rendered, is cached at runtime, and is excluded from the production build.");
+
+assert(homepageSeed.includes("loadApprovedCatalogueFallback"), "A lightweight approved-games fallback must exist if the full catalogue RPC times out.");
+assert(homepageSeed.includes('.from("approved_games")'), "The fallback must not depend on the large imported-games catalogue RPC.");
+assert(homepageSeed.includes("degraded: true"), "The homepage must identify a partial fallback rather than report a true empty catalogue.");
+assert(catalogue.includes("Approved game listings are still shown below"), "Visitors must be told that approved listings are being shown as a fallback.");
+assert(catalogue.includes('loadError && totalCount === 0 ? "Catalogue temporarily unavailable"'), "A database error must never be displayed as a zero-game catalogue.");

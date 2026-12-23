@@ -341,7 +341,7 @@ function gameHref(game:CatalogueGame){
   return game.isImportedSteam ? `/games/${game.slug}` : game.isSubmission ? `/submissions/${game.key}` : `/games/${game.slug}`;
 }
 
-type CataloguePage={games:CatalogueGame[];total:number};
+type CataloguePage={games:CatalogueGame[];total:number;degraded?:boolean};
 // Catalogue data is anonymous/public; a two-minute tab cache removes repeated
 // database round-trips while keeping new games and listing changes reasonably fresh.
 const pages=publicRequestCache<CataloguePage>(120_000,16);
@@ -400,7 +400,8 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
   const [games, setGames] = useState<CatalogueGame[]>(()=>initialCatalogue&&!initialCatalogue.error?initialCatalogue.rows.map(initialGame):[]);
   const [totalCount, setTotalCount] = useState(initialCatalogue&&!initialCatalogue.error?initialCatalogue.total:0);
   const [loaded, setLoaded] = useState(Boolean(initialCatalogue&&!initialCatalogue.error));
-  const [loadError, setLoadError] = useState(Boolean(initialCatalogue?.error));
+  const [loadError, setLoadError] = useState(Boolean(initialCatalogue?.error || initialCatalogue?.degraded));
+  const [degraded, setDegraded] = useState(Boolean(initialCatalogue?.degraded));
   const [attempt,setAttempt]=useState(0);
 
   useEffect(() => {
@@ -419,7 +420,9 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
         seedPage
           ? Promise.resolve({data:seedPage.rows,error:null})
           : supabase.rpc("get_public_catalogue",argsFor(pageNumber)),
-        receptionCache.get('public',async()=>{const r=await supabase.rpc("get_game_community_reception");if(r.error)throw r.error;return (r.data??[]) as CommunityReceptionRow[];}).then(data=>({data,error:null})).catch(error=>({data:[] as CommunityReceptionRow[],error})),
+        seedPage?.degraded
+          ? Promise.resolve({data:[] as CommunityReceptionRow[],error:null})
+          : receptionCache.get('public',async()=>{const r=await supabase.rpc("get_game_community_reception");if(r.error)throw r.error;return (r.data??[]) as CommunityReceptionRow[];}).then(data=>({data,error:null})).catch(error=>({data:[] as CommunityReceptionRow[],error})),
       ]);
 
       if(catalogueResult.error)throw new Error("Public catalogue unavailable");
@@ -505,7 +508,7 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
         };
       });
 
-      return {games:mappedGames,total:rows.length?Number(rows[0].total_count??0):seedPage?.total??0};
+      return {games:mappedGames,total:rows.length?Number(rows[0].total_count??0):seedPage?.total??0,degraded:Boolean(seedPage?.degraded)};
       });
     }
     async function loadGames(){
@@ -515,7 +518,7 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
       try{
         const result=hit||await fetchPage(page);
         if(cancelled)return;
-        setGames(result.games);setTotalCount(result.total);setLoaded(true);
+        setGames(result.games);setTotalCount(result.total);setLoaded(true);setDegraded(Boolean(result.degraded));setLoadError(Boolean(result.degraded));
         if (pendingScrollPage.current === page) {
           pendingScrollPage.current = null;
           setScrollRevision((revision) => revision + 1);
@@ -595,8 +598,7 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
             </h2>
           </div>
           <span className="text-sm text-white/55">
-            {totalCount.toLocaleString()}{" "}
-            {totalCount === 1 ? "game" : "games"} listed
+            {loadError && totalCount === 0 ? "Catalogue temporarily unavailable" : <>{totalCount.toLocaleString()} {totalCount === 1 ? "game" : "games"} listed</>}
           </span>
         </div>
 
@@ -744,8 +746,7 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
               Browse games and feedback
             </h2>
             <p className="mt-2 text-base text-white/60">
-              {totalCount.toLocaleString()}{" "}
-              {totalCount === 1 ? "game" : "games"} found
+              {loadError && totalCount === 0 ? "Catalogue temporarily unavailable" : <>{totalCount.toLocaleString()} {totalCount === 1 ? "game" : "games"} found</>}
             </p>
           </div>
 
@@ -760,8 +761,11 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
         </div>
 
         {loadError && (
-          <p className="rounded-lg border border-amber-400/30 bg-amber-400/5 p-4 text-sm text-amber-100">
-            The requested catalogue results could not be loaded. Previously loaded results may remain visible. <button type="button" className="underline" onClick={()=>setAttempt(n=>n+1)}>Retry catalogue</button>
+          <p role="status" className="rounded-lg border border-amber-400/30 bg-amber-400/5 p-4 text-sm text-amber-100">
+            {degraded
+              ? "The full catalogue is temporarily unavailable. Approved game listings are still shown below; some imported Steam listings may be missing."
+              : "The latest catalogue request could not be completed. Previously loaded games are being kept visible rather than replaced with an empty catalogue."}
+            {" "}<button type="button" className="font-semibold underline underline-offset-2" onClick={()=>setAttempt(n=>n+1)}>Retry catalogue</button>
           </p>
         )}
 

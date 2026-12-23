@@ -22,4 +22,5 @@ export type HomepageCatalogueSeed = {
   rows: PublicCatalogueRow[];
   total: number;
   error: boolean;
+  degraded?: boolean;
 };

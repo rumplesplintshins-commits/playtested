@@ -44,3 +44,8 @@ assert.match(bookPage, /Dev rating/);
 assert.match(bookPage, /Not yet rated/, "Book a Tester profile shows the unrated state when no developer ratings exist");
 
 console.log("PASS sample-video validation accepts HTTPS YouTube and Google Drive video share links, rejects unsafe/non-video URLs, and preserves the Book a Tester Not yet rated state.");
+
+const profileMigration = fs.readFileSync("supabase/migrations/20261223180312_allow_google_drive_tester_sample_videos.sql", "utf8");
+assert.match(profileMigration, /drive\\[\\.]google\\[\\.]com\\/file\\/d\\//, "The database constraint accepts Google Drive video share links");
+assert.match(component, /max-w-\\[150px\\]/, "The developer-rating status tile is compact");
+assert.doesNotMatch(component, /Based on developer feedback/, "The redundant explanatory copy is removed from the tile");
