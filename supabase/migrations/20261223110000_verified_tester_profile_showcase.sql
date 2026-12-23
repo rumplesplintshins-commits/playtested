@@ -46,7 +46,7 @@ create policy "Verified testers can read own rate settings"
 on public.tester_rate_settings for select to authenticated
 using (
   user_id = auth.uid()
-  and exists (select 1 from public.tester_verifications tv where tv.user_id = auth.uid())
+  and public.get_my_verified_tester_status()
 );
 
 create policy "Verified testers can insert own rate settings"
