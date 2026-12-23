@@ -2325,6 +2325,7 @@ function TesterPage() {
                   </label>
                 </div>
                 <label className="mt-4 block text-sm">Search games <input aria-label="Search available games" type="search" value={availableSearch} onChange={e=>{setAvailableSearch(e.target.value);setAvailablePage(1);}} className="mt-2 block w-full max-w-md rounded-lg border border-white/15 bg-black p-3" placeholder="Title, developer, genre or description" /></label>
+                {availableGames.length>0&&<div className="mt-4 flex justify-start"><PaginationControls label="Available games" page={currentAvailablePage} pageSize={9} total={availableGames.length} onPageChange={changeAvailablePage}/></div>}
                 {hasActiveTest && (
                   <div id="one-active-test-note" className="mt-5 rounded-xl border border-zinc-700 bg-[#111714] p-4 text-sm leading-6 text-zinc-400">
                     <p className="font-semibold text-zinc-200">One test at a time</p>
@@ -2360,7 +2361,7 @@ function TesterPage() {
                     ))}
                   </div>
                 )}
-                {availableGames.length>0&&<PaginationControls label="Available games" page={currentAvailablePage} pageSize={9} total={availableGames.length} onPageChange={changeAvailablePage}/>}
+                
               </section>
             )}
           </>
