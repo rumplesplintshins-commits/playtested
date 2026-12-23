@@ -30,7 +30,7 @@ alter table public.tester_rate_settings
     sample_video_url is null
     or (
       char_length(sample_video_url) <= 2048
-      and sample_video_url ~* '^https://(www\.)?(youtube\.com|youtu\.be)/'
+      and sample_video_url ~* '^https://(www\.|m\.)?(youtube\.com|youtu\.be)/'
     )
   );
 
