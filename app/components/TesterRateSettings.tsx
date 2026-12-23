@@ -16,18 +16,17 @@ const DURATIONS = [
   { minutes: 60, label: "1 hour" },
 ];
 const TRAITS = [
-  { key: "explorer", label: "Explorer", help: "Curiosity, exploration and finding hidden details." },
-  { key: "systems", label: "Systems", help: "Understanding mechanics, rules and interconnected systems." },
-  { key: "reflexes", label: "Reflexes", help: "Timing, precision and fast-paced gameplay." },
-  { key: "story", label: "Story", help: "Narrative, characters, dialogue and world-building." },
-  { key: "breaker", label: "Breaker", help: "Spotting bugs, exploits and unexpected behaviour." },
-  { key: "patience", label: "Patience", help: "Careful, methodical testing and repeating scenarios." },
+  { key: "explorer", label: "Exploration", help: "Curiosity and discovering more of the game." },
+  { key: "strategy", label: "Strategy", help: "Planning, tactics and problem-solving." },
+  { key: "reflexes", label: "Reflexes", help: "Timing, reactions and precision." },
+  { key: "awareness", label: "Awareness", help: "Reading situations and noticing what is happening around you." },
+  { key: "observation", label: "Observation", help: "Spotting bugs, details and inconsistencies." },
 ] as const;
 
 type TraitKey = (typeof TRAITS)[number]["key"];
 type TraitRatings = Record<TraitKey, number>;
 const DEFAULT_TRAITS: TraitRatings = {
-  explorer: 5, systems: 5, reflexes: 5, story: 5, breaker: 5, patience: 5,
+  explorer: 5, strategy: 5, reflexes: 5, awareness: 5, observation: 5,
 };
 
 export default function TesterRateSettings() {
@@ -54,7 +53,7 @@ export default function TesterRateSettings() {
       if (!active) return;
       if (isVerified === true) {
         const { data: saved } = await supabase.from("tester_rate_settings").select(
-          "rate_amount,currency,duration_minutes,profile_description,sample_video_url,trait_explorer,trait_systems,trait_reflexes,trait_story,trait_breaker,trait_patience"
+          "rate_amount,currency,duration_minutes,profile_description,sample_video_url,trait_explorer,trait_systems,trait_reflexes,trait_story,trait_breaker"
         ).eq("user_id", user.id).maybeSingle();
         if (!active) return;
         setVisible(true);
@@ -66,11 +65,10 @@ export default function TesterRateSettings() {
           setSampleVideoUrl(saved.sample_video_url ?? "");
           setTraits({
             explorer: saved.trait_explorer ?? 5,
-            systems: saved.trait_systems ?? 5,
+            strategy: saved.trait_systems ?? 5,
             reflexes: saved.trait_reflexes ?? 5,
-            story: saved.trait_story ?? 5,
-            breaker: saved.trait_breaker ?? 5,
-            patience: saved.trait_patience ?? 5,
+            awareness: saved.trait_story ?? 5,
+            observation: saved.trait_breaker ?? 5,
           });
         }
       }
@@ -118,11 +116,10 @@ export default function TesterRateSettings() {
       profile_description: profileDescription.trim() || null,
       sample_video_url: sampleVideoUrl.trim() || null,
       trait_explorer: traits.explorer,
-      trait_systems: traits.systems,
+      trait_systems: traits.strategy,
       trait_reflexes: traits.reflexes,
-      trait_story: traits.story,
-      trait_breaker: traits.breaker,
-      trait_patience: traits.patience,
+      trait_story: traits.awareness,
+      trait_breaker: traits.observation,
       updated_at: new Date().toISOString(),
     }, { onConflict: "user_id" });
     if (saveError) setError(saveError.message || "Unable to save your tester profile.");
