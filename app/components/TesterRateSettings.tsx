@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase";
 
-const INITIAL_TESTER_ID = "1281af8d-0681-4f06-8cfa-9b045b39e883";
 const CURRENCIES = [
   { code: "GBP", label: "GBP (£)" },
   { code: "USD", label: "USD ($)" },
@@ -61,14 +60,13 @@ export default function TesterRateSettings() {
       const { data: auth } = await supabase.auth.getUser();
       const user = auth.user;
       if (!user) { if (active) setLoading(false); return; }
-      const [{ data: verification }, { data: saved }] = await Promise.all([
-        supabase.from("tester_verifications").select("user_id").eq("user_id", user.id).maybeSingle(),
-        supabase.from("tester_rate_settings").select(
-          "rate_amount,currency,duration_minutes,profile_description,sample_video_url,trait_explorer,trait_systems,trait_reflexes,trait_story,trait_breaker,trait_patience"
-        ).eq("user_id", user.id).maybeSingle(),
-      ]);
+      const { data: isVerified } = await supabase.rpc("get_my_verified_tester_status");
       if (!active) return;
-      if (verification) {
+      if (isVerified === true) {
+        const { data: saved } = await supabase.from("tester_rate_settings").select(
+          "rate_amount,currency,duration_minutes,profile_description,sample_video_url,trait_explorer,trait_systems,trait_reflexes,trait_story,trait_breaker,trait_patience"
+        ).eq("user_id", user.id).maybeSingle();
+        if (!active) return;
         setVisible(true);
         if (saved) {
           setAmount(Number(saved.rate_amount).toFixed(2));
@@ -117,9 +115,8 @@ export default function TesterRateSettings() {
     if (!userId) {
       setError("Please sign in again before saving your tester profile."); setSaving(false); return;
     }
-    const { data: verification } = await supabase
-      .from("tester_verifications").select("user_id").eq("user_id", userId).maybeSingle();
-    if (!verification) {
+    const { data: isVerified } = await supabase.rpc("get_my_verified_tester_status");
+    if (isVerified !== true) {
       setError("Only verified testers can save a paid tester profile."); setSaving(false); return;
     }
 
