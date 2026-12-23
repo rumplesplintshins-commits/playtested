@@ -17,7 +17,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase";
 import { GAME_GENRES, matchesGenrePreferences } from "../../lib/genres";
 import { platformDisplayName, platformOf } from "../../lib/platforms";
-import { preserveTesterGamePlatforms, testerGamePlatformKey } from "../../lib/tester-game-platforms";
+import { preserveTesterGamePlatforms } from "../../lib/tester-game-platforms";
 import {feedbackQualityLabel,type FeedbackQualityRecord} from "@/lib/feedback-review";
 import SiteHeader from "../components/SiteHeader";
 import PaginationControls from "../components/PaginationControls";
@@ -1148,7 +1148,6 @@ function TesterPage() {
       const [
         { data: gamesData, error: gamesError },
         { data: claimsData, error: claimsError },
-        { data: approvedPlatformRows, error: approvedPlatformsError },
       ] = await Promise.all([
         (async () => {
           const discovery = await supabase.rpc("get_discoverable_community_test_games");
@@ -1157,11 +1156,6 @@ function TesterPage() {
           return supabase.rpc("get_available_community_test_games");
         })(),
         (async()=>{const result=await supabase.rpc("get_my_test_reservations");if(!result.error&&result.data?.server_now){setClock(receivedReservationClock(result.data.server_now));return {data:result.data.claims,error:null};}if(result.error&&!["PGRST202","42883"].includes(result.error.code))return result;return supabase.from("community_game_tests").select("id, submission_id, playtest_id, status, review_outcome, review_reason, xp_awarded, submitted_at, overall_score, gameplay_score, performance_score, continue_playing, recommend_game, enjoyed_most, frustrations, bugs_found, biggest_improvement, feedback, hours_played").eq("tester_id",user.id);})(),
-        // The existing discovery RPC does not return platform. Approved listings
-        // are public and can be fetched in parallel; no new privileged RPC needed.
-        supabase.from("approved_games")
-          .select("title, developer_name, platform")
-          .not("platform", "is", null),
       ]);
 
       if (!active) return;
@@ -1184,24 +1178,7 @@ function TesterPage() {
         return;
       }
 
-      // Match the same title + developer pair used for public detail navigation.
-      // If different approved records disagree on platform, leave it unknown.
-      const knownPlatforms = new Map<string, string>();
-      const ambiguousPlatforms = new Set<string>();
-      if (!approvedPlatformsError) {
-        for (const row of approvedPlatformRows ?? []) {
-          const validPlatform = platformOf(row.platform);
-          if (!validPlatform || !row.title || !row.developer_name) continue;
-          const key = testerGamePlatformKey(row.title, row.developer_name);
-          if (knownPlatforms.has(key) && knownPlatforms.get(key) !== validPlatform) {
-            ambiguousPlatforms.add(key);
-          } else if (!ambiguousPlatforms.has(key)) {
-            knownPlatforms.set(key, validPlatform);
-          }
-        }
-      }
-      for (const key of ambiguousPlatforms) knownPlatforms.delete(key);
-      if (!approvedPlatformsError) platformCacheRef.current = knownPlatforms;
+      // The discovery RPC supplies platform data; avoid an unbounded catalogue query on startup.
       const claimRows = (claimsData ?? []) as TestClaim[];
       setGamesWithPlatforms((gamesData ?? []) as TestGame[]);
       setClaims(claimRows);
