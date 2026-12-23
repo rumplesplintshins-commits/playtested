@@ -6,7 +6,7 @@ import DisclosureControl from "./DisclosureControl";
 import {useRouter} from "next/navigation";
 import {paginateItems,sortWorkspaceSubmissions} from "@/lib/workspace-pagination";
 
-export type WorkspaceItem={campaignIds?:string[];missingCount?:number;correctionHref?:string;id:string;title:string;status:string;image?:string|null;platformLabel?:string|null;context?:string;submittedAt?:string|null;feedback?:string;summaryStats?:{label:string;value:string}[];active?:boolean;hasPlaytest?:boolean;hasFeedback?:boolean;content:ReactNode};
+export type WorkspaceItem={bookTesterHref?:string;campaignIds?:string[];missingCount?:number;correctionHref?:string;id:string;title:string;status:string;image?:string|null;platformLabel?:string|null;context?:string;submittedAt?:string|null;feedback?:string;summaryStats?:{label:string;value:string}[];active?:boolean;hasPlaytest?:boolean;hasFeedback?:boolean;content:ReactNode};
 type Tab="games"|"submissions"|"claims"|"diagnostics";
 type Selection={tab:Tab;filter:string;search:string;item:string;page:number;campaign?:string;launch?:boolean};
 const labels={games:"My games",submissions:"Game submissions",claims:"Developer claims",diagnostics:"Diagnostics"};
@@ -115,6 +115,7 @@ export default function DeveloperWorkspace({games,submissions,claims,diagnostics
      </div>
      <div className="flex shrink-0 items-center"><DisclosureControl expanded={selected?.id===item.id}/></div>
     </button>
+    {item.bookTesterHref&&<div className="px-4 pb-4 sm:px-5"><a href={item.bookTesterHref} className="inline-flex rounded-lg border border-emerald-300/30 bg-emerald-300/10 px-4 py-2 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-300/15">Book a Tester</a></div>}
     {selected?.id===item.id&&<div id={`workspace-game-panel-${item.id}`} ref={panel} role="tabpanel" aria-labelledby={`workspace-tab-games`} tabIndex={-1} data-workspace-item={item.id} className="border-t border-emerald-300/15 bg-[#0a0e0c] px-3 py-4 outline-none sm:px-5 sm:py-6">
      <div className="min-w-0 [overflow-wrap:anywhere]">{item.content}</div>
     </div>}
