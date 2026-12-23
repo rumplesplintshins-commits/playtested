@@ -94,8 +94,8 @@ assert.deepEqual(original.map((game) => game.submission_id), [
 // Guard all three production paths: initial load, background refresh and
 // post-claim reload must share the same tested failover implementation.
 const page = fs.readFileSync("app/tester/page.tsx", "utf8");
-assert.equal((page.match(/loadTesterCatalogue\\(/g) ?? []).length, 3);
-assert.equal((page.match(/get_discoverable_community_test_games_fallback/g) ?? []).length, 3);
+assert.equal(page.split("loadTesterCatalogue(").length - 1, 3);
+assert.equal(page.split("get_discoverable_community_test_games_fallback").length - 1, 3);
 assert.doesNotMatch(page, /get_available_community_test_games/);
 
 // Keep the database-side contract alongside the client recovery tests.
@@ -103,11 +103,11 @@ const migration = fs.readFileSync(
   "supabase/migrations/20261223234721_tester_discovery_resilient_fallback.sql",
   "utf8",
 );
-assert.match(migration, /CREATE OR REPLACE FUNCTION private\\.tester_discovery_catalogue_fallback/);
+assert.ok(migration.includes("CREATE OR REPLACE FUNCTION private.tester_discovery_catalogue_fallback"));
 assert.match(migration, /'published_at'/);
 assert.match(migration, /'platform'/);
-assert.match(migration, /ORDER BY[\\s\\S]*NULLS LAST/);
-assert.match(migration, /GRANT EXECUTE ON FUNCTION public\\.get_discoverable_community_test_games_fallback\\(\\) TO authenticated/);
-assert.match(migration, /REVOKE ALL ON FUNCTION public\\.get_discoverable_community_test_games_fallback\\(\\) FROM PUBLIC, anon, service_role/);
+assert.ok(migration.includes("ORDER BY") && migration.includes("NULLS LAST"));
+assert.ok(migration.includes("GRANT EXECUTE ON FUNCTION public.get_discoverable_community_test_games_fallback() TO authenticated"));
+assert.ok(migration.includes("REVOKE ALL ON FUNCTION public.get_discoverable_community_test_games_fallback() FROM PUBLIC, anon, service_role"));
 
 console.log("PASS: Tester Hub primary/fallback recovery, thrown and malformed requests, publication metadata, oldest-first ordering, authenticated-only SQL contract and all three catalogue call paths.");
