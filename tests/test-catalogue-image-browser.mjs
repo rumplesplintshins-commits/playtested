@@ -14,7 +14,7 @@ fs.mkdirSync('.backup-tools',{recursive:true});
 const preload=path.resolve('.backup-tools/image-browser-preload.cjs');
 const backendHosts=[...new Set([...Object.keys(manifest).map(source=>new URL(source).hostname),'example.supabase.co','127.0.0.1'])];
 fs.writeFileSync(preload,`const upstream=globalThis.fetch;const row=${JSON.stringify(row)};const backendHosts=${JSON.stringify(backendHosts)};globalThis.fetch=(input,init)=>{const url=new URL(typeof input==='string'||input instanceof URL?input:input.url);if(backendHosts.includes(url.hostname))return Promise.resolve(new Response(JSON.stringify((url.pathname.endsWith('/get_public_catalogue')||url.pathname.endsWith('/get_public_catalogue_fallback'))?[row]:[]),{headers:{'Content-Type':'application/json'}}));return upstream(input,init);};`);
-const server=spawn(process.execPath,['--require',preload,'node_modules/next/dist/bin/next','start','--hostname','localhost','--port','32930'],{env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:32829',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'isolated-fixture'},stdio:['ignore','pipe','pipe']});
+const server=spawn(process.execPath,['--require',preload,'node_modules/next/dist/bin/next','start','--hostname','localhost','--port','32930'],{env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:32829',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'isolated-fixture',PLAYTESTED_CI_CATALOGUE_SEED:'true'},stdio:['ignore','pipe','pipe']});
 let logs='';server.stdout.on('data',d=>logs+=d);server.stderr.on('data',d=>logs+=d);
 let browser;
 try{
