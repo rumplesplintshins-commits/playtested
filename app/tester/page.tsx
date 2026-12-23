@@ -1142,7 +1142,8 @@ function TesterPage() {
       }
 
       loadedAccountRef.current = user.id;
-      setPreferredGenres(Array.isArray(profile.preferred_genres) ? profile.preferred_genres : []);
+      const testerProfile = profile as typeof profile & { preferred_genres?: string[] | null };
+      setPreferredGenres(Array.isArray(testerProfile.preferred_genres) ? testerProfile.preferred_genres : []);
 
       const [
         { data: gamesData, error: gamesError },
