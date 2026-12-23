@@ -22,7 +22,7 @@ const seedCall = page.indexOf("homepageCatalogueSeed()", homeStart);
 assert(homeStart >= 0 && connectionCall > homeStart && seedCall > connectionCall, "The request boundary must be awaited before querying the cached catalogue.");
 assert(page.includes("<GameCatalogue initialCatalogue={initialCatalogue} />"), "Catalogue must render directly in the page, not behind a streamed Suspense fallback.");
 
-assert(homepageSeed.includes('"use cache"'), "Homepage catalogue should remain cached after the first request.");
+assert(!homepageSeed.includes('"use cache"'), "Homepage catalogue seed must remain request-fresh rather than serving a stale cached snapshot.");
 assert(homepageSeed.includes('publicProfileClient().rpc("get_public_catalogue_fallback"'), "The homepage uses the fast full-catalogue RPC as its normal server-side data source.");
 assert(!homepageSeed.includes('publicProfileClient().rpc("get_public_catalogue"'), "The timeout-prone enriched RPC must not block the public homepage.");
 assert(catalogue.includes("initialCatalogue&&!initialCatalogue.error"), "The server-rendered seed must be passed into the catalogue client.");
