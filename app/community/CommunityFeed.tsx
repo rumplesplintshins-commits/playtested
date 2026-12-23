@@ -32,6 +32,7 @@ type Post = {
   tag: string;
   canEdit: boolean;
   editedAt: string | null;
+  isPinned: boolean;
 };
 
 type DatabasePost = {
@@ -42,6 +43,7 @@ type DatabasePost = {
   body: string;
   created_at: string;
   edited_at: string | null;
+  is_pinned: boolean;
 };
 
 function formatTime(dateString: string) {
@@ -116,7 +118,7 @@ export default function CommunityPage() {
 
       const { data: databasePosts, error: postsError } = await supabase
         .from("community_posts")
-        .select("id, user_id, community, title, body, created_at, edited_at")
+        .select("id, user_id, community, title, body, created_at, edited_at, is_pinned")
         .order("created_at", { ascending: false })
         .range(pageStart, pageStart + PAGE_SIZE - 1);
 
@@ -230,6 +232,7 @@ export default function CommunityPage() {
           tag: community.replace(/-/g, " "),
           canEdit: Boolean(user && post.user_id === user.id),
           editedAt: post.edited_at,
+          isPinned: Boolean(post.is_pinned),
         };
       });
 
@@ -403,6 +406,7 @@ export default function CommunityPage() {
     "reviews",
     "feedback",
     "testing-advice",
+    "developers",
   ];
 
   const filteredPosts = useMemo(() => {
@@ -421,7 +425,9 @@ export default function CommunityPage() {
       return matchesCategory && matchesSearch;
     });
 
-    if (sort === "Top") {
+    if (selectedCategory === "developers") {
+      result.sort((a, b) => Number(b.isPinned) - Number(a.isPinned) || b.id - a.id);
+    } else if (sort === "Top") {
       result.sort((a, b) => b.votes - a.votes);
     } else if (sort === "Hot") {
       result.sort(
@@ -525,6 +531,7 @@ export default function CommunityPage() {
                   <option value="reviews">Reviews</option>
                   <option value="feedback">Feedback</option>
                   <option value="testing-advice">Testing Advice</option>
+                  <option value="developers">Developers</option>
                 </select>
 
                 <label
@@ -642,12 +649,17 @@ export default function CommunityPage() {
                   return (
                     <article
                       key={post.id}
-                      className="rounded-2xl border border-white/10 bg-[#11151c] p-5 transition hover:border-white/20 sm:p-6"
+                      role="link"
+                      tabIndex={post.id > 0 && editingPostId !== post.id ? 0 : -1}
+                      aria-label={`Open discussion: ${post.title}`}
+                      onClick={() => { if (post.id > 0 && editingPostId !== post.id) router.push(`/community/${post.id}`); }}
+                      onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && post.id > 0 && editingPostId !== post.id) { event.preventDefault(); router.push(`/community/${post.id}`); } }}
+                      className="cursor-pointer rounded-2xl border border-white/10 bg-[#11151c] p-5 transition hover:border-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#77f29b]/60 sm:p-6"
                     >
                       <div className="flex gap-4">
                         <div className="flex shrink-0 flex-col items-center gap-2 pt-1">
                           <button
-                            onClick={() => void castVote(post.id, 1)}
+                            onClick={(event) => { event.stopPropagation(); void castVote(post.id, 1); }}
                             disabled={votingPostId!==null || !votesReady || post.id < 0}
                             aria-label={!userId?`Sign in to upvote ${post.title}`:myVote===1?`Remove your upvote for ${post.title}`:`Upvote ${post.title}`}
                             aria-pressed={myVote === 1}
@@ -691,7 +703,7 @@ export default function CommunityPage() {
                           </span>
 
                           <button
-                            onClick={() => void castVote(post.id, -1)}
+                            onClick={(event) => { event.stopPropagation(); void castVote(post.id, -1); }}
                             disabled={votingPostId!==null || !votesReady || post.id < 0}
                             aria-label={!userId?`Sign in to downvote ${post.title}`:myVote===-1?`Remove your downvote for ${post.title}`:`Downvote ${post.title}`}
                             aria-pressed={myVote === -1}
@@ -727,6 +739,7 @@ export default function CommunityPage() {
                             <span className="rounded-md bg-white/5 px-2 py-1 capitalize text-gray-300">
                               {post.community.replace(/-/g, " ")}
                             </span>
+                            {post.isPinned && post.community === "developers" && <span className="inline-flex items-center gap-1 rounded-md border border-[#77f29b]/25 bg-[#77f29b]/10 px-2 py-1 text-[#77f29b]"><span aria-hidden="true">📌</span> Pinned</span>}
                             <span>·</span>
                             <span className={post.isOwner ? "font-semibold text-orange-400" : undefined}>{post.author}</span>
                             <span>·</span>
@@ -755,11 +768,11 @@ export default function CommunityPage() {
                               ) : (
                                 <span className="text-left text-lg font-bold leading-snug sm:text-xl">{post.title}</span>
                               )}
-                              <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-gray-400">{post.body}</p>
+                              <p className="mt-3 line-clamp-3 break-words text-sm leading-6 text-gray-400">{post.body}</p>
                             </>
                           )}
                           {post.canEdit && editingPostId !== post.id && (
-                            <button type="button" onClick={() => { setEditingPostId(post.id); setEditPostTitle(post.title); setEditPostBody(post.body); setError(""); }} className="mt-3 rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-[#77f29b]/35 hover:text-[#77f29b]">Edit post</button>
+                            <button type="button" onClick={(event) => { event.stopPropagation(); setEditingPostId(post.id); setEditPostTitle(post.title); setEditPostBody(post.body); setError(""); }} className="mt-3 rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-[#77f29b]/35 hover:text-[#77f29b]">Edit post</button>
                           )}
 
                           {post.id > 0 && <CommunityFeedReactionBar postId={post.id} />}
@@ -864,6 +877,11 @@ export default function CommunityPage() {
                     name: "Testing Advice",
                     description: "Tips for better playtesting and useful feedback",
                     value: "testing-advice",
+                  },
+                  {
+                    name: "Developers",
+                    description: "Updates and advice for game developers",
+                    value: "developers",
                   },
                 ].map((item) => (
                   <button
