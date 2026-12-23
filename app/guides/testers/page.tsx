@@ -44,6 +44,7 @@ export default async function PrivateTesterGuidePage() {
         <p>Verified Testers will be able to set their own advertised rate for paid playtests. The rate-setting control will only be available to accounts that Playtested has approved and verified.</p>
         <p>You will choose a rate and a supported currency. This is important for an international tester community: rates should not be forced into GBP when a supported local currency is more appropriate. The available currencies will depend on the countries and currencies supported by the payment provider.</p>
         <p>Before publishing a rate, you will be shown how it appears to developers. You should set a fair amount that reflects the expected session length, recording requirement and feedback work.</p>
+        <p><strong>How PayPal fees affect your payment:</strong> When paid bookings launch, your advertised rate is the amount agreed for completing the playtest. PayPal processing fees will be deducted from the payment, so the amount you receive in your PayPal account may be lower than your set rate. The exact fee can vary depending on the payment and relevant PayPal charges. Please take this into account when choosing your rate.</p>
       </section>
 
       <section>
