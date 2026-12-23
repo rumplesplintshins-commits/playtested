@@ -9,8 +9,8 @@ export const metadata = { title: "Book a Tester | Playtested", robots: { index: 
 
 const OWNER_EMAIL = "rumplesplintshins@gmail.com";
 const TRAITS = [
-  ["Explorer","trait_explorer"],["Systems","trait_systems"],["Reflexes","trait_reflexes"],
-  ["Story","trait_story"],["Breaker","trait_breaker"],["Patience","trait_patience"],
+  ["Exploration","trait_explorer"],["Strategy","trait_systems"],["Reflexes","trait_reflexes"],
+  ["Awareness","trait_story"],["Observation","trait_breaker"],
 ] as const;
 
 export default async function BookATesterPage() {
@@ -22,7 +22,7 @@ export default async function BookATesterPage() {
   if (verified !== true) return <main className="site-atmosphere-page min-h-screen text-white"><SiteHeader/><div className="mx-auto max-w-3xl px-5 py-16"><h1 className="text-2xl font-bold">Book a Tester</h1><p className="mt-3 text-zinc-400">Your account needs verified tester access before its profile can appear here.</p></div></main>;
   const admin = createAdminClient();
   const [{ data: profile }, { data: rankValue }, { data: stripeRows }, { data: directoryStatsValue, error: directoryStatsError }] = await Promise.all([
-    supabase.from("tester_rate_settings").select("rate_amount,currency,duration_minutes,profile_description,sample_video_url,trait_explorer,trait_systems,trait_reflexes,trait_story,trait_breaker,trait_patience").eq("user_id",user.id).maybeSingle(),
+    supabase.from("tester_rate_settings").select("rate_amount,currency,duration_minutes,profile_description,sample_video_url,trait_explorer,trait_systems,trait_reflexes,trait_story,trait_breaker").eq("user_id",user.id).maybeSingle(),
     admin.rpc("tester_rank", { p_user: user.id }),
     admin.rpc("tester_tip_get_merchant_account", { p_tester_id: user.id }),
     admin.rpc("get_verified_tester_directory_stats", { p_tester_id: user.id }),
