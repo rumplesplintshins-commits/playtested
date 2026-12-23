@@ -161,3 +161,34 @@ begin
   );
 end;
 $function$;
+
+
+-- Avoid recursive view evaluation: approved_games is a view backed by
+-- read_approved_games, so m26_listing_hidden must not query it directly.
+-- Direct identity checks are sufficient for imported/submitted source rows;
+-- only non-source IDs are resolved through community_playtests.
+create or replace function public.m26_listing_hidden(p_id uuid, p_include_tests boolean default true)
+returns boolean language plpgsql stable security definer set search_path = ''
+as $function$
+declare v_steam text; v_submission uuid; v_approved uuid; v_imported uuid; v_is_catalogue_source boolean := false;
+begin
+  if p_id is null then return false; end if;
+  if not exists(select 1 from public.listing_controls l where l.archived or (p_include_tests and l.is_admin_test)) then return false; end if;
+  if exists(select 1 from public.listing_controls l where (l.archived or (p_include_tests and l.is_admin_test)) and l.source_id=p_id) then return true; end if;
+  select nullif(btrim(i.steam_app_id),'') into v_steam from public.imported_games i where i.id=p_id;
+  if found then v_is_catalogue_source:=true; end if;
+  if v_steam is null then
+    select nullif(btrim(s.steam_app_id),'') into v_steam from public.game_submissions s where s.id=p_id;
+    if found then v_is_catalogue_source:=true; end if;
+  end if;
+  if v_steam is not null and exists(select 1 from public.listing_controls l where (l.archived or (p_include_tests and l.is_admin_test)) and l.steam_app_id=v_steam) then return true; end if;
+  if v_is_catalogue_source then return false; end if;
+  select c.submission_id,c.approved_game_id,c.imported_game_id into v_submission,v_approved,v_imported from public.community_playtests c where c.id=p_id;
+  if v_submission is not null or v_approved is not null or v_imported is not null then
+    if exists(select 1 from public.listing_controls l where (l.archived or (p_include_tests and l.is_admin_test)) and l.source_id in(v_submission,v_approved,v_imported)) then return true; end if;
+    select coalesce((select nullif(btrim(i.steam_app_id),'') from public.imported_games i where i.id=v_imported),(select nullif(btrim(s.steam_app_id),'') from public.game_submissions s where s.id=v_submission)) into v_steam;
+    if v_steam is not null and exists(select 1 from public.listing_controls l where (l.archived or (p_include_tests and l.is_admin_test)) and l.steam_app_id=v_steam) then return true; end if;
+  end if;
+  return false;
+end;
+$function$;
