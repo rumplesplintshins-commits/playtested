@@ -83,9 +83,9 @@ const original = [
   { submission_id: "older", published_at: "2026-10-31T00:00:00Z" },
 ];
 const sorted = sortTesterGamesOldestFirst(original);
-assert.deepEqual(
-  sorted.map((game) => game.submission_id),
-  ["older", "tie-a", "tie-b", "newer", "invalid-date", "undated"],
+assert.equal(
+  sorted.map((game) => game.submission_id).join("|"),
+  "older|tie-a|tie-b|newer|invalid-date|undated",
 );
 assert.deepEqual(original.map((game) => game.submission_id), [
   "newer", "tie-b", "undated", "tie-a", "invalid-date", "older",
