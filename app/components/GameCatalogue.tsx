@@ -416,21 +416,15 @@ export default function GameCatalogue({initialCatalogue}:{initialCatalogue?:Home
       const useInitialCatalogue=Boolean(initialCatalogue&&!initialCatalogue.error&&attempt===0&&pageNumber===1&&search.trim()===""&&genre==="All genres"&&platform==="all"&&verificationFilter==="All verification statuses"&&aiType==="All AI types"&&!includeNsfw&&sort==="Featured");
       const seedPage=useInitialCatalogue?initialCatalogue:null;
 
-      const [primaryCatalogueResult, receptionResult] = await Promise.all([
+      const [catalogueResult, receptionResult] = await Promise.all([
         seedPage
           ? Promise.resolve({data:seedPage.rows,error:null})
-          : supabase.rpc("get_public_catalogue",argsFor(pageNumber)),
+          : supabase.rpc("get_public_catalogue_fallback",argsFor(pageNumber)),
         receptionCache.get('public',async()=>{const r=await supabase.rpc("get_game_community_reception");if(r.error)throw r.error;return (r.data??[]) as CommunityReceptionRow[];}).then(data=>({data,error:null})).catch(error=>({data:[] as CommunityReceptionRow[],error})),
       ]);
 
-      let catalogueResult = primaryCatalogueResult;
-      let usedFallback = Boolean(seedPage?.degraded);
-      if (catalogueResult.error) {
-        const fallbackResult = await supabase.rpc("get_public_catalogue_fallback",argsFor(pageNumber));
-        if (fallbackResult.error) throw new Error("Public catalogue unavailable");
-        catalogueResult = fallbackResult;
-        usedFallback = true;
-      }
+      if (catalogueResult.error) throw new Error("Public catalogue unavailable");
+      const usedFallback = Boolean(seedPage?.degraded);
 
       if (receptionResult.error) {
         console.error("Could not load community reception:", receptionResult.error);

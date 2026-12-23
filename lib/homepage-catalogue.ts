@@ -7,37 +7,9 @@ async function loadHomepageCatalogue(): Promise<Omit<HomepageCatalogueSeed, "err
   "use cache";
   cacheLife("minutes");
 
-  const { data, error } = await publicProfileClient().rpc("get_public_catalogue", {
-    p_page: 1,
-    p_page_size: 24,
-    p_search: "",
-    p_genre: "All genres",
-    p_verification: "All verification statuses",
-    p_ai_type: "All AI types",
-    p_include_nsfw: false,
-    p_sort: "Featured",
-    p_platform: "all",
-  });
-
-  if (error) {
-    throw new Error("Homepage public catalogue unavailable", { cause: error });
-  }
-
-  const rows = (data ?? []) as PublicCatalogueRow[];
-  return {
-    rows,
-    total: rows.length ? Number(rows[0].total_count ?? 0) : 0,
-  };
-}
-
-
-async function loadFullCatalogueFallback(): Promise<Omit<HomepageCatalogueSeed, "error" | "degraded">> {
-  // This emergency path is deliberately uncached: it runs directly on the
-  // incoming request whenever the enriched catalogue times out. The SQL RPC
-  // is designed for a sub-second page read and preserves full pagination.
-
-  // Safety net: this feed includes approved games and eligible Steam imports,
-  // without the global feedback-enrichment and featured-score work.
+  // Use the indexed, full-catalogue query as the normal public feed. The
+  // enriched legacy RPC can time out on large Steam imports, so it is no
+  // longer on the critical path for visitors.
   const { data, error } = await publicProfileClient().rpc("get_public_catalogue_fallback", {
     p_page: 1,
     p_page_size: 24,
@@ -50,7 +22,7 @@ async function loadFullCatalogueFallback(): Promise<Omit<HomepageCatalogueSeed, 
     p_platform: "all",
   });
 
-  if (error) throw new Error("Full catalogue fallback unavailable", { cause: error });
+  if (error) throw new Error("Public catalogue unavailable", { cause: error });
   const rows = (data ?? []) as PublicCatalogueRow[];
   return { rows, total: rows.length ? Number(rows[0].total_count ?? 0) : 0 };
 }
@@ -66,16 +38,7 @@ export async function homepageCatalogueSeed(): Promise<HomepageCatalogueSeed> {
   try {
     return { ...(await loadHomepageCatalogue()), error: false };
   } catch (error) {
-    console.error("Could not load the full server-rendered public catalogue; using full-catalogue fallback:", error);
-    try {
-      const fallback = await loadFullCatalogueFallback();
-      return { ...fallback, error: false, degraded: true };
-    } catch (fallbackError) {
-      console.error("Full catalogue fallback failed:", {
-        message: fallbackError instanceof Error ? fallbackError.message : String(fallbackError),
-        cause: fallbackError instanceof Error ? fallbackError.cause : undefined,
-      });
-      return { rows: [], total: 0, error: true };
-    }
+    console.error("Could not load the public game catalogue:", error);
+    return { rows: [], total: 0, error: true };
   }
 }
