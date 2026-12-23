@@ -2,6 +2,7 @@ import { redirect, notFound } from "next/navigation";
 import SiteHeader from "@/app/components/SiteHeader";
 import { createClient } from "@/lib/supabase-server";
 
+export const instant = false;
 export const metadata = { title: "Book a Tester | Playtested", robots: { index: false, follow: false, noarchive: true } };
 
 const OWNER_EMAIL = "rumplesplintshins@gmail.com";
