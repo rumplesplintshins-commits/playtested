@@ -25,7 +25,7 @@ export default async function BookATesterPage() {
   return <main className="min-h-screen bg-[#080b0a] text-white"><SiteHeader/><div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
     <p className="text-xs font-bold uppercase tracking-[.2em] text-emerald-300">Verified tester directory · Private preview</p>
     <h1 className="mt-2 text-3xl font-bold">Choose a playtester</h1>
-    <p className="mt-2 text-sm text-zinc-400">Review the tester's experience, strengths and advertised rate. Booking and payment are not enabled yet.</p>
+    <p className="mt-2 text-sm text-zinc-400">Review the tester&apos;s experience, strengths and advertised rate. Booking and payment are not enabled yet.</p>
     <article className="mt-7 overflow-hidden rounded-2xl border border-emerald-300/25 bg-[#10141c] p-5 sm:p-7">
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex size-20 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-black/40 text-3xl">🎮</div>
