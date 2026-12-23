@@ -1044,7 +1044,11 @@ function TesterPage() {
         const keyResult = await client.rpc("get_my_steam_access_key", { p_test_id: claim.id });
         return { testId: claim.id, key: keyResult.error ? null : keyResult.data as string | null };
       })),
-      client.rpc("get_discoverable_community_test_games"),
+      (async () => {
+        const primary = await client.rpc("get_discoverable_community_test_games");
+        if (!primary.error && Array.isArray(primary.data)) return primary;
+        return client.rpc("get_available_community_test_games");
+      })(),
       historyQuery,
     ]);
     const mediaByTest=new Map<string,ActivityMedia>((mediaResult.error?[]:mediaResult.data??[]).filter(Boolean).map((row:ActivityMedia)=>[row.test_id,row]));
@@ -1330,7 +1334,10 @@ function TesterPage() {
 
     const confirmed=await supabase.rpc("get_my_test_reservations");
     if(!confirmed.error&&confirmed.data?.server_now)setClock(receivedReservationClock(confirmed.data.server_now));
-    const catalogue=await supabase.rpc("get_discoverable_community_test_games");
+    let catalogue=await supabase.rpc("get_discoverable_community_test_games");
+    if(catalogue.error || !Array.isArray(catalogue.data)) {
+      catalogue=await supabase.rpc("get_available_community_test_games");
+    }
     if(!catalogue.error&&Array.isArray(catalogue.data))setGamesWithPlatforms(catalogue.data as TestGame[]);
     setClaims((previous) => [
       ...previous.filter((item) => item.id !== createdClaim.id),
