@@ -23,7 +23,7 @@ export default async function BookATesterPage() {
   const admin = createAdminClient();
   const [{ data: profile }, { data: rankValue }, { data: stripeRows }] = await Promise.all([
     supabase.from("tester_rate_settings").select("rate_amount,currency,duration_minutes,profile_description,sample_video_url,trait_explorer,trait_systems,trait_reflexes,trait_story,trait_breaker,trait_patience").eq("user_id",user.id).maybeSingle(),
-    admin.rpc("tester_rank", { p_tester_id: user.id }),
+    admin.rpc("tester_rank", { p_user: user.id }),
     admin.rpc("tester_tip_get_merchant_account", { p_tester_id: user.id }),
   ]);
   const rank = testerRankPresentation(typeof rankValue === "number" ? rankValue : null);
