@@ -1797,7 +1797,7 @@ function BuildResultsPanel({
                 <button
                   key={playtest.id}
                   type="button"
-                  onClick={() => setSelectedId(playtest.id)}
+                  onClick={() => { setIndividualResponsesRequest(0); setSelectedId(playtest.id); }}
                   className={`rounded-lg border px-3 py-2 text-left text-xs transition ${
                     selected
                       ? "border-[#77f29b]/45 bg-[#77f29b]/10 text-[#b9f9ca]"
