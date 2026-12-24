@@ -1191,16 +1191,12 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
                   </div>
                 </section>
 
-                <div className="border-t border-white/10 p-5 sm:p-6">
-                  <div className="grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
-                  <div className="rounded-lg border border-white/10 bg-[#101512] p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                      Added to My Games
-                    </p>
-
-                    <p className="mt-2 text-sm text-zinc-200">
-                      {formatDate(game.linkedAt)}
-                    </p>
+                <div className="border-t border-white/10 px-4 py-3 sm:px-5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-[#101512] px-3 py-2 text-sm text-zinc-300">
+                      <span className="text-zinc-500">Added:</span>
+                      <span className="font-semibold text-zinc-200">{formatDate(game.linkedAt)}</span>
+                    </span>
                   </div>
                 </div>
 
