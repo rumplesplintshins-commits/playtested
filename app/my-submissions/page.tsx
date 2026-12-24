@@ -1195,16 +1195,6 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
                   <div className="grid gap-3 sm:grid-cols-2 lg:max-w-2xl">
                   <div className="rounded-lg border border-white/10 bg-[#101512] p-4">
                     <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                      Relationship
-                    </p>
-
-                    <p className="mt-2 text-sm text-zinc-200">
-                      {game.relationship}
-                    </p>
-                  </div>
-
-                  <div className="rounded-lg border border-white/10 bg-[#101512] p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
                       Added to My Games
                     </p>
 
