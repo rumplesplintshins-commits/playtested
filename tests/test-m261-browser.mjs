@@ -15,7 +15,7 @@ async function setup(){const context=await browser.newContext();await context.ro
  if(url.pathname.includes('/auth/v1/'))return route.fulfill({json:{id:uid,email:'fixture@example.invalid',role:'authenticated',aud:'authenticated',user_metadata:{}}});
  if(url.pathname.includes('/rpc/')){
   const args=req.postDataJSON()||{};rpcStarts.push({rpc,at:performance.now()});
-  if(rpc==='get_public_catalogue'){assert(!req.headers().authorization?.endsWith('.fixture'),'Public cache must not use an account token');catalogueCalls.push(args);await new Promise(r=>setTimeout(r,args.p_search==='slow'?500:150));return route.fulfill({json:args.p_search==='empty'?[]:Array.from({length:12},(_,i)=>row((args.p_page-1)*12+i,args.p_search))});}
+  if(rpc==='get_public_catalogue'||rpc==='get_public_catalogue_fallback'){assert(!req.headers().authorization?.endsWith('.fixture'),'Public cache must not use an account token');catalogueCalls.push(args);await new Promise(r=>setTimeout(r,args.p_search==='slow'?500:150));return route.fulfill({json:args.p_search==='empty'?[]:Array.from({length:12},(_,i)=>row((args.p_page-1)*12+i,args.p_search))});}
   if(rpc==='get_my_submission_correction'||rpc==='get_my_listing_edit'){await new Promise(r=>setTimeout(r,180));return route.fulfill({json:correction});}
   if(rpc==='get_game_pc_requirements'){await new Promise(r=>setTimeout(r,180));return route.fulfill({json:[]});}
   if(rpc==='get_my_notifications')return route.fulfill({json:{unread_count:notify?1:0,notifications:notify?[{id:1,title,message:'Message_'+('z'.repeat(2000)),href:null,read_at:null,created_at:new Date().toISOString()}]:[]}});
