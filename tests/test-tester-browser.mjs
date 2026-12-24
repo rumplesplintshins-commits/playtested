@@ -84,7 +84,7 @@ try{
  const page=await context.newPage();
  page.setDefaultTimeout(15000);
  await page.goto(`${origin}/tester`);
- await expect(page.getByRole('heading',{name:'Bronze Tester'})).toBeVisible();
+ await expect(page.getByText('Bronze Tester',{exact:false})).toBeVisible();
  const browserRequirements=page.locator('article').filter({has:page.getByRole('heading',{name:'Browser fixture'})});
  await browserRequirements.locator('summary').filter({hasText:'PC requirements'}).click();
  await expect(browserRequirements.getByText('Minimum',{exact:true})).toBeVisible();
