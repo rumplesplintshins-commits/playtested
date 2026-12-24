@@ -1,7 +1,6 @@
 import GamePcRequirements from "@/app/components/GamePcRequirements";
 import GameMediaGallery from "@/app/components/GameMediaGallery";
 import PublicGameArtwork from "@/app/components/PublicGameArtwork";
-import { catalogueThumbnail } from "@/lib/catalogue-thumbnail";
 import GameShareButton from "@/app/components/GameShareButton";
 import {assessmentLabel,disclosureExplanation} from "../../../lib/review-labels";
 import {publicIntentCounts} from "@/lib/intent-counts";
