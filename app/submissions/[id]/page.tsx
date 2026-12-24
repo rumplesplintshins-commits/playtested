@@ -1,6 +1,6 @@
 import GamePcRequirements from "@/app/components/GamePcRequirements";
 import GameMediaGallery from "@/app/components/GameMediaGallery";
-import { catalogueThumbnail } from "@/lib/catalogue-thumbnail";
+import PublicGameArtwork from "@/app/components/PublicGameArtwork";
 import GameShareButton from "@/app/components/GameShareButton";
 import {assessmentLabel,disclosureExplanation} from "../../../lib/review-labels";
 import {publicIntentCounts} from "@/lib/intent-counts";
@@ -345,17 +345,8 @@ export default async function SubmissionPage({
         {/* GAME HEADER */}
         <section data-game-hero className="mt-3 grid items-start gap-5 rounded-xl border border-white/10 bg-white/[0.03] p-3 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
           <div className="min-w-0">
-            {footage?.video_url || screenshots?.length ? <GameMediaGallery id={id} videoUrl={footage?.video_url} screenshots={screenshots || []} catalogueThumbnail={game.image_url}/> : game.image_url ? (
-              <img
-                {...catalogueThumbnail(game.image_url)}
-                sizes="(max-width: 1024px) 100vw, 65vw"
-                alt={`${game.title} artwork`}
-                className="aspect-video w-full rounded-lg object-cover"
-              />
-            ) : (
-              <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-white/[0.04] text-sm text-zinc-500">
-                No game artwork supplied
-              </div>
+            {footage?.video_url || screenshots?.length ? <GameMediaGallery id={id} videoUrl={footage?.video_url} screenshots={screenshots || []} catalogueThumbnail={game.image_url}/> : (
+              <PublicGameArtwork src={game.image_url} title={game.title || "Game"} />
             )}
           </div>
 
