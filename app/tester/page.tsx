@@ -1129,7 +1129,7 @@ function TesterPage() {
 
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
-        .select("roles")
+        .select("roles, preferred_genres")
         .eq("id", user.id)
         .single();
 
