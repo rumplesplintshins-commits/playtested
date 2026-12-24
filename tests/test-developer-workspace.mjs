@@ -26,7 +26,7 @@ const presentation={};new Function('exports',ts.transpileModule(fs.readFileSync(
 for(const status of ['Rejected','Needs More Information','Pending Review','Approved'])for(const issues of [[],[{field:'title',label:'Game title',reason:'Required'}]]){
  const copy=presentation.submissionReviewPresentation(status,issues);
  assert.equal(copy.action,status==='Rejected'?'Edit and resubmit':status==='Needs More Information'?'Complete information':null);
- assert.equal(copy.completeness.includes('Game title'),issues.length>0);
+ assert.equal(copy.completeness.includes('Game title'),issues.length>0&&!['Pending Review','Approved'].includes(status));
  if(status==='Rejected'){assert(copy.summary.includes('rejected'));assert(!copy.summary.includes('Awaiting'));}
  if(status==='Pending Review')assert(copy.summary.includes('Awaiting listing review'));
 }

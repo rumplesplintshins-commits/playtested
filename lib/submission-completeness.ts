@@ -52,6 +52,6 @@ export function listingEditIssues(before:Record<string,unknown>,after:Record<str
 export function submissionReviewPresentation(status:string,issues:SubmissionIssue[]=[]){
  const action=status==="Rejected"?"Edit and resubmit":status==="Needs More Information"?"Complete information":null;
  const summary=status==="Rejected"?"This submission was rejected. Editing does not change the decision until you resubmit for review.":status==="Needs More Information"?"Review the requested information below, update your submission and resubmit for review.":status==="Pending Review"?"Awaiting listing review. No action is needed unless more information is requested.":status==="Approved"?"This listing is approved. Use My games to edit the approved listing.":"Review status unavailable.";
- const completeness=issues.length?completenessMessage(issues):"Required developer details are complete. Completeness does not change the review decision.";
+ const completeness=status==="Pending Review"?"No action is needed while this submission is awaiting review.":status==="Approved"?"This listing is approved. No submission corrections are needed.":issues.length?completenessMessage(issues):"Required developer details are complete. Completeness does not change the review decision.";
  return {action,summary,completeness};
 }

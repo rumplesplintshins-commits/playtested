@@ -14,7 +14,9 @@ assert.notEqual(metricsEnd, -1, "Feedback metrics section should have a clear en
 const metrics = source.slice(metricsStart, metricsEnd);
 
 assert.equal((metrics.match(/min-w-\[112px\]/g) || []).length, 2, "Gameplay and Performance should be compact, consistently sized cards.");
-assert(metrics.includes("grid min-w-[190px] max-w-[280px] grid-cols-[auto_minmax(0,1fr)]"), "Technical issues should use a two-column layout that protects the explanatory text.");
+assert(metrics.includes("w-full min-w-0 max-w-none flex-[1_1_100%] grid-cols-[auto_minmax(0,1fr)]"), "Technical issues should occupy a full-width row on mobile and protect the explanatory text.");
+assert(metrics.includes("sm:min-w-[220px] sm:max-w-[280px] sm:flex-none"), "Technical issues should return to a compact card on wider screens.");
+assert(metrics.includes("[overflow-wrap:normal]"), "The technical issue description must wrap at word boundaries, never one character per line.");
 assert(metrics.includes("col-span-2 inline-flex min-h-8 w-fit"), "The bug-report action should sit on its own row instead of squeezing the explanatory text.");
 assert(metrics.includes("View bug reports"), "The bug-report action must remain available.");
 
