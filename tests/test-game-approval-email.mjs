@@ -19,6 +19,8 @@ assert.match(html, /Open My Games/);
 assert.match(html, /start a playtest/);
 assert.match(html, /Reddit/);
 assert.match(html, /Discord/);
+assert.match(html, /https:\/\/discord\.gg\/WuvuWQCXZM/);
+assert.match(html, /Join the Playtested Discord/);
 assert.match(html, /follow each community's self-promotion rules/);
 assert.match(html, /support@playtested\.co\.uk/);
 assert.match(html, /mailto:support@playtested\.co\.uk/);
