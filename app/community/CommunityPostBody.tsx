@@ -6,6 +6,7 @@ function linkLabel(rawUrl: string) {
   try {
     const url = new URL(rawUrl);
     const host = url.hostname.toLowerCase().replace(/^www\./, "");
+    if (host === "playtested.co.uk" || host.endsWith(".playtested.co.uk")) return "Playtested link";
     if (host === "roblox.com" || host.endsWith(".roblox.com")) return "Play on Roblox";
     if (host === "store.steampowered.com" || host === "steamcommunity.com") return "View on Steam";
     if (host === "itch.io" || host.endsWith(".itch.io")) return "View on itch.io";
