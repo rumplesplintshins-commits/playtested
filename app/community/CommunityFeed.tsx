@@ -7,6 +7,7 @@ import Link from "next/link";
 import SiteHeader from "@/app/components/SiteHeader";
 import { createClient } from "@/lib/supabase";
 import { CommunityFeedReactionBar, CommunityFeedReactionsProvider } from "@/app/components/CommunityFeedReactions";
+import CommunityPostBody from "@/app/community/CommunityPostBody";
 
 function hasSuspiciousSpecialCharacters(value: string) {
   return /\\(?:n|r|t|u[0-9a-f]{4}|x[0-9a-f]{2})/i.test(value) ||
@@ -768,7 +769,7 @@ export default function CommunityPage() {
                               ) : (
                                 <span className="text-left text-lg font-bold leading-snug sm:text-xl">{post.title}</span>
                               )}
-                              <p className="mt-3 line-clamp-3 break-words text-sm leading-6 text-gray-400">{post.body}</p>
+                              <div className="mt-3"><CommunityPostBody body={post.body} compact /></div>
                             </>
                           )}
                           {post.canEdit && editingPostId !== post.id && (
