@@ -3,6 +3,14 @@ import assert from 'node:assert/strict';
 import ts from 'typescript';
 import {PGlite} from '@electric-sql/pglite';
 const model={};new Function('exports',ts.transpileModule(fs.readFileSync('lib/submission-completeness.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(model);
+
+const pendingGuidance=model.submissionReviewPresentation("Pending Review",[{field:"image_url",label:"Game thumbnail",reason:"Required"}]);
+assert.equal(pendingGuidance.action,null);
+assert.equal(pendingGuidance.completeness,"No action is needed while this submission is awaiting review.","Pending Review must never expose draft completeness issues or a resubmit instruction.");
+const approvedGuidance=model.submissionReviewPresentation("Approved",[{field:"image_url",label:"Game thumbnail",reason:"Required"}]);
+assert.equal(approvedGuidance.action,null);
+assert.equal(approvedGuidance.completeness,"This listing is approved. No submission corrections are needed.","Approved listings must not expose submission completeness warnings.");
+
 const db=new PGlite();const id=n=>`c1000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 const run=s=>db.exec(s);const one=async(s,args=[])=>(await db.query(s,args)).rows[0];
 const valid={title:'Game',developer_name:'Studio',genre:'Action',description:'A game to test',game_link:'',image_url:'https://example.test/thumbnail.png',ai_type:'No AI disclosed',release_status:'Not announced'};
