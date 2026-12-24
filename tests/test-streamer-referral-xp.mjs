@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const migration = await readFile(
-  "supabase/migrations/20261217200000_streamer_referral_xp_25.sql",
+  "supabase/migrations/20261217193422_streamer_referral_xp_25.sql",
   "utf8"
 );
 const progressMigration = await readFile(
-  "supabase/migrations/20261217210000_featured_streamer_public_progress.sql",
+  "supabase/migrations/20261217200618_featured_streamer_public_progress.sql",
   "utf8"
 );
 const progressComponent = await readFile("app/components/FeaturedStreamerProgress.tsx", "utf8");
