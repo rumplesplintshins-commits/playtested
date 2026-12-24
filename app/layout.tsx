@@ -1,7 +1,14 @@
+import PrivacyAnalytics from "./components/PrivacyAnalytics";
+import { Suspense } from "react";
 
 import type { Metadata } from "next";
 import { Rajdhani, Inter } from "next/font/google";
 import "./globals.css";
+import SiteFooter from "./components/SiteFooter";
+import { SiteHeaderProvider } from "./components/SiteHeader";
+import ToastHost from "./components/ToastHost";
+import PrivacyStorageMaintenance from "./components/PrivacyStorageMaintenance";
+import {publicMetadata,SITE_ORIGIN,SITE_TITLE,SITE_DESCRIPTION} from "../lib/seo";
 
 const displayFont = Rajdhani({
   variable: "--font-display",
@@ -15,9 +22,9 @@ const bodyFont = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Playtested | Find Good Games",
-  description:
-    "Cut through the noise. Discover games worth your time, money and attention.",
+  ...publicMetadata(SITE_TITLE,SITE_DESCRIPTION,"/"),
+  metadataBase:new URL(SITE_ORIGIN),
+  alternates:undefined,
 };
 
 export default function RootLayout({
@@ -28,7 +35,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${displayFont.variable} ${bodyFont.variable}`}>
-        {children}
+        <SiteHeaderProvider>{children}</SiteHeaderProvider>
+        <SiteFooter />
+        <Suspense fallback={null}><PrivacyAnalytics /></Suspense>
+        <ToastHost />
+        <PrivacyStorageMaintenance />
       </body>
     </html>
   );

@@ -1,0 +1,81 @@
+openapi: 3.1.0
+info:
+  title: Playtested Mail
+  version: 1.0.0
+  description: Send a single email from the authenticated Playtested support mailbox. Only call this operation when the user explicitly asks to send the email, and send only the recipient, subject and message they have approved. This endpoint sends plain-text email only.
+servers:
+  - url: https://playtested.co.uk
+paths:
+  /api/integrations/zoho-mail/send:
+    post:
+      operationId: sendPlaytestedEmail
+      summary: Send an email from Playtested
+      description: Sends one plain-text email from support@playtested.co.uk to one recipient. Use only after the user has explicitly asked you to send the email. Never use for unsolicited bulk mail.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          description: Unique key for this send attempt. Reuse the same key if checking or retrying an uncertain request; never generate a new key just to bypass an existing send result.
+          schema:
+            type: string
+            minLength: 16
+            maxLength: 128
+            pattern: '^[a-zA-Z0-9._:-]+$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - to
+                - subject
+                - content
+              properties:
+                to:
+                  type: string
+                  format: email
+                  description: One recipient email address.
+                subject:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                content:
+                  type: string
+                  minLength: 1
+                  maxLength: 20000
+                  description: Plain-text email body. HTML is not interpreted.
+      responses:
+        '200':
+          description: Zoho confirmed that the email was sent.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    const: sent
+                  messageId:
+                    type:
+                      - string
+                      - 'null'
+        '400':
+          description: Invalid request.
+        '401':
+          description: Missing or invalid bearer API key.
+        '409':
+          description: Idempotency key already used or could not be reserved.
+        '502':
+          description: Zoho did not confirm delivery or the delivery outcome is unknown. Check Zoho Sent before taking further action.
+        '503':
+          description: Zoho mailbox connection is not configured.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: API key
