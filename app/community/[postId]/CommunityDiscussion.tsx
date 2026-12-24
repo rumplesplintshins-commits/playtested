@@ -7,6 +7,7 @@ import Link from "next/link";
 import SiteHeader from "../../components/SiteHeader";
 import { createClient } from "@/lib/supabase";
 import CommunityPostReactions from "@/app/components/CommunityPostReactions";
+import CommunityPostBody from "@/app/community/CommunityPostBody";
 
 function hasSuspiciousSpecialCharacters(value: string) {
   return /\\(?:n|r|t|u[0-9a-f]{4}|x[0-9a-f]{2})/i.test(value) ||
@@ -528,7 +529,7 @@ export default function CommunityDiscussion({
               ) : (
                 <>
                   <h1 className="mt-5 text-2xl font-bold leading-tight sm:text-3xl">{post.title}</h1>
-                  <p className="mt-5 whitespace-pre-wrap text-sm leading-7 text-zinc-300 sm:text-base">{post.body}</p>
+                  <div className="mt-5"><CommunityPostBody body={post.body} /></div>
                 </>
               )}
 
