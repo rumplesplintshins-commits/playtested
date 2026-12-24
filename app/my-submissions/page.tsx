@@ -1175,11 +1175,11 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
                 key={game.linkId}
                 className="group overflow-hidden rounded-xl border border-white/10 bg-[#0d110f]"
               >
-                <nav aria-label={"Quick navigation for " + game.gameTitle} className="sticky top-16 z-20 flex flex-wrap items-center gap-1 border-b border-white/10 bg-[#0d110f]/95 px-3 py-2 backdrop-blur sm:px-5">
-                  <a href={"#game-overview-" + game.linkId} className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-white/20 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300">Overview</a>
-                  <a href={"#start-playtest-" + game.linkId} className="rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-3 py-2 text-xs font-semibold text-[#b9f9ca] transition hover:bg-[#77f29b]/15 focus-visible:outline-2 focus-visible:outline-emerald-300">Playtest &amp; feedback</a>
-                  <a href={"#game-sharing-" + game.linkId} className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-white/20 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300">Sharing</a>
-                  {canPublish&&<a href={"#game-listing-" + game.linkId} className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-white/20 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300">Listing settings</a>}
+                <nav aria-label={"Quick navigation for " + game.gameTitle} className="sticky top-16 z-20 flex flex-nowrap items-center gap-1 overflow-x-auto whitespace-nowrap border-b border-white/10 bg-[#0d110f]/95 px-3 py-1.5 backdrop-blur sm:px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <a href={"#game-overview-" + game.linkId} className="shrink-0 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-white/20 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300">Overview</a>
+                  <a href={"#start-playtest-" + game.linkId} className="shrink-0 rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-3 py-2 text-xs font-semibold text-[#b9f9ca] transition hover:bg-[#77f29b]/15 focus-visible:outline-2 focus-visible:outline-emerald-300">Playtest &amp; feedback</a>
+                  <a href={"#game-sharing-" + game.linkId} className="shrink-0 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-white/20 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300">Sharing</a>
+                  {canPublish&&<a href={"#game-listing-" + game.linkId} className="shrink-0 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-white/20 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300">Listing settings</a>}
                 </nav>
 
                 <section id={"game-overview-" + game.linkId} className="scroll-mt-28 border-b border-white/10 px-4 py-4 sm:px-5" aria-label="Game overview">
