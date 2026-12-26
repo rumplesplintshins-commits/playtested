@@ -35,6 +35,8 @@ const nextConfig: NextConfig = {
       // These are version-stable, public files in /public. Cache them in the
       // visitor's browser to avoid retransferring large role artwork on repeat visits.
       { source: "/images/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+      // Catalogue thumbnail filenames contain a content hash, so they never need revalidation.
+      { source: "/catalogue-thumbnails/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/demo-assets/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
       { source: "/:path*", headers: [
         { key: "X-Content-Type-Options", value: "nosniff" },
