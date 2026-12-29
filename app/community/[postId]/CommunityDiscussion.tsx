@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import SiteHeader from "../../components/SiteHeader";
@@ -99,7 +99,9 @@ export default function CommunityDiscussion({
   const [editPostBody, setEditPostBody] = useState("");
   const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
   const [editCommentBody, setEditCommentBody] = useState("");
-  const supabase = createClient();
+  // Keep one browser client for this component instance. Recreating it on every
+  // render changes loadDiscussion and repeatedly reloads/unmounts the forms.
+  const supabase = useMemo(() => createClient(), []);
 
   const loadDiscussion = useCallback(async () => {
     setLoading(true);
@@ -213,8 +215,6 @@ export default function CommunityDiscussion({
     } else {
       setComments(loadedComments);
     }
-    setReplyingToId(null);
-    setReplyText("");
     setLoading(false);
   }, [postId, supabase]);
 
