@@ -120,6 +120,7 @@ export default function CommunityPage() {
       const { data: databasePosts, error: postsError } = await supabase
         .from("community_posts")
         .select("id, user_id, community, title, body, created_at, edited_at, is_pinned")
+        .order("is_pinned", { ascending: false })
         .order("created_at", { ascending: false })
         .range(pageStart, pageStart + PAGE_SIZE - 1);
 
@@ -426,7 +427,7 @@ export default function CommunityPage() {
       return matchesCategory && matchesSearch;
     });
 
-    if (selectedCategory === "developers") {
+    if (selectedCategory === "developers" || selectedCategory === "feedback") {
       result.sort((a, b) => Number(b.isPinned) - Number(a.isPinned) || b.id - a.id);
     } else if (sort === "Top") {
       result.sort((a, b) => b.votes - a.votes);
@@ -740,7 +741,7 @@ export default function CommunityPage() {
                             <span className="rounded-md bg-white/5 px-2 py-1 capitalize text-gray-300">
                               {post.community.replace(/-/g, " ")}
                             </span>
-                            {post.isPinned && post.community === "developers" && <span className="inline-flex items-center gap-1 rounded-md border border-[#77f29b]/25 bg-[#77f29b]/10 px-2 py-1 text-[#77f29b]"><span aria-hidden="true">📌</span> Pinned</span>}
+                            {post.isPinned && (post.community === "developers" || post.community === "feedback") && <span className="inline-flex items-center gap-1 rounded-md border border-[#77f29b]/25 bg-[#77f29b]/10 px-2 py-1 text-[#77f29b]"><span aria-hidden="true">📌</span> Pinned</span>}
                             <span>·</span>
                             <span className={post.isOwner ? "font-semibold text-orange-400" : undefined}>{post.author}</span>
                             <span>·</span>
