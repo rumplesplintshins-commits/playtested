@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/supabase-usage-optimisation.yml"
       - "app/submissions/[id]/page.tsx"
+      - "app/my-submissions/page.tsx"
       - "app/components/PulseAvailability.tsx"
       - "app/components/NotificationBell.tsx"
       - "lib/homepage-catalogue.ts"
