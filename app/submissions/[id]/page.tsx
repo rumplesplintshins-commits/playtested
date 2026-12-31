@@ -22,6 +22,12 @@ import { platformDisplayName } from "@/lib/platforms";
 
 export const instant = false;
 
+type PublicGameMediaRow = {
+  steam_url: string | null;
+  video_url: string | null;
+  screenshots: Array<{ slot: number; revision: string }> | null;
+};
+
 type SubmissionPageProps = {
   params: Promise<{ id: string }>;
 };
@@ -118,14 +124,17 @@ export default async function SubmissionPage({
     : null;
   const hasFirstTipBadge = Boolean(firstTipBadge);
 
-  const { data: submission } = await supabase
-    .from("game_submissions")
-    .select("steam_url")
-    .eq("id", id)
-    .maybeSingle();
-
+  // Public profile data is read through an approved-game-only RPC. Do not
+  // query private submission, footage or screenshot tables with the anon client.
+  const { data: publicMediaData } = await supabase.rpc(
+    "get_public_approved_game_media",
+    { p_approved_game_id: id }
+  );
+  const publicMedia = (publicMediaData as PublicGameMediaRow[] | null)?.[0] ?? null;
   const steamUrl =
-    listingUpdate&&Object.hasOwn(listingUpdate.fields,"steam_url")?(listingUpdate.fields.steam_url||null):(submission?.steam_url ?? null);
+    listingUpdate && Object.hasOwn(listingUpdate.fields, "steam_url")
+      ? (listingUpdate.fields.steam_url || null)
+      : (publicMedia?.steam_url ?? null);
 
   const externalUrl =
     steamUrl || game.game_link;
@@ -320,9 +329,12 @@ export default async function SubmissionPage({
         ? "Some assessment work has been recorded, but the full criteria for Verified have not been met. Review the checks and limitations below."
         : "This game has an approved listing, but there is not yet enough recorded assessment work to classify it as independently assessed.";
 
-  const {data:footage} = await supabase.from("gameplay_footage").select("video_url").eq("submission_id",id).maybeSingle();
-
-  const {data:screenshots} = await supabase.from("game_screenshots").select("slot,revision").eq("submission_id",id).order("slot");
+  const footage = publicMedia?.video_url
+    ? { video_url: publicMedia.video_url }
+    : null;
+  const screenshots = Array.isArray(publicMedia?.screenshots)
+    ? publicMedia.screenshots
+    : [];
 
   const statusStyle =
     isVerified
