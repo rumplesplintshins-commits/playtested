@@ -2,6 +2,8 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {createClient} from "@/lib/supabase";
 import {pulseMessage} from "@/lib/pulse-availability";
+
+const PULSE_AVAILABILITY_POLL_MS = 60_000;
 export default function PulseAvailability({submissionId,automatic=false,submissions=[]}:{submissionId?:string;automatic?:boolean;submissions?:{id:string;title:string}[]}){
  const [state,setState]=useState("unknown"),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[selected,setSelected]=useState(submissionId||submissions[0]?.id||"");
  const [failedJob,setFailedJob]=useState<string|null>(null);
@@ -24,7 +26,7 @@ export default function PulseAvailability({submissionId,automatic=false,submissi
  useEffect(()=>{
   mounted.current=true;let cancelled=false;
   async function refresh(){try{const response=await fetch("/api/pulse/runs",{cache:"no-store",signal:AbortSignal.timeout(10000)});const payload=await response.json();if(!cancelled){setState(response.ok?payload.state:"unknown");if(!["queued","existing","unsupported"].includes(lastResult.current))setNotice("");}if(jobId.current&&!cancelled){const {data:{session}}=await createClient().auth.getSession();if(session){const r=await fetch("/api/pulse/runs/"+encodeURIComponent(jobId.current),{headers:{Authorization:`Bearer ${session.access_token}`},cache:"no-store"});const result=await r.json();if(!cancelled){setNotice(r.ok&&result.job?.statusMessage?result.job.statusMessage:pulseMessage("unknown"));if(r.ok&&result.job&&!pendingRetry.current)setFailedJob(result.job.status==="FAILED"?result.job.id:null);}}}}catch{if(!cancelled){setState("unknown");if(jobId.current)setNotice(pulseMessage("unknown"));}}}
-  void refresh();const timer=setInterval(()=>void refresh(),20000);
+  void refresh();const timer=setInterval(()=>void refresh(),PULSE_AVAILABILITY_POLL_MS);
   if(automatic&&submissionId&&attempted.current!==submissionId){attempted.current=submissionId;void enqueue(submissionId);}
   return()=>{cancelled=true;mounted.current=false;clearInterval(timer);};
  },[automatic,submissionId,enqueue]);
