@@ -1195,7 +1195,7 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
                       <p className="text-xs font-semibold text-zinc-200">Accepted reports · all builds</p>
                       <p className="mt-1 text-2xl font-semibold tabular-nums text-white">{summary.acceptedTests}</p>
                     </div>
-                    <p className="text-xs leading-5 text-zinc-400">Across all playtest builds. This total combines accepted Tester Hub feedback from the game's linked campaigns, rather than counting only the currently selected build.</p>
+                    <p className="text-xs leading-5 text-zinc-400">Across all playtest builds. This total combines accepted Tester Hub feedback from the linked campaigns for this game, rather than counting only the currently selected build.</p>
                   </div>
                 </section>
 
