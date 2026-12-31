@@ -1233,7 +1233,6 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
                     readOnly={!canEdit}
                     sharedMember={Boolean(studioId&&!ownerView)}
                   />
-                  </div>
                   {ownerView&&<LegacyPrivateEvidence submissionId={game.submissionId||game.approvedGameId}/>}
                   <div id={"game-sharing-" + game.linkId} className="scroll-mt-28"><GameLinksEngagement readOnly={!ownerView} playtest={game.latestPlaytest||undefined} source={{kind:game.importedGameId?"imported":game.approvedGameId?"approved":"submission",id:(game.importedGameId||game.approvedGameId||game.submissionId)!}} /></div>
                   <div id={"game-listing-" + game.linkId} className="scroll-mt-28">{canPublish&&<ListingControls id={(game.importedGameId||game.approvedGameId||game.submissionId)!} kind={game.importedGameId?"imported":"submission"} title={game.gameTitle} approved collapsed/>}</div>
