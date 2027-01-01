@@ -1186,9 +1186,6 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
                 <section id={"game-overview-" + game.linkId} className="scroll-mt-28 border-b border-white/10 px-4 py-4 sm:px-5" aria-label="Game overview">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#77f29b]">Game overview</p>
-                    <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${!game.latestPlaytest?"border-white/10 bg-white/[0.04] text-zinc-400":game.latestPlaytest.completedAt||game.latestPlaytest.status==="closed"?"border-white/10 bg-white/[0.04] text-zinc-300":game.latestPlaytest.status==="paused"?"border-amber-300/20 bg-amber-300/[0.06] text-amber-200":"border-[#77f29b]/25 bg-[#77f29b]/[0.07] text-[#b9f9ca]"}`}>
-                      {!game.latestPlaytest?"No playtest yet":game.latestPlaytest.completedAt||game.latestPlaytest.status==="closed"?"Playtest closed":game.latestPlaytest.status==="paused"?"Playtest paused":"Playtest open"}
-                    </span>
                   </div>
                 </section>
 
