@@ -115,7 +115,7 @@ export function CommunityFeedReactionBar({ postId }: { postId: number }) {
   const visibleReactions = showAllReactions ? sortedReactions : sortedReactions.slice(0, 4);
   const hiddenReactionCount = Math.max(0, sortedReactions.length - 4);
 
-  return <div className="relative mt-4" ref={pickerRef}>
+  return <div className="relative mt-4" ref={pickerRef} onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
     <div className="flex flex-wrap items-center gap-2">
       {visibleReactions.map(([emoji,item]) =>
         <button key={emoji} type="button" onClick={() => void toggle(postId,emoji)} aria-pressed={item.mine} title={item.mine ? "Remove your reaction" : "React"} className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-sm transition ${item.mine ? "border-[#77f29b]/70 bg-[#77f29b]/15 text-white" : "border-white/10 bg-white/[0.04] text-zinc-300 hover:border-[#77f29b]/40"}`}>
