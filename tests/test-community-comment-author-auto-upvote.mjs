@@ -9,6 +9,8 @@ const user = (n) => `71000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 try {
   await db.exec(`
+    create role anon;
+    create role authenticated;
     create schema auth;
     create table auth.users (id uuid primary key);
     create table public.community_posts (id bigint primary key, title text not null);
