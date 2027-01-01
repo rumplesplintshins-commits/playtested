@@ -59,6 +59,8 @@ assert.match(discussion, /bg-\[var\(--pt-surface-panel\)\]/);
 assert.match(discussion, /bg-\[var\(--pt-surface-input\)\]/);
 assert.match(discussion, /border-\[var\(--pt-border\)\]/);
 assert.match(discussion, /Post reply/);
+assert.match(discussion, /\{!viewerId && \(/, "The sign-in hint is only shown to signed-out visitors");
+assert.match(discussion, /You must be signed in to comment\./);
 assert.match(startPlaytest, /hasAdminRole/);
 assert.doesNotMatch(startPlaytest, /adminTestCheckoutAllowed/);
 assert.match(startPlaytest, /const adminCheckoutPreviewOnly =[\s\S]{0,500}hasAdminRole[\s\S]{0,500}published_campaigns_since_activation > 0/);
