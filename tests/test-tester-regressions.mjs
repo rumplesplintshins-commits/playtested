@@ -67,9 +67,9 @@ assert.equal(context.matchesTipBudgetFilter({tester_tip_budget_available:null},'
 assert.equal(context.matchesTipBudgetFilter({tester_tip_budget_available:true},'without_budget'),false,'No-budget filter excludes campaigns with a budget');
 assert.equal(context.matchesTipBudgetFilter({tester_tip_budget_available:null},'all'),true,'All-games filter preserves every budget state');
 assert.match(source,/aria-label="Filter test games by tip budget"/,'Tip-budget filter is accessible by name');
-assert.match(source,/<option value="with_budget">Tip budget available<\\/option>/,'Filter offers games with a tip budget');
-assert.match(source,/<option value="without_budget">No tip budget<\\/option>/,'Filter offers games without a tip budget');
-assert.match(source,/matchesTipBudgetFilter\\(g,tipBudgetFilter\\)/,'Tip-budget filter composes with existing catalogue filters');
+assert.ok(source.includes('<option value="with_budget">Tip budget available</option>'),'Filter offers games with a tip budget');
+assert.ok(source.includes('<option value="without_budget">No tip budget</option>'),'Filter offers games without a tip budget');
+assert.ok(source.includes('matchesTipBudgetFilter(g,tipBudgetFilter)'),'Tip-budget filter composes with existing catalogue filters');
 const games=[{submission_id:'campaign'},{submission_id:'new'}];
 const groups=context.getTesterGameGroups(games,[{id:'claim',playtest_id:'campaign',status:'claimed'}]);
 assert.equal(groups.activeGames[0].submission_id,'campaign');assert.equal(groups.availableGames[0].submission_id,'new');
