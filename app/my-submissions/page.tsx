@@ -1184,24 +1184,14 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
                 </nav>
 
                 <section id={"game-overview-" + game.linkId} className="scroll-mt-28 border-b border-white/10 px-4 py-4 sm:px-5" aria-label="Game overview">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#77f29b]">Game overview</p>
-                  </div>
-                  <div className="max-w-sm rounded-lg border border-white/10 bg-white/[0.03] px-3 py-3">
-                    <p className="text-xs font-medium text-zinc-400">Accepted reports · all builds</p>
-                    <p className="mt-1 text-2xl font-semibold text-white">{overallReceptionAcrossBuilds(game.playtests.map(playtest => playtest.id), rawReceptions).acceptedTests}</p>
-                    <p className="mt-1 text-xs text-zinc-500">Across all playtest builds</p>
-                  </div>
-                </section>
-
-                <div className="border-t border-white/10 px-4 py-3 sm:px-5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-[#101512] px-3 py-2 text-sm text-zinc-300">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#77f29b]">Game overview</p>
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-black/20 px-2 py-1 text-[11px] text-zinc-400">
                       <span className="text-zinc-500">Added:</span>
-                      <span className="font-semibold text-zinc-200">{formatDate(game.linkedAt)}</span>
+                      <strong className="font-semibold text-zinc-200">{formatDate(game.linkedAt)}</strong>
                     </span>
                   </div>
-                </div>
+                </section>
 
                 {game.approvedClaimIds.length>0 && <div className="mt-5 max-w-2xl rounded-lg border border-[#77f29b]/20 bg-[#77f29b]/[0.05] p-4">
                   <p className="font-semibold text-[#77f29b]">
