@@ -466,7 +466,7 @@ export default function CommunityPage() {
   const visiblePosts = filteredPosts.slice((currentPage - 1) * DISPLAY_PAGE_SIZE, currentPage * DISPLAY_PAGE_SIZE);
   const visiblePostIds = useMemo(() => visiblePosts.filter(post => post.id > 0).map(post => post.id), [visiblePosts]);
   const goToPage = async (page: number) => {
-    const targetPostCount = page * DISPLAY_PAGE_SIZE;
+    const targetPostCount = Math.min(page * DISPLAY_PAGE_SIZE, totalPostCount);
     while (page > currentPage && pageOffset.current < targetPostCount) {
       const previousOffset = pageOffset.current;
       const loaded = await loadPosts(false);
