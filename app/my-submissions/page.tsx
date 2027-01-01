@@ -1187,6 +1187,11 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#77f29b]">Game overview</p>
                   </div>
+                  <div className="max-w-sm rounded-lg border border-white/10 bg-white/[0.03] px-3 py-3">
+                    <p className="text-xs font-medium text-zinc-400">Accepted reports · all builds</p>
+                    <p className="mt-1 text-2xl font-semibold text-white">{overallReceptionAcrossBuilds(game.playtests.map(playtest => playtest.id), rawReceptions).acceptedTests}</p>
+                    <p className="mt-1 text-xs text-zinc-500">Across all playtest builds</p>
+                  </div>
                 </section>
 
                 <div className="border-t border-white/10 px-4 py-3 sm:px-5">
