@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 
 const migration = fs.readFileSync("supabase/migrations/20270101160000_community_comment_author_auto_upvote.sql", "utf8");
+const votingMigration = fs.readFileSync("supabase/migrations/20270101170000_community_comment_author_vote_toggle.sql", "utf8");
 const discussion = fs.readFileSync("app/community/[postId]/CommunityDiscussion.tsx", "utf8");
 const db = new PGlite();
 const user = (n) => `71000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -40,12 +41,13 @@ try {
   `);
 
   await db.exec(migration);
+  await db.exec(votingMigration);
 
   const existing = (await db.query(
     "select comment_id,user_id,value from public.community_comment_votes order by comment_id"
   )).rows;
-  assert.deepEqual(existing.map(row => [Number(row.comment_id), row.value]), [[10, 1], [11, -1]],
-    "Existing comments receive an author +1 only when the author has not already voted; explicit votes are preserved");
+  assert.deepEqual(existing.map(row => [Number(row.comment_id), row.value]), [[10, 1]],
+    "Existing comments receive an author +1 and any author downvotes are normalised to zero");
 
   const created = await db.query(
     "insert into public.community_comments(post_id,user_id,body) values (1,$1,'New comment') returning id",
@@ -72,16 +74,23 @@ try {
   await db.query("delete from public.community_comment_votes where comment_id=$1 and user_id=$2", [commentId,user(3)]);
   assert.equal((await db.query("select count(*)::int n from public.community_comment_votes where comment_id=$1", [commentId])).rows[0].n, 0,
     "Removing the automatic author upvote leaves the comment at zero");
-  await db.query("insert into public.community_comment_votes(comment_id,user_id,value) values ($1,$2,-1)", [commentId,user(3)]);
-  assert.equal((await db.query("select value from public.community_comment_votes where comment_id=$1 and user_id=$2", [commentId,user(3)])).rows[0].value, -1,
-    "The author can downvote after removing the automatic upvote");
+  await assert.rejects(
+    db.query("insert into public.community_comment_votes(comment_id,user_id,value) values ($1,$2,-1)", [commentId,user(3)]),
+    /Authors cannot downvote their own comments/
+  );
+  await db.query("insert into public.community_comment_votes(comment_id,user_id,value) values ($1,$2,1)", [commentId,user(3)]);
+  assert.equal((await db.query("select value from public.community_comment_votes where comment_id=$1 and user_id=$2", [commentId,user(3)])).rows[0].value, 1,
+    "The author can restore their +1 from zero");
 
-  assert.match(discussion, /Reddit-style author vote/i);
-  assert.match(discussion, /ownComment && existing\?\.value === 1 && direction === -1/);
-  assert.match(discussion, /comment\.user_id === viewerId && myVote === 1/);
-  assert.match(discussion, /Remove your automatic upvote before downvoting/);
+  await db.query("insert into public.community_comment_votes(comment_id,user_id,value) values ($1,$2,-1)", [commentId,user(2)]);
+  assert.equal((await db.query("select value from public.community_comment_votes where comment_id=$1 and user_id=$2", [commentId,user(2)])).rows[0].value, -1,
+    "Other users retain normal downvoting");
 
-  console.log("PASS community comment author voting: existing comments backfilled without overwriting explicit votes; new comments and replies start at +1; authors must remove +1 before downvoting.");
+  assert.match(discussion, /Authors can only move between \+1 and 0/);
+  assert.match(discussion, /if \(ownComment && direction === -1 && existing\?\.value !== 1\) return/);
+  assert.match(discussion, /Your own comments can only be upvoted/);
+
+  console.log("PASS community comment author voting: new and existing comments start at +1; authors can toggle between +1 and zero but cannot downvote; other users retain normal voting.");
 } finally {
   await db.close();
 }
