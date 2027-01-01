@@ -129,7 +129,7 @@ export default function CommunityPage() {
           : communityFilter !== "All"
             ? basePostsQuery.eq("community", communityFilter)
             : basePostsQuery;
-      const { data: databasePosts, error: postsError } = await categoryPostsQuery
+      const { data: databasePosts, error: postsError, count } = await categoryPostsQuery
         .range(pageStart, pageStart + PAGE_SIZE - 1);
 
       if(sequence!==loadSequence.current)return false;
@@ -138,7 +138,7 @@ export default function CommunityPage() {
 
       const rows = (databasePosts ?? []) as DatabasePost[];
       pageOffset.current = pageStart + rows.length;
-      setHasMorePosts(rows.length === PAGE_SIZE);
+      setHasMorePosts(pageStart + rows.length < (count ?? pageStart + rows.length));
 
       if (rows.length === 0) {
         if (reset) { setPosts([]); setVotes({}); }
