@@ -22,14 +22,16 @@ const seedCall = page.indexOf("homepageCatalogueSeed()", homeStart);
 assert(homeStart >= 0 && connectionCall > homeStart && seedCall > connectionCall, "The request boundary must be awaited before querying the cached catalogue.");
 assert(page.includes("<GameCatalogue initialCatalogue={initialCatalogue} />"), "Catalogue must render directly in the page, not behind a streamed Suspense fallback.");
 
-assert(!homepageSeed.includes('"use cache"'), "Homepage catalogue seed must remain request-fresh rather than serving a stale cached snapshot.");
+assert(homepageSeed.includes("unstable_cache"), "Homepage catalogue data must use the shared server cache.");
+assert(homepageSeed.includes("revalidate: 60"), "Homepage catalogue cache must revalidate at least once per minute.");
+assert(homepageSeed.includes("loadCachedHomepageCatalogue()"), "Homepage requests must reuse the bounded shared catalogue cache.");
 assert(homepageSeed.includes('publicProfileClient().rpc("get_public_catalogue_fallback"'), "The homepage uses the fast full-catalogue RPC as its normal server-side data source.");
 assert(!homepageSeed.includes('publicProfileClient().rpc("get_public_catalogue"'), "The timeout-prone enriched RPC must not block the public homepage.");
 assert(catalogue.includes("initialCatalogue&&!initialCatalogue.error"), "The server-rendered seed must be passed into the catalogue client.");
 assert(catalogue.includes('supabase.rpc("get_public_catalogue_fallback",argsFor(pageNumber))'), "Every interactive catalogue page uses the fast full-catalogue feed.");
 assert(!catalogue.includes('supabase.rpc("get_public_catalogue",argsFor(pageNumber))'), "Interactive browsing must not call the timeout-prone enriched catalogue RPC.");
 
-console.log("PASS homepage catalogue stays server-rendered, is cached at runtime, and is excluded from the production build.");
+console.log("PASS homepage catalogue stays request-rendered and uses a 60-second shared data cache.");
 
 assert(homepageSeed.includes('rpc("get_public_catalogue_fallback"'), "The fast homepage feed must return approved and eligible Steam listings.");
 assert(catalogue.includes('supabase.rpc("get_public_catalogue_fallback",argsFor(pageNumber))'), "Every interactive catalogue page uses the full eligible catalogue.");

@@ -1,0 +1,62 @@
+name: Supabase usage optimisation
+on:
+  push:
+    branches:
+      - perf/supabase-usage-optimisation-20261231
+    paths:
+      - ".github/workflows/supabase-usage-optimisation.yml"
+      - "app/submissions/[id]/page.tsx"
+      - "app/my-submissions/page.tsx"
+      - "app/components/PulseAvailability.tsx"
+      - "app/components/NotificationBell.tsx"
+      - "lib/homepage-catalogue.ts"
+      - "scripts/workers/tester-stripe-reonboarding-email-worker.mjs"
+      - "supabase/migrations/**"
+      - "tests/test-homepage-catalogue-build.mjs"
+  pull_request:
+    branches:
+      - v11
+    paths:
+      - ".github/workflows/supabase-usage-optimisation.yml"
+      - "app/submissions/[id]/page.tsx"
+      - "app/components/PulseAvailability.tsx"
+      - "app/components/NotificationBell.tsx"
+      - "lib/homepage-catalogue.ts"
+      - "scripts/workers/tester-stripe-reonboarding-email-worker.mjs"
+      - "supabase/migrations/**"
+      - "tests/test-homepage-catalogue-build.mjs"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-public-placeholder
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: Catalogue cache and public data regressions
+        run: |
+          node tests/test-homepage-catalogue-build.mjs
+          node tests/test-public-catalogue-batching.mjs
+          node tests/test-m261-catalogue-volume.mjs
+      - name: Polling and notification regressions
+        run: |
+          node tests/test-notification-routing.mjs
+          node tests/test-tester-stripe-reonboarding-email.mjs
+      - name: Game media and public profile regressions
+        run: |
+          node tests/test-game-screenshots.mjs
+          node tests/test-gameplay-footage.mjs
+      - name: Production build
+        run: npm run build

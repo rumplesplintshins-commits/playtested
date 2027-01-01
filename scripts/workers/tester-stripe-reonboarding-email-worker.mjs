@@ -3,7 +3,9 @@ import { sendTesterStripeReonboardingEmail } from "../../lib/tester-stripe-reonb
 
 const TABLE = "tester_stripe_reonboarding_emails";
 const MAX_EMAILS_PER_TICK = 25;
-const POLL_INTERVAL_MS = 60_000;
+// This is a non-urgent account-update queue. Five-minute polling avoids
+// thousands of empty Supabase reads/cleanup updates while keeping delivery prompt.
+const POLL_INTERVAL_MS = 5 * 60_000;
 const SEND_INTERVAL_MS = 1_100;
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));

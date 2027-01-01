@@ -73,7 +73,7 @@ export async function startMockPublicSupabase(port = 32829) {
       response.end(JSON.stringify(data));
     };
 
-    if (url.pathname === "/rest/v1/rpc/get_public_catalogue" && request.method === "POST") {
+    if ((url.pathname === "/rest/v1/rpc/get_public_catalogue" || url.pathname === "/rest/v1/rpc/get_public_catalogue_fallback") && request.method === "POST") {
       catalogueCalls += 1;
       let body = "";
       for await (const chunk of request) body += chunk;

@@ -1167,9 +1167,10 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
     ? ((planResult.data as DeveloperPlan | null) ?? undefined)
     : undefined;
 
-  return <DeveloperWorkspace key={studioId} initialPlan={initialPlan} studioId={studioId} studios={studio?.studios??[]} studioRole={studioRole??undefined} diagnosticsNotice={<PulseAvailability submissions={submissions.map(game=>({id:game.id,title:game.title||"Submitted game"}))}/>} showPlan feedbackCountsReady={!receptionError}
+  return <DeveloperWorkspace key={studioId} initialPlan={initialPlan} studioId={studioId} studios={studio?.studios??[]} studioRole={studioRole??undefined} diagnosticsNotice={<PulseAvailability enabled={process.env.PULSE_ENABLED !== "false"} submissions={submissions.map(game=>({id:game.id,title:game.title||"Submitted game"}))}/>} showPlan feedbackCountsReady={!receptionError}
  warnings={[...(pulseJobsError?["PULSE diagnostics could not be loaded. Your games and campaign actions remain available."]:[]),...(receptionError?["Feedback totals could not be loaded. Open a game to retry its build results."]:[]),...((importedResult.error||approvedResult.error||submissionResult.error)?["Some game details could not be loaded; titles or covers may be unavailable."]:[])]}
  games={linkedGames.map(game=>({bookTesterHref:user.email?.toLowerCase()==="rumplesplintshins@gmail.com"?`/book-a-tester?game=${encodeURIComponent(game.linkId)}`:undefined,campaignIds:game.playtests.map(p=>p.id),id:game.linkId,title:game.gameTitle,image:game.imageUrl,platformLabel:platformDisplayName(game.platform),status:game.latestPlaytest?`Playtest ${game.latestPlaytest.completedAt?"completed":game.latestPlaytest.status}`:"No playtest",...sidebarFeedback(game,rawReceptions,!!receptionError),summaryStats:workspaceSummaryStats(game,rawReceptions),hasPlaytest:game.playtests.length>0,active:game.playtests.some(p=>p.status==="open"||p.status==="paused"),hasFeedback:overallReceptionAcrossBuilds(game.playtests.map(p=>p.id),rawReceptions).acceptedTests>0,content:((game) => {
+              const summary = overallReceptionAcrossBuilds(game.playtests.map(playtest => playtest.id), rawReceptions);
               return (
               <article
                 key={game.linkId}
@@ -1188,6 +1189,13 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
                     <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${!game.latestPlaytest?"border-white/10 bg-white/[0.04] text-zinc-400":game.latestPlaytest.completedAt||game.latestPlaytest.status==="closed"?"border-white/10 bg-white/[0.04] text-zinc-300":game.latestPlaytest.status==="paused"?"border-amber-300/20 bg-amber-300/[0.06] text-amber-200":"border-[#77f29b]/25 bg-[#77f29b]/[0.07] text-[#b9f9ca]"}`}>
                       {!game.latestPlaytest?"No playtest yet":game.latestPlaytest.completedAt||game.latestPlaytest.status==="closed"?"Playtest closed":game.latestPlaytest.status==="paused"?"Playtest paused":"Playtest open"}
                     </span>
+                  </div>
+                  <div className="mt-4 grid gap-3 rounded-lg border border-white/10 bg-white/[0.025] p-3 sm:grid-cols-[auto_1fr] sm:items-center">
+                    <div>
+                      <p className="text-xs font-semibold text-zinc-200">Accepted reports · all builds</p>
+                      <p className="mt-1 text-2xl font-semibold tabular-nums text-white">{summary.acceptedTests}</p>
+                    </div>
+                    <p className="text-xs leading-5 text-zinc-400">Across all playtest builds. This total combines accepted Tester Hub feedback from the linked campaigns for this game, rather than counting only the currently selected build.</p>
                   </div>
                 </section>
 
@@ -1237,7 +1245,6 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
                   {ownerView&&<LegacyPrivateEvidence submissionId={game.submissionId||game.approvedGameId}/>}
                   <div id={"game-sharing-" + game.linkId} className="scroll-mt-28"><GameLinksEngagement readOnly={!ownerView} playtest={game.latestPlaytest||undefined} source={{kind:game.importedGameId?"imported":game.approvedGameId?"approved":"submission",id:(game.importedGameId||game.approvedGameId||game.submissionId)!}} /></div>
                   <div id={"game-listing-" + game.linkId} className="scroll-mt-28">{canPublish&&<ListingControls id={(game.importedGameId||game.approvedGameId||game.submissionId)!} kind={game.importedGameId?"imported":"submission"} title={game.gameTitle} approved collapsed/>}</div>
-                </div>
               </article>
               );
             })(game)}))}
