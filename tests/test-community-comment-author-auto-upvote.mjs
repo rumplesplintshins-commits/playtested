@@ -76,7 +76,7 @@ try {
   assert.equal((await db.query("select value from public.community_comment_votes where comment_id=$1 and user_id=$2", [commentId,user(3)])).rows[0].value, -1,
     "The author can downvote after removing the automatic upvote");
 
-  assert.match(discussion, /auto-upvote author vote/i);
+  assert.match(discussion, /Reddit-style author vote/i);
   assert.match(discussion, /ownComment && existing\?\.value === 1 && direction === -1/);
   assert.match(discussion, /comment\.user_id === viewerId && myVote === 1/);
   assert.match(discussion, /Remove your automatic upvote before downvoting/);
