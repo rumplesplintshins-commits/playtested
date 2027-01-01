@@ -67,6 +67,7 @@ export default function CommunityPage() {
 
   const [posts, setPosts] = useState<Post[]>([]);
   const [hasMorePosts, setHasMorePosts] = useState(true);
+  const [totalPostCount, setTotalPostCount] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const pageOffset = useRef(0);
@@ -119,7 +120,7 @@ export default function CommunityPage() {
 
       const basePostsQuery = supabase
         .from("community_posts")
-        .select("id, user_id, community, title, body, created_at, edited_at, is_pinned")
+        .select("id, user_id, community, title, body, created_at, edited_at, is_pinned", { count: "exact" })
         .order("is_pinned", { ascending: false })
         .order("created_at", { ascending: false });
       const categoryPostsQuery =
@@ -133,6 +134,7 @@ export default function CommunityPage() {
 
       if(sequence!==loadSequence.current)return false;
       if (postsError) throw postsError;
+      setTotalPostCount(count ?? 0);
 
       const rows = (databasePosts ?? []) as DatabasePost[];
       pageOffset.current = pageStart + rows.length;
@@ -460,10 +462,16 @@ export default function CommunityPage() {
     return result;
   }, [posts, search, selectedCategory, sort]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredPosts.length / DISPLAY_PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil((search.trim() ? filteredPosts.length : totalPostCount) / DISPLAY_PAGE_SIZE));
   const visiblePosts = filteredPosts.slice((currentPage - 1) * DISPLAY_PAGE_SIZE, currentPage * DISPLAY_PAGE_SIZE);
   const visiblePostIds = useMemo(() => visiblePosts.filter(post => post.id > 0).map(post => post.id), [visiblePosts]);
-  const goToPage = (page: number) => {
+  const goToPage = async (page: number) => {
+    const targetPostCount = page * DISPLAY_PAGE_SIZE;
+    while (page > currentPage && pageOffset.current < targetPostCount) {
+      const previousOffset = pageOffset.current;
+      const loaded = await loadPosts(false);
+      if (!loaded || pageOffset.current === previousOffset) break;
+    }
     setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
