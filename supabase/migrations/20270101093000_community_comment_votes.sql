@@ -11,6 +11,8 @@ create table if not exists public.community_comment_votes (
 
 create index if not exists community_comment_votes_comment_idx on public.community_comment_votes (comment_id);
 alter table public.community_comment_votes enable row level security;
+revoke all on table public.community_comment_votes from anon, authenticated;
+revoke all on sequence public.community_comment_votes_id_seq from anon, authenticated;
 
 drop policy if exists "Anyone can read community comment votes" on public.community_comment_votes;
 create policy "Anyone can read community comment votes" on public.community_comment_votes for select to anon, authenticated using (true);
