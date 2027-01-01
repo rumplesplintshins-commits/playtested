@@ -71,6 +71,7 @@ export default function CommunityPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const pageOffset = useRef(0);
+  const communityNavigationAnchor = useRef<HTMLDivElement>(null);
   const PAGE_SIZE = 20;
   const DISPLAY_PAGE_SIZE = 12;
   const [votes, setVotes] = useState<Record<number, number>>({});
@@ -473,7 +474,7 @@ export default function CommunityPage() {
       if (!loaded || pageOffset.current === previousOffset) break;
     }
     setCurrentPage(page);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    communityNavigationAnchor.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   const goToNextPage = async () => {
     if (currentPage < totalPages) { goToPage(currentPage + 1); return; }
@@ -511,7 +512,7 @@ export default function CommunityPage() {
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
           <section className="min-w-0">
-            <div className="mb-5 flex flex-col gap-4 sm:flex-row">
+            <div ref={communityNavigationAnchor} className="mb-5 flex scroll-mt-6 flex-col gap-4 sm:flex-row">
               <input
                 type="search"
                 value={search}
