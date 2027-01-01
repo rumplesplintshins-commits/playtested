@@ -414,8 +414,7 @@ export default function CommunityPage() {
     setSavingPostEdit(false);
   }
 
-  const categories = [
-    "All",
+  const categoryOrder = [
     "general",
     "pc-gaming",
     "ai-gaming",
@@ -425,6 +424,20 @@ export default function CommunityPage() {
     "testing-advice",
     "developers",
   ];
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const post of posts) {
+      counts.set(post.community, (counts.get(post.community) ?? 0) + 1);
+    }
+    return counts;
+  }, [posts]);
+  const categories = useMemo(() => [
+    "All",
+    ...categoryOrder.slice().sort((a, b) =>
+      (categoryCounts.get(b) ?? 0) - (categoryCounts.get(a) ?? 0) ||
+      categoryOrder.indexOf(a) - categoryOrder.indexOf(b)
+    ),
+  ], [categoryCounts]);
 
   const filteredPosts = useMemo(() => {
     const query = search.trim().toLowerCase();
