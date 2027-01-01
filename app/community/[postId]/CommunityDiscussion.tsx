@@ -45,6 +45,8 @@ type DiscussionComment = {
   canEdit: boolean;
 };
 
+type CommentVote = { comment_id: number; user_id: string; value: number };
+
 type DiscussionCommentNode = DiscussionComment & {
   children: DiscussionCommentNode[];
 };
@@ -87,6 +89,9 @@ export default function CommunityDiscussion({
 }) {
   const [post, setPost] = useState<DiscussionPost | null>(null);
   const [comments, setComments] = useState<DiscussionComment[]>([]);
+  const [commentVotes, setCommentVotes] = useState<CommentVote[]>([]);
+  const [commentVoteBusy, setCommentVoteBusy] = useState<number | null>(null);
+  const [viewerId, setViewerId] = useState<string | null>(null);
   const [commentText, setCommentText] = useState("");
   const [replyingToId, setReplyingToId] = useState<number | null>(null);
   const [replyText, setReplyText] = useState("");
@@ -109,6 +114,7 @@ export default function CommunityDiscussion({
 
     const { data: { user } } = await supabase.auth.getUser();
     const viewerId = user?.id ?? null;
+    setViewerId(viewerId);
 
     const numericPostId = Number(postId);
 
@@ -176,6 +182,17 @@ export default function CommunityDiscussion({
       return;
     }
 
+    const { data: voteData, error: voteError } = await supabase
+      .from("community_comment_votes")
+      .select("comment_id,user_id,value")
+      .in("comment_id", (commentData ?? []).map((comment) => comment.id));
+    if (voteError) {
+      setError("The comments loaded, but comment votes could not be loaded: " + voteError.message);
+      setCommentVotes([]);
+    } else {
+      setCommentVotes((voteData ?? []) as CommentVote[]);
+    }
+
     const loadedComments: DiscussionComment[] = (commentData ?? []).map(
       (comment) => ({
         ...comment,
@@ -223,6 +240,22 @@ export default function CommunityDiscussion({
     return () => clearTimeout(timer);
   }, [loadDiscussion]);
 
+  async function voteOnComment(commentId: number, direction: 1 | -1) {
+    if (commentVoteBusy !== null) return;
+    if (!viewerId) {
+      window.location.assign("/login?next=" + encodeURIComponent("/community/" + postId));
+      return;
+    }
+    const existing = commentVotes.find((vote) => vote.comment_id === commentId && vote.user_id === viewerId);
+    setCommentVoteBusy(commentId);
+    setError("");
+    const result = existing?.value === direction
+      ? await supabase.from("community_comment_votes").delete().eq("comment_id", commentId).eq("user_id", viewerId)
+      : await supabase.from("community_comment_votes").upsert({ comment_id: commentId, user_id: viewerId, value: direction }, { onConflict: "comment_id,user_id" });
+    if (result.error) setError("Your vote could not be saved: " + result.error.message);
+    else await loadDiscussion();
+    setCommentVoteBusy(null);
+  }
   async function submitComment() {
     const body = commentText.trim();
 
@@ -403,6 +436,21 @@ export default function CommunityDiscussion({
           <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-300">{comment.body}</p>
         )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          {(() => {
+            const score = commentVotes.filter((vote) => vote.comment_id === comment.id).reduce((total, vote) => total + vote.value, 0);
+            const myVote = commentVotes.find((vote) => vote.comment_id === comment.id && vote.user_id === viewerId)?.value ?? 0;
+            return (
+              <div className="inline-flex h-7 items-center gap-0.5 rounded-full border border-white/10 bg-white/[0.035] px-1" aria-label={"Comment score " + score}>
+                <button type="button" onClick={() => void voteOnComment(comment.id, 1)} disabled={commentVoteBusy !== null} aria-label={myVote === 1 ? "Remove upvote" : "Upvote comment"} aria-pressed={myVote === 1} className={"flex h-6 w-6 items-center justify-center rounded-full transition disabled:opacity-40 " + (myVote === 1 ? "text-[#77f29b]" : "text-zinc-500 hover:text-[#77f29b]")}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+                </button>
+                <span className={"min-w-4 text-center text-xs font-semibold tabular-nums " + (myVote === 1 ? "text-[#77f29b]" : myVote === -1 ? "text-orange-300" : "text-zinc-400")}>{score}</span>
+                <button type="button" onClick={() => void voteOnComment(comment.id, -1)} disabled={commentVoteBusy !== null} aria-label={myVote === -1 ? "Remove downvote" : "Downvote comment"} aria-pressed={myVote === -1} className={"flex h-6 w-6 items-center justify-center rounded-full transition disabled:opacity-40 " + (myVote === -1 ? "text-orange-300" : "text-zinc-500 hover:text-orange-300")}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+              </div>
+            );
+          })()}
           {comment.canEdit && editingCommentId !== comment.id && (
             <button type="button" onClick={() => { setEditingCommentId(comment.id); setEditCommentBody(comment.body); setError(""); }} className="rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-[#77f29b]/35 hover:text-[#77f29b]">Edit</button>
           )}
