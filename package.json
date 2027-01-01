@@ -58,7 +58,7 @@
     "prebuild": "node scripts/optimize-role-images.mjs",
     "test:tipping-pause": "node tests/test-tester-tip-fees.mjs && node tests/test-tester-tip-public-region-preview.mjs && node tests/test-tester-tipping-emergency-pause.mjs && node tests/test-tester-tip-payment-reconciliation.mjs",
     "test:adaptive-margin-trial": "node tests/test-adaptive-margin-studio-trial.mjs",
-    "test:developer-reciprocity": "node tests/test-developer-reciprocity-unlocks.mjs && node tests/test-developer-reciprocity-rollout.mjs && node tests/test-community-threaded-replies.mjs",
+    "test:developer-reciprocity": "node tests/test-developer-reciprocity-unlocks.mjs && node tests/test-developer-reciprocity-rollout.mjs && node tests/test-community-threaded-replies.mjs && node tests/test-community-comment-author-auto-upvote.mjs",
     "test:sample-video-url": "node tests/test-sample-video-url.mjs"
   },
   "dependencies": {

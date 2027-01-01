@@ -247,6 +247,9 @@ export default function CommunityDiscussion({
       return;
     }
     const existing = commentVotes.find((vote) => vote.comment_id === commentId && vote.user_id === viewerId);
+    const ownComment = comments.find((comment) => comment.id === commentId)?.user_id === viewerId;
+    // Reddit-style author vote: remove the automatic upvote before allowing a downvote.
+    if (ownComment && existing?.value === 1 && direction === -1) return;
     setCommentVoteBusy(commentId);
     setError("");
     const result = existing?.value === direction
@@ -445,7 +448,7 @@ export default function CommunityDiscussion({
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
                 </button>
                 <span className={"min-w-4 text-center text-xs font-semibold tabular-nums " + (myVote === 1 ? "text-[#77f29b]" : myVote === -1 ? "text-orange-300" : "text-zinc-400")}>{score}</span>
-                <button type="button" onClick={() => void voteOnComment(comment.id, -1)} disabled={commentVoteBusy !== null} aria-label={myVote === -1 ? "Remove downvote" : "Downvote comment"} aria-pressed={myVote === -1} className={"flex h-6 w-6 items-center justify-center rounded-full transition disabled:opacity-40 " + (myVote === -1 ? "text-orange-300" : "text-zinc-500 hover:text-orange-300")}>
+                <button type="button" onClick={() => void voteOnComment(comment.id, -1)} disabled={commentVoteBusy !== null || (comment.user_id === viewerId && myVote === 1)} title={comment.user_id === viewerId && myVote === 1 ? "Remove your automatic upvote before downvoting" : undefined} aria-label={myVote === -1 ? "Remove downvote" : "Downvote comment"} aria-pressed={myVote === -1} className={"flex h-6 w-6 items-center justify-center rounded-full transition disabled:opacity-40 " + (myVote === -1 ? "text-orange-300" : "text-zinc-500 hover:text-orange-300")}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                 </button>
               </div>
