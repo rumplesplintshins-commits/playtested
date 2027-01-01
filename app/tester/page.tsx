@@ -186,6 +186,17 @@ function resolveTestAccess(game: TestGame): { link: string | null; type: TestAcc
   }
 }
 
+type TipBudgetFilter = "all" | "with_budget" | "without_budget";
+
+function matchesTipBudgetFilter(
+  game: Pick<TestGame, "tester_tip_budget_available">,
+  filter: TipBudgetFilter,
+) {
+  if (filter === "with_budget") return game.tester_tip_budget_available === true;
+  if (filter === "without_budget") return game.tester_tip_budget_available !== true;
+  return true;
+}
+
 function claimMatchesGame(claim: TestClaim, game: TestGame) {
     return (
       claim.submission_id === game.submission_id ||
@@ -953,6 +964,7 @@ function TesterPage() {
   });
   const [genreFilter,setGenreFilter] = useState(savedTesterReturn?.genre ?? "all");
   const [platformFilter,setPlatformFilter] = useState("all");
+  const [tipBudgetFilter,setTipBudgetFilter] = useState<TipBudgetFilter>("all");
   const [availableSearch,setAvailableSearch] = useState("");
   const [availablePage,setAvailablePage] = useState(1);
   const [justClaimedId,setJustClaimedId] = useState<string|null>(null);
@@ -1605,7 +1617,7 @@ function TesterPage() {
   },[effectiveHistoryPage,historyClaims,loading]);
 
 
-  const availableGames=sortTesterGamesOldestFirst(eligibleGames.filter(g=>(platformFilter==="all" || (platformFilter==="mobile" ? ["android","ios"].includes(g.platform??"") : g.platform===platformFilter)) && (genreFilter==="all" || (genreFilter==="preferred" ? g.can_claim !== false && (preferredGenres.length===0 || matchesGenrePreferences(g.genre, preferredGenres)) : matchesGenrePreferences(g.genre, [genreFilter]))) && (!availableSearch.trim() || [g.title,g.developer_name,g.genre,g.description].some(value=>value.toLowerCase().includes(availableSearch.trim().toLowerCase())))));
+  const availableGames=sortTesterGamesOldestFirst(eligibleGames.filter(g=>(platformFilter==="all" || (platformFilter==="mobile" ? ["android","ios"].includes(g.platform??"") : g.platform===platformFilter)) && matchesTipBudgetFilter(g,tipBudgetFilter) && (genreFilter==="all" || (genreFilter==="preferred" ? g.can_claim !== false && (preferredGenres.length===0 || matchesGenrePreferences(g.genre, preferredGenres)) : matchesGenrePreferences(g.genre, [genreFilter]))) && (!availableSearch.trim() || [g.title,g.developer_name,g.genre,g.description].some(value=>value.toLowerCase().includes(availableSearch.trim().toLowerCase())))));
   const currentAvailablePage=safePage(availablePage,availableGames.length,9);
   const pageAvailableGames=pagedItems(availableGames,currentAvailablePage,9);
   const changeAvailablePage=(next:number)=>{
@@ -2332,6 +2344,12 @@ function TesterPage() {
                     Game genre
                     <select aria-label="Filter test games by game genre" className="min-w-56 rounded-lg border border-white/10 bg-[#101411] px-3 py-2.5 text-sm font-medium normal-case tracking-normal text-zinc-100 outline-none transition hover:border-[#77f29b]/30 focus:border-[#77f29b] focus:ring-2 focus:ring-[#77f29b]/15" value={genreFilter} onChange={e=>{setGenreFilter(e.target.value);setAvailablePage(1);}}>
                       <option value="preferred">My preferred genres</option><option value="all">{discoveryReady ? "All games" : "All eligible games"}</option>{GAME_GENRES.map(g=><option key={g} value={g}>{g}</option>)}
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-zinc-400">
+                    Tip budget
+                    <select aria-label="Filter test games by tip budget" className="min-w-48 rounded-lg border border-white/10 bg-[#101411] px-3 py-2.5 text-sm font-medium normal-case tracking-normal text-zinc-100 outline-none transition hover:border-[#77f29b]/30 focus:border-[#77f29b] focus:ring-2 focus:ring-[#77f29b]/15" value={tipBudgetFilter} onChange={e=>{setTipBudgetFilter(e.target.value as TipBudgetFilter);setAvailablePage(1);}}>
+                      <option value="all">All games</option><option value="with_budget">Tip budget available</option><option value="without_budget">No tip budget</option>
                     </select>
                   </label>
                 </div>
