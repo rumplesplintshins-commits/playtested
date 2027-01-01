@@ -1176,11 +1176,11 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
                 key={game.linkId}
                 className="group overflow-hidden rounded-xl border border-white/10 bg-[#0d110f]"
               >
-                <nav aria-label={"Quick navigation for " + game.gameTitle} className="sticky top-16 z-20 flex flex-nowrap items-center gap-1 overflow-x-auto whitespace-nowrap border-b border-white/10 bg-[#0d110f]/95 px-3 py-1.5 backdrop-blur sm:px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  <a href={"#game-overview-" + game.linkId} className="shrink-0 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-white/20 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300">Overview</a>
-                  <a href={"#start-playtest-" + game.linkId} className="shrink-0 rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-3 py-2 text-xs font-semibold text-[#b9f9ca] transition hover:bg-[#77f29b]/15 focus-visible:outline-2 focus-visible:outline-emerald-300">Playtest &amp; feedback</a>
-                  <a href={"#game-sharing-" + game.linkId} className="shrink-0 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-white/20 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300">Sharing</a>
-                  {canPublish&&<a href={"#game-listing-" + game.linkId} className="shrink-0 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-white/20 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300">Listing settings</a>}
+                <nav aria-label={"Quick navigation for " + game.gameTitle} className="sticky top-16 z-20 flex w-full flex-wrap items-center gap-2 border-b border-white/10 bg-[#0d110f]/95 px-3 py-3 backdrop-blur sm:px-5">
+                  <a href={"#game-overview-" + game.linkId} className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold leading-tight text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.07] hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300">Overview</a>
+                  <a href={"#start-playtest-" + game.linkId} className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-[#77f29b]/30 bg-[#77f29b]/10 px-3.5 py-2 text-xs font-semibold leading-tight text-[#b9f9ca] transition hover:bg-[#77f29b]/15 focus-visible:outline-2 focus-visible:outline-emerald-300">Playtest &amp; feedback</a>
+                  <a href={"#game-sharing-" + game.linkId} className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold leading-tight text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.07] hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300">Sharing</a>
+                  {canPublish&&<a href={"#game-listing-" + game.linkId} className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold leading-tight text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.07] hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300">Listing settings</a>}
                 </nav>
 
                 <section id={"game-overview-" + game.linkId} className="scroll-mt-28 border-b border-white/10 px-4 py-4 sm:px-5" aria-label="Game overview">
@@ -1189,13 +1189,6 @@ async function DeveloperDashboard({ searchParams }: { searchParams?: Promise<MyG
                     <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${!game.latestPlaytest?"border-white/10 bg-white/[0.04] text-zinc-400":game.latestPlaytest.completedAt||game.latestPlaytest.status==="closed"?"border-white/10 bg-white/[0.04] text-zinc-300":game.latestPlaytest.status==="paused"?"border-amber-300/20 bg-amber-300/[0.06] text-amber-200":"border-[#77f29b]/25 bg-[#77f29b]/[0.07] text-[#b9f9ca]"}`}>
                       {!game.latestPlaytest?"No playtest yet":game.latestPlaytest.completedAt||game.latestPlaytest.status==="closed"?"Playtest closed":game.latestPlaytest.status==="paused"?"Playtest paused":"Playtest open"}
                     </span>
-                  </div>
-                  <div className="mt-4 grid gap-3 rounded-lg border border-white/10 bg-white/[0.025] p-3 sm:grid-cols-[auto_1fr] sm:items-center">
-                    <div>
-                      <p className="text-xs font-semibold text-zinc-200">Accepted reports · all builds</p>
-                      <p className="mt-1 text-2xl font-semibold tabular-nums text-white">{summary.acceptedTests}</p>
-                    </div>
-                    <p className="text-xs leading-5 text-zinc-400">Across all playtest builds. This total combines accepted Tester Hub feedback from the linked campaigns for this game, rather than counting only the currently selected build.</p>
                   </div>
                 </section>
 
