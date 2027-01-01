@@ -95,7 +95,7 @@ export default function CommunityPage() {
   const [editPostBody, setEditPostBody] = useState("");
   const [savingPostEdit, setSavingPostEdit] = useState(false);
 
-  const loadPosts = useCallback(async (reset = true) => {
+  const loadPosts = useCallback(async (reset = true, communityFilter = selectedCategory) => {
     const sequence=++loadSequence.current;
     const pageStart = reset ? 0 : pageOffset.current;
     if (reset) { pageOffset.current = 0; setHasMorePosts(true); setLoading(true); }
@@ -117,11 +117,18 @@ export default function CommunityPage() {
       account.current=user?.id??null;
       setUserId(user?.id ?? null);
 
-      const { data: databasePosts, error: postsError } = await supabase
+      const basePostsQuery = supabase
         .from("community_posts")
         .select("id, user_id, community, title, body, created_at, edited_at, is_pinned")
         .order("is_pinned", { ascending: false })
-        .order("created_at", { ascending: false })
+        .order("created_at", { ascending: false });
+      const categoryPostsQuery =
+        communityFilter === "pc-gaming"
+          ? basePostsQuery.in("community", ["pc-gaming", "PC Gaming"])
+          : communityFilter !== "All"
+            ? basePostsQuery.eq("community", communityFilter)
+            : basePostsQuery;
+      const { data: databasePosts, error: postsError } = await categoryPostsQuery
         .range(pageStart, pageStart + PAGE_SIZE - 1);
 
       if(sequence!==loadSequence.current)return false;
@@ -207,23 +214,27 @@ export default function CommunityPage() {
       }
 
       const loadedPosts: Post[] = rows.map((post) => {
-        const community = post.community || "general";
+        const community = (post.community || "general").trim().toLowerCase().replace(/\s+/g, "-");
 
         return {
           id: post.id,
           community,
           category:
-            community === "ai-gaming"
-              ? "AI Gaming"
-              : community === "recommendations"
-                ? "Recommendations"
-                : community === "reviews"
-                  ? "Reviews"
-                  : community === "feedback"
-                    ? "Feedback"
-                    : community === "testing-advice"
-                      ? "Testing Advice"
-                      : "Discussion",
+            community === "pc-gaming"
+              ? "PC Gaming"
+              : community === "ai-gaming"
+                ? "AI Gaming"
+                : community === "recommendations"
+                  ? "Recommendations"
+                  : community === "reviews"
+                    ? "Reviews"
+                    : community === "feedback"
+                      ? "Feedback"
+                      : community === "testing-advice"
+                        ? "Testing Advice"
+                        : community === "developers"
+                          ? "Developers"
+                          : "General discussion",
           author: post.user_id === "1281af8d-0681-4f06-8cfa-9b045b39e883" ? "N" : post.user_id ? authors[post.user_id]?.name || "Community member" : "Community member",
           isOwner: post.user_id === "1281af8d-0681-4f06-8cfa-9b045b39e883",
           time: formatTime(post.created_at),
@@ -250,7 +261,7 @@ export default function CommunityPage() {
     } finally {
       if(sequence===loadSequence.current) { setLoading(false); setLoadingMore(false); }
     }
-  }, []);
+  }, [selectedCategory]);
 
   useEffect(() => {
     const pending=loadSequence;
@@ -403,6 +414,7 @@ export default function CommunityPage() {
   const categories = [
     "All",
     "general",
+    "pc-gaming",
     "ai-gaming",
     "recommendations",
     "reviews",
@@ -451,11 +463,15 @@ export default function CommunityPage() {
   const totalPages = Math.max(1, Math.ceil(filteredPosts.length / DISPLAY_PAGE_SIZE));
   const visiblePosts = filteredPosts.slice((currentPage - 1) * DISPLAY_PAGE_SIZE, currentPage * DISPLAY_PAGE_SIZE);
   const visiblePostIds = useMemo(() => visiblePosts.filter(post => post.id > 0).map(post => post.id), [visiblePosts]);
+  const goToPage = (page: number) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   const goToNextPage = async () => {
-    if (currentPage < totalPages) { setCurrentPage((page) => page + 1); return; }
+    if (currentPage < totalPages) { goToPage(currentPage + 1); return; }
     if (!hasMorePosts || loadingMore) return;
     const loaded = await loadPosts(false);
-    if (loaded) setCurrentPage((page) => page + 1);
+    if (loaded) goToPage(currentPage + 1);
   };
 
   return (
@@ -528,6 +544,7 @@ export default function CommunityPage() {
                   className="mb-4 w-full rounded-lg border border-white/10 bg-[#090b0f] px-3 py-3 text-sm outline-none focus:border-[#77f29b]/60"
                 >
                   <option value="general">General discussion</option>
+                  <option value="pc-gaming">PC Gaming</option>
                   <option value="ai-gaming">AI gaming</option>
                   <option value="recommendations">Recommendations</option>
                   <option value="reviews">Reviews</option>
@@ -592,7 +609,7 @@ export default function CommunityPage() {
               {categories.map((category) => (
                 <button
                   key={category}
-                  onClick={() => { setSelectedCategory(category); setCurrentPage(1); }}
+                  onClick={() => { setSelectedCategory(category); goToPage(1); }}
                   className={`rounded-lg px-3 py-2 text-xs font-semibold capitalize transition ${
                     selectedCategory === category
                       ? "bg-[#77f29b] text-[#07110a]"
@@ -601,7 +618,9 @@ export default function CommunityPage() {
                 >
                   {category === "All"
                     ? "All posts"
-                    : category.replace(/-/g, " ")}
+                    : category === "pc-gaming"
+                      ? "PC Gaming"
+                      : category.replace(/-/g, " ")}
                 </button>
               ))}
             </div>
@@ -739,7 +758,7 @@ export default function CommunityPage() {
                         <div className="min-w-0 flex-1">
                           <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                             <span className="rounded-md bg-white/5 px-2 py-1 capitalize text-gray-300">
-                              {post.community.replace(/-/g, " ")}
+                              {post.category}
                             </span>
                             {post.isPinned && (post.community === "developers" || post.community === "feedback") && <span className="inline-flex items-center gap-1 rounded-md border border-[#77f29b]/25 bg-[#77f29b]/10 px-2 py-1 text-[#77f29b]"><span aria-hidden="true">📌</span> Pinned</span>}
                             <span>·</span>
@@ -820,9 +839,9 @@ export default function CommunityPage() {
               </div>
               </CommunityFeedReactionsProvider>
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-6">
-                  <button type="button" disabled={currentPage === 1} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))} className="rounded-lg border border-white/15 px-4 py-2 text-sm text-gray-300 disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
+                  <button type="button" disabled={currentPage === 1} onClick={() => goToPage(Math.max(1, currentPage - 1))} className="rounded-lg border border-white/15 px-4 py-2 text-sm text-gray-300 disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
                   {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
-                    <button key={page} type="button" aria-current={currentPage === page ? "page" : undefined} onClick={() => setCurrentPage(page)} className={`rounded-lg px-3 py-2 text-sm font-semibold ${currentPage === page ? "bg-[#77f29b] text-[#07110a]" : "border border-white/15 text-gray-300 hover:border-[#77f29b]/50"}`}>{page}</button>
+                    <button key={page} type="button" aria-current={currentPage === page ? "page" : undefined} onClick={() => goToPage(page)} className={`rounded-lg px-3 py-2 text-sm font-semibold ${currentPage === page ? "bg-[#77f29b] text-[#07110a]" : "border border-white/15 text-gray-300 hover:border-[#77f29b]/50"}`}>{page}</button>
                   ))}
                   <button type="button" disabled={(currentPage === totalPages && !hasMorePosts) || loadingMore} onClick={() => void goToNextPage()} className="rounded-lg border border-white/15 px-4 py-2 text-sm text-gray-300 disabled:cursor-not-allowed disabled:opacity-40">{loadingMore ? "Loading..." : "Next"}</button>
                 </div>
