@@ -3306,13 +3306,6 @@ function PlaytestManager({
             <h4 className="mt-2 text-xl font-semibold">{gameTitle}</h4>
 
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span
-                className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${playtestStatusClasses(
-                  existingPlaytest.status
-                )}`}
-              >
-                {playtestStatusLabel(existingPlaytest.status, existingPlaytest.completedAt)}
-              </span>
               <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300">
                 {playtestedProgress
                   ? `${playtestedProgress.accepted_count} of ${existingPlaytest.targetTesters} accepted, target ${existingPlaytest.targetTesters}`
