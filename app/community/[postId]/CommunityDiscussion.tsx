@@ -644,9 +644,11 @@ export default function CommunityDiscussion({
                     {submitting ? "Posting..." : "Post comment"}
                   </button>
                 </div>
-                <p className="mt-3 text-xs text-zinc-600">
-                  You must be signed in to comment.
-                </p>
+                {!viewerId && (
+                  <p className="mt-3 text-xs text-zinc-600">
+                    You must be signed in to comment.
+                  </p>
+                )}
               </div>
 
               <div className="mt-5 space-y-3">
