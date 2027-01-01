@@ -20,12 +20,12 @@ const nextConfig: NextConfig = {
     const reportOnly = [
       "default-src 'self'",
       // Next streaming/hydration and existing inline styles need a phased CSP.
-      "script-src 'self' 'unsafe-inline'" + (development ? " 'unsafe-eval'" : ""),
+      "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com" + (development ? " 'unsafe-eval'" : ""),
       "style-src 'self' 'unsafe-inline'",
       // Developer/Steam/Supabase image URLs are data-driven, not a fixed CDN list.
       "img-src 'self' https: data: blob: " + connections.filter(origin => !origin.startsWith("ws")).join(" "),
       "font-src 'self' data:",
-      "connect-src 'self' " + connections.join(" ") + (development ? " ws: http://localhost:* http://127.0.0.1:*" : ""),
+      "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com " + connections.join(" ") + (development ? " ws: http://localhost:* http://127.0.0.1:*" : ""),
       "frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://drive.google.com",
       "media-src 'self' https: blob:",
       "worker-src 'self' blob:",
