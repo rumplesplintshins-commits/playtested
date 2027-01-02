@@ -23,8 +23,8 @@ create policy "Post moderation message recipient or admin can read" on public.co
 using (recipient_id = (select auth.uid()) or exists (select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin'));
 
 drop policy if exists "Anyone can read community posts" on public.community_posts;
-create policy "Visible community posts or admin review" on public.community_posts for select to anon, authenticated
-using (moderation_status='visible' or exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin'));
+create policy "Visible community posts, author access or admin review" on public.community_posts for select to anon, authenticated
+using (moderation_status='visible' or user_id=(select auth.uid()) or exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin'));
 
 alter table public.notifications drop constraint if exists notifications_kind_check;
 alter table public.notifications add constraint notifications_kind_check check (kind = any(array[
@@ -44,7 +44,7 @@ begin
  update public.community_posts set moderation_status='removed',moderation_reason=btrim(p_reason),moderated_at=clock_timestamp(),moderated_by=v_admin where id=p_post_id;
  insert into public.community_post_moderation_messages(post_id,recipient_id,message) values(p_post_id,v_owner,btrim(p_message))
  on conflict(post_id,recipient_id) do update set message=excluded.message,created_at=clock_timestamp();
- perform public._create_notification(v_owner,'community_post_moderation','Community post removed',left(btrim(p_message),500),'/community',null,null,'community:moderation:'||p_post_id::text);
+ perform public._create_notification(v_owner,'community_post_moderation','Community post removed',left(btrim(p_message),500),'/community/'||p_post_id::text,null,null,'community:moderation:'||p_post_id::text);
  return jsonb_build_object('post_id',p_post_id,'moderation_status','removed');
 end;
 $$;
