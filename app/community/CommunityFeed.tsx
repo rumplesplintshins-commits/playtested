@@ -66,6 +66,7 @@ export default function CommunityPage() {
   const router = useRouter();
 
   const [posts, setPosts] = useState<Post[]>([]);
+  const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
   const [hasMorePosts, setHasMorePosts] = useState(true);
   const [totalPostCount, setTotalPostCount] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -414,8 +415,7 @@ export default function CommunityPage() {
     setSavingPostEdit(false);
   }
 
-  const categories = [
-    "All",
+  const categoryOrder = [
     "general",
     "pc-gaming",
     "ai-gaming",
@@ -425,6 +425,30 @@ export default function CommunityPage() {
     "testing-advice",
     "developers",
   ];
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+    void Promise.all(categoryOrder.map(async (category) => {
+      const query = category === "pc-gaming"
+        ? supabase.from("community_posts").select("id", { count: "exact", head: true }).in("community", ["pc-gaming", "PC Gaming"])
+        : supabase.from("community_posts").select("id", { count: "exact", head: true }).eq("community", category);
+      const { count, error } = await query;
+      if (error) throw error;
+      return [category, count ?? 0] as const;
+    })).then((entries) => {
+      if (active) setCategoryCounts(Object.fromEntries(entries));
+    }).catch((err) => {
+      console.error("Error loading community category counts:", err);
+    });
+    return () => { active = false; };
+  }, []);
+  const categories = useMemo(() => [
+    "All",
+    ...categoryOrder.slice().sort((a, b) =>
+      (categoryCounts[b] ?? 0) - (categoryCounts[a] ?? 0) ||
+      categoryOrder.indexOf(a) - categoryOrder.indexOf(b)
+    ),
+  ], [categoryCounts]);
 
   const filteredPosts = useMemo(() => {
     const query = search.trim().toLowerCase();
