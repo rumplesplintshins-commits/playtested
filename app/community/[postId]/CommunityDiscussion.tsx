@@ -99,6 +99,7 @@ export default function CommunityDiscussion({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [moderationMessage, setModerationMessage] = useState<string | null>(null);
   const [editingPost, setEditingPost] = useState(false);
   const [editPostTitle, setEditPostTitle] = useState("");
   const [editPostBody, setEditPostBody] = useState("");
@@ -168,6 +169,19 @@ export default function CommunityDiscussion({
       isOwner: postIsOwner,
       canEdit: Boolean(viewerId && postData.user_id === viewerId),
     });
+
+    // Moderation notices are private: only the post author (or an admin under RLS)
+    // can read the notice row. Never render it to other community members.
+    setModerationMessage(null);
+    if (viewerId && postData.user_id === viewerId) {
+      const { data: moderationNotice } = await supabase
+        .from("community_post_moderation_messages")
+        .select("message")
+        .eq("post_id", numericPostId)
+        .eq("recipient_id", viewerId)
+        .maybeSingle();
+      setModerationMessage(moderationNotice?.message ?? null);
+    }
 
     const { data: commentData, error: commentError } = await supabase
       .from("community_comments")
@@ -551,6 +565,12 @@ export default function CommunityDiscussion({
           </section>
         ) : (
           <>
+            {moderationMessage && (
+              <aside className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/[0.06] p-5" aria-label="Private moderation notice">
+                <p className="text-xs font-bold uppercase tracking-wider text-amber-300">Private message from Playtested moderation</p>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-zinc-200">{moderationMessage}</p>
+              </aside>
+            )}
             <article className="mt-6 rounded-xl border border-white/[0.08] bg-[#0e110f] p-5 sm:p-8">
               <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
                 <span className="font-semibold text-[#77f29b]">
