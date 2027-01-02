@@ -14,8 +14,8 @@ assert(myGamesUiSource.includes('id={"game-sharing-" + game.linkId}'),"Sharing s
 assert(myGamesUiSource.includes('id={"game-listing-" + game.linkId}'),"Listing section has a scroll target");
 assert(myGamesUiSource.includes('{ label: "All-build reports", value: String(summary.acceptedTests) }'),"Collapsed game cards label their all-build report total");
 assert(myGamesUiSource.includes('accepted Tester Hub report${feedback.acceptedTests===1?"":"s"} on ${feedback.playtestId===game.latestPlaytest?.id?"this build":"that build"}'),"Recent game-card feedback identifies its build scope");
-assert(myGamesUiSource.includes("Accepted reports · all builds"),"Expanded overview labels its all-build total");
-assert(myGamesUiSource.includes("Across all playtest builds"),"Expanded overview explains all-build scope");
+assert(myGamesUiSource.includes("overallReceptionAcrossBuilds(game.playtests.map(playtest => playtest.id), rows)"),"Expanded overview calculates reception across all playtest builds");
+assert(myGamesUiSource.includes('{ label: "All-build reports", value: String(summary.acceptedTests) }'),"Expanded overview labels its all-build report total");
 const startPlaytestUiSource=fs.readFileSync("app/components/StartPlaytest.tsx","utf8");
 assert(startPlaytestUiSource.includes("For this build: {independentCount} accepted independent"),"Build snapshot explicitly scopes the report count to the selected build");
 
