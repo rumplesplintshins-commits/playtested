@@ -27,6 +27,8 @@ type DiscussionPost = {
   user_id: string | null;
   created_at: string;
   edited_at: string | null;
+  moderation_status?: string;
+  moderation_reason?: string | null;
   author: string;
   isOwner: boolean;
   canEdit: boolean;
@@ -128,7 +130,7 @@ export default function CommunityDiscussion({
 
     const { data: postData, error: postError } = await supabase
       .from("community_posts")
-      .select("id, community, title, body, user_id, created_at, edited_at")
+      .select("id, community, title, body, user_id, created_at, edited_at, moderation_status, moderation_reason")
       .eq("id", numericPostId)
       .maybeSingle();
 
@@ -170,17 +172,25 @@ export default function CommunityDiscussion({
       canEdit: Boolean(viewerId && postData.user_id === viewerId),
     });
 
-    // Moderation notices are private: only the post author (or an admin under RLS)
-    // can read the notice row. Never render it to other community members.
+    // Moderation notices are private to the post author and admins.
+    // Admins need to see the notice too, while ordinary members must never see it.
     setModerationMessage(null);
-    if (viewerId && postData.user_id === viewerId) {
-      const { data: moderationNotice } = await supabase
-        .from("community_post_moderation_messages")
-        .select("message")
-        .eq("post_id", numericPostId)
-        .eq("recipient_id", viewerId)
+    if (viewerId) {
+      const { data: viewerProfile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", viewerId)
         .maybeSingle();
-      setModerationMessage(moderationNotice?.message ?? null);
+      const isAdmin = viewerProfile?.role === "admin";
+      if (postData.user_id === viewerId || isAdmin) {
+        let moderationQuery = supabase
+          .from("community_post_moderation_messages")
+          .select("message")
+          .eq("post_id", numericPostId);
+        if (!isAdmin) moderationQuery = moderationQuery.eq("recipient_id", viewerId);
+        const { data: moderationNotice } = await moderationQuery.maybeSingle();
+        setModerationMessage(moderationNotice?.message ?? null);
+      }
     }
 
     const { data: commentData, error: commentError } = await supabase
@@ -566,9 +576,13 @@ export default function CommunityDiscussion({
         ) : (
           <>
             {moderationMessage && (
-              <aside className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/[0.06] p-5" aria-label="Private moderation notice">
-                <p className="text-xs font-bold uppercase tracking-wider text-amber-300">Private message from Playtested moderation</p>
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-zinc-200">{moderationMessage}</p>
+              <aside className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/[0.06] p-5" aria-label="Private automated moderation comment">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-semibold text-amber-200">Playtested AutoModerator</span>
+                  <span className="rounded-full border border-amber-300/30 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-200">Private removal notice</span>
+                  <span className="text-xs text-zinc-500">Only you and moderators can see this</span>
+                </div>
+                <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-200">{moderationMessage}</p>
               </aside>
             )}
             <article className="mt-6 rounded-xl border border-white/[0.08] bg-[#0e110f] p-5 sm:p-8">
@@ -583,6 +597,9 @@ export default function CommunityDiscussion({
                 </span>
                 <span>·</span>
                 <span>{formatTime(post.created_at)}{post.edited_at && <span className="ml-1.5 text-zinc-500">(edited)</span>}</span>
+                {post.moderation_status === "removed" && (
+                  <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-200">Removed by moderation · admin view</span>
+                )}
                 {post.canEdit && !editingPost && (
                   <button type="button" onClick={() => { setEditPostTitle(post.title); setEditPostBody(post.body); setEditingPost(true); setError(""); }} className="ml-auto rounded-md border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-[#77f29b]/35 hover:text-[#77f29b]">Edit post</button>
                 )}
